@@ -192,7 +192,7 @@ const Splash: React.FC<SplashProps> = ({ initializeAgent }) => {
         {initError ? (
           <ScrollView contentContainerStyle={styles.errorScrollContent}>
             <View style={styles.errorLogoSection}>
-              <KeyRingLogoWhite width={250} height={90} testID={testIdWithKey('LoadingActivityIndicatorImage')} />
+              <KeyRingLogoWhite width={160} height={160} testID={testIdWithKey('LoadingActivityIndicatorImage')} />
             </View>
             <View style={styles.errorBoxContainer}>
               <InfoBox
@@ -214,7 +214,7 @@ const Splash: React.FC<SplashProps> = ({ initializeAgent }) => {
         ) : (
           <View style={styles.content} testID={testIdWithKey('LoadingActivityIndicator')}>
             <View style={styles.logoContainer}>
-              <KeyRingLogoWhite width={250} height={90} testID={testIdWithKey('LoadingActivityIndicatorImage')} />
+              <KeyRingLogoWhite width={160} height={160} testID={testIdWithKey('LoadingActivityIndicatorImage')} />
             </View>
             <View style={styles.dotsContainer}>
               {steps.map((_, index) => (
