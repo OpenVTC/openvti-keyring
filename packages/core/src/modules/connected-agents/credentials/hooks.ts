@@ -366,7 +366,7 @@ export function useGiveCredential(): { give(input: GiveInput): Promise<GiveOutco
 
 /**
  * One local record's line for frame 46: marked by the reconcile (`removed`), else read from the item once:
- * - the item Keyring wrote (its digest): its envelope's state, `expired` once its `validUntil` passed;
+ * - the item OpenVTI Keyring wrote (its digest): its envelope's state, `expired` once its `validUntil` passed;
  * - ruling 4's marker for this credential: its reason;
  * - anything else, or no item: `changed` (ruling 6);
  * - an item that could not be read: what the record says (`changedAt`, or its `validUntil` against the clock).
@@ -392,7 +392,7 @@ export function memoryCredentialState(
 }
 
 /**
- * Frame 46's list for one memory: one row per item Keyring gave there (two agents' records for the same item are one
+ * Frame 46's list for one memory: one row per item OpenVTI Keyring gave there (two agents' records for the same item are one
  * row, the newest), newest first. `otherCount` is the memory's live items less the credential items read present;
  * absent when the memory could not be counted.
  */

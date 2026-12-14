@@ -1,6 +1,6 @@
-# Keyring on the VTA Farm — the phone at every level of the developer path
+# OpenVTI Keyring on the VTA Farm — the phone at every level of the developer path
 
-**Roadmap epic:** [keyring-wallet#694](https://github.com/berkmancenter/keyring-wallet/issues/694)
+**Roadmap epic:** [openvti-keyring#694](https://github.com/berkmancenter/keyring-wallet/issues/694)
 
 **Status:** Proposal for review. Not a commitment to implement.
 **Scope:** making Keyring a first-class client of a **Farm-hosted** Personal VTA, at every level of the developer path the ecosystem documents — provisioning, everyday operation, community membership — and making the React Native runtime a supported target of the ecosystem's own TypeScript libraries along the way. No change to the VRC/witness stack except where §6 says so.

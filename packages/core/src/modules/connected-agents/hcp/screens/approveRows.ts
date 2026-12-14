@@ -1,6 +1,6 @@
 /**
  * The approve screen's rows, made from the effects' structured detail. `rowWords` words a row from its effect's
- * detail in Keyring's own copy; where it cannot, the row is the VTA's summary, and the two readable forms below
+ * detail in OpenVTI Keyring's own copy; where it cannot, the row is the VTA's summary, and the two readable forms below
  * (`readableClientRow`, `readableTermRow`) change only what they can match in it, returning it unchanged otherwise.
  *
  * @module connected-agents/hcp/screens/approveRows
@@ -94,7 +94,7 @@ function keepWords(seconds: number, hcp: HcpWords): string {
 const phrase = (text: string) => cleanName(text).replace(/[.\s]+$/u, '')
 
 /**
- * A row in Keyring's words, made from its effect's detail (`HcpApprovalView.details`): one line, or for the client
+ * A row in OpenVTI Keyring's words, made from its effect's detail (`HcpApprovalView.details`): one line, or for the client
  * the name line and, when an operator is configured, the operator line. Undefined where the screen shows the VTA's
  * summary instead: a row with no detail, a category asking for more than reading, a grant that is not temporary
  * (Approve declines it), or a term with no formatter for its end.
@@ -219,9 +219,9 @@ export function capLine(text: string, max: number = WANTS_LINE_MAX): { shown: st
  *   `hcpPurpose` effects' `detail.description`, as sent, several joined by "; "): the screen draws it as the site's own
  *   claim. `reads` is made from the category details, several joined; `howLong` from the term, as a length only.
  * - `folded`: the rows under "Details": the client (its name and key), the copy rule (use-until) and the directives.
- * - `main`: every other row, still on the main screen as before (a kind Keyring does not know, a category asking for
+ * - `main`: every other row, still on the main screen as before (a kind OpenVTI Keyring does not know, a category asking for
  *   more than reading, a detail that does not read, a term it cannot say as "For"). Nothing is dropped, and nothing
- *   Keyring cannot word is folded away.
+ *   OpenVTI Keyring cannot word is folded away.
  */
 export interface ApproveLayout {
   wants?: string

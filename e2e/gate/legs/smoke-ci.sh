@@ -3,7 +3,7 @@
 # and smoke-android.sh exactly as those legs do them, then the welcome slides through Appium (run-welcome.mjs).
 # The parts that need a Farm runner (run-vta-link.js, the push probe, run-agent-header.mjs) print SKIP rows.
 #
-#   LEG_DIR=<dir> smoke-ci.sh ios     <KeyRing.app> <simulator udid> [<device name> <runtime version>]
+#   LEG_DIR=<dir> smoke-ci.sh ios     <OpenVTIKeyring.app> <simulator udid> [<device name> <runtime version>]
 #   LEG_DIR=<dir> smoke-ci.sh android <apk>         <emulator serial>
 #
 # Reads nothing private: no GATE_ENV, no runner slug. The build's manifest.txt (next to the app or APK) gives
@@ -99,8 +99,8 @@ ios)
   sleep 20; xcrun simctl io "$SIM" screenshot "$LEG_DIR/ios-plain-20s.png" >/dev/null 2>&1; a1=$(ps -p "$P" >/dev/null 2>&1 && echo alive || echo GONE)
   sleep 25; xcrun simctl io "$SIM" screenshot "$LEG_DIR/ios-plain-45s.png" >/dev/null 2>&1; a2=$(ps -p "$P" >/dev/null 2>&1 && echo alive || echo GONE); step plain-launch-45s "$t"
   t=$(date +%s)
-  CR=$(find ~/Library/Logs/DiagnosticReports -name 'KeyRing*' -newermt "@$L0" 2>/dev/null | wc -l | tr -d ' ')
-  xcrun simctl spawn "$SIM" log show --last 2m --style compact --info --debug --predicate 'process == "KeyRing" AND (eventMessage CONTAINS[c] "firebase" OR eventMessage CONTAINS[c] "FIRApp" OR eventMessage CONTAINS[c] "RemoteNotification" OR eventMessage CONTAINS[c] "aps-environment" OR subsystem BEGINSWITH "com.google.firebase")' 2>/dev/null | grep -v "^Timestamp" | cut -c1-260 > "$LEG_DIR/ios-firebase-log.txt"
+  CR=$(find ~/Library/Logs/DiagnosticReports -name 'OpenVTIKeyring*' -newermt "@$L0" 2>/dev/null | wc -l | tr -d ' ')
+  xcrun simctl spawn "$SIM" log show --last 2m --style compact --info --debug --predicate 'process == "OpenVTIKeyring" AND (eventMessage CONTAINS[c] "firebase" OR eventMessage CONTAINS[c] "FIRApp" OR eventMessage CONTAINS[c] "RemoteNotification" OR eventMessage CONTAINS[c] "aps-environment" OR subsystem BEGINSWITH "com.google.firebase")' 2>/dev/null | grep -v "^Timestamp" | cut -c1-260 > "$LEG_DIR/ios-firebase-log.txt"
   REG=$(grep -cE "didFailToRegisterForRemoteNotifications|didRegisterForRemoteNotifications|aps-environment" "$LEG_DIR/ios-firebase-log.txt"); FCM=$(grep -c "I-FCM" "$LEG_DIR/ios-firebase-log.txt"); TOKN=$(grep -E "FirebaseMessaging|FirebaseInstallations|I-FCM|I-FIS" "$LEG_DIR/ios-firebase-log.txt" | grep -ciE "token|apns|installation")
   NET=$(grep -oE "hostname=[a-z0-9.-]*(firebaseinstallations|fcmtoken|fcm|firebaselogging|app-measurement|firebase)[a-z0-9.-]*" "$LEG_DIR/ios-firebase-log.txt" | sort | uniq -c | tr '\n' ' ')
   echo "ROW ios-no-firebase-installations-or-fcm-host-at-launch $(echo "$NET" | grep -qE "firebaseinstallations|fcmtoken|fcm\." && echo FAIL || echo PASS) — Firebase hosts the app resolved in the first 2 minutes: ${NET:-none}"

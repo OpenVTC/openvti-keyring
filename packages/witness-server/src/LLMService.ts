@@ -334,7 +334,7 @@ Short and sweet!`
       }
 
       // Generic fallback response
-      return `Sorry, I encountered an error processing your message. If you have feedback about the Keyring, please share it here: ${this.feedbackFormUrl}`
+      return `Sorry, I encountered an error processing your message. If you have feedback about the OpenVTI Keyring, please share it here: ${this.feedbackFormUrl}`
     }
   }
 

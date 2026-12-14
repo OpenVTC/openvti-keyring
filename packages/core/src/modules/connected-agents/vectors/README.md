@@ -1,13 +1,13 @@
 # Agent connect vectors
 
-Shared by Keyring and the agent-connect plugin, so the sender and the reader cannot drift. Most are written here (by
+Shared by OpenVTI Keyring and the agent-connect plugin, so the sender and the reader cannot drift. Most are written here (by
 `scripts/agent-connect/*.py`); the four below are the plugin's, copied byte for byte.
 
 ## `hcp-binding.json`
 
 The agent's `keyring/agent/hcp-binding/1.0` message: its chat identity and its HCP identity named as one agent, the
 valid message, fourteen refusals of the payload with their rules and order, and two of the envelope (`refuseEnvelope`:
-the agent's signature damaged, and a payload member changed after it signed). Keyring reads it in
+the agent's signature damaged, and a payload member changed after it signed). OpenVTI Keyring reads it in
 `../chat/__tests__/hcpBinding.test.ts`.
 
 |            |                                                             |
@@ -21,8 +21,8 @@ the agent's signature damaged, and a payload member changed after it signed). Ke
 
 The `memories` and `defaultMemory` members of the owner's `keyring/agent/settings` payload (settings 1.x), and what the
 plugin keeps of each: present, absent, blank, not a string, not a list, not bound, and beside unknown keys, with the slot
-a save goes to. Keyring reads it in `../chat/__tests__/control.test.ts`: the plugin's reading, written out from the
-vector, must give each case, and each payload Keyring's settings sender writes is read that way.
+a save goes to. OpenVTI Keyring reads it in `../chat/__tests__/control.test.ts`: the plugin's reading, written out from the
+vector, must give each case, and each payload OpenVTI Keyring's settings sender writes is read that way.
 
 |            |                                                                                |
 | ---------- | ------------------------------------------------------------------------------ |
@@ -35,7 +35,7 @@ vector, must give each case, and each payload Keyring's settings sender writes i
 
 The listing the plugin keeps of a room offer's `recordMembers` (room offer 1.2): none, valid, empty, unsorted and
 padded, not a list, an entry that is not a string, empty, blank or over 64 bytes, 64 and 65 entries, and an offer from a
-sender that is not the paired Keyring chat. Keyring reads it in `../chat/__tests__/control.test.ts`: the plugin's
+sender that is not the paired OpenVTI Keyring chat. OpenVTI Keyring reads it in `../chat/__tests__/control.test.ts`: the plugin's
 reading, written out from the vector, must give each case, and each offer `buildRoomOffer` builds and sends is read that
 way.
 
@@ -49,8 +49,8 @@ way.
 ## `hcp-fetch.json`
 
 The one-scan fetch (`hcp/grants/fetch-request` 0.1 and `hcp/grants/issued` 0.1): the code a site shows (type
-`/vti/flow/hcp-fetch/0.1`), the fetch request Keyring would send its VTA as the Management Client (`legA`), and the legs
-the VTA and the site exchange (`legB` to `ack`). Keyring does not send the fetch request yet; it reads the vector in
+`/vti/flow/hcp-fetch/0.1`), the fetch request OpenVTI Keyring would send its VTA as the Management Client (`legA`), and the legs
+the VTA and the site exchange (`legB` to `ack`). OpenVTI Keyring does not send the fetch request yet; it reads the vector in
 `../__tests__/hcpFetchVector.test.ts` for what it does with such a code today (never read as an HCP connect code, refused
 by the link reader), with the sender's cases marked pending.
 

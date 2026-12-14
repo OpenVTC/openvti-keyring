@@ -430,7 +430,7 @@ describe('giving the code to an admin', () => {
     expect(tree.getByTestId(testIdWithKey('VtaLinkGiveKeyHow'))).toHaveTextContent(/VtaLink\.GiveKeyHow/)
     // IN-200: the name for whoever adds the code, the one the name field later starts with.
     expect(tree.getByTestId(testIdWithKey('VtaLinkSuggestedLabelValue'))).toHaveTextContent(
-      /^Keyring — Devices\.DefaultName/
+      /^OpenVTI Keyring — Devices\.DefaultName/
     )
     expect(tree.getByTestId(testIdWithKey('VtaLinkSuggestedLabelCopy'))).toBeTruthy()
     // …while the code itself stays out of sight until asked for.

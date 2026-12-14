@@ -194,7 +194,7 @@ describe('room file upload', () => {
     expect(h.posted[h.posted.length - 1].type).toBe(UPLOAD_TASK.abort)
   })
 
-  it('refuses a direct transfer, which Keyring does not do, and aborts it', async () => {
+  it('refuses a direct transfer, which OpenVTI Keyring does not do, and aborts it', async () => {
     const h = harness({ mode: 'direct' })
     const failed = await uploadFile(h.deps, { ...request, segmentSize: SEGMENT }).catch((e) => e)
 

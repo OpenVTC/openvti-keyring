@@ -137,7 +137,7 @@ import {
 export interface ApprovalRulesState {
   model: ApprovalsModel & { unreadable: boolean }
   view: ApprovalsView
-  /** This phone may write the rules: an unrestricted admin, and a row Keyring reads whole. */
+  /** This phone may write the rules: an unrestricted admin, and a row OpenVTI Keyring reads whole. */
   canChange: boolean
 }
 
@@ -695,7 +695,7 @@ export async function tellAgentLeaving(
 }
 
 /**
- * Whether a Credo agent can be used: Keyring's lock shuts it down
+ * Whether a Credo agent can be used: OpenVTI Keyring's lock shuts it down
  * (`isInitialized` false) until the person unlocks and a new one is handed
  * over. An agent that does not say is taken as up.
  */
@@ -736,13 +736,13 @@ export class AgentAlreadyOnPhone extends Error {
 
 /**
  * The agent being linked serves a community: its own VTC lives there (a
- * full_stack stack). Keyring links only to a person's own agent, so the link
+ * full_stack stack). OpenVTI Keyring links only to a person's own agent, so the link
  * stops before it is saved (Alberto, 10-05: "block it"). Its DID document
  * says nothing (only VTARest), so the agent itself is asked, once signed in.
  */
 export class CommunityAgentRefused extends Error {
   constructor(readonly vtaDid: string) {
-    super("This is a community's agent. Link Keyring to your personal agent instead.")
+    super("This is a community's agent. Link OpenVTI Keyring to your personal agent instead.")
     this.name = 'CommunityAgentRefused'
   }
 }
@@ -1826,7 +1826,7 @@ export class VtaAgentController {
    */
   private async adoptAgent(agent: Agent): Promise<void> {
     const before = this.agent
-    // Keyring was locked meanwhile: a resumed link's further checks end; its card stays.
+    // OpenVTI Keyring was locked meanwhile: a resumed link's further checks end; its card stays.
     this.cancelResumeRetry()
     this.agent = agent
     if (before && before !== agent) this.retiredAgents.add(before)
@@ -2180,7 +2180,7 @@ export class VtaAgentController {
     let last: unknown
     for (let attempt = 0; attempt < HOST_SIGN_IN_TRIES; attempt++) {
       if (!live()) throw new AgentHostConnectionError('cancelled')
-      // Keyring locked meanwhile (IN-135): its agent is shut down until the
+      // OpenVTI Keyring locked meanwhile (IN-135): its agent is shut down until the
       // person unlocks, when a new one is handed over. Waiting for it spends
       // no try, and each try signs in with the agent in use now — the one
       // this began with may be shut down for good.
@@ -2573,7 +2573,7 @@ export class VtaAgentController {
   }
 
   /**
-   * Pick a link left part-way back up (IN-135): a sleep, Keyring's lock or a
+   * Pick a link left part-way back up (IN-135): a sleep, OpenVTI Keyring's lock or a
    * restart dropped it, or it failed for a reason that was not a refusal
    * (`resumableFailure`). The same temporary key is shown again — the agent
    * may already hold it — and checked once; the person can check again from
@@ -3207,13 +3207,13 @@ export class VtaAgentController {
       const managerDid = client.managerDid
       if (!managerDid) throw new DeviceActionRefused('notLinked')
       // A rule holds only the exact version it names: write one per version the agent dispatches. Unanswered
-      // (undefined), every version Keyring knows.
+      // (undefined), every version OpenVTI Keyring knows.
       const served = await client.supportedTypes()
       for (let attempt = 0; ; attempt++) {
         try {
           const model = await client.readApprovals()
           if (model.unreadable)
-            throw new DeviceActionRefused('failed', 'the approval rules hold something Keyring cannot read')
+            throw new DeviceActionRefused('failed', 'the approval rules hold something OpenVTI Keyring cannot read')
           const next = withPhoneRule(model, taskType, on, managerDid, served)
           const version = await client.writeApprovals(next, model.version)
           releaseWarn(`[VTI] ask me before: rules written, version ${model.version} → ${version}`)
@@ -3287,7 +3287,7 @@ export class VtaAgentController {
         try {
           const model = await client.readApprovals()
           if (model.unreadable)
-            throw new DeviceActionRefused('failed', 'the approval rules hold something Keyring cannot read')
+            throw new DeviceActionRefused('failed', 'the approval rules hold something OpenVTI Keyring cannot read')
           const next = withTrustedApprovers(model, approvers, keys, served)
           const version = await client.writeApprovals(next, model.version)
           releaseWarn(`[VTI] trusted approvers: rules written, version ${model.version} → ${version}`)

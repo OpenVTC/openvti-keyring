@@ -1244,7 +1244,7 @@ describe('the first chat message goes once the introduction is sent', () => {
       ['settings', (t) => t.control.sendSettings(t.record.id)],
       ['the grant', (t) => t.control.sendVdcGrant(t.record.id)],
       [
-        "Keyring's own chat line",
+        "OpenVTI Keyring's own chat line",
         (t) =>
           t.control.sendCredentialRemoved(t.record.id, 'A credential was removed', { memoryId: 'm', itemKey: 'i' }),
       ],

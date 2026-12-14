@@ -111,7 +111,7 @@ const SWAP_FAILED = {
   swapRefused: { words: /refused to finish linking this phone/, waitMs: 180000 },
 };
 const ENROL_MANAGER = path.resolve(here, "../scripts/openvtc/local-vti-stack/enrol-manager.sh");
-// What an expected refusal must say, and how long it may take. 236: "This is a community's agent. Link Keyring…";
+// What an expected refusal must say, and how long it may take. 236: "This is a community's agent. Link OpenVTI Keyring…";
 // 239: "This code is for a community's agent. …".
 const REFUSAL_WANTED = EXPECT_REFUSAL === "communityAgent" ? { words: /community's agent/i, waitMs: 120000 } : SWAP_FAILED[EXPECT_REFUSAL];
 const refusedLine = (said) => (EXPECT_REFUSAL === "communityAgent" ? `[e2e] refused as a community's agent: "${said}"` : `[e2e] swap failed as expected (${EXPECT_REFUSAL}): "${said}"`);
@@ -538,7 +538,7 @@ async function linkCase(driver, which, timing) {
     // VtaLinkCheckGrant links. Either way the ACL gains exactly one entry (the swap leaves the long-term key there).
     const later = which === "link-address-resume-later";
     const did = await addressCode();
-    sh("am", "force-stop", process.env.E2E_APP_ID || "asml.bkc.harvard.wallet");
+    sh("am", "force-stop", process.env.E2E_APP_ID || "org.openvti.keyring");
     // The case's own entry is found by its grant (fromGrant), not by the ACL's size: another leg linking a phone to the
     // same runner meanwhile grew the ACL by two (1015-1852: kk's key landed mid-case, "ACL entries 2 → 4").
     // The grant's entry, against the ACL just before it: by subject, or, when a live app's poll has rotated the key
@@ -556,7 +556,7 @@ async function linkCase(driver, which, timing) {
       return { ok: own.length === 1 && !ambiguous, text: `own entries ${own.length}${how}${ambiguous ? " · NOT JUDGED: the grant was read among several new keyring-admin entries (another leg granted on this runner at the same moment)" : ""}` };
     };
     if (!later) { console.log("[e2e] app force-stopped with the code out; granting"); grantNow(); }
-    await driver.activateApp(process.env.E2E_APP_ID || "asml.bkc.harvard.wallet");
+    await driver.activateApp(process.env.E2E_APP_ID || "org.openvti.keyring");
     // A cold start opens on "Enter PIN" a moment after launch (239 gate: the check ran before it showed).
     await waitForTestId(driver, "EnterPIN", 20000).catch(() => undefined);
     await unlockIfLocked(driver);
@@ -722,7 +722,7 @@ async function linkCase(driver, which, timing) {
     console.log(`[e2e] the app in the background ${shortS} s (${clocksSaid(t.clocks)})`);
     sh("input", "keyevent", "3");
     await idle(t.paused.shortAwayMs);
-    await driver.activateApp(process.env.E2E_APP_ID || "asml.bkc.harvard.wallet");
+    await driver.activateApp(process.env.E2E_APP_ID || "org.openvti.keyring");
     await sleep(3000);
     const shortWaiting = await existsTestId(driver, "AgentCreateWaiting", 10000);
     const shortCheck = await existsTestId(driver, "AgentCreateCheckAgain", 1000);
@@ -732,7 +732,7 @@ async function linkCase(driver, which, timing) {
     console.log(`[e2e] the app in the background ${longS} s`);
     sh("input", "keyevent", "3");
     await idle(t.paused.longAwayMs);
-    await driver.activateApp(process.env.E2E_APP_ID || "asml.bkc.harvard.wallet");
+    await driver.activateApp(process.env.E2E_APP_ID || "org.openvti.keyring");
     await sleep(3000);
     await waitForTestId(driver, "EnterPIN", 10000).catch(() => undefined);
     await unlockIfLocked(driver);
@@ -881,7 +881,7 @@ function linkCaseSkip(which) {
 class CaseSkipped extends Error {}
 
 /**
- * Cases expected to fail until a Keyring fix lands: a failure is a SKIP that says what was seen, a pass is a PASS.
+ * Cases expected to fail until an OpenVTI Keyring fix lands: a failure is a SKIP that says what was seen, a pass is a PASS.
  * Kept here: rows.js has no tracked option (another branch may add one; move this onto it then).
  */
 const TRACKED = { "scan-agent-no-rest": "tracked: expected until the scanner fix" };
@@ -1454,7 +1454,7 @@ async function testerJourney(driver) {
     execFileSync("bash", ["-c", `. "${os.homedir()}/vti-stack/stack.env"; printf %s "$VTC_DID"`], { encoding: "utf8" });
   if (vtcDid.startsWith("did:")) {
     const linkName = process.env.KEYRING_COMMUNITY_NAME || (process.env.KEYRING_COMMUNITY_DID ? "keyring-test" : "Runner lab");
-    const link = `keyring://vti/community?d=${encodeURIComponent(vtcDid)}&n=${encodeURIComponent(linkName)}`;
+    const link = `openvti://vti/community?d=${encodeURIComponent(vtcDid)}&n=${encodeURIComponent(linkName)}`;
     await pasteLinkFromHome(driver, link);
     await waitForJoinAsks(driver, 30000);
     // What the screen shows is NOT necessarily the name in the link. A name a
@@ -1545,7 +1545,7 @@ async function ensurePage() {
 
 /** An offer from a page serving another agent would link the phone there — refuse it. */
 function assertOfferForRunner(link) {
-  const o = new URL(link.replace(/^keyring:\/\//, "https://x/")).searchParams.get("o") || "";
+  const o = new URL(link.replace(/^openvti:\/\//, "https://x/")).searchParams.get("o") || "";
   const offer = JSON.parse(Buffer.from(o, "base64url").toString("utf8"));
   if (offer.vta !== runnerVtaDid()) {
     throw new Error(`the enrolment page at ${ENROL_URL} offers ${offer.vta}, not the runner VTA ${VTA_SLUG}`);

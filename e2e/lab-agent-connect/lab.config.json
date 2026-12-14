@@ -29,7 +29,7 @@
       "mode": "open"
     },
     "plugin": {
-      "what": "The agent connect plugin's pair CLI, from Keyring's fork of vta-agent-memory: the commit scripts/openvtc/PINS.json pins as vta-agent-memory-agent-connect",
+      "what": "The agent connect plugin's pair CLI, from OpenVTI Keyring's fork of vta-agent-memory: the commit scripts/openvtc/PINS.json pins as vta-agent-memory-agent-connect",
       "repository": "albertoleon7794/vta-agent-memory",
       "url": "https://github.com/albertoleon7794/vta-agent-memory.git",
       "branch": "integration/agent-connect",
@@ -79,7 +79,7 @@
       }
     },
     "cli": {
-      "what": "the agent's Rust CLI, `vta-agent-memory hcp connect` (0.8.4, hcp feature), from Keyring's fork at the commit below",
+      "what": "the agent's Rust CLI, `vta-agent-memory hcp connect` (0.8.4, hcp feature), from OpenVTI Keyring's fork at the commit below",
       "repository": "albertoleon7794/vta-agent-memory",
       "commit": "f00e427048dcc05d37db74aadb044e25876b0d1e",
       "build": "cargo build --locked --release --features hcp --bin vta-agent-memory (rustc 1.95.0), in a checkout at the commit above; LAB_HCP_CLI_BIN points at it, or copy it to binary",
@@ -93,7 +93,7 @@
       "mediator": 7072,
       "vtc": 8272
     },
-    "appId": "asml.bkc.harvard.wallet.dev",
+    "appId": "org.openvti.keyring.dev",
     "agentName": "Lab HCP agent",
     "question": "Where do I like to sit on a plane?",
     "seeded": "Prefers a window seat",
@@ -118,7 +118,7 @@
     "pin": "1234",
     "fingerprint": 1,
     "promptAnswer": {
-      "what": "How the lab answers Keyring's owner prompt (the system's \"Authenticate to retrieve secret\"): \"pin\" taps its Use PIN button at usePinAt and types pin, then touches the fingerprint only if the prompt is still up; \"fingerprint\" touches the finger only. pin is the default because on some cold boots the emulator's fingerprint token does not match the owner-confirm key (lib/fingerprint.mjs, pinCommands)",
+      "what": "How the lab answers OpenVTI Keyring's owner prompt (the system's \"Authenticate to retrieve secret\"): \"pin\" taps its Use PIN button at usePinAt and types pin, then touches the fingerprint only if the prompt is still up; \"fingerprint\" touches the finger only. pin is the default because on some cold boots the emulator's fingerprint token does not match the owner-confirm key (lib/fingerprint.mjs, pinCommands)",
       "mode": "pin",
       "usePinAt": [146, 2242]
     },

@@ -38,11 +38,11 @@ export type GivenCredential = {
   givenAt: string
   /** The credential's own end of validity, ISO 8601, when it has one. */
   validUntil?: string
-  /** {@link valueDigest} of the value Keyring last wrote under `key`. */
+  /** {@link valueDigest} of the value OpenVTI Keyring last wrote under `key`. */
   digest: string
   /**
    * The envelope's own facts, none a claim value (K23-d): the reconcile builds ruling 4's marker from them when the
-   * item no longer reads as Keyring's envelope (ruling 6).
+   * item no longer reads as OpenVTI Keyring's envelope (ruling 6).
    */
   format: EnvelopeFormat
   issuer: string
@@ -51,7 +51,7 @@ export type GivenCredential = {
   audience: string
   /** Set by the reconcile (K23-d) once ruling 4's marker is written: the item no longer holds the credential. */
   removed?: { at: string; reason: MarkReason }
-  /** Set by the reconcile (K23-d) when the item no longer holds what Keyring wrote (ruling 6); cleared when it does. */
+  /** Set by the reconcile (K23-d) when the item no longer holds what OpenVTI Keyring wrote (ruling 6); cleared when it does. */
   changedAt?: string
 }
 
@@ -108,7 +108,7 @@ export type GiveIntent = {
   at: string
   /**
    * {@link valueDigest} of each envelope a put was sent with and not answered: the put may have landed, so an item
-   * with one of these digests is Keyring's own on the retry, never `keyTaken`.
+   * with one of these digests is OpenVTI Keyring's own on the retry, never `keyTaken`.
    */
   written?: string[]
 }

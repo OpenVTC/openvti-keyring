@@ -4,13 +4,13 @@
  *   fresh install → onboarding on both → the "DIDComm v2", "wallet mailbox"
  *   and "TSP envelope carriage" developer settings confirmed on (all on by
  *   default; a switch found off is tapped and the app restarted) → each
- *   wallet's mailbox open at Keyring's mailbox mediator → wallet A mints an
+ *   wallet's mailbox open at OpenVTI Keyring's mailbox mediator → wallet A mints an
  *   out-of-band/2.0 invitation through its mailbox → wallet B pastes it → the
  *   relationship Trust Task runs with every document sealed as a TSP envelope
  *   and delivered on the v2 connection through the two mailboxes → both VRCs.
  *
  * Proves the carriage selection (TSP flag on + v2 connection → TSP) and the
- * adapter's v2 key agreement on devices. Not interop: Keyring's own TSP on
+ * adapter's v2 key agreement on devices. Not interop: OpenVTI Keyring's own TSP on
  * both ends, double-wrapped inside DIDComm v2 authcrypt by design.
  *
  * Two Android emulators (logcat markers). The APK's app/.env must carry

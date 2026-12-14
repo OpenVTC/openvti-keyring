@@ -5,9 +5,9 @@
  * What the sheet can ask, from bifold #937 on:
  * - The phone's own biometrics (Biometric Unlock on): Confirm opens the OS prompt, which Appium cannot answer, so a
  *   real device hands it to the operator ("os").
- * - The Keyring PIN (Biometric Unlock off, no biometrics set up on the phone, which is every emulator and simulator,
+ * - The OpenVTI Keyring PIN (Biometric Unlock off, no biometrics set up on the phone, which is every emulator and simulator,
  *   or the biometric key missing): Confirm opens a PIN entry, filled here with the run's PIN ("pin").
- * - Nothing it can check (only Cancel left: Keyring can't check the PIN on this screen): that is an app state, not a
+ * - Nothing it can check (only Cancel left: OpenVTI Keyring can't check the PIN on this screen): that is an app state, not a
  *   harness one, so it fails the step in words.
  * Before #937 an emulator never saw the sheet: the confirm was skipped on a phone with no biometrics ("none").
  */
@@ -24,10 +24,10 @@ async function goneWithin(io, key, ms) {
 }
 
 const ONLY_CANCEL =
-  "the confirm sheet offers only Cancel: Keyring can't check the PIN on this screen (app state; reopen the app with the PIN)";
+  "the confirm sheet offers only Cancel: OpenVTI Keyring can't check the PIN on this screen (app state; reopen the app with the PIN)";
 
 /**
- * Answer the confirm sheet if it is showing. Returns how: "none" (no sheet), "pin" (the Keyring PIN was typed and the
+ * Answer the confirm sheet if it is showing. Returns how: "none" (no sheet), "pin" (the OpenVTI Keyring PIN was typed and the
  * entry closed), or "os" (Confirm tapped; the OS prompt is the operator's). Throws when the sheet offers only Cancel,
  * or the PIN entry stays open after its Confirm.
  *
@@ -43,20 +43,20 @@ export async function answerConfirmSheet(io, { pin, appearWithin = 1500, pinWith
   }
   log(`confirm sheet up after ${now() - asked} ms`);
   // Two taps at most: when the biometric key is not there, the first Confirm leaves the sheet up, now offering the
-  // Keyring PIN under the same button.
+  // OpenVTI Keyring PIN under the same button.
   for (let tap = 1; tap <= 2; tap++) {
     await io.tap("ConfirmBiometric");
     if (await io.exists("ConfirmActionEnterPIN", pinWithin)) {
       await io.typePin("ConfirmActionEnterPIN", pin);
       await io.tap("ConfirmActionWithPIN");
       if (await goneWithin(io, "ConfirmActionEnterPIN", closeWithin)) {
-        log("confirmed with the Keyring PIN");
+        log("confirmed with the OpenVTI Keyring PIN");
         return "pin";
       }
-      throw new Error("the Keyring PIN entry is still open after its Confirm (a wrong PIN, or the tap was lost)");
+      throw new Error("the OpenVTI Keyring PIN entry is still open after its Confirm (a wrong PIN, or the tap was lost)");
     }
     if (tap === 1 && (await io.exists("ConfirmBiometric", 500))) continue;
-    // Confirm gone and Cancel left: the sheet says Keyring can't check the PIN here.
+    // Confirm gone and Cancel left: the sheet says OpenVTI Keyring can't check the PIN here.
     if (await io.exists("CancelBiometric", 300)) throw new Error(ONLY_CANCEL);
     // Neither button: the sheet is waiting on the OS prompt.
     return "os";

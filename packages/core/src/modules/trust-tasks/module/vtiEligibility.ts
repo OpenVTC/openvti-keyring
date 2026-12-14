@@ -20,7 +20,7 @@
  * caller, which gets the verified credential's `credentialStatus`, as upstream
  * leaves it (`VerifiedEligibility::credential_status`).
  *
- * One deliberate addition: Keyring vetters up to build 223 presented with
+ * One deliberate addition: OpenVTI Keyring vetters up to build 223 presented with
  * `nonce` = their own desk uuid (echoed as the response's `requestId`) and an
  * `assertionMethod` proof. That exact shape is accepted, logged as legacy,
  * until {@link LEGACY_ELIGIBILITY_UNTIL}; nothing else gets a second path.
@@ -48,8 +48,8 @@ const DTG_REGISTRY_CONTEXT_V1 = 'https://registry.trustoverip.org/dtg/context/v1
 /** vta-sdk `vetting/card.rs:45` `CLOCK_SKEW`, applied to the grant's window at eligibility.rs:332. */
 export const ELIGIBILITY_CLOCK_SKEW_MS = 60 * 1000
 /**
- * After this day a presentation in the pre-224 Keyring shape is refused like
- * any other that does not verify. Every Keyring vetter should have updated by
+ * After this day a presentation in the pre-224 OpenVTI Keyring shape is refused like
+ * any other that does not verify. Every OpenVTI Keyring vetter should have updated by
  * then; the date is the whole of the policy, so moving it is a code change.
  */
 export const LEGACY_ELIGIBILITY_UNTIL = '2026-11-01'
@@ -70,7 +70,7 @@ export interface EligibilityExpectations {
   domain: string
   now: Date
   /**
-   * The response's `requestId`: what a Keyring vetter up to 223 put in
+   * The response's `requestId`: what an OpenVTI Keyring vetter up to 223 put in
    * `nonce`. Only used to recognise that shape; absent, there is no legacy path.
    */
   legacyRequestId?: string
@@ -78,7 +78,7 @@ export interface EligibilityExpectations {
 
 /**
  * Why a presentation did not show eligibility — the codes a screen words.
- * `legacyExpired` is the pre-224 Keyring shape after {@link LEGACY_ELIGIBILITY_UNTIL}.
+ * `legacyExpired` is the pre-224 OpenVTI Keyring shape after {@link LEGACY_ELIGIBILITY_UNTIL}.
  */
 export type EligibilityRefusal =
   | 'malformed'
@@ -105,7 +105,7 @@ export type EligibilityResult =
       validUntil: string
       /** For the caller's revocation check. */
       credentialStatus?: unknown
-      /** Set when accepted in the pre-224 Keyring shape: why it was recognised as such. */
+      /** Set when accepted in the pre-224 OpenVTI Keyring shape: why it was recognised as such. */
       legacy?: string
     }
   | { ok: false; reason: EligibilityRefusal; detail: string }
@@ -168,7 +168,7 @@ export async function verifyEligibilityPresentation(
   if (vp.holder !== expect.vetter) return refuse('holder', `holder ${vp.holder} is not the vetter asked`)
 
   const purpose = (vp.proof as { proofPurpose?: unknown } | undefined)?.proofPurpose
-  // The pre-224 Keyring shape, recognised exactly: its nonce is the vetter's
+  // The pre-224 OpenVTI Keyring shape, recognised exactly: its nonce is the vetter's
   // own requestId (echoed in the response), its proof is for assertionMethod,
   // and its domain is still the applicant. An openvtc presentation can never
   // look like this — its nonce is our request id.
@@ -183,11 +183,11 @@ export async function verifyEligibilityPresentation(
     if (expect.now.getTime() >= Date.parse(`${LEGACY_ELIGIBILITY_UNTIL}T00:00:00Z`))
       return refuse(
         'legacyExpired',
-        `the pre-224 Keyring presentation shape is refused from ${LEGACY_ELIGIBILITY_UNTIL}`
+        `the pre-224 OpenVTI Keyring presentation shape is refused from ${LEGACY_ELIGIBILITY_UNTIL}`
       )
     if (!(await verifyDocumentProof(agent, vp, expect.vetter)))
       return refuse('proof', 'the presentation proof does not verify under the vetter')
-    legacy = `nonce is the vetter's requestId (${expect.legacyRequestId}), not our request id, and the proof is for assertionMethod — a Keyring vetter up to build 223`
+    legacy = `nonce is the vetter's requestId (${expect.legacyRequestId}), not our request id, and the proof is for assertionMethod — an OpenVTI Keyring vetter up to build 223`
   } else {
     if (vp.nonce !== expect.challenge) return refuse('nonce', 'nonce is not the id of the request we sent')
     if (vp.domain !== expect.domain) return refuse('domain', 'domain is not our join DID')

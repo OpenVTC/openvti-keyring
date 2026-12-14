@@ -1,13 +1,13 @@
 /**
  * PR E: the checks an openvtc client runs on the vetting documents it
- * accepts, ported to Keyring's two seats and its inbox, and the producer
+ * accepts, ported to OpenVTI Keyring's two seats and its inbox, and the producer
  * fixes they forced (conformance inventory, 2026-09-25):
  *
  * - the vetter's card check — vta-sdk `verify_card` (card.rs:270-327) after
  *   openvtc's session check (vetter.rs:547-551);
- * - the session Keyring produces — `parentThreadId` (vetting/session/0.1
+ * - the session OpenVTI Keyring produces — `parentThreadId` (vetting/session/0.1
  *   spec.md:94) and a 15-minute `expiresAt` (openvtc book.rs:45);
- * - the session Keyring's applicant accepts — openvtc `on_session`
+ * - the session OpenVTI Keyring's applicant accepts — openvtc `on_session`
  *   (applicant.rs:774-791);
  * - credentials from a community — openvtc `handle_credential_issue`
  *   (messaging.rs:872-927) and `vetter_grant` (inbound.rs:834-857);
@@ -214,7 +214,7 @@ describe("the vetter's card check, as vta-sdk verify_card", () => {
 
   // Salted credentials are coming (maintainer sync, 2026-09-25): optional salt
   // members that must be honoured when present. Until the spec defines them,
-  // a card that carries a member Keyring does not know, a salt among them, is
+  // a card that carries a member OpenVTI Keyring does not know, a salt among them, is
   // read for the members it does know, and its proof is checked over the card
   // exactly as it arrived, so the extra member is still covered by the
   // applicant's signature.
@@ -412,10 +412,10 @@ describe("the vetter's desk records why a card was refused", () => {
 })
 
 // ---------------------------------------------------------------------------
-// 2. The session Keyring produces, and the card that answers it
+// 2. The session OpenVTI Keyring produces, and the card that answers it
 // ---------------------------------------------------------------------------
 
-describe('the session Keyring opens', () => {
+describe('the session OpenVTI Keyring opens', () => {
   it('names the request exchange as parentThreadId and closes in 15 minutes', async () => {
     sent.length = 0
     const { store } = memoryStore({
@@ -486,7 +486,7 @@ function applicationWith(request: Partial<VettingApplicationRequest> = {}): Vett
 }
 
 // ---------------------------------------------------------------------------
-// 3. The session Keyring's applicant accepts
+// 3. The session OpenVTI Keyring's applicant accepts
 // ---------------------------------------------------------------------------
 
 describe("the applicant takes a session as openvtc's on_session does", () => {
@@ -866,7 +866,7 @@ describe("the applicant reads a vetter's refusal", () => {
     expect(await refusal('0.3', after)).toMatchObject({ status: 'sent' })
   })
 
-  it('never in a version Keyring does not emit', async () => {
+  it('never in a version OpenVTI Keyring does not emit', async () => {
     expect(await refusal('0.4', before)).toMatchObject({ status: 'sent' })
     expect(await refusal('0.7', after)).toMatchObject({ status: 'sent' })
   })
@@ -898,7 +898,7 @@ describe("an approver's consent decision", () => {
 describe("the vetter's statement delivery", () => {
   /**
    * openvtc b52dc28 (#392) opens a statement delivery as a Trust Task document
-   * (vetting/wire.rs:218-240 `open`) and refused Keyring's bare body as
+   * (vetting/wire.rs:218-240 `open`) and refused OpenVTI Keyring's bare body as
    * "malformed vetting document: missing field `id`" (226 gate, TUI P2,
    * 17:41:17Z). Its own sender is wire.rs:188-205 `credential_delivery`.
    */

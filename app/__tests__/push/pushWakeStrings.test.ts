@@ -1,6 +1,6 @@
 /**
  * The one line a push wake shows (push notifications plan §3, step 1.6): the
- * gateway sends only the key `KEYRING_WAKE`, and the phone shows its own string
+ * gateway sends only the key `OPENVTI_KEYRING_WAKE`, and the phone shows its own string
  * for it. It must exist, non-empty, in every language the app ships, on both
  * platforms, and the iOS strings must be in the app bundle. A tap opens the
  * waiting approvals, and only in a build that names a push gateway.
@@ -13,7 +13,7 @@ import { APPROVALS_LINK, MESSAGES_LINK } from '@bifold/core'
 import { MESSAGE_WAKE_PREFIX, openApprovalsOnTap, tapKind } from '@/push/pushHandlers'
 
 const APP = path.join(__dirname, '..', '..')
-const KEY = 'KEYRING_WAKE'
+const KEY = 'OPENVTI_KEYRING_WAKE'
 
 const ANDROID = ['values', 'values-fr', 'values-pt-rBR'].map((d) =>
   path.join(APP, 'android', 'app', 'src', 'main', 'res', d, 'strings.xml')
@@ -157,11 +157,11 @@ describe('the iOS notification delegate', () => {
   })
 })
 
-// IN-309: a wake that arrives while Keyring is open was dropped by iOS, since
+// IN-309: a wake that arrives while OpenVTI Keyring is open was dropped by iOS, since
 // the AppDelegate did not say how to present it. Native code is not run here,
 // so this reads it: the method exists, shows a wake as a banner with its
 // sound and no icon badge, and leaves every other notification as it was.
-describe('a wake that arrives while Keyring is open (iOS)', () => {
+describe('a wake that arrives while OpenVTI Keyring is open (iOS)', () => {
   const delegate = () => fs.readFileSync(path.join(APP, 'ios', 'AriesBifold', 'AppDelegate.mm'), 'utf8')
   const method = () => {
     const src = delegate()
@@ -184,7 +184,7 @@ describe('a wake that arrives while Keyring is open (iOS)', () => {
     expect(body).toMatch(/completionHandler\(UNNotificationPresentationOptionNone\)/)
   })
 
-  // A message wake while Keyring is open: the message arrives in the app,
+  // A message wake while OpenVTI Keyring is open: the message arrives in the app,
   // and the in-app notice says so; a banner too would say it twice.
   it('a message wake is not presented: only an approval wake gets the banner', () => {
     const body = method()

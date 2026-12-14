@@ -12,14 +12,14 @@ const SPEC = 'https://trusttasks.org/spec/'
 const all = new Set<RoomsOperation>(ROOMS_OPERATIONS)
 
 describe('deriveCapabilities', () => {
-  it('gives every operation a status, and nothing is available before Keyring builds it', () => {
+  it('gives every operation a status, and nothing is available before OpenVTI Keyring builds it', () => {
     const caps = deriveCapabilities({ agentLinked: true, servedTypes: [], built: new Set() })
     expect(Object.keys(caps).sort()).toEqual([...ROOMS_OPERATIONS].sort())
     expect(Object.values(caps).filter((c) => c.status === 'available')).toEqual([])
     expect(caps.listMyRooms).toMatchObject({ status: 'comingSoon', reason: 'clientNotBuilt' })
   })
 
-  it('keeps upstream gaps and admin-only operations apart from Keyring’s own gaps', () => {
+  it('keeps upstream gaps and admin-only operations apart from OpenVTI Keyring’s own gaps', () => {
     const caps = deriveCapabilities({ agentLinked: true, servedTypes: [], built: all })
     expect(caps.groupChat).toMatchObject({ status: 'comingSoon', reason: 'notBuiltUpstream' })
     expect(caps.requestToJoin).toMatchObject({ status: 'comingSoon', reason: 'notBuiltUpstream' })
@@ -59,7 +59,7 @@ describe('deriveCapabilities', () => {
   })
 })
 
-describe('posting needs rooms/keys/act at a version Keyring speaks', () => {
+describe('posting needs rooms/keys/act at a version OpenVTI Keyring speaks', () => {
   const at = (...versions: string[]) =>
     deriveCapabilities({
       agentLinked: true,

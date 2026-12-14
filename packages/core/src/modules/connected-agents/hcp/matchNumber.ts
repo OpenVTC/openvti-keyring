@@ -4,7 +4,7 @@
  * 10000, as 4 decimal digits with leading zeros. `threadId` is the full `urn:uuid:…`.
  *
  * Not a secret: anyone who sees the QR can compute it. Its value is the comparison, since a substituted link changes
- * the client's VID or the thread, and with them the number. Keyring never displays it, so the person reads it from
+ * the client's VID or the thread, and with them the number. OpenVTI Keyring never displays it, so the person reads it from
  * their own terminal, and never logs it (plan §6).
  *
  * @module connected-agents/hcp/matchNumber

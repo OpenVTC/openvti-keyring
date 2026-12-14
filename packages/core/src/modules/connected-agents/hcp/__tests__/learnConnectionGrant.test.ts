@@ -132,7 +132,7 @@ describe('loadHcpWhatItSaw for a record with no grant id', () => {
   it('not issued yet: nothing saved, no rows, no summary line, no "hasn\'t read anything yet", just "can\'t tell yet"', async () => {
     const { store, ready } = setup()
     await ready
-    // The log has a read (under a grant Keyring cannot place), and the summary says 3 reads.
+    // The log has a read (under a grant OpenVTI Keyring cannot place), and the summary says 3 reads.
     const v = vta(READS)
     const view = asView(await loadHcpWhatItSaw({ port: v.port, store, clock }, CLIENT_VID, 'n'))
     expect(view).toMatchObject({ rows: [], unknown: { key: 'WhatItSawUnknown' } })

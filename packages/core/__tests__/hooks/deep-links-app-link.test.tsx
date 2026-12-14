@@ -21,7 +21,7 @@ jest.mock('../../src/contexts/activity', () => ({
 // eslint-disable-next-line import/first
 import { openAppLink, useDeepLinks } from '../../src/hooks/deep-links'
 
-const LINK = 'keyring://vta/approvals'
+const LINK = 'openvti://vta/approvals'
 
 beforeEach(() => {
   mockDispatch.mockReset()

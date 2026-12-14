@@ -2,7 +2,8 @@ name: OTA fingerprint (diagnostic)
 
 # Computes the native fingerprint as each side of an over-the-air update does,
 # and fails unless they agree:
-# - store-ios / store-android: the store builds' steps (staging.yaml) up to
+# - store-ios / store-android: the store builds' steps (that workflow was removed from this
+#   repository) up to
 #   their record-fingerprint.sh step, which is what a store build records.
 # - publisher-ios / publisher-android: ota-publish.yml's steps for that
 #   platform, on the same runner, up to its native-config.mjs.

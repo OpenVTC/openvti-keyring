@@ -7,7 +7,7 @@
  *              its public profile (`GET {VTCRest}/community/public-profile`),
  *              both served by the community's own service under its own DID.
  *              Self-asserted, but that community's own words: shown plainly.
- *   claimed    the `&n=` of a `keyring://vti/community?d=…&n=…` link, asserted
+ *   claimed    the `&n=` of a `openvti://vti/community?d=…&n=…` link, asserted
  *              by whoever wrote the link, who may be anyone. Shown, but said
  *              to be what the link claims. A published name replaces it.
  *   neither    nothing has named it. It is "an unnamed community (<ref>)",

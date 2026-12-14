@@ -8,10 +8,10 @@
  *
  * Two pairs carry them:
  *
- * - A pair built here with Keyring's own builders and a fake signer (as in `vdc.test.ts`). Each defect is re-signed,
+ * - A pair built here with OpenVTI Keyring's own builders and a fake signer (as in `vdc.test.ts`). Each defect is re-signed,
  *   and a grant's defect gets an acceptance of that very grant, so the pair otherwise verifies and the shape is the
  *   only thing that can refuse it. The control shows the same pair, undefected, is `ok`.
- * - The shared vectors' good pair (`vectors/vdc.json`, read, never edited), with Keyring's real proof check. The
+ * - The shared vectors' good pair (`vectors/vdc.json`, read, never edited), with OpenVTI Keyring's real proof check. The
  *   defect is not re-signed, so its proof would fail too: the answer is still the shape's, as shape comes first.
  *
  * In both, no proof is checked: the record is refused before any.
@@ -91,7 +91,7 @@ const check = (
   })
 
 describe('verifyDelegationRecord, §7 step 4 shape refusals (§7.14 clause 11)', () => {
-  describe("a pair built by Keyring's builders, each defect re-signed so the pair otherwise verifies", () => {
+  describe("a pair built by OpenVTI Keyring's builders, each defect re-signed so the pair otherwise verifies", () => {
     const PERSONA = 'did:webvh:QmPersona:persona.example.org'
     const K_A = 'did:key:z6MkiTBz1ymuepAQ4HEHYSF1H8quG5GLVVQR3djdX3mDooWp'
     const ISSUED = Date.parse('2026-11-25T12:00:00Z')
@@ -149,7 +149,7 @@ describe('verifyDelegationRecord, §7 step 4 shape refusals (§7.14 clause 11)',
     })
   })
 
-  describe("the shared vectors' good pair with Keyring's real proof check, each defect not re-signed", () => {
+  describe("the shared vectors' good pair with OpenVTI Keyring's real proof check, each defect not re-signed", () => {
     const vectors = JSON.parse(readFileSync(join(__dirname, '..', '..', 'vectors', 'vdc.json'), 'utf8')) as {
       dids: { ownerPersona: string; agentDid: string }
       grant: Credential

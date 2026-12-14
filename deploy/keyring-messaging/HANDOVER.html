@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Keyring Push Gateway Handover</title>
+<title>OpenVTI Keyring Push Gateway Handover</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&display=swap">
@@ -127,11 +127,11 @@ nav.toc ol{counter-reset:none}
   <main>
     <header>
       <div class="kicker">Handover · for the engineer running it</div>
-      <h1>Keyring push gateway</h1>
+      <h1>OpenVTI Keyring push gateway</h1>
     </header>
-<p>This document is for a backend engineer who will run Keyring's push wake-up
+<p>This document is for a backend engineer who will run OpenVTI Keyring's push wake-up
 gateway, and the mediator it receives wake-ups through, on a server. It assumes you know Linux, Docker and DNS. It assumes no
-background in Keyring or in the identity technology it uses: §1 defines every
+background in OpenVTI Keyring or in the identity technology it uses: §1 defines every
 term. It is self-contained, so you can read it without the repository.
 Secrets are not in it; each one says where it comes from.</p>
 <blockquote class="status-box">
@@ -179,7 +179,7 @@ agent's wake went through the bundled mediator to the gateway and on to
 Apple:
 <ul>
 <li>with the app in the background, the banner &quot;Something is waiting for you
-in Keyring.&quot; showed 6.5 s after the request. Do Not Disturb had hidden
+in OpenVTI Keyring.&quot; showed 6.5 s after the request. Do Not Disturb had hidden
 it until it was turned off;</li>
 <li>with the app force-quit, the banner showed 11.4 s after the request;</li>
 <li>tapping the banner opens the app, but not yet on the waiting request.
@@ -210,11 +210,11 @@ moves <code>package_ref</code> to that merge commit and <code>package_branch</co
 <p><strong>The production test in §10 is what turns it production-ready.</strong></p>
 </blockquote>
 <h2 id="1-what-the-gateway-is-and-the-terms-used-here" tabindex="-1">1. What the gateway is, and the terms used here</h2>
-<p>Keyring is a wallet app for phones. Each person using it has an <strong>agent</strong>: a
+<p>OpenVTI Keyring is a wallet app for phones. Each person using it has an <strong>agent</strong>: a
 server-side service that acts for them. Sometimes the agent needs the person,
 for example to approve a request. If the app is closed, the agent can't reach
 it. The gateway solves that one problem: it is a <strong>doorbell</strong>. The agent rings
-it, the phone shows a notification, and the person opens Keyring, which then
+it, the phone shows a notification, and the person opens OpenVTI Keyring, which then
 fetches the actual request from the agent directly.</p>
 <figure>
         <div class="svgbox">
@@ -315,18 +315,18 @@ fetches the actual request from the agent directly.</p>
 <h3 id="what-it-holds-sends-and-does" tabindex="-1">What it holds, sends and does</h3>
 <p><strong>It holds:</strong></p>
 <ul>
-<li>Keyring's Apple (APNs) and Google (FCM) push credentials;</li>
+<li>OpenVTI Keyring's Apple (APNs) and Google (FCM) push credentials;</li>
 <li>the phones' push tokens, each behind a handle.</li>
 </ul>
-<p><strong>It sends</strong> a push with <strong>no content</strong>. Apple and Google see that a Keyring
+<p><strong>It sends</strong> a push with <strong>no content</strong>. Apple and Google see that an OpenVTI Keyring
 push went to a phone at a certain time, and nothing else. The phone shows one
-fixed line from its own strings (&quot;Something is waiting for you in Keyring.&quot;),
+fixed line from its own strings (&quot;Something is waiting for you in OpenVTI Keyring.&quot;),
 then gets the actual request from its agent.</p>
 <p><strong>It doesn't:</strong></p>
 <ul>
 <li>carry messages;</li>
 <li>hold user data beyond push tokens;</li>
-<li>replace Keyring's mailbox, the mediator the app itself uses.</li>
+<li>replace OpenVTI Keyring's mailbox, the mediator the app itself uses.</li>
 </ul>
 <p><strong>Who may use it.</strong> The three Trust Tasks, in order:</p>
 <ol>
@@ -410,7 +410,7 @@ they change which values go into <code>.env</code> and who runs §8.</p>
 <tr>
 <td><strong>Which VTA issues the gateway's identity</strong></td>
 <td>An admin of that VTA runs §8 step 2</td>
-<td>The VTA service that hosts Keyring's agents in production. Its admin runs step 2 (the project lead, or that service's operator), so you don't need to run a VTA yourself</td>
+<td>The VTA service that hosts OpenVTI Keyring's agents in production. Its admin runs step 2 (the project lead, or that service's operator), so you don't need to run a VTA yourself</td>
 </tr>
 <tr>
 <td><strong>Which DID host (<code>WEBVH_SERVER</code>)</strong></td>
@@ -446,7 +446,7 @@ registration is refused.</p>
 <td>Every new person's agent means a configuration change and a restart</td>
 </tr>
 <tr>
-<td><strong>DID hosts</strong> (<code>GATEWAY_ALLOWED_CONTROLLER_HOSTS</code>, Keyring's patch 0002)</td>
+<td><strong>DID hosts</strong> (<code>GATEWAY_ALLOWED_CONTROLLER_HOSTS</code>, OpenVTI Keyring's patch 0002)</td>
 <td>Any <code>did:webvh</code> or <code>did:web</code> agent whose DID is published on a listed host: an exact host, or <code>*.</code> plus a domain for its subdomains (never the domain itself). Works next to the exact list</td>
 <td>Safe only while the host is closed: if anyone could publish a DID there, this is as open as <code>*</code>. Agents with other DID methods (<code>did:key</code>, <code>did:peer</code>) still need the exact list. Cannot be combined with <code>*</code></td>
 </tr>
@@ -457,7 +457,7 @@ registration is refused.</p>
 </tr>
 </tbody>
 </table></div>
-<p>Why we recommend the DID hosts: each Keyring user has their own agent, so an
+<p>Why we recommend the DID hosts: each OpenVTI Keyring user has their own agent, so an
 exact list would need a change and a restart for every new user. The agents'
 DID hosts are closed (nobody can publish a DID there except through the
 operators), and an agent's host is part of its DID and is where its document
@@ -530,11 +530,11 @@ come from its default for strangers (§7). Narrowing it further cuts them off.</
 </ul>
 <h2 id="4-getting-the-package-and-the-image" tabindex="-1">4. Getting the package and the image</h2>
 <p><strong>The package</strong> is the folder <code>deploy/keyring-messaging/</code> in the public
-repository <code>berkmancenter/keyring-wallet</code>. It isn't on <code>main</code> yet: it lives on
+repository <code>OpenVTC/openvti-keyring</code>. It isn't on <code>main</code> yet: it lives on
 the branch <code>deploy/push-gateway-test</code> (draft pull request #241). Either clone
 that branch, which needs no GitHub access rights:</p>
-<pre><code class="language-sh">git clone -b deploy/push-gateway-test https://github.com/berkmancenter/keyring-wallet.git
-cd keyring-wallet/deploy/keyring-messaging
+<pre><code class="language-sh">git clone -b deploy/push-gateway-test https://github.com/OpenVTC/openvti-keyring.git
+cd openvti-keyring/deploy/keyring-messaging
 </code></pre>
 <p>or ask the project lead for a tarball of the folder. It contains:</p>
 <div class="tablebox"><table>
@@ -611,7 +611,7 @@ Upstream publishes no image, so there are two ways to get one:</p>
 </table></div>
 <p>To load a CI build (<code>gh</code> is GitHub's CLI, logged in with <code>gh auth login</code>; pick
 <code>amd64</code> for most servers):</p>
-<pre><code class="language-sh">gh run download &lt;run-id&gt; -R berkmancenter/keyring-wallet -n vti-push-gateway-image-amd64
+<pre><code class="language-sh">gh run download &lt;run-id&gt; -R OpenVTC/openvti-keyring -n vti-push-gateway-image-amd64
 docker load -i vti-push-gateway.tar
 docker image ls keyring-messaging/vti-push-gateway
 </code></pre>
@@ -689,8 +689,8 @@ dig +short mediator.example.org
 </code></pre>
 <p>Expected: this server's public IP, twice.</p>
 <p><strong>4. Get the package</strong> (§4) into <code>/opt</code>:</p>
-<pre><code class="language-sh">sudo git clone -b deploy/push-gateway-test https://github.com/berkmancenter/keyring-wallet.git /opt/keyring-wallet
-sudo ln -s /opt/keyring-wallet/deploy/keyring-messaging /opt/keyring-messaging
+<pre><code class="language-sh">sudo git clone -b deploy/push-gateway-test https://github.com/OpenVTC/openvti-keyring.git /opt/openvti-keyring
+sudo ln -s /opt/openvti-keyring/deploy/keyring-messaging /opt/keyring-messaging
 cd /opt/keyring-messaging &amp;&amp; ls
 </code></pre>
 <p>Expected: <code>Caddyfile  HANDOVER.md  README.md  docker-compose.yml  gateway  tools</code>
@@ -832,7 +832,7 @@ GATEWAY_APNS_TEAM_ID=&lt;TEAMID&gt;
 # The app bundle IDs registrations may name, comma-separated. A registration
 # naming any other is refused. The test app only, until the production test
 # passes; then add the release app (§10).
-GATEWAY_APNS_TOPICS=asml.bkc.harvard.wallet.pushtest
+GATEWAY_APNS_TOPICS=org.openvti.keyring.pushtest
 
 # Google: the service-account key file. Blank = FCM off.
 GATEWAY_FCM_SERVICE_ACCOUNT_FILE=/run/secrets/gateway/fcm-service-account.json
@@ -841,7 +841,7 @@ GATEWAY_FCM_SERVICE_ACCOUNT_FILE=/run/secrets/gateway/fcm-service-account.json
 # shown by the phone's system as a notification, using the app's own string
 # for this key, in the phone's language. Background wakes stay silent.
 # Blank = every wake silent (upstream behaviour).
-GATEWAY_ALERT_LOC_KEY=KEYRING_WAKE
+GATEWAY_ALERT_LOC_KEY=OPENVTI_KEYRING_WAKE
 GATEWAY_ALERT_TITLE_LOC_KEY=
 # Repeated wakes replace each other on the phone instead of stacking up.
 GATEWAY_ALERT_COLLAPSE_ID=keyring-wake
@@ -1337,7 +1337,7 @@ needs nothing extra.</li>
 with the modes from §5, and <code>secrets/mediator/</code> owned by 10002. Then load the image and run <code>sudo docker compose up -d</code>.</p>
 <p>Losing the store is survivable but disruptive. Every phone's handle is gone,
 so wakes stop until each phone turns notifications off and on again in
-Keyring. Losing the gateway's identity file means a new identity (§8). Agents then
+OpenVTI Keyring. Losing the gateway's identity file means a new identity (§8). Agents then
 refuse to wake the new DID, so every phone has to register again too. Losing
 the mediator's keys means a new mediator DID, and so a new gateway identity as
 well.</p>
@@ -1399,7 +1399,7 @@ modes 700/600.</p>
 ones you were sent);</li>
 <li><code>FCM (Firebase Cloud Messaging) sender enabled</code>;</li>
 <li><code>visible alert mode: interactive wakes are shown as notifications</code>, with
-<code>loc_key=KEYRING_WAKE</code>;</li>
+<code>loc_key=OPENVTI_KEYRING_WAKE</code>;</li>
 <li><code>APNs topic allow-list</code>, naming the test app;</li>
 <li><code>controller allowlist</code> with <code>controllers=N listed</code> (and
 <code>, hosts …</code> when DID hosts are set), or the open-mode warning if <code>*</code>
@@ -1433,7 +1433,7 @@ it relayed a stranger's message: stop, and tell us.</p>
 <p>Send us the gateway's URL, the gateway's DID and the mediator's DID. <strong>The production test</strong>, which we
 run with you:</p>
 <ul>
-<li>We build Keyring's push-test app with <code>https://&lt;host&gt;</code> as its gateway, and
+<li>We build OpenVTI Keyring's push-test app with <code>https://&lt;host&gt;</code> as its gateway, and
 install it on a test iPhone and a test Android phone.</li>
 <li>Each phone links to our test agent (its DID is in your allowlist) and
 turns notifications on. <code>gateway_register_total</code> and
@@ -1447,11 +1447,11 @@ the line appears in the first two cases and not in the third, and
 <li>
 <p>After the test passes, add the release app's bundle ID to the topics and
 restart:</p>
-<pre><code class="language-sh"># in .env: GATEWAY_APNS_TOPICS=asml.bkc.harvard.wallet.pushtest,asml.bkc.harvard.wallet
+<pre><code class="language-sh"># in .env: GATEWAY_APNS_TOPICS=org.openvti.keyring.pushtest,org.openvti.keyring
 sudo docker compose up -d gateway
 </code></pre>
 <p>If you chose an exact allowlist, keep adding agents' DIDs as the project
-sends them (agents on a listed DID host need nothing). Keyring then ships a release pointing at this URL; when is the
+sends them (agents on a listed DID host need nothing). OpenVTI Keyring then ships a release pointing at this URL; when is the
 project's call. Push goes live for users only then.</p>
 </li>
 </ol>
@@ -1707,8 +1707,8 @@ else is a <code>WARN</code> or <code>ERROR</code> line while the gateway keeps r
 </tr>
 <tr>
 <td>A phone shows nothing, but the wake shows <code>delivered</code></td>
-<td>Notifications are off for Keyring on the phone, or the app was open (by design, nothing shows then)</td>
-<td>Check the phone's notification settings for Keyring</td>
+<td>Notifications are off for OpenVTI Keyring on the phone, or the app was open (by design, nothing shows then)</td>
+<td>Check the phone's notification settings for OpenVTI Keyring</td>
 </tr>
 </tbody>
 </table></div>
@@ -1814,7 +1814,7 @@ known.</li>
 <li><strong>No unregister.</strong> A removed phone's handle and token stay in the store. They
 can't be used once no agent wakes them, but they are still stored tokens.</li>
 <li><strong>Disabling or wiping a device at the agent doesn't clear its wake channel</strong>
-(tracked as VTI-Q37). Only the phone clearing its own channel does. Keyring's
+(tracked as VTI-Q37). Only the phone clearing its own channel does. OpenVTI Keyring's
 app clears it when it unlinks; a phone that is lost can't.</li>
 <li><strong>Timing is visible.</strong> The gateway, Apple and Google see <em>when</em> a wake goes
 out, and that correlates with the agent's activity. The content is never

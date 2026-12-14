@@ -5,7 +5,7 @@ name: Push gateway image
 # served agent's registration accepted, any other agent's refused), and uploads
 # the image as this run's artifact. Nothing is pushed to a registry.
 #
-#   gh run download <run-id> -R berkmancenter/keyring-wallet -n vti-push-gateway-image-arm64
+#   gh run download <run-id> -R OpenVTC/openvti-keyring -n vti-push-gateway-image-arm64
 #   docker load -i vti-push-gateway.tar
 #
 # One job per architecture on a native runner: arm64 for Apple-silicon Macs,
@@ -28,7 +28,7 @@ permissions:
 
 jobs:
   gateway-tests:
-    # The gateway's own test suite at the pinned commit, with Keyring's patches
+    # The gateway's own test suite at the pinned commit, with OpenVTI Keyring's patches
     # applied (deploy/keyring-messaging/gateway/patches/), so a patch that stops
     # applying or breaks a test fails here and not in an image build.
     name: Gateway tests with patches

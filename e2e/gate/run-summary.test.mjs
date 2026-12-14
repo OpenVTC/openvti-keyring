@@ -222,7 +222,7 @@ test('a full gate where every core journey passed is pass', () => {
 test('a core journey not run, all SKIP, or proven only informationally makes a full gate incomplete, with why', () => {
   const r = runs({ '1019-1100-cccc-gate': { meta: `kind=gate\n${CORE}`, legs: [
     ['kk', 0, pass('kk-vetting')],
-    ['hv', 0, 'ROW hv-admitted SKIP — NOT RUN (core journey): no seated Keyring vetter configured\n'],
+    ['hv', 0, 'ROW hv-admitted SKIP — NOT RUN (core journey): no seated OpenVTI Keyring vetter configured\n'],
     ['waiting', 3, 'INFORMATIONAL rows=join-sent VETTER=tui\nROW join-sent FAIL — openvtc\n'],
     ['other', 0, pass('x')],
   ] } });

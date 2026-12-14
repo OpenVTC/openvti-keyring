@@ -118,16 +118,16 @@ export const VETTING = {
 const RESPONSE = '#response'
 const TASK_ERROR = 'https://trusttasks.org/spec/trust-task-error/'
 /**
- * The trust-task-error Keyring emits: 0.5, the version VTI emits and the only
+ * The trust-task-error OpenVTI Keyring emits: 0.5, the version VTI emits and the only
  * one trust-tasks-rs 0.22 models (`ErrorPayload`, error.rs:45-97 — `retryable`
- * REQUIRED; specs/trust-task-error/0.5/payload.schema.json). Keyring up to PR E
+ * REQUIRED; specs/trust-task-error/0.5/payload.schema.json). OpenVTI Keyring up to PR E
  * sent 0.3, which an openvtc peer cannot read.
  */
 export const TASK_ERROR_TYPE = `${TASK_ERROR}0.5`
 /**
- * Until when a peer's trust-task-error/0.3 — what Keyring vetters sent before
+ * Until when a peer's trust-task-error/0.3 — what OpenVTI Keyring vetters sent before
  * PR E — is still read, logged as legacy. After it, 0.3 is refused like any
- * other version Keyring does not emit.
+ * other version OpenVTI Keyring does not emit.
  */
 export const LEGACY_ERROR_03_UNTIL = '2026-11-01'
 /**
@@ -267,7 +267,7 @@ export interface VettingApplicationRequest {
   eligibilityRefusal?: EligibilityRefusal
   /** The check's own words for that refusal, for a developer. */
   eligibilityDetail?: string
-  /** Set when it verified only in the pre-224 Keyring shape; says how it was recognised. */
+  /** Set when it verified only in the pre-224 OpenVTI Keyring shape; says how it was recognised. */
   eligibilityLegacy?: string
   session?: {
     documentId: string
@@ -292,7 +292,7 @@ export interface VettingApplicationRequest {
     document?: Record<string, unknown>
   }
   cardDigest?: string
-  /** The same card hashed with its proof, which Keyring vetters up to 223 put in their statements. */
+  /** The same card hashed with its proof, which OpenVTI Keyring vetters up to 223 put in their statements. */
   cardDigestLegacy?: string
   statementId?: string
   /**
@@ -313,7 +313,7 @@ export interface VettingApplicationRequest {
     | 'noCard'
     /**
      * A **named** statement arrived for an application being vetted privately:
-     * the vetter's Keyring is too old to vouch privately. The community counts
+     * the vetter's OpenVTI Keyring is too old to vouch privately. The community counts
      * a proof for a hidden criterion and never statements, so this one can
      * never count — and saying nothing left the person watching a screen that
      * would not change (his 2026-10-15 run, where the vetter was on 256).
@@ -769,7 +769,7 @@ export type PeerDocumentRefusal =
  * vta-sdk `verify_trust_task_proof_with` verifies one (`verifyTrustTaskProof`),
  * and the proven signer is that same sender.
  *
- * Until this, both Keyring seats took a peer's identity from `body.issuer ??
+ * Until this, both OpenVTI Keyring seats took a peer's identity from `body.issuer ??
  * m.from` and never checked either: a document naming someone else as issuer,
  * or carrying no proof at all, was acted on (conformance inventory, 2026-09-25).
  */
@@ -815,7 +815,7 @@ export const MAX_CARD_VALIDITY_MS = 15 * 60 * 1000
  * How long a session this phone opens stays open: openvtc's default
  * `session_minutes` (openvtc-core vetting/book.rs:45, used by `open_session`,
  * vetter.rs:460 and :496), and the spec's RECOMMENDED bound ("No more than 15
- * minutes", vetting/session/0.1 spec.md:159). Keyring opened hour-long
+ * minutes", vetting/session/0.1 spec.md:159). OpenVTI Keyring opened hour-long
  * sessions before PR E.
  */
 export const VETTING_SESSION_MS = 15 * 60 * 1000
@@ -896,9 +896,9 @@ export interface VettingCardExpectations {
  * vetting-card.schema.json). Salted credentials are coming (maintainer sync,
  * 2026-09-25): optional salt members that must be honoured when present, not
  * yet in the spec. A card carrying one, or any member a later version adds,
- * was refused as malformed. It is now read for the members Keyring knows,
+ * was refused as malformed. It is now read for the members OpenVTI Keyring knows,
  * while the proof is still checked over the whole card as it arrived, so what
- * is not read is still the applicant's. Nothing Keyring builds, hashes, signs
+ * is not read is still the applicant's. Nothing OpenVTI Keyring builds, hashes, signs
  * or keeps changes: the projection is used for the shape check only.
  */
 function knownCardMembers(card: unknown): unknown {
@@ -925,7 +925,7 @@ function knownCardMembers(card: unknown): unknown {
  * the spec's session-expiry bound: the published shape, the five bindings, the
  * validity window with `CLOCK_SKEW`, the publisher's `assertionMethod` proof,
  * every required claim, and the identity commitment recomputed from the
- * card's own salt and claims. Keyring's vetter checked only the bindings and
+ * card's own salt and claims. OpenVTI Keyring's vetter checked only the bindings and
  * the proof before PR E, so a card an openvtc vetter refuses — expired, an
  * hour long, or committing to something other than its claims — was shown to
  * the vetter and attested.
@@ -976,9 +976,9 @@ export async function verifyVettingCard(
  * the spec and the VTI SDK compute it (`vta-sdk` `vetting::card::identity_commitment`,
  * trust-tasks `vetting/session/0.1`): over `{ salt, claims }` where `claims`
  * is `{ type, value }` — nothing else — for each distinct claim type, in code
- * point order of the type. Keyring used to hash the whole claim, `provenance`
+ * point order of the type. OpenVTI Keyring used to hash the whole claim, `provenance`
  * included, and sort with `localeCompare`; its own vetters never recomputed
- * it, so Keyring agreed with itself while every openvtc vetter refused its
+ * it, so OpenVTI Keyring agreed with itself while every openvtc vetter refused its
  * cards (2026-09-24, a maintainer's run: "waiting for their card").
  */
 export function identityCommitment(salt: string, claims: { type: string; value: unknown }[]): string {
@@ -1068,7 +1068,7 @@ export async function parkVettingRequest(
  * `cardDigestMultibase`: JCS of the card WITHOUT its top-level `proof`, as DTG
  * Credentials §Digest Encoding defines it and the VTI SDK computes it
  * (`dtg_credentials::digest_multibase_json`, called by `vetting::card::verify_card`).
- * Keyring hashed the card with its proof on both sides, so it agreed with
+ * OpenVTI Keyring hashed the card with its proof on both sides, so it agreed with
  * itself and dropped every openvtc vetter's statement (a maintainer's run,
  * 2026-09-25: "Statement signed and sent", the phone still "checking").
  */
@@ -1472,7 +1472,7 @@ export class VtiVetterDesk {
     const standing = await this.grantWithState()
     if (standing.state.state !== 'active') {
       // The spec's code (vetting/request/0.1 spec.md:50-52); why, in words and
-      // in `details`. Keyring sent `vetting/request:vetterNotEligible:<state>`
+      // in `details`. OpenVTI Keyring sent `vetting/request:vetterNotEligible:<state>`
       // before PR E, which is not an error code at all to trust-tasks-rs
       // (`TrustTaskCode::from_str`, error.rs:338-358: one `:` only).
       await this.refuse(m, applicantDid, 'vetting/request:notEligible', {
@@ -1487,7 +1487,7 @@ export class VtiVetterDesk {
     await this.store.saveTicket(ticket)
 
     const request: VettingDeskRequest = {
-      // Keyring's own handle, carried by the session and any decline; the
+      // OpenVTI Keyring's own handle, carried by the session and any decline; the
       // request document's id is what binds the presentation.
       requestId: utils.uuid(),
       requestDocumentId,
@@ -1529,7 +1529,7 @@ export class VtiVetterDesk {
   /**
    * Refuse a request with a trust-task-error/0.5 (SPEC §8.2): the code, whether
    * the applicant may retry it — as the request spec declares each code
-   * (vetting/request/0.1 spec.md:44-58), none of those Keyring sends is
+   * (vetting/request/0.1 spec.md:44-58), none of those OpenVTI Keyring sends is
    * retryable — and `inResponseTo` naming the request document, as
    * trust-tasks-rs's `reject_with` fills it (error.rs:56-73).
    */
@@ -1544,7 +1544,7 @@ export class VtiVetterDesk {
       this.agent,
       this.persona,
       to,
-      // version-pinned: 0.5 is all trust-tasks-rs models (TASK_ERROR_TYPE); Keyring reads 0.6 but does not send it
+      // version-pinned: 0.5 is all trust-tasks-rs models (TASK_ERROR_TYPE); OpenVTI Keyring reads 0.6 but does not send it
       TASK_ERROR_TYPE,
       {
         code,
@@ -1558,7 +1558,7 @@ export class VtiVetterDesk {
       },
       String(body.threadId ?? body.id ?? '')
     )
-    // version-pinned: 0.5 is all trust-tasks-rs models (TASK_ERROR_TYPE); Keyring reads 0.6 but does not send it
+    // version-pinned: 0.5 is all trust-tasks-rs models (TASK_ERROR_TYPE); OpenVTI Keyring reads 0.6 but does not send it
     await vtiAgent.send(to, TASK_ERROR_TYPE, error, { thid: String(m.id ?? '') })
   }
 
@@ -1568,7 +1568,7 @@ export class VtiVetterDesk {
    * `nonce` the `id` of the request document answered — the value an openvtc
    * vetter uses too (openvtc-core `vetting/inbound.rs:529-533`,
    * `nonce: opened.document.id`) — and `domain` that request's `joinDid`,
-   * signed for `authentication`. Keyring up to 223 used its own desk uuid as
+   * signed for `authentication`. OpenVTI Keyring up to 223 used its own desk uuid as
    * the nonce, the applicant as the domain and `assertionMethod`, which every
    * openvtc applicant refused ("nonce does not match", and the schema's
    * `authentication` const).
@@ -1809,7 +1809,7 @@ export class VtiVetterDesk {
     // every way in is private: a statement naming this vetter cannot count
     // there (the community counts only the agent's proof), so nothing is signed
     // and the vetter is told to have the person ask again. The applicant's
-    // Keyring sent such a request from a stale private record (2026-11-03,
+    // OpenVTI Keyring sent such a request from a stale private record (2026-11-03,
     // 277.7).
     if (read.manifest && everyWayInIsPrivate(read.manifest)) {
       throw Object.assign(
@@ -1871,7 +1871,7 @@ export class VtiVetterDesk {
     // statement under `payload` (openvtc b52dc28 `wire::credential_delivery`,
     // vetting/wire.rs:188-205). Its applicant opens the delivery as a document
     // (`wire::open`, :218-240) and refuses a bare `{ credential_response }`
-    // body as "malformed vetting document: missing field `id`" — what Keyring
+    // body as "malformed vetting document: missing field `id`" — what OpenVTI Keyring
     // sent from 09-25, when openvtc still read the bare body (226 gate, TUI P2).
     const delivery = await signedDocument(
       this.agent,
@@ -2597,7 +2597,7 @@ export class VtiApplicant {
         grantCredential = verdict.credential
         if (verdict.legacy)
           this.agent.config?.logger?.info(
-            `[VTI] vetter eligibility accepted in the legacy Keyring shape: ${verdict.legacy}`,
+            `[VTI] vetter eligibility accepted in the legacy OpenVTI Keyring shape: ${verdict.legacy}`,
             {
               vetterDid,
             }
@@ -2645,8 +2645,8 @@ export class VtiApplicant {
   private async refused(m: DidCommV2PlaintextMessage): Promise<void> {
     const body = bodyOf(m)
     const vetterDid = String(body.issuer ?? m.from ?? '')
-    // 0.5 is what Keyring and VTI emit, and 0.6 extends it (a peer on
-    // @openvtc/trust-tasks 0.28). 0.3 is what Keyring vetters sent before
+    // 0.5 is what OpenVTI Keyring and VTI emit, and 0.6 extends it (a peer on
+    // @openvtc/trust-tasks 0.28). 0.3 is what OpenVTI Keyring vetters sent before
     // PR E: read until LEGACY_ERROR_03_UNTIL, and said so.
     const version = typeOf(m).slice(TASK_ERROR.length)
     if (version === '0.3' && this.now() < new Date(`${LEGACY_ERROR_03_UNTIL}T00:00:00Z`)) {
@@ -2672,7 +2672,7 @@ export class VtiApplicant {
    * A vetter opened a session. Taken as openvtc's `on_session` takes one
    * (applicant.rs:774-824): the payload's published shape, `domain` this
    * community, not yet expired, and a `requestId` this vetter accepted from
-   * us — never after it has attested. Before PR E Keyring took any session
+   * us — never after it has attested. Before PR E OpenVTI Keyring took any session
    * from anyone it had asked. A refused session is recorded on the request
    * with the reason, and the request is left where it was.
    */
@@ -2776,7 +2776,7 @@ export class VtiApplicant {
       status: 'cardSent',
       cardCommitment: String(signed.identityCommitment ?? ''),
       cardDigest: cardDigestMultibase(signed),
-      // What a Keyring vetter up to 223 names instead: the card hashed with its proof.
+      // What an OpenVTI Keyring vetter up to 223 names instead: the card hashed with its proof.
       cardDigestLegacy: digestMultibase(signed),
       cardSentAt: new Date().toISOString(),
     })
@@ -2802,8 +2802,8 @@ export class VtiApplicant {
   async receiveStatement(m: DidCommV2PlaintextMessage): Promise<void> {
     const body = bodyOf(m)
     // The delivery is a signed Trust Task document with the statement under
-    // `payload` (openvtc b52dc28 wire.rs:188-205, and Keyring vetters). A bare
-    // `{ credential_response }` body is what openvtc before #392 and Keyring
+    // `payload` (openvtc b52dc28 wire.rs:188-205, and OpenVTI Keyring vetters). A bare
+    // `{ credential_response }` body is what openvtc before #392 and OpenVTI Keyring
     // vetters from 09-25 sent; still read. The statement is checked on its own
     // proof below either way.
     const p = (body.credential_response !== undefined ? body : (body.payload ?? body)) as Record<string, unknown>

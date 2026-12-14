@@ -1,10 +1,10 @@
-# Keyring relationship path over TSP via VTI trigger links — Plan
+# OpenVTI Keyring relationship path over TSP via VTI trigger links — Plan
 
 **Status:** Draft - for review by Alberto Leon; do not merge before his review. Nothing is built. This plan changes no code.
 **Scope:** Moving Keyring's peer-to-peer relationship ceremony (`vrc/relationships/propose/0.1` and `issue/0.1`) onto the design discussed with RLTP and Consensual: a shared-connect trigger link carries the inviter's peer DID, the scanner proposes, five documents follow, every one with a proof, over the Trust Spanning Protocol (TSP) binding with DIDComm v2 as an allowed carriage. Deadline for a first demonstration: the Interop Builder Weekend, 7 to 10 November 2026.
 **Companion:** [`relationship-over-tsp-plan/2026-11-05-bam.md`](./relationship-over-tsp-plan/2026-11-05-bam.md) — the evidence behind this plan, what was checked and what was not, the registry binding facts, the decision log and the questions for the counterparts.
 **Related plans:** [`openvtc-integration-plan.md`](./openvtc-integration-plan.md) (TSP as the envelope, Trust Tasks as the operation layer), [`keyring-on-the-vta-farm/tsp_rev3_subtask.md`](./keyring-on-the-vta-farm/tsp_rev3_subtask.md) (the TSP revision cutover, and the 12,285-byte ingress limit in its §3.3), [`nearby-vrc-exchange-plan.md`](./nearby-vrc-exchange-plan.md) (the same ceremony over Bluetooth instead of a code).
-**Baseline:** keyring-wallet `origin/main` `16843a53`, bifold pinned at `91be9af6`. Paths below are under `bifold/packages/core/src/modules/` unless stated. Line numbers are at that pin and move; function names are the durable reference. Upstream facts were read from the pinned clones under `external/` (`affinidi-tdk-rs` `ea5af502`, `dtgwg-trust-tasks-tf` `origin/main` `7b6bb488`); the two upstream threads this design comes from (trustoverip/dtgwg-trust-tasks-tf#1034 and trustoverip/dtgwg-vti-spec#86) and the VTI links specification (`spec/07a-links.md`) were read online and are cited from that reading, not from a pinned clone. Anything marked **UNVERIFIED** was inferred from reading code or threads and has not been executed.
+**Baseline:** openvti-keyring `origin/main` `16843a53`, bifold pinned at `91be9af6`. Paths below are under `bifold/packages/core/src/modules/` unless stated. Line numbers are at that pin and move; function names are the durable reference. Upstream facts were read from the pinned clones under `external/` (`affinidi-tdk-rs` `ea5af502`, `dtgwg-trust-tasks-tf` `origin/main` `7b6bb488`); the two upstream threads this design comes from (trustoverip/dtgwg-trust-tasks-tf#1034 and trustoverip/dtgwg-vti-spec#86) and the VTI links specification (`spec/07a-links.md`) were read online and are cited from that reading, not from a pinned clone. Anything marked **UNVERIFIED** was inferred from reading code or threads and has not been executed.
 
 ---
 
@@ -176,7 +176,7 @@ The critical path is WP6, WP7, then WP5 or WP14, then WP13. WP13's Node rung can
 - **Done when.** The profile matrix passes (pattern: `__tests__/modules/vrc/vc20IssuanceFlip.test.ts`, `diIssuanceFlip.test.ts`), a JCS round trip passes (`documentProof.test.ts`), and a counterpart-produced VRC fixture verifies once one exists.
 - **Risk.** RLTP rejecting Keyring's contexts or the `evidence` block; JCS byte compatibility for VRCs is **UNVERIFIED** (the membership-credential precedent suggests it works).
 
-### WP9: Keyring as inviter (cut for the deadline)
+### WP9: OpenVTI Keyring as inviter (cut for the deadline)
 Mint the encounter DID and session (WP4), build `#_from=…&_id=<16B>&_exp=<≤10 min>&_type=…/shared-connect/0.1`, show a QR, apply the standing rule of §2.8, answer `XRFI` with `XRFA`, and ask consent with `RelationshipProposalModal`. **Done when** the unsolicited-`propose` rule is tested (patterns: `ceremonyRestoreProposals.test.ts`, `RelationshipProposalModal.test.tsx`). **Risk:** spam and denial of service on the relay queue; app lifetime while the code is shown.
 
 ### WP10: errors and expiry
@@ -308,6 +308,6 @@ Those marked "counterparts" go to RLTP and Consensual by Friday 6 November.
 
 ## 12. Process constraints
 
-- No merge before Alberto's review: keyring-wallet pull requests, and this plan.
+- No merge before Alberto's review: openvti-keyring pull requests, and this plan.
 - Commits are signed off and cryptographically signed. In the bifold submodule, `Signed-off-by` must be the last line (commitlint); conventional commit types.
 - Upstream facts are read from the pinned clones under `external/` (repository `CLAUDE.md`).

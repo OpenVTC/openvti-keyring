@@ -1,7 +1,7 @@
 /**
  * Where the walk runs: the lab leg's one target setting (lab.config.json `target`).
  *
- * - `"local"` (the default, and what an absent `target` means): Keyring's local lab, ref-25's lab VTA and mediator
+ * - `"local"` (the default, and what an absent `target` means): OpenVTI Keyring's local lab, ref-25's lab VTA and mediator
  *   started from the pinned binaries, as the leg has always run.
  * - `{ "farm": "<runner>" }`: a named Farm runner, one of `farm.runners` in the same file. The local VTA and mediator are
  *   not started; the walk is pointed at that runner's VTA and its community C. There is no default runner: a farm
@@ -118,7 +118,7 @@ export function runnerProblems(name, entry, farmHosts = []) {
       out.push(`${at(didKey)} names ${dh ? `the host ${dh}` : "no host"}, not ${urlHost}, ${at(urlKey)}'s host: a DID and its URL are one service`);
   }
   if (typeof entry.writesApproved !== "string" || !entry.writesApproved.trim())
-    out.push(`${at("writesApproved")} is empty: a farm run writes on the runner (the link's grant, the agent's entry) only once Keyring's plan owner has approved those writes; say who approved them and when`);
+    out.push(`${at("writesApproved")} is empty: a farm run writes on the runner (the link's grant, the agent's entry) only once OpenVTI Keyring's plan owner has approved those writes; say who approved them and when`);
   else if (!ISO_DATE.test(entry.writesApproved))
     out.push(`${at("writesApproved")} names no date (YYYY-MM-DD): say who approved the writes on the runner, and when`);
   return out;
@@ -171,7 +171,7 @@ export const isFarm = (s) => s.target?.kind === "farm";
 
 /** How a target is named in a log line, the DRY print and the companion. */
 export function targetLine(t) {
-  if (t?.kind !== "farm") return "local: Keyring's local lab (ref-25's lab VTA and mediator, started here)";
+  if (t?.kind !== "farm") return "local: OpenVTI Keyring's local lab (ref-25's lab VTA and mediator, started here)";
   return `farm: the Farm runner ${t.runner}, its VTA ${t.vtaDid} at ${t.vtaUrl}, and community C ${t.communityDid} at ${t.communityUrl}`;
 }
 

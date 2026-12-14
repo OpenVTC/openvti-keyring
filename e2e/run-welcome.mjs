@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * The welcome slides (wallet #339, 238), on a fresh install before onboarding:
- *   welcome-learn-more   the welcome slide's "Learn more about the Keyring project" link (LearnMoreAboutTheKeyringProject)
+ *   welcome-learn-more   the welcome slide's "Learn more about the OpenVTI Keyring project" link (LearnMoreAboutTheKeyringProject)
  *                        opens https://www.appliedtechnologylab.org/projects#keyring (Safari comes to the front; on
  *                        Android, a browser package takes the foreground)
  *   agent-slide-words    the agent slide's paragraph begins "Not that kind of agent —"
@@ -24,7 +24,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { runPath } from "./lib/runDir.js";
 import { checkLayout, counted, layoutLines, parsePageSource, readAllow, rootWindow } from "./lib/layoutRules.js";
 
-const BID = process.env.E2E_APP_ID || "asml.bkc.harvard.wallet";
+const BID = process.env.E2E_APP_ID || "org.openvti.keyring";
 const PLATFORM = process.env.PLATFORM === "android" ? "android" : "ios";
 const rows = createRows({ label: "welcome" });
 const secs = (t0) => ((Date.now() - t0) / 1000).toFixed(1);

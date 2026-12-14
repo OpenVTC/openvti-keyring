@@ -38,7 +38,7 @@ const readable = (node: ReactTestInstance | string): string =>
   typeof node === 'string' ? node : node.children.map((child) => readable(child)).join('')
 
 describe('Approve a request', () => {
-  test('an action Keyring knows: its sentence, with every field under it', () => {
+  test('an action OpenVTI Keyring knows: its sentence, with every field under it', () => {
     const { getByTestId, queryByTestId, getByText } = show(<ApproveRequestView {...request()} />)
     expect(getByText(en('approveTitle'))).toBeTruthy()
     expect(readable(getByTestId(id('ApprovalCommunity')))).toBe('Riverside Makers')
@@ -52,7 +52,7 @@ describe('Approve a request', () => {
     expect(getByText(en('faceIdNote'))).toBeTruthy()
   })
 
-  test('an action Keyring has no words for: the warning, and every part of it', () => {
+  test('an action OpenVTI Keyring has no words for: the warning, and every part of it', () => {
     const { getByTestId, queryByTestId, getByText } = show(
       <ApproveRequestView
         {...request({

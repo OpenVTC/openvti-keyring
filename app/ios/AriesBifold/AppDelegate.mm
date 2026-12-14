@@ -12,17 +12,17 @@
 #import "Orientation.h"
 
 // The app's own link to the waiting approvals (bifold's APPROVALS_LINK).
-static NSString *const KeyringApprovalsLink = @"keyring://vta/approvals";
+static NSString *const KeyringApprovalsLink = @"openvti://vta/approvals";
 // The app's own link to the Messages tab (bifold's MESSAGES_LINK).
-static NSString *const KeyringMessagesLink = @"keyring://messages";
+static NSString *const KeyringMessagesLink = @"openvti://messages";
 
 // Whether a notification is the push gateway's wake: an alert whose text is the
-// app's own KEYRING_WAKE string (Localizable.strings). It carries no content.
+// app's own OPENVTI_KEYRING_WAKE string (Localizable.strings). It carries no content.
 static BOOL KeyringIsWakeNotification(NSDictionary *userInfo)
 {
   id aps = userInfo[@"aps"];
   id alert = [aps isKindOfClass:[NSDictionary class]] ? aps[@"alert"] : nil;
-  return [alert isKindOfClass:[NSDictionary class]] && [alert[@"loc-key"] isEqual:@"KEYRING_WAKE"];
+  return [alert isKindOfClass:[NSDictionary class]] && [alert[@"loc-key"] isEqual:@"OPENVTI_KEYRING_WAKE"];
 }
 
 // Whether a wake is for a message: its thread id is its own collapse id,
@@ -131,7 +131,7 @@ static NSString *KeyringOtaTrialBundleId(NSURL *bundleURL)
   [FIRApp configure];
   // Before React Native asks for the bundle URL (see KeyringOtaIsolationKey).
   [HotUpdater configureWithFingerprintHash:nil publicKey:nil channel:nil isolationKey:KeyringOtaIsolationKey()];
-  self.moduleName = @"KeyRing";
+  self.moduleName = @"OpenVTIKeyring";
   // RN 0.77+: third-party Fabric components/modules are resolved through this provider
   self.dependencyProvider = [RCTAppDependencyProvider new];
   // You can add your custom initial props in the dictionary below.
@@ -165,7 +165,7 @@ static NSString *KeyringOtaTrialBundleId(NSURL *bundleURL)
   return [super application:application didFinishLaunchingWithOptions:launchOptions];
 }
 
-// A wake that arrives while Keyring is open. Without this, iOS shows nothing
+// A wake that arrives while OpenVTI Keyring is open. Without this, iOS shows nothing
 // for a notification whose app is in the foreground, so an approval request
 // made from the phone itself (My Agent > "Send me a test request") rang the
 // gateway and APNs delivered it, and the person saw no banner (IN-309, 264).

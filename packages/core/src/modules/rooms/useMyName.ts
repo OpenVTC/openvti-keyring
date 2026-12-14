@@ -1,5 +1,5 @@
 /**
- * The member's own name for the rooms screens: their Keyring profile's, read on this phone and shown only here.
+ * The member's own name for the rooms screens: their OpenVTI Keyring profile's, read on this phone and shown only here.
  * Nothing in a room carries it: the room's members see the identity the member acts as, never this name.
  * Undefined when there is no profile, or it has no name yet.
  *

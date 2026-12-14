@@ -8,7 +8,7 @@
       "sha": "f00e427",
       "commitDate": "2026-12-05",
       "pinnedOn": "2026-12-05",
-      "why": "Keyring's own fork of vta-agent-memory, where the agent connect plugin work (plan D45, \u00a77.6, track B) lands on branch integration/agent-connect before any of it goes upstream: pairing with the link and QR code and the owner's grant at the pinned VTA, the agent's registration after pairing (`device/register` as an `aiAgent` with a device id, which Keyring's enrolment check needs), the chat, and the room parts, \"Answers other people\" on among them and the agent's name record carrying its `delegation` (RM6), a second host front-end for MCP hosts other than Claude Code (`serve --no-channel`), the headless `daemon` with its provider adapters and `pair --notice-file`, and the HCP Context Client with its owner CLI, `context_query`, \"Answers on\" in the room hook and the agent reading and relinquishing its own grant, behind the off-by-default `hcp` feature, and since then the pairing protocol of D63 (number, PIN, the owner's mailbox), the prebuilt release archives with `install.sh`, the agent's heartbeat to the owner, rooms with no answer limit, and the agent telling the wallet which HCP identity is its own, and then the plain-link default for `pair` with the D63 flow behind `--d63`, the mailbox left to the session that owns the chat, and vta-sdk 0.103 from the registry, and then the one-scan `hcp connect --await-vta` with `--from-site`, memory names and the default memory, `suggest_note`, the pair guard that keeps a working pairing unless `--force` or a new `--name` is given with the old agent's name and day shown, the recall of memories granted after pairing, the pull of queued messages after a dropped socket, and the recall hook over REST only (f00e427, the branch's head on 2026-12-05). Reviews of Keyring's agent connect work read the plugin side here. A separate clone: the upstream entry vta-agent-memory stays at OpenVTC main 80047d9, the base the fork extends. `branch` names the branch sync-external digests and advances on, since the fork's default branch is main.",
+      "why": "OpenVTI Keyring's own fork of vta-agent-memory, where the agent connect plugin work (plan D45, \u00a77.6, track B) lands on branch integration/agent-connect before any of it goes upstream: pairing with the link and QR code and the owner's grant at the pinned VTA, the agent's registration after pairing (`device/register` as an `aiAgent` with a device id, which OpenVTI Keyring's enrolment check needs), the chat, and the room parts, \"Answers other people\" on among them and the agent's name record carrying its `delegation` (RM6), a second host front-end for MCP hosts other than Claude Code (`serve --no-channel`), the headless `daemon` with its provider adapters and `pair --notice-file`, and the HCP Context Client with its owner CLI, `context_query`, \"Answers on\" in the room hook and the agent reading and relinquishing its own grant, behind the off-by-default `hcp` feature, and since then the pairing protocol of D63 (number, PIN, the owner's mailbox), the prebuilt release archives with `install.sh`, the agent's heartbeat to the owner, rooms with no answer limit, and the agent telling the wallet which HCP identity is its own, and then the plain-link default for `pair` with the D63 flow behind `--d63`, the mailbox left to the session that owns the chat, and vta-sdk 0.103 from the registry, and then the one-scan `hcp connect --await-vta` with `--from-site`, memory names and the default memory, `suggest_note`, the pair guard that keeps a working pairing unless `--force` or a new `--name` is given with the old agent's name and day shown, the recall of memories granted after pairing, the pull of queued messages after a dropped socket, and the recall hook over REST only (f00e427, the branch's head on 2026-12-05). Reviews of OpenVTI Keyring's agent connect work read the plugin side here. A separate clone: the upstream entry vta-agent-memory stays at OpenVTC main 80047d9, the base the fork extends. `branch` names the branch sync-external digests and advances on, since the fork's default branch is main.",
       "watch": [
         "src/",
         "Cargo.toml",
@@ -49,7 +49,7 @@
       "sha": "439a03335",
       "commitDate": "2026-10-01",
       "pinnedOn": "2026-10-01",
-      "why": "A second, separate clone of VTI at tag vta-service-v0.47.0 (DTG Credentials v1, #1859): card-verify-v047 is built from it so bifold's vti-conformance job can have vta-sdk 0.58 judge the vetted/1 statement Keyring writes behind its off-by-default flag (228). The main pin above, its clone and the frozen lab do not move with it.",
+      "why": "A second, separate clone of VTI at tag vta-service-v0.47.0 (DTG Credentials v1, #1859): card-verify-v047 is built from it so bifold's vti-conformance job can have vta-sdk 0.58 judge the vetted/1 statement OpenVTI Keyring writes behind its off-by-default flag (228). The main pin above, its clone and the frozen lab do not move with it.",
       "watch": [
         "vta-sdk/src/vetting/",
         "vta-sdk/src/protocols/vetting.rs"
@@ -153,7 +153,7 @@
       "sha": "3fbaeb6",
       "commitDate": "2026-11-24",
       "pinnedOn": "2026-11-25",
-      "why": "Upstream main at #94, Working Draft 0.7.0: the VDC (#19), the VAC (#29), the VSC with witnessed/1 (5a660ea), issuerScope (#30, #68, #74), the decided registry context IRIs (#64), Data Integrity securing and taskContext binding (#56), and the salt for context v3 (#87, v3 not yet published, so no salt is emitted). The previous pin predated all of these, though Keyring's VRC, VMC, vetting and witness code and agent connect's VDC (step 7.3) were already written against them.",
+      "why": "Upstream main at #94, Working Draft 0.7.0: the VDC (#19), the VAC (#29), the VSC with witnessed/1 (5a660ea), issuerScope (#30, #68, #74), the decided registry context IRIs (#64), Data Integrity securing and taskContext binding (#56), and the salt for context v3 (#87, v3 not yet published, so no salt is emitted). The previous pin predated all of these, though OpenVTI Keyring's VRC, VMC, vetting and witness code and agent connect's VDC (step 7.3) were already written against them.",
       "watch": [
         "spec/body.md",
         "spec/terms-definitions/",
@@ -187,7 +187,7 @@
       "sha": "80047d9",
       "commitDate": "2026-11-24",
       "pinnedOn": "2026-11-26",
-      "why": "The agent connect plan's plugin (decision D45): Keyring's pairing, mediator session and chat, channel and inbox, sender gate and the hcp agent CLI are built by extending this repository, not a new one (plan \u00a73.12, \u00a77.6, \u00a77.27 track B). Pinned at main, vta-sdk 0.94 and vti-secrets 0.43 (#63).",
+      "why": "The agent connect plan's plugin (decision D45): OpenVTI Keyring's pairing, mediator session and chat, channel and inbox, sender gate and the hcp agent CLI are built by extending this repository, not a new one (plan \u00a73.12, \u00a77.6, \u00a77.27 track B). Pinned at main, vta-sdk 0.94 and vti-secrets 0.43 (#63).",
       "watch": [
         "src/",
         "Cargo.toml",

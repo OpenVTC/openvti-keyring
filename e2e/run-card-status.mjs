@@ -110,7 +110,7 @@ const ADMIN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../tsp
 const log = (m) => console.log(`[e2e] ${new Date().toISOString().slice(11, 23)}Z ${m}`);
 
 async function main() {
-  const BID = process.env.E2E_APP_ID || "asml.bkc.harvard.wallet";
+  const BID = process.env.E2E_APP_ID || "org.openvti.keyring";
   const UDID = process.env.UDID;
   const C_DID = process.env.C_DID;
   const C_NAME = process.env.C_NAME || "Keyring Lab Community";

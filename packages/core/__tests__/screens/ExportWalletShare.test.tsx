@@ -75,7 +75,7 @@ describe('export wallet on iOS', () => {
     const path = exportedTo()
     expect(path).toMatch(/^\/caches\/wallet-backup-\d+\/wallet-backup-\d+\.db$/)
     expect(path.startsWith('/documents')).toBe(false)
-    expect(share).toHaveBeenCalledWith({ url: `file://${path}`, title: 'Keyring wallet backup' })
+    expect(share).toHaveBeenCalledWith({ url: `file://${path}`, title: 'OpenVTI Keyring wallet backup' })
     expect(Alert.alert).toHaveBeenCalledWith(
       'Success',
       "Your backup was handed over. Keep it with its password: you'll need both to restore your wallet.",
@@ -123,7 +123,7 @@ describe('export wallet on iOS', () => {
     const path = exportedTo()
     expect(share).toHaveBeenCalledWith({
       url: `file://${path.slice(0, path.lastIndexOf('/'))}`,
-      title: 'Keyring wallet backup',
+      title: 'OpenVTI Keyring wallet backup',
     })
   })
 

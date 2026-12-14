@@ -33,10 +33,10 @@ Test build on the emulator.
 | up | `emulator-ready` | the keyguard unlocked with the AVD's PIN, the screen kept on, the lab's ports reversed to the emulator |
 | leg | `phone-inputs` | a Test build to install (`LAB_APK`) and both https hosts (below) |
 | leg | `e2e-packages` | `npm ci` in `e2e/`, once |
-| leg | `plugin-checkout`, `plugin-build` | the plugin from Keyring's fork at the pinned commit, cloned when absent and built with `cargo build --locked`; a checkout at another commit or with local changes is refused, never moved or cleaned |
+| leg | `plugin-checkout`, `plugin-build` | the plugin from OpenVTI Keyring's fork at the pinned commit, cloned when absent and built with `cargo build --locked`; a checkout at another commit or with local changes is refused, never moved or cleaned |
 | leg | `link-phone` | install, onboard and link the phone to the lab VTA by its address; the lab owner's grant for its key |
 | leg | `pair` | "Connect an agent" in the app and the plugin's `pair` in a terminal, with the phone's administrator DID declared as the agent's granter (below) |
-| leg | `chat` | the chat row: the plugin's `serve` takes Keyring's introduction. **Skipped as a known gap** until `LAB_CHAT=1` and Keyring's introduction sender (#1298) (below) |
+| leg | `chat` | the chat row: the plugin's `serve` takes OpenVTI Keyring's introduction. **Skipped as a known gap** until `LAB_CHAT=1` and OpenVTI Keyring's introduction sender (#1298) (below) |
 | leg | `p1-stack`, `p1-rooms-plan`, `p1-rooms` | the P1 hook: **skipped** until `LAB_COMMUNITY` names the local lab community (below) |
 | leg | `walk` | `run-agent-connect-walk.js` with `WALK_LAB=1`: every walk state that needs no community (below) |
 | leg | `companion` | the dated run companion in the run directory (`LAB_COMPANION_DIR` to write it beside the plan), written from the walk's rows (below) |
@@ -51,7 +51,7 @@ This is the local target's order. A farm target changes it as "The target" says.
 
 Where the walk runs is **one setting in [`lab.config.json`](./lab.config.json), `target`**:
 
-- `"target": "local"`, the default (an absent `target` is the same): Keyring's local lab, everything above, unchanged.
+- `"target": "local"`, the default (an absent `target` is the same): OpenVTI Keyring's local lab, everything above, unchanged.
 - `"target": { "farm": "<runner>" }`: a named Farm runner, described in the same file under `farm.runners` (a runner
   name is lowercase letters, digits and hyphens, such as a runner's slug).
 
@@ -86,7 +86,7 @@ added in the checkout that runs it and not committed.
 - any host in those four fields is not a Farm host (`farm.hosts`), or is the live shared stack's
   (`keyring-vti-*.ngrok.app`).
 
-**A farm run needs the approval of Keyring's plan owner first, for each run.** It writes on the runner: the grant for
+**A farm run needs the approval of OpenVTI Keyring's plan owner first, for each run.** It writes on the runner: the grant for
 the phone's link key (made by the runner's operator) and the agent's entry the phone makes at Approve. Two things say
 so, and a run refuses without either:
 
@@ -159,7 +159,7 @@ A pin moves only in a commit that says why, with the new build's sha256 measured
 `e2e/run-agent-connect-pair.mjs` pairs the way a person does (plan §3.2), on the installed and linked Test build:
 
 1. **In the app:** My Agent → "Connect an agent" → a name → Continue, to the scanner.
-2. **In a terminal:** the plugin's own `vta-agent-memory pair --vta-did <the lab VTA>`, built from Keyring's fork at the
+2. **In a terminal:** the plugin's own `vta-agent-memory pair --vta-did <the lab VTA>`, built from OpenVTI Keyring's fork at the
    commit `lab.config.json` pins (the one `scripts/openvtc/PINS.json` pins as `vta-agent-memory-agent-connect`), in a
    home of its own under the run directory. On a machine with no plugin config, its normal command asks for the VTA's
    DID again, and the driver types it, as a person would. The one other flag passed is `--granter-did` (below); none
@@ -181,10 +181,10 @@ agent connect at all, as the walk turns it on. A test holds the leg's commands a
 
 **The link's grant** (not the pairing's) is a declared lab deviation, as in companion 2026-11-28-al-2: the phone links
 the lab VTA by its address and shows a temporary key. ref-25's administrator then grants that key at the lab VTA's
-loopback URL (`lib/grant.mjs`, the entry ref-25's K23-0 case gives Keyring). The agent's own entry is made by the
+loopback URL (`lib/grant.mjs`, the entry ref-25's K23-0 case gives OpenVTI Keyring). The agent's own entry is made by the
 phone, at Approve.
 
-**The agent's granter** is a second declared lab deviation (plan D51). The plugin accepts Keyring's introduction, which
+**The agent's granter** is a second declared lab deviation (plan D51). The plugin accepts OpenVTI Keyring's introduction, which
 names the chat it may take messages from, only from its ACL entry's granter. On the P0 fallback the phone writes that
 entry, so the granter is the phone's administrator DID, and the plugin at the pin cannot read it from the VTA yet
 (vta-sdk 0.94.0's rotation does not hand back the `acl/swap-key` answer). So the driver declares it by hand:
@@ -197,7 +197,7 @@ and the run companion. It is never announced to testers. When no DID can be foun
 result says why (`granterWhy`) and the chat step records a known gap; the pairing itself does not fail.
 
 **A pairing can wait on the community.** Connecting needs a persona, and a phone gets one only by joining a community
-(companion 2026-11-28-al-2, finding 8). Until Keyring's local lab community is online, "Connect an agent" shows "no
+(companion 2026-11-28-al-2, finding 8). Until OpenVTI Keyring's local lab community is online, "Connect an agent" shows "no
 persona", and the `pair` step is recorded as **skipped: waits on the local lab community**, not as passed or failed.
 
 The driver writes `pair-result.json` (the outcome, whether a number was asked and typed, the fingerprint touches, the
@@ -208,12 +208,12 @@ agent's DID) and `pair-terminal.txt` (everything the terminal printed) to the ru
 The `chat` step (`lib/chat.mjs`, effect `chatServe`) comes after the pairing. With `LAB_CHAT=1` it starts the plugin's
 own `serve` in the pairing's home, as Claude Code would start it (MCP over stdio: `initialize`, then
 `notifications/initialized`), with its log in `serve.log`. It then waits up to `LAB_CHAT_WAIT_MIN` minutes (default 5,
-at most 30) for the plugin to accept Keyring's introduction from the declared granter (`connect-introduction.json`
+at most 30) for the plugin to accept OpenVTI Keyring's introduction from the declared granter (`connect-introduction.json`
 beside the plugin's config), and stops `serve` either way.
 
 - an introduction accepted: **ok**;
 - `serve` not answering `initialize`, or stopping before an introduction: **failed**;
-- no introduction in the wait: **skipped: known gap**, naming Keyring's introduction sender (keyring #1298, not merged).
+- no introduction in the wait: **skipped: known gap**, naming OpenVTI Keyring's introduction sender (keyring #1298, not merged).
 
 Without `LAB_CHAT=1`, or when the pairing did not pair or declared no granter, the step is skipped with its reason and
 starts nothing. So the leg does not fail on the chat row today. Once #1298 is in the build, `LAB_CHAT=1` proves the
@@ -247,10 +247,10 @@ reason, and the walk goes on. A walk that stops (no session, no Settings) is rec
 
 ## The P1 hook
 
-The P1 rows need the local lab community: Keyring's local VTI stack (`scripts/openvtc/local-vti-stack`, its `up.sh`
+The P1 rows need the local lab community: OpenVTI Keyring's local VTI stack (`scripts/openvtc/local-vti-stack`, its `up.sh`
 and `community-setup.sh`) with the P1 lab's five rooms (`rooms-setup.sh`). The hook is the step that uses them, and it
 is **off until `LAB_COMMUNITY` is set**. Until then each of its steps is recorded as **skipped: the P1 hook is off:
-LAB_COMMUNITY is not set (Keyring's local lab community is not online yet)**, and the walk's community rows wait on it.
+LAB_COMMUNITY is not set (OpenVTI Keyring's local lab community is not online yet)**, and the walk's community rows wait on it.
 
 ```sh
 LAB_COMMUNITY=did:webvh:…   # the community's VTC DID, as its stack.env records it (VTC_DID)
@@ -295,7 +295,7 @@ The pins are in `lab.config.json`'s `hcp` block: the VTA and mediator images by 
 `setup,rest,didcomm,tsp,cli-synthesis,aws-secrets,webvh,hcp`, and the exact `docker build`, in `hcp.vta.build`), and the
 CLI's sha256. The base pins do not move for it. A mismatch refuses the run; nothing is pulled, built or moved by it.
 
-**Why quick tunnels, not `adb reverse`.** Keyring resolves the VTA by its `did:webvh`, whose host is in the DID, over
+**Why quick tunnels, not `adb reverse`.** OpenVTI Keyring resolves the VTA by its `did:webvh`, whose host is in the DID, over
 https, and reaches the mediator the DID document names. A Test build refuses cleartext even to localhost ("Public hosts"
 below). A reversed localhost port cannot serve either, so no ports are reversed. The phone links in the app
 (`prep-link-lab-vta.mjs`), so no enrolment page or third tunnel is needed. Quick tunnels are rate limited: leave about 15
@@ -309,19 +309,19 @@ minutes between attempts that fail on a tunnel (`stack.mjs` says so when cloudfl
 | up | `hcp-client-packages` | ref-25's packages, whose client the stack's admin signs in with (`npm ci` there, once) |
 | up | `hcp-stack-up` | `stack.mjs up` (tunnels, mediator, VTA with `[hcp]`, the seed), then `hcp.env` read |
 | up | `hcp-stack-images` | the running containers' image ids are the pins' |
-| leg | `hcp-link-phone` | Keyring Dev installed, onboarded and linked to the HCP VTA; its temporary key granted by `stack.mjs grant`, with no expiry: Keyring swaps the entry to its own DID and the swapped entry keeps any expiry, so a 1 h grant unlinks the phone an hour later |
+| leg | `hcp-link-phone` | OpenVTI Keyring Dev installed, onboarded and linked to the HCP VTA; its temporary key granted by `stack.mjs grant`, with no expiry: OpenVTI Keyring swaps the entry to its own DID and the swapped entry keeps any expiry, so a 1 h grant unlinks the phone an hour later |
 | leg | `hcp-manage-phone` | `stack.mjs manage phone`: the one unrestricted admin besides the stack's (`acl/list/0.4`) becomes the VTA's Management Client (the VTA restarts) |
 | leg | `hcp-demo` | `../run-agent-connect-hcp.mjs`: the demo script below |
 | down | `emulator-down`, `hcp-stack-down` | the emulator, then `stack.mjs down` (project `lab-hcp`'s containers, volumes and tunnels) |
 
 **The demo script** (`lib/hcpScript.mjs`, the same on both platforms; each step asserts what it proves):
 
-1. `connect`: the CLI (`vta-agent-memory hcp connect --vta-did … --no-qr`) prints a link and a match number. Keyring takes
+1. `connect`: the CLI (`vta-agent-memory hcp connect --vta-did … --no-qr`) prints a link and a match number. OpenVTI Keyring takes
    the link ("Paste the link instead") and asks for the number, which is typed from the terminal.
 2. `approve`: the Approve screen, Approve, and the system's owner prompt answered with the device PIN ("Use PIN"), the
-   emulator's fingerprint only if the prompt stays up (`emulator.promptAnswer`, below). Keyring shows Connected, and the CLI prints `Approved. Grant <id>` and logs `granted`.
+   emulator's fingerprint only if the prompt stays up (`emulator.promptAnswer`, below). OpenVTI Keyring shows Connected, and the CLI prints `Approved. Grant <id>` and logs `granted`.
 3. `query`: a question on the CLI's stdin is answered with the seeded entry.
-4. `answers-on`: the agent's "Answers other people" row is switched On through its sheet: Keyring sends
+4. `answers-on`: the agent's "Answers other people" row is switched On through its sheet: OpenVTI Keyring sends
    `https://trusttasks.org/spec/hcp/directives/set/0.1` (a `permit` naming the grant's Client Operator), which the
    pinned VTA serves (VTI A7, #2956, from `5175314c`). The row must read On. Then the step asks the CLI once more: the
    VTA delivers the directive with that `entries/query` answer, and the CLI keeps what it saw for its room hook in
@@ -333,18 +333,18 @@ minutes between attempts that fail on a tunnel (`stack.mjs` says so when cloudfl
    `docs/plans/agent-connect-plan/2026-12-01-bam-2.md` §5.2, which is not revised after it merged.
 5. `new-memory`: a new memory is saved ("Any tool you let see your general preferences can read it"): its view closes; an outcome line means it was not.
 6. `revoke`: Revoke and its sheet. The CLI prints `"stopped":"revoked"` for its grant, acknowledges the notice and
-   exits 0. Keyring's notice line shows "Telling…", then "was told at <time>".
+   exits 0. OpenVTI Keyring's notice line shows "Telling…", then "was told at <time>".
 7. `what-it-saw`: "What it saw" lists the agent's read.
 8. `leakcheck`: nothing the CLI wrote (stdout, stderr, its events file) holds a token shape (`accessToken"`, a JWT,
    `hcp-ref-`, `directiveId`) or the revocation notice's id. The agent's own grant id is allowed.
 
-**The app.** Only a side-by-side Keyring Dev build is installed: app id `asml.bkc.harvard.wallet.dev`, label "Keyring
-Dev". The run refuses the Play Store app's id (`asml.bkc.harvard.wallet`) in the config, in `LAB_APP_ID` and in the
+**The app.** Only a side-by-side OpenVTI Keyring Dev build is installed: app id `org.openvti.keyring.dev`, label "OpenVTI Keyring
+Dev". The run refuses the Play Store app's id (`org.openvti.keyring`) in the config, in `LAB_APP_ID` and in the
 APK's own package (`aapt2 dump badging`), so it never installs, clears or uninstalls that app. Build the APK as a Test
 build (`test-builds.yml`) of a branch with the HCP screens, with a `.dev` application id suffix and the
-"Keyring Dev" label. Agent connect is in every build, off by default; the run turns on Developer › Agent connect (and HCP).
+"OpenVTI Keyring Dev" label. Agent connect is in every build, off by default; the run turns on Developer › Agent connect (and HCP).
 
-**Inputs:** `LAB_APK` (the Keyring Dev APK), `LAB_HCP_CLI_BIN` (the CLI; its sha256 must be the pin's),
+**Inputs:** `LAB_APK` (the OpenVTI Keyring Dev APK), `LAB_HCP_CLI_BIN` (the CLI; its sha256 must be the pin's),
 and `DOCKER_HOST` when the images are on a rootless daemon. cloudflared must be on `PATH`. Where each user runs their own adb
 server, set `ANDROID_ADB_SERVER_PORT` too; the harness passes it to Appium. Where idle swap is above `emu.sh`'s
 ceiling, set `EMU_MAX_SWAP_GB`. For example:
@@ -410,7 +410,7 @@ at `connect`. To make it real:
      Enrolled), then answer each prompt with Appium's `mobile: sendBiometricMatch` (`{ type: "faceId", match: true }`)
      and count the matches as `touches`. On a physical device the biometric is a person's: the run is attended, and
      `touches` is 1 once the person has approved.
-   - `answersOn()`, `addMemory()`, `revoke()`: answer Face ID the same way if Keyring asks for the owner. Read the
+   - `answersOn()`, `addMemory()`, `revoke()`: answer Face ID the same way if OpenVTI Keyring asks for the owner. Read the
      "Answers other people" value from the `HcpAnswersSwitch` element's `value` (`1` is On).
 2. **The app:** a side-by-side build only, never the store app. The iOS bundle id must differ from the store
    app's. Set `E2E_APP_ID` to it, and change the `.dev` check in `lib/hcp.mjs` (`appIdProblems`) if its id does not end
@@ -455,14 +455,14 @@ stopped through `scripts/emu.sh` with the lab's own state directory, so `emu.sh 
 
 Make the AVD once, as the gate's `Signin_API_33` was made: API 33, Google APIs, x86_64 (arm64 on Apple silicon), a
 device PIN `1234` and fingerprint 1 enrolled (Settings → Security → Fingerprint, touching with
-`adb emu finger touch 1`). Keyring's user-verification key is biometric only, so the fingerprint is what Approve needs.
+`adb emu finger touch 1`). OpenVTI Keyring's user-verification key is biometric only, so the fingerprint is what Approve needs.
 `LAB_AVD` names another AVD of the lab's own.
 
-The HCP phase answers Keyring's owner prompt ("Authenticate to retrieve secret", the owner-confirm key: biometric or
+The HCP phase answers OpenVTI Keyring's owner prompt ("Authenticate to retrieve secret", the owner-confirm key: biometric or
 device PIN, valid 5 s) with the device PIN by default (`emulator.promptAnswer.mode` `pin`): it taps the prompt's Use PIN
 at `usePinAt`, types the PIN and presses Enter, and touches the fingerprint only if the prompt is still up. On some cold
 boots the emulator accepts the touch but keystore2 refuses its token for that key ("matching auth token is expired"), so
-Keyring says it couldn't confirm it's you; the PIN's token always matches. The prompt is a secure window (screencap is
+OpenVTI Keyring says it couldn't confirm it's you; the PIN's token always matches. The prompt is a secure window (screencap is
 empty, UiAutomator cannot see it): `usePinAt` was read off `adb emu screenrecord screenshot` on this AVD (1080x2400), so
 a different AVD needs its own. Mode `fingerprint` restores the finger-only answer.
 

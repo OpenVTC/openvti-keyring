@@ -1,6 +1,6 @@
 # `@bifold/mediator-server`
 
-A DIDComm mediator you can run on your own machine, so Keyring boots without
+A DIDComm mediator you can run on your own machine, so OpenVTI Keyring boots without
 access to anyone else's infrastructure.
 
 ## Why this exists
@@ -33,7 +33,7 @@ yarn mediator --didcomm-v2                      # also serve DIDComm v2; writes 
 the v1 protocols and mints a second, reusable out-of-band/2.0 invitation
 (`MEDIATOR_V2_URL`). v1 is always served, so wallets without the
 "Enable DIDComm v2" developer setting are unaffected; a wallet with it on
-provisions v2 mediation as a *second* mediation record and keeps v1 as its
+provisions v2 mediation as a _second_ mediation record and keeps v1 as its
 default (`docs/plans/openvtc-integration-plan/didcomm_v2_subtask.md`, §7.1).
 
 It writes `MEDIATOR_URL` into `app/.env` (creating the file from `.env.sample`
@@ -44,12 +44,12 @@ if you have not yet), leaving every other line alone. Then `yarn android` /
 
 Debug builds permit cleartext HTTP to a fixed set of hosts, and nothing else:
 
-| Target | Endpoint | Tunnel? |
-|---|---|---|
-| Android emulator(s) | `http://10.0.2.2:<port>` | no |
-| iOS simulator(s) | `http://localhost:<port>` | no |
-| Android emulator **and** iOS simulator together | — | **yes** |
-| Physical phones | — | **yes** |
+| Target                                          | Endpoint                  | Tunnel? |
+| ----------------------------------------------- | ------------------------- | ------- |
+| Android emulator(s)                             | `http://10.0.2.2:<port>`  | no      |
+| iOS simulator(s)                                | `http://localhost:<port>` | no      |
+| Android emulator **and** iOS simulator together | —                         | **yes** |
+| Physical phones                                 | —                         | **yes** |
 
 The first two are permitted by `app/android/app/src/debug/res/xml/network_security_config.xml`
 and the `localhost` ATS exception in `app/ios/AriesBifold/Info.plist`. There is
@@ -75,7 +75,7 @@ is fine for development and is the reason this is not a production mediator.
 
 It is a real Credo mediator: it accepts connections, grants mediation
 automatically, queues forwarded messages, and serves them over Pickup v2 —
-which is what Keyring's agent asks for (`app/src/utils/bc-agent-modules.ts`
+which is what OpenVTI Keyring's agent asks for (`app/src/utils/bc-agent-modules.ts`
 sets `DidCommMediatorPickupStrategy.PickUpV2`).
 
 It is not a credential issuer or verifier: the credentials, proofs and
@@ -99,15 +99,15 @@ it after changing anything in `MediatorService.ts`.
 
 All optional except `MEDIATOR_PUBLIC_URL`, which `yarn mediator` sets for you.
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `MEDIATOR_PUBLIC_URL` | — (required) | The address a *phone* uses to reach the mediator. Baked into the invitation. |
-| `MEDIATOR_PORT` | `3010` | Port bound locally. |
-| `MEDIATOR_LABEL` | `Keyring Local Mediator` | Name the wallet shows for its mediator. |
-| `MEDIATOR_WALLET_ID` | `keyring-local-mediator` | Askar store id; names the sqlite file. |
-| `MEDIATOR_WALLET_KEY` | `<wallet id>-key` | Askar store key. |
-| `MEDIATOR_WALLET_PATH` | `./.wallet` | Directory holding the sqlite file. |
-| `MEDIATOR_INVITATION_PATH` | unset | If set, the invitation URL is written here on boot. |
-| `MEDIATOR_DIDCOMM_VERSIONS` | `v1` | `v1,v2` serves DIDComm v2 beside v1 (`--didcomm-v2`); must include `v1`. |
-| `MEDIATOR_INVITATION_V2_PATH` | unset | If set and v2 is served, the out-of-band/2.0 invitation URL is written here on boot. |
-| `MEDIATOR_VERBOSE` | `false` | Credo debug logging. |
+| Variable                      | Default                          | Meaning                                                                              |
+| ----------------------------- | -------------------------------- | ------------------------------------------------------------------------------------ |
+| `MEDIATOR_PUBLIC_URL`         | — (required)                     | The address a _phone_ uses to reach the mediator. Baked into the invitation.         |
+| `MEDIATOR_PORT`               | `3010`                           | Port bound locally.                                                                  |
+| `MEDIATOR_LABEL`              | `OpenVTI Keyring Local Mediator` | Name the wallet shows for its mediator.                                              |
+| `MEDIATOR_WALLET_ID`          | `keyring-local-mediator`         | Askar store id; names the sqlite file.                                               |
+| `MEDIATOR_WALLET_KEY`         | `<wallet id>-key`                | Askar store key.                                                                     |
+| `MEDIATOR_WALLET_PATH`        | `./.wallet`                      | Directory holding the sqlite file.                                                   |
+| `MEDIATOR_INVITATION_PATH`    | unset                            | If set, the invitation URL is written here on boot.                                  |
+| `MEDIATOR_DIDCOMM_VERSIONS`   | `v1`                             | `v1,v2` serves DIDComm v2 beside v1 (`--didcomm-v2`); must include `v1`.             |
+| `MEDIATOR_INVITATION_V2_PATH` | unset                            | If set and v2 is served, the out-of-band/2.0 invitation URL is written here on boot. |
+| `MEDIATOR_VERBOSE`            | `false`                          | Credo debug logging.                                                                 |

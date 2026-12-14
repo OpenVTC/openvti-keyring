@@ -13,7 +13,7 @@ diff -ruN a/src/cesr/utf8.ts b/src/cesr/utf8.ts
 +// imported there. Feature-detect once and fall back to a lenient decode checked
 +// by re-encoding, which rejects exactly the same inputs.
 +//
-+// Keyring carries this as a local patch on top of the published package; the
++// OpenVTI Keyring carries this as a local patch on top of the published package; the
 +// upstream request is to take it as is.
 +
 +const utf8 = new TextEncoder();

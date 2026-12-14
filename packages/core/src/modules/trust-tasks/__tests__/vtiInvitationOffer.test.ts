@@ -15,7 +15,7 @@ import { invitationOfferMessage, keyringAgentLinkKind } from '../module/vtiLinks
 
 // A community's admin console hands out an invitation as an OID4VCI offer
 // whose issuer is the community's DID (vtc-service `invitations/deliver`, VTI
-// ed672fff): pushed to the invitee's DID, or shown as a QR. Keyring redeems it
+// ed672fff): pushed to the invitee's DID, or shown as a QR. OpenVTI Keyring redeems it
 // the way the community takes it (vtc-service `credentials/exchange/issue.rs`,
 // `routes/credential_exchange.rs`, `tests/invitations.rs:390-518`) and keeps
 // the InvitationCredential that comes back.

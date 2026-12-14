@@ -77,7 +77,7 @@ test('taskRound: a DIDComm round is verified with no ask line, untimed; no reply
 
 test('lineSeconds reads the clock on Android and iOS lines', () => {
   assert.equal(lineSeconds('10-15 18:15:40.635 1 2 I ReactNativeJS: x'), 18 * 3600 + 15 * 60 + 40.635);
-  assert.equal(lineSeconds('2026-10-16 23:01:18.514 Df KeyRing[123:456] x'), 23 * 3600 + 60 + 18.514);
+  assert.equal(lineSeconds('2026-10-16 23:01:18.514 Df OpenVTIKeyring[123:456] x'), 23 * 3600 + 60 + 18.514);
 });
 
 test('taskRound times a prove from its ask to its verified reply', () => {
@@ -101,11 +101,11 @@ test('taskRound reports the no-answer line verbatim', () => {
 test('appLevelLines keeps the app\'s own lines and drops transport resolution', () => {
   const v = 'did:webvh:Qmv:dids.example:vetter';
   const log = [
-    `2026-10-16 23:59:14.217 I  KeyRing[1:2] [com.facebook.react.log:javascript] resolving didUrl ${v}`,
-    `2026-10-16 23:59:14.501 I  KeyRing[1:2] [com.facebook.react.log:javascript] [TrustTasks:TspCapability] ${v} does not advertise TSPTransport — using DIDComm`,
-    `2026-10-16 23:59:41.686 I  KeyRing[1:2] [com.facebook.react.log:javascript] [hidden-vetting] attestation taken by the agent; it reports 1 held`,
-    `2026-10-16 23:59:42.000 I  KeyRing[1:2] [com.facebook.react.log:javascript] [VTI] statement from ${v}`,
-    `2026-10-16 23:59:43.000 Df KeyRing[1:2] [com.apple.network] ${v}`,
+    `2026-10-16 23:59:14.217 I  OpenVTIKeyring[1:2] [com.facebook.react.log:javascript] resolving didUrl ${v}`,
+    `2026-10-16 23:59:14.501 I  OpenVTIKeyring[1:2] [com.facebook.react.log:javascript] [TrustTasks:TspCapability] ${v} does not advertise TSPTransport — using DIDComm`,
+    `2026-10-16 23:59:41.686 I  OpenVTIKeyring[1:2] [com.facebook.react.log:javascript] [hidden-vetting] attestation taken by the agent; it reports 1 held`,
+    `2026-10-16 23:59:42.000 I  OpenVTIKeyring[1:2] [com.facebook.react.log:javascript] [VTI] statement from ${v}`,
+    `2026-10-16 23:59:43.000 Df OpenVTIKeyring[1:2] [com.apple.network] ${v}`,
   ].join('\n');
   const kept = appLevelLines(log);
   assert.equal(kept.split('\n').length, 2);

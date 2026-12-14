@@ -191,7 +191,7 @@ describe('the access list, against an agent that serves only 0.1 (v0.52.0 to 0d3
 
   it('grants in 0.1 with the 0.1 entry, after 0.3 and 0.2 are refused as unsupported', async () => {
     const { vta, sent } = agentServing(V01, (_t, p) => ({ entry: p.entry }))
-    await expect(vta.grantAdmin(NEW_PHONE, { label: 'Keyring' })).resolves.toMatchObject({
+    await expect(vta.grantAdmin(NEW_PHONE, { label: 'OpenVTI Keyring' })).resolves.toMatchObject({
       subject: NEW_PHONE,
       role: 'admin',
     })
@@ -201,17 +201,17 @@ describe('the access list, against an agent that serves only 0.1 (v0.52.0 to 0d3
         .map((s) => s.type)
     ).toEqual([VTA_TASK.aclGrant03, VTA_TASK.aclGrant02])
     expect(sent().slice(2)).toEqual([
-      { type: VTA_TASK.aclGrant, payload: { entry: { subject: NEW_PHONE, role: 'admin', label: 'Keyring' } } },
+      { type: VTA_TASK.aclGrant, payload: { entry: { subject: NEW_PHONE, role: 'admin', label: 'OpenVTI Keyring' } } },
     ])
   })
 
   it('revokes and relabels in 0.1 with their 0.1 payloads', async () => {
     const { vta, sent } = agentServing(V01, (_t, p) => ({ entry: { subject: p.subject, role: 'admin' } }))
     await vta.revokeSubject(NEW_PHONE)
-    await vta.labelAclEntry(NEW_PHONE, '  Keyring — iPad  ')
+    await vta.labelAclEntry(NEW_PHONE, '  OpenVTI Keyring — iPad  ')
     expect(sent().filter((s) => !/\/0\.[23]$/.test(s.type))).toEqual([
       { type: VTA_TASK.aclRevoke, payload: { subject: NEW_PHONE } },
-      { type: VTA_TASK.aclUpdate, payload: { subject: NEW_PHONE, label: 'Keyring — iPad' } },
+      { type: VTA_TASK.aclUpdate, payload: { subject: NEW_PHONE, label: 'OpenVTI Keyring — iPad' } },
     ])
   })
 })
@@ -219,7 +219,7 @@ describe('the access list, against an agent that serves only 0.1 (v0.52.0 to 0d3
 describe('the access list, against an agent that serves 0.2 (v0.67.0)', () => {
   it('grants a full administrator with the authority 0.2 requires, in one message once 0.3 is refused', async () => {
     const { vta, sent } = agentServing(V02, (_t, p) => ({ entry: p.entry }))
-    await vta.grantAdmin(NEW_PHONE, { label: 'Keyring' })
+    await vta.grantAdmin(NEW_PHONE, { label: 'OpenVTI Keyring' })
     expect(sent()[0].type).toBe(VTA_TASK.aclGrant03)
     expect(sent().slice(1)).toEqual([
       {
@@ -228,7 +228,7 @@ describe('the access list, against an agent that serves 0.2 (v0.67.0)', () => {
           entry: {
             subject: NEW_PHONE,
             role: 'admin',
-            label: 'Keyring',
+            label: 'OpenVTI Keyring',
             act: { scope: 'all' },
             keys: { scope: 'all' },
             capabilities: { scope: 'ceiling' },
@@ -259,7 +259,7 @@ describe('the access list, against an agent that serves 0.2 (v0.67.0)', () => {
       act: { scope: 'all' },
       keys: { scope: 'all' },
       capabilities: { scope: 'ceiling' },
-      label: 'Keyring',
+      label: 'OpenVTI Keyring',
       createdAt: '2026-10-03T08:00:00Z',
     }
     const { vta } = agentServing(V02, () => ({ entries: [entry], truncated: false }))
@@ -274,7 +274,7 @@ describe('the access list, against an agent that serves 0.2 (v0.67.0)', () => {
       {
         subject: PHONE,
         role: 'admin',
-        label: 'Keyring',
+        label: 'OpenVTI Keyring',
         createdAt: '2026-10-03T08:00:00Z',
         act: { stated: 'all' },
         capabilityScope: { stated: 'ceiling' },

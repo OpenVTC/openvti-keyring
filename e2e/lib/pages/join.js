@@ -93,7 +93,7 @@ const sayOf = (opts) => opts?.say ?? elog;
 const noOwner = async () => false;
 
 /** The community's link, as the app's QR carries it: `n` (its name) only when given. */
-export const communityLink = (did, name) => `keyring://vti/community?d=${encodeURIComponent(did || "")}${name ? `&n=${encodeURIComponent(name)}` : ""}`;
+export const communityLink = (did, name) => `openvti://vti/community?d=${encodeURIComponent(did || "")}${name ? `&n=${encodeURIComponent(name)}` : ""}`;
 
 // ---------------------------------------------------------------- readers (no step: they act on nothing)
 

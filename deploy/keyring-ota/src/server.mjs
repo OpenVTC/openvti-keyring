@@ -1,5 +1,5 @@
 /**
- * Keyring over-the-air update server (phase 1 spike).
+ * OpenVTI Keyring over-the-air update server (phase 1 spike).
  *
  *   /hot-updater/...      phones' update checks (public), and /hot-updater/api/...
  *                         bundle management for the publisher (token)

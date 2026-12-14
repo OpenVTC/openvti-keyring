@@ -1,5 +1,5 @@
 /**
- * The record Keyring keeps of an approved HCP grant (step 7.27 track C, part 3, "The record (C2)"): one
+ * The record OpenVTI Keyring keeps of an approved HCP grant (step 7.27 track C, part 3, "The record (C2)"): one
  * `HcpConnection` per client, keyed by the client's VID, as a Credo generic record through `keyedRecords`, so
  * concurrent writers of one key queue and a duplicate heals on the next read.
  *
@@ -11,7 +11,7 @@
  *
  * A connection replaced by a newer one for the same client while its grant may still be live (not revoked) becomes an
  * {@link HcpRetiringGrant}, written in the same step as the new connection, and the reconcile revokes it. So there is
- * no moment when the VTA can hold a grant Keyring's approval created while Keyring holds no record of it: every such
+ * no moment when the VTA can hold a grant OpenVTI Keyring's approval created while OpenVTI Keyring holds no record of it: every such
  * grant is named by a connection, an approval in flight or a retiring grant, and the reconcile reads the last two.
  *
  * Its own record type: the base path's `AgentConnectionStore` (`../store.ts`) is not this, and neither store lists the
@@ -163,7 +163,7 @@ export class HcpConnectionStore {
    *
    * Only this one connection record goes (and an approval in flight left behind for its own thread, so the reconcile
    * does not write it again). The client's other connections, its other approvals in flight and its retiring
-   * grants (which the reconcile still revokes) are not touched. Its "Answers on" records stay too: they are Keyring's
+   * grants (which the reconcile still revokes) are not touched. Its "Answers on" records stay too: they are OpenVTI Keyring's
    * only record of the directives set for the client's operator, which the operator's other connections read
    * (`answersOn/store.ts`), so they are not a part of this connection. Decided and done as one step under the client's lock,
    * so an approval completing for the client cannot meet a half-removed record.
@@ -211,7 +211,7 @@ export class HcpConnectionStore {
   }
 
   /**
-   * Whether Keyring already holds a record for thread `threadId` (a connection, an approval in flight or a retiring
+   * Whether OpenVTI Keyring already holds a record for thread `threadId` (a connection, an approval in flight or a retiring
    * grant): a link is approved once, so a scanned link for such a thread is not approved again.
    */
   public async hasThread(threadId: string): Promise<boolean> {
@@ -297,7 +297,7 @@ export class HcpConnectionStore {
   }
 
   /**
-   * Every approval Keyring holds for client `id`: its connection, its approvals in flight and its retiring grants.
+   * Every approval OpenVTI Keyring holds for client `id`: its connection, its approvals in flight and its retiring grants.
    * Learning a grant excludes their grant ids and compares their windows (`./grantId.ts`).
    */
   public async heldFor(id: string): Promise<HcpHeldApproval[]> {

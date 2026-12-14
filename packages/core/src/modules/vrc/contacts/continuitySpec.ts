@@ -1,5 +1,5 @@
 /**
- * `contacts/continuity-check/0.1` — Keyring's own Trust Task type for a phone to confirm that two of its relationships
+ * `contacts/continuity-check/0.1` — OpenVTI Keyring's own Trust Task type for a phone to confirm that two of its relationships
  * with someone are the same person, at the other person's word.
  *
  * Minted under a private authority we control (`keyring.appliedtechnologylab.org`, as the Approver demo's

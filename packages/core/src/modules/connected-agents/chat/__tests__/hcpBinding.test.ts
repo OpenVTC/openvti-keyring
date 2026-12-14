@@ -82,12 +82,12 @@ describe('the vector itself', () => {
     expect(didOf(seedOf('otherHcp'))).toBe(dids.otherHcpClient)
   })
 
-  it("Keyring's order is the vector's", () => {
+  it("OpenVTI Keyring's order is the vector's", () => {
     const order = VECTOR.rules.order.split(':')[0].split(', ')
     expect(order).toEqual([...HCP_BINDING_ORDER])
   })
 
-  it('the valid envelope is the type Keyring receives, to its chat identity, from the agent', () => {
+  it('the valid envelope is the type OpenVTI Keyring receives, to its chat identity, from the agent', () => {
     expect(VECTOR.valid.envelope).toMatchObject({
       type: ENVELOPE_TYPE.hcpBinding,
       issuer: dids.agent,
@@ -129,7 +129,7 @@ describe('readHcpBinding, by the vector', () => {
   })
 })
 
-/** Keyring's control receiver over a memory store, with the vector's agent paired on the vector's VTA. */
+/** OpenVTI Keyring's control receiver over a memory store, with the vector's agent paired on the vector's VTA. */
 async function setup(over: Partial<AgentConnection> = {}) {
   const agent = asAgent({ ...theAgent.agent, genericRecords: memoryGenericRecords() })
   const store = new AgentConnectionStore(agent)

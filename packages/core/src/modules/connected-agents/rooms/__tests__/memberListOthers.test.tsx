@@ -3,7 +3,7 @@
  * verified other agent with the second caption and never on a claim alone"). The rooms port lists the room's authors'
  * `memberProfile` bodies (`memberDelegations`, over the registered rooms service's `memberProfiles`), and
  * `useMemberListAgents` puts in `others` only the pairs `verifyDelegationRecord` verifies, with the shared VDC vectors
- * and Keyring's real proof check.
+ * and OpenVTI Keyring's real proof check.
  */
 import { readFileSync } from 'fs'
 import { join } from 'path'

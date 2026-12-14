@@ -11,7 +11,7 @@
  * `push` gave back counts as received only after `finish` passes.
  *
  * What these checks prove: the bytes are the ones the sealed record names. Who wrote that
- * record is a different check, `verify_record_body` upstream, which Keyring does not make.
+ * record is a different check, `verify_record_body` upstream, which OpenVTI Keyring does not make.
  */
 import { digestBytesEqual } from '@bifold/trust-tasks'
 import { sha256 } from '@noble/hashes/sha2.js'
@@ -34,7 +34,7 @@ import {
 } from './stream'
 
 /**
- * The length a Padmé padding gives `size` bytes (Nikitin et al., PETS 2019). Keyring pads
+ * The length a Padmé padding gives `size` bytes (Nikitin et al., PETS 2019). OpenVTI Keyring pads
  * nothing it uploads; a file from another client may be padded.
  */
 export function padmeLength(size: number): number {

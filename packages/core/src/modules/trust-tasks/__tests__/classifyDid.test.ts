@@ -93,7 +93,7 @@ describe('bareDid', () => {
 
   it('refuses what is not a DID', () => {
     expect(bareDid('https://example.com')).toBeUndefined()
-    expect(bareDid('keyring://vti/community?d=did:x:y')).toBeUndefined()
+    expect(bareDid('openvti://vti/community?d=did:x:y')).toBeUndefined()
     expect(bareDid('did:')).toBeUndefined()
   })
 })

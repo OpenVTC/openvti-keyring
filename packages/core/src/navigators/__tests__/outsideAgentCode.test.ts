@@ -71,7 +71,7 @@ it("with the person's own code only waiting: it is not said that a connect is un
 })
 
 it('CONTROL: any other link is not its own, and goes on', () => {
-  expect(openOutsideAgentCode('keyring://vta/approvals', navigation, t, 80)).toBe(false)
+  expect(openOutsideAgentCode('openvti://vta/approvals', navigation, t, 80)).toBe(false)
   expect([navigation.navigate.mock.calls, show.mock.calls]).toEqual([[], []])
 })
 

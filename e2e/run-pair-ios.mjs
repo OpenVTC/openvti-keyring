@@ -56,7 +56,7 @@
  * Message-wake tap (bifold #452; tap path only: the mediator wake isn't exercised. The webhook lives only on the shared
  * mediator, which a gate build must not use; the real wake is proven on real phones by the post-build device check):
  *   pair-wake-opens-chat      B sends A a message while A is in the background; a wake-shaped notification (the push
- *                             gateway's KEYRING_WAKE alert with a keyring-msg- thread id, AppDelegate.mm) is delivered
+ *                             gateway's OPENVTI_KEYRING_WAKE alert with a keyring-msg- thread id, AppDelegate.mm) is delivered
  *                             to A with simctl push and tapped: the Messages list shows at once, then B's chat opens
  *                             ("message wake: chat")
  *   pair-wake-no-unread-list  the same tap with nothing unread: A stays on the Messages list ("message wake: list")
@@ -77,7 +77,7 @@ import { jpegMetadata } from "./lib/jpegMetadata.mjs";
 import { createRows } from "./lib/rows.js";
 import { deviceLog, keepAlive, openDevice } from "./openvtc/hvDevices.js";
 
-const APP = process.env.E2E_APP_ID || "asml.bkc.harvard.wallet";
+const APP = process.env.E2E_APP_ID || "org.openvti.keyring";
 const A = { udid: process.env.A_UDID, name: process.env.A_NAME, first: "Alice", last: "Anderson", wda: 8141, mjpeg: 9141 };
 const B = { udid: process.env.B_UDID, name: process.env.B_NAME, first: "Bob", last: "Baker", wda: 8142, mjpeg: 9142 };
 // The wake needs A and B related: B writes to A from its chat.
@@ -114,13 +114,13 @@ const wakeOutcomes = (udid, sinceMs) => [...deviceLog({ platform: "ios", udid },
 async function pushAndTapWake(d, udid, tag) {
   const dir = mkdtempSync(path.join(tmpdir(), "wake-"));
   const file = path.join(dir, "wake.json");
-  writeFileSync(file, JSON.stringify({ aps: { alert: { "loc-key": "KEYRING_WAKE" }, "thread-id": `keyring-msg-gate-${tag}` } }));
+  writeFileSync(file, JSON.stringify({ aps: { alert: { "loc-key": "OPENVTI_KEYRING_WAKE" }, "thread-id": `keyring-msg-gate-${tag}` } }));
   await d.execute("mobile: pressButton", { name: "home" });
   await sleep(1500);
   simctl("push", udid, APP, file);
   // The banner belongs to SpringBoard; its label names the app.
   await d.execute("mobile: activateApp", { bundleId: "com.apple.springboard" });
-  const banner = await d.$('-ios predicate string:label CONTAINS[c] "Keyring" AND visible == 1 AND (type == "XCUIElementTypeButton" OR type == "XCUIElementTypeOther" OR type == "XCUIElementTypeCell")');
+  const banner = await d.$('-ios predicate string:label CONTAINS[c] "OpenVTI Keyring" AND visible == 1 AND (type == "XCUIElementTypeButton" OR type == "XCUIElementTypeOther" OR type == "XCUIElementTypeCell")');
   await banner.waitForExist({ timeout: 15000 }).catch(() => undefined);
   if (!(await banner.isExisting())) throw new Error("driver: the wake's banner did not show on the simulator");
   await banner.click();

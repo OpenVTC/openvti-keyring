@@ -283,7 +283,7 @@ describe('AgentRoomsService', () => {
     expect((await new AgentRoomsService(b).listMyRooms()).map((r) => r.roomId)).toEqual([ROOM, CUSTODY_ROOM])
   })
 
-  // A version the community no longer serves may be Keyring that is behind, so it is not said to be the community's.
+  // A version the community no longer serves may be OpenVTI Keyring that is behind, so it is not said to be the community's.
   it('does not call a community too old for a version it refuses', async () => {
     const { b } = backend({
       communityTask: jest.fn(async () => {
@@ -1071,9 +1071,9 @@ describe('a record the agent cannot open', () => {
   it.each([
     ['another refusal', refused('notFound')],
     ['another refusal carrying a reason', Object.assign(refused('notFound'), { details: { reason: 'removed' } })],
-    ['unknownEpoch with a reason Keyring does not know', unknownEpoch('somethingNew')],
+    ['unknownEpoch with a reason OpenVTI Keyring does not know', unknownEpoch('somethingNew')],
     ['unknownEpoch with no details', refused('unknownEpoch')],
-    ['cannotOpen with a reason Keyring does not know', cannotOpen('somethingNew')],
+    ['cannotOpen with a reason OpenVTI Keyring does not know', cannotOpen('somethingNew')],
     ['cannotOpen with no details', refused('rooms/keys/read:cannotOpen')],
     ['a failure that is not a refusal', new Error('no answer')],
   ])('passes %s on as it came (control)', async (_what, refusal) => {

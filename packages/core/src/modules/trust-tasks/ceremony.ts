@@ -128,7 +128,7 @@ export const DIDCOMM_V2_ON_BY_DEFAULT = true
  *
  * ON from 282 (Alberto, 2026-11-25): chat's reactions, disappearing messages and photos ride v1 connections only
  * (modules/chat/capability.ts, `counterpartySpeaksChat`), so a contact made through a v2 invitation had none of them,
- * and was told to update Keyring. The mailbox stays open and v2 invitations are still accepted. Lifted, by OTA, once
+ * and was told to update OpenVTI Keyring. The mailbox stays open and v2 invitations are still accepted. Lifted, by OTA, once
  * chat speaks over v2.
  */
 export const DIDCOMM_V2_MINT_REMOTE_OFF: { off: boolean } = { off: true }
@@ -2094,7 +2094,7 @@ function registerBuiltinTrustTasks(): void {
     handleResponse: handleInboundWitnessShareReceipt,
   })
 
-  // Keyring's own type (private authority): one phone asks the other to confirm two relationships are one person.
+  // OpenVTI Keyring's own type (private authority): one phone asks the other to confirm two relationships are one person.
   trustTaskRegistry.register({
     typeUri: continuitySpec.TYPE_URI,
     spec: continuitySpec.SPEC as never,
@@ -2104,7 +2104,7 @@ function registerBuiltinTrustTasks(): void {
     handleResponse: handleContinuityResponse,
   })
 
-  // Keyring's own type (private authority): one person asks a contact to be their trusted approver. Its handlers do
+  // OpenVTI Keyring's own type (private authority): one person asks a contact to be their trusted approver. Its handlers do
   // nothing while the trusted-approvers switch is off.
   trustTaskRegistry.register({
     typeUri: approverRoleSpec.TYPE_URI,
@@ -2115,7 +2115,7 @@ function registerBuiltinTrustTasks(): void {
     handleResponse: handleRoleOfferResponse,
   })
 
-  // Keyring's own type (private authority): an approver tells the person they no longer approve for them. One way,
+  // OpenVTI Keyring's own type (private authority): an approver tells the person they no longer approve for them. One way,
   // nothing answers it; its handler does nothing while the trusted-approvers switch is off.
   trustTaskRegistry.register({
     typeUri: approverRoleSpec.STEP_DOWN_TYPE_URI,
@@ -2124,7 +2124,7 @@ function registerBuiltinTrustTasks(): void {
     handleRequest: handleRoleStepDown,
   })
 
-  // Keyring's own type (private authority): the person tells an approver it took them off its agent's approvers, which
+  // OpenVTI Keyring's own type (private authority): the person tells an approver it took them off its agent's approvers, which
   // ends the approver's listening after a step-down. One way; its handler does nothing while the switch is off.
   trustTaskRegistry.register({
     typeUri: approverRoleSpec.REMOVED_TYPE_URI,
@@ -2133,7 +2133,7 @@ function registerBuiltinTrustTasks(): void {
     handleRequest: handleRoleRemoved,
   })
 
-  // Keyring's own type (private authority): one person asks a contact to confirm, with their phone's lock, that a call
+  // OpenVTI Keyring's own type (private authority): one person asks a contact to confirm, with their phone's lock, that a call
   // or message in their name is really them. Its handlers do nothing while the Confirm it's you switch is off.
   trustTaskRegistry.register({
     typeUri: confirmItsYouSpec.TYPE_URI,
@@ -2144,7 +2144,7 @@ function registerBuiltinTrustTasks(): void {
     handleResponse: handleConfirmResponse,
   })
 
-  // Keyring's own type (private authority): an approver's phone sends its state Guardian card after a yes. One way,
+  // OpenVTI Keyring's own type (private authority): an approver's phone sends its state Guardian card after a yes. One way,
   // nothing answers it; its handler does nothing unless both trusted approvers and state-verified approvers are on.
   // Loaded on arrival, so the Guardian check (sedi/guardian) is not loaded with this module.
   // Both versions: 0.1 (a K0 card, as 278.18 sends it) and 0.2 (a K1 card, with its host or Social Authorization).

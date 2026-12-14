@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the push-test variant of the Android app: application ID
-# asml.bkc.harvard.wallet.pushtest, the Keyring Firebase project, and a push
+# org.openvti.keyring.pushtest, the OpenVTI Keyring Firebase project, and a push
 # gateway named in app/.env.pushtest. It installs beside the release app.
 # See README.md here and docs/plans/push-notifications-plan.md §6.
 #
@@ -21,12 +21,12 @@ DEST=$ROOT/app/android/app/src/release/google-services.json
 
 die() { echo "build-android: $*" >&2; exit 1; }
 
-[ -f "$FIREBASE" ] || die "no $FIREBASE (the Keyring Firebase project's config for the pushtest app)"
-python3 - "$FIREBASE" <<'EOF' || die "$FIREBASE has no client for asml.bkc.harvard.wallet.pushtest"
+[ -f "$FIREBASE" ] || die "no $FIREBASE (the OpenVTI Keyring Firebase project's config for the pushtest app)"
+python3 - "$FIREBASE" <<'EOF' || die "$FIREBASE has no client for org.openvti.keyring.pushtest"
 import json, sys
 d = json.load(open(sys.argv[1]))
 names = [c["client_info"]["android_client_info"]["package_name"] for c in d.get("client", [])]
-sys.exit(0 if "asml.bkc.harvard.wallet.pushtest" in names else 1)
+sys.exit(0 if "org.openvti.keyring.pushtest" in names else 1)
 EOF
 [ -f "$ENV_FILE" ] || die "no $ENV_FILE: copy app/.env and set PUSH_GATEWAY_URL"
 grep -Eq '^PUSH_GATEWAY_URL=.+' "$ENV_FILE" || die "PUSH_GATEWAY_URL is empty in $ENV_FILE"

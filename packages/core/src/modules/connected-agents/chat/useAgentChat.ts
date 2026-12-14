@@ -88,7 +88,7 @@ export const LOG_PREFIX = '[ConnectedAgents:AgentChat]'
 /** A message that waited is sent by itself for this long after it was written: a day. */
 export const HELD_MESSAGE_MAX_AGE_MS = 24 * 60 * 60 * 1000
 
-/** Messages at the mediator with no reply before Keyring stops sending (§3.5; the mediator's own cap is 50). */
+/** Messages at the mediator with no reply before OpenVTI Keyring stops sending (§3.5; the mediator's own cap is 50). */
 export const AGENT_CHAT_STOP_AFTER = 20
 
 /** The tags an agent chat's sent event carries: its delivery and the envelope id it travels in. */
@@ -114,7 +114,7 @@ const stillFor = (written: unknown, record: AgentConnection): boolean =>
   written === heldFor(record) || written === heldFor({ ...record, chatDid: undefined })
 /** {@link DELIVERY_REASON_TAG}'s value when a send threw before the carrier answered. */
 export const BEFORE_CARRIER = 'beforeCarrier'
-/** {@link DELIVERY_REASON_TAG}'s value for a message Keyring no longer sends by itself: it keeps its "Try again". */
+/** {@link DELIVERY_REASON_TAG}'s value for a message OpenVTI Keyring no longer sends by itself: it keeps its "Try again". */
 export const NOT_BY_ITSELF = 'notByItself'
 
 /** After this many tries that did not go, a message by itself no longer holds back the ones after it. */
@@ -138,7 +138,7 @@ export interface AgentChatMessage {
   unsupportedAttachment: boolean
   delivery?: AgentChatDelivery
   /**
-   * A line Keyring sent itself (7.23, `isKeyringLine`), not one the owner wrote: drawn with the Keyring mark (U23-c),
+   * A line OpenVTI Keyring sent itself (7.23, `isKeyringLine`), not one the owner wrote: drawn with the OpenVTI Keyring mark (U23-c),
    * never as the owner's bubble. It has no `delivery`: the chat never sent it as the owner's, and its own intent is its
    * delivery (`AgentControl.sendCredentialRemoved`). Present only with the P1 switch on; off, such a line is left out.
    */
@@ -146,7 +146,7 @@ export interface AgentChatMessage {
 }
 
 /**
- * A mention report as the view draws it (backlog 3 B2 = (a), T5): its own line in the chat, by Keyring, never a
+ * A mention report as the view draws it (backlog 3 B2 = (a), T5): its own line in the chat, by OpenVTI Keyring, never a
  * message and never from the member. `id` is the envelope id; `at` when this phone took it.
  */
 export interface AgentChatMentionReport extends MentionReport {
@@ -155,7 +155,7 @@ export interface AgentChatMentionReport extends MentionReport {
 }
 
 /**
- * An agent's suggested note as the view draws it (plugin #110): a card in the chat, by Keyring, with the agent's words.
+ * An agent's suggested note as the view draws it (plugin #110): a card in the chat, by OpenVTI Keyring, with the agent's words.
  * `id` is the envelope id; `at` when this phone took it; `settled` what the person did with it, absent until then.
  */
 export interface AgentChatSuggestion extends SuggestedNote {
@@ -339,7 +339,7 @@ export function agentChatView(
   let messages: AgentChatMessage[] | undefined
   if (events) {
     const folded = foldChatEvents([...events], { order: agentArrivalOrder })
-    // Keyring's own lines are P1's (7.23): with the switch off they are left out, even one written while it was on.
+    // OpenVTI Keyring's own lines are P1's (7.23): with the switch off they are left out, even one written while it was on.
     const p1 = isAgentRoomsEnabled()
     messages = folded.messages
       .filter((m) => p1 || !isKeyringLine(m))
@@ -458,7 +458,7 @@ export class AgentChatService {
         if (receipt.result === 'refused') {
           if (receipt.refusal === 'versionMismatch') this.mismatched.add(receipt.agentId)
         } else {
-          // Anything else it sent was read at Keyring's major.
+          // Anything else it sent was read at OpenVTI Keyring's major.
           this.mismatched.delete(receipt.agentId)
         }
         // A receipt comes once fb-C3 has acted, so a heartbeat's or a reply's liveness is on the record by now: the
@@ -650,7 +650,7 @@ export class AgentChatService {
     this.changed()
   }
 
-  /** Keep a message that Keyring does not send now, and not later by itself, as not sent. */
+  /** Keep a message that OpenVTI Keyring does not send now, and not later by itself, as not sent. */
   private async notByItself(agentId: string, event: ChatEventRecord): Promise<AgentChatSendResult> {
     event.setTag(DELIVERY_TAG, 'notSent')
     event.setTag(DELIVERY_REASON_TAG, NOT_BY_ITSELF)
@@ -892,7 +892,7 @@ const noSubscribe = () => () => undefined
 export interface UseAgentChat {
   /** Undefined until the chat's events have been read (unknown is not empty). */
   messages?: AgentChatMessage[]
-  /** The agent's mention reports, oldest first: undefined until read. Drawn as Keyring's own lines (T5). */
+  /** The agent's mention reports, oldest first: undefined until read. Drawn as OpenVTI Keyring's own lines (T5). */
   reports?: AgentChatMentionReport[]
   /** The agent's suggested notes, oldest first: undefined until read. Drawn as cards in the chat. */
   suggestions?: AgentChatSuggestion[]

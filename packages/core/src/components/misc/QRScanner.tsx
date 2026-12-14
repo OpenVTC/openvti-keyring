@@ -485,7 +485,7 @@ const QRScanner: React.FC<Props> = ({
         ) : (
           <View style={styles.qrCodeViewContainer}>
             {/* Two codes a person may be asked to show, said as what they are:
-                a contact card for another Keyring user, or — once the phone
+                a contact card for another OpenVTI Keyring user, or — once the phone
                 holds one — its identity for a community, which that
                 community's admin scans to invite it (215 feedback: nobody
                 could tell what this code was). */}

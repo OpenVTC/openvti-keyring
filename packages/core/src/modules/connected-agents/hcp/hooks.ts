@@ -84,7 +84,7 @@ export interface HcpPorts {
   /** The `subject.id` the VTA answered a create with (`./subject.ts`); {@link hcpPorts} always sets it. */
   subjects?: HcpSubjectCache
   /**
-   * What Keyring knows of the "Answers on" directives it set (`./answersOn/store.ts`); {@link hcpPorts} always sets
+   * What OpenVTI Keyring knows of the "Answers on" directives it set (`./answersOn/store.ts`); {@link hcpPorts} always sets
    * it. Without it, no "Answers on" row is drawn.
    */
   answers?: Pick<HcpAnswersStore, 'read' | 'putIntent' | 'removeIntent' | 'complete' | 'locked'>

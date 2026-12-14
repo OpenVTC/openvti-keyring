@@ -1,5 +1,5 @@
 /**
- * Plan §7.14, clause 9: "the plugin, which holds the agent's key, writes the record: 7.15; Keyring never signs as the
+ * Plan §7.14, clause 9: "the plugin, which holds the agent's key, writes the record: 7.15; OpenVTI Keyring never signs as the
  * agent". A static check, in the style of the release gate's walk (`../../__tests__/releaseGate.test.ts`): no non-test
  * file under `connected-agents/` makes a signature or a proof whose signer is the agent's DID or key.
  *
@@ -76,7 +76,7 @@ const SIGNS_AS: Record<string, string> = {
   managerDid: "the phone's administrator DID",
   administrator: "the phone's administrator signer (it signs as `managerDid`)",
   lock: "the phone's deviceEnrol lock key",
-  chatDid: "Keyring's chat identity (`K_c`), a key the phone minted",
+  chatDid: "OpenVTI Keyring's chat identity (`K_c`), a key the phone minted",
   granterDid: 'the granter, a DID the phone created (`signIntroduction` checks it is held)',
   pairingKey: "the phone's pairing key (`K_p`), a fresh did:key the phone minted for one D63 pairing",
 }
@@ -294,7 +294,7 @@ export function checkTree(files: SourceFile[]): { sites: SigningSite[]; findings
 const report = (findings: Finding[]) =>
   findings.map((f) => `${f.file}:${f.line} ${f.problem}${f.signer ? `: ${f.signer}` : ''}`)
 
-describe('Keyring never signs as the agent (plan §7.14, clause 9)', () => {
+describe('OpenVTI Keyring never signs as the agent (plan §7.14, clause 9)', () => {
   const tree = readTree(MODULE_ROOT)
 
   it('CONTROL: the real tree passes, and every signing call in it is classified', () => {

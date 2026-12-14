@@ -1,5 +1,5 @@
 /**
- * The entry Keyring grants an agent, as a real VTA lists it back, held to the check the pairing waits on.
+ * The entry OpenVTI Keyring grants an agent, as a real VTA lists it back, held to the check the pairing waits on.
  *
  * `fixtures/vta-0.87.2-agent-readback.json` is a recording, not a fake: the grant was sent to a VTA 0.87.2 exactly as
  * `agentGrantPayload` builds it, the agent signed in, registered as an AI agent and swapped its key, and the VTA's own
@@ -7,7 +7,7 @@
  * of a listing (`VtaClient.findAgentEntries`, `listedEntryFrom`) into `entryLimitLost`, so a member a VTA truncates,
  * reorders, renames or drops fails here, with its name, and not on a phone in the lab.
  *
- * What a VTA does to each member Keyring sends (measured, 2026-11-30):
+ * What a VTA does to each member OpenVTI Keyring sends (measured, 2026-11-30):
  * - `subject`: kept until `acl/swap-key`, then the new key;
  * - `role`, `label`, `keys: { scope: 'none' }`: kept as sent;
  * - `act`, `capabilities`, `purposes`: kept, with their members in the VTA's own order (`contexts` before `scope`);
@@ -84,7 +84,7 @@ describe.each([
   const { sent, approvedAt, scope } = grantOf(recorded)
   const deviceId = (recorded.device as { deviceId: string }).deviceId
 
-  it('the recording was made with the grant Keyring sends, but for the expiry now sent on a whole second', () => {
+  it('the recording was made with the grant OpenVTI Keyring sends, but for the expiry now sent on a whole second', () => {
     // The approval did not land on a whole second, which is the case a phone is in almost every time.
     expect(approvedAt % 1000).not.toBe(0)
     expect(scope.expiresAt).toBe(expiryIso(Date.parse(sent.expiresAt)))

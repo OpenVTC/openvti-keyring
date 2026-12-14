@@ -6,7 +6,7 @@
  * first-time AI agents tab (`AgentListView`); the `SetupStepCommand` key goes with it.
  *
  * The plugin needs `--granter-did` for now: no VTA answer names the agent entry's granter yet (AC-36), and without it
- * the agent refuses Keyring's chat introduction. The granter is the key this phone manages the VTA with, the DID My
+ * the agent refuses OpenVTI Keyring's chat introduction. The granter is the key this phone manages the VTA with, the DID My
  * devices marks "This phone".
  *
  * @module connected-agents/pairCommand
@@ -22,7 +22,7 @@ import { vtaAgent } from '../trust-tasks/module/vtaAgent'
  * never misses in a shipped build), where a tester reaches it with no sign-in.
  */
 export const GETTING_STARTED_URL =
-  'https://github.com/berkmancenter/keyring-wallet/blob/main/docs/AGENT_CONNECT_GETTING_STARTED.md'
+  'https://github.com/OpenVTC/openvti-keyring/blob/main/docs/AGENT_CONNECT_GETTING_STARTED.md'
 
 /** A DID that can go into a shell command as it is: `did:`, then no space, quote or shell character. */
 const SHELL_SAFE_DID = /^did:[A-Za-z0-9._%:+-]+$/

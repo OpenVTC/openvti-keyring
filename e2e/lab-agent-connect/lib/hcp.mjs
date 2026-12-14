@@ -4,7 +4,7 @@
  * hcp/stack.mjs) under its own compose project and ports, with the pins of lab.config.json's `hcp` block. Without
  * LAB_HCP nothing here is used and the base leg is unchanged.
  *
- * Why quick tunnels and not `adb reverse`: Keyring resolves the VTA by its did:webvh, whose host is in the DID, over
+ * Why quick tunnels and not `adb reverse`: OpenVTI Keyring resolves the VTA by its did:webvh, whose host is in the DID, over
  * https, and reaches the mediator the DID document names; a Test build is a release build and refuses cleartext even
  * to localhost (README, "Public hosts"). A reversed localhost port cannot serve either. The phone is linked in the app
  * (prep-link-lab-vta.mjs), so no enrol page and no third tunnel are needed.
@@ -20,7 +20,7 @@ import { driverEnv, resultLine } from "./leg.mjs";
 import { checkSteps } from "./plan.mjs";
 
 /** The Play Store app's id. The lab never installs, clears or uninstalls it; a step naming it is refused. */
-export const STORE_APP_ID = "asml.bkc.harvard.wallet";
+export const STORE_APP_ID = "org.openvti.keyring";
 
 const SHA256 = /^[0-9a-f]{64}$/;
 const IMAGE_ID = /^sha256:[0-9a-f]{64}$/;
@@ -69,7 +69,7 @@ export function vtcConfigProblems(h) {
 export function appIdProblems(appId) {
   if (!appId) return ["no app id"];
   if (appId === STORE_APP_ID) return [`${appId} is the Play Store app: the lab never installs, clears or uninstalls it`];
-  if (!/\.dev$/.test(appId)) return [`${appId} is not a .dev app id: the HCP phase installs only the side-by-side Keyring Dev build`];
+  if (!/\.dev$/.test(appId)) return [`${appId} is not a .dev app id: the HCP phase installs only the side-by-side OpenVTI Keyring Dev build`];
   return [];
 }
 
@@ -83,7 +83,7 @@ export function apkPackageProblems(badging, appId) {
 
 /**
  * The HCP phase's settings. From the environment: LAB_HCP (1: run it), LAB_HCP_CLI_BIN (the CLI binary; default the config's, under the lab home),
- * LAB_APK (the Keyring Dev build), LAB_APP_ID (checked as `.dev` like the config's), DOCKER_HOST (the daemon the
+ * LAB_APK (the OpenVTI Keyring Dev build), LAB_APP_ID (checked as `.dev` like the config's), DOCKER_HOST (the daemon the
  * stack runs on), LAB_HCP_ROOMS (1: the stack also runs the VTC that hosts the lab's rooms, D5).
  */
 export function resolveHcp(config, env, home, labHome) {
@@ -281,7 +281,7 @@ export function manageScript(did, config = "/var/lib/vta/config.toml") {
 
 /**
  * The phone's DID from `acl/list/0.4` entries: the one unrestricted admin (role admin, act all) besides the lab admin.
- * Keyring linked with a temporary key and swapped that entry to its own DID, so exactly one is expected.
+ * OpenVTI Keyring linked with a temporary key and swapped that entry to its own DID, so exactly one is expected.
  */
 export function pickPhoneAdmin(entries, labAdmin) {
   const others = (entries ?? []).filter((e) => e?.role === "admin" && e?.act?.scope === "all" && e.subject !== labAdmin);
@@ -316,7 +316,7 @@ export function hcpPlan(s, h, repo) {
     { id: "hcp-guards", title: `the emulator is the lab's own (${s.emulator.avd} on ${s.emulator.serial}), the app is ${h.appId} (never ${STORE_APP_ID}), and no step calls the Farm`, phase: "check", check: "hcpGuards" },
     { id: "hcp-tools", title: "node, npm, git, docker, cloudflared, adb and the Android emulator are on this machine", phase: "check", check: "hcpTools" },
     { id: "hcp-pins", title: `the images ${h.vta.image}, ${h.mediator.image}${h.rooms ? ` and ${h.vtc.image}` : ""} at their pinned ids, the CLI's sha256 the pin's`, phase: "check", check: "hcpPins" },
-    { id: "hcp-apk", title: `the Keyring Dev build (LAB_APK) is ${h.appId}`, phase: "check", check: "hcpApk" },
+    { id: "hcp-apk", title: `the OpenVTI Keyring Dev build (LAB_APK) is ${h.appId}`, phase: "check", check: "hcpApk" },
     base.avd,
     base.lock,
   ];

@@ -45,9 +45,9 @@ const styles = StyleSheet.create({
 })
 
 /**
- * The rows are the VTA's effects (VTI hcp.md §5.1: six kinds today, and a kind Keyring does not know is still a row),
+ * The rows are the VTA's effects (VTI hcp.md §5.1: six kinds today, and a kind OpenVTI Keyring does not know is still a row),
  * each worded from its detail (`rowWords`), else its summary as sent. Every effect row takes the same mark; only
- * Keyring's own "not signing in" line takes the key (frame 50).
+ * OpenVTI Keyring's own "not signing in" line takes the key (frame 50).
  */
 const ROW_ICON = 'check-circle-outline'
 /** The site's description on the main screen: at most this many lines, as well as `WANTS_LINE_MAX` characters. */
@@ -66,7 +66,7 @@ const APPROVE_WITH: Record<Exclude<OwnerLockKind, 'unknown'>, HcpCopyKey> = {
 }
 
 export interface HcpApproveViewProps {
-  /** The name the person confirmed on the name step (Keyring's, never the request's): the title's site. */
+  /** The name the person confirmed on the name step (OpenVTI Keyring's, never the request's): the title's site. */
   name: string
   /** The VTA's rows. They carry the grant's time (the term row, verbatim), so this view takes no `until` of its own. */
   view: HcpApprovalView
@@ -107,11 +107,11 @@ export interface HcpApproveViewProps {
  * HCP Approve (canvas frame 50; plan §6 "HCP lane screens"), made simpler (12-05: "too dense on the eyes"): "Let
  * "<name>" read your profile?", then three lines made from the effects' details: the purpose description the request
  * gives, as the site's own claim ("“<name>” says it wants: …", cut when long), "Reads:" and "For:" (how long, never a
- * clock time: the grant does not exist yet, and the screens after Approve show its own end). Any row Keyring
+ * clock time: the grant does not exist yet, and the screens after Approve show its own end). Any row OpenVTI Keyring
  * cannot fold into them is still drawn as before (a purpose with no description among them), and, when the request
  * named no purpose, the purposes it may use. "Details" (closed until pressed) holds the rest, none of it dropped: the
  * description in full when it was cut, the agent's name and key with "Show full ID", the copy rule, the directives
- * line, Keyring's own "Approving gives access. It is not signing in." and, after the person's own scan only, the "Only
+ * line, OpenVTI Keyring's own "Approving gives access. It is not signing in." and, after the person's own scan only, the "Only
  * continue if…" warning, which is otherwise on the main screen. Then Approve, naming the phone's lock, and Decline.
  * Approve asks the phone's face or fingerprint check and approves only when it resolves exactly `true`: once while a
  * check is open, and spent after success.
@@ -182,7 +182,7 @@ const HcpApproveView: React.FC<HcpApproveViewProps> = ({
   const effectRow = (i: number, first: boolean) => {
     const row = view.rows[i]
     const isClient = client !== undefined && i === client.row
-    // Keyring's words from the effect's detail; the summary as sent only where none can be made. The client's row names
+    // OpenVTI Keyring's words from the effect's detail; the summary as sent only where none can be made. The client's row names
     // the code's own name when it gave one.
     const given = view.details?.[i]
     const detail: HcpRowDetail | undefined =
@@ -280,7 +280,7 @@ const HcpApproveView: React.FC<HcpApproveViewProps> = ({
               </ThemedText>
             </View>
           ))}
-          {/* Whatever Keyring cannot fold into the three lines stays here, never under Details. */}
+          {/* Whatever OpenVTI Keyring cannot fold into the three lines stays here, never under Details. */}
           {layout.main.map((i, j) => effectRow(i, lines.length + j === 0))}
           {view.purposesAllowed ? (
             <View
@@ -331,7 +331,7 @@ const HcpApproveView: React.FC<HcpApproveViewProps> = ({
                 </View>
               ) : null}
               {layout.folded.map((i, j) => effectRow(i, j === 0 && !wants?.cut))}
-              {/* Keyring's own line, on every HCP consent whatever effects arrive: never an effect, so none can drop it. */}
+              {/* OpenVTI Keyring's own line, on every HCP consent whatever effects arrive: never an effect, so none can drop it. */}
               <View
                 style={[styles.row, (layout.folded.length > 0 || wants?.cut) && styles.rule]}
                 accessible

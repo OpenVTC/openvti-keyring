@@ -102,7 +102,7 @@ export type HcpRevokeResult =
       refused: string
       /**
        * `RevokeRefused` for the VTA's refusal. With nothing sent: `RevokeNotYetIssued` while the grant is not yet in
-       * the audit log (`grantNotIssued`), `RevokeGrantAmbiguous` when Keyring cannot tell which grant is this
+       * the audit log (`grantNotIssued`), `RevokeGrantAmbiguous` when OpenVTI Keyring cannot tell which grant is this
        * connection's (`grantAmbiguous`); both can be tried again later.
        */
       message: { key: 'RevokeRefused' | 'RevokeNotYetIssued' | 'RevokeGrantAmbiguous'; params: { name: string } }
@@ -158,7 +158,7 @@ export async function revokeHcpGrant(deps: HcpRevokeDeps, id: string): Promise<H
   })
   let grantId = c.grantId
   if (!grantId) {
-    // From the approval's start, excluding every grant Keyring holds for the client (`./grantId.ts`).
+    // From the approval's start, excluding every grant OpenVTI Keyring holds for the client (`./grantId.ts`).
     const held = await deps.store.heldFor(c.id)
     const learnt = await learnHcpGrantId(deps.port, { clientVid: c.id, record: heldOfConnection(c), held })
     if (!learnt.ok) {

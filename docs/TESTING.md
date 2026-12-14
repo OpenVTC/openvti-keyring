@@ -2,7 +2,7 @@
 
 Last verified: 2026-11-20 (wallet `969963df`, bifold `a5bfcf3b2`).
 
-How Keyring is tested: the tiers, the command for each, and what CI runs. For
+How OpenVTI Keyring is tested: the tiers, the command for each, and what CI runs. For
 the whole development lifecycle (plan, stacked PRs, review, release) see
 [`DEVELOPMENT.md`](./DEVELOPMENT.md). For the release gate itself see
 [`RELEASE_GATE.md`](./RELEASE_GATE.md) and [`../e2e/gate/README.md`](../e2e/gate/README.md).
@@ -26,7 +26,7 @@ commands to re-check them; the rest changes only when a workflow file does.
 | Gate legs | The release gate's rows on a pinned CI build | `e2e/gate/gate.sh run --pin <wallet-sha>` (and `rerun`, `nightly`, `dry`, `watch`; see [`../e2e/gate/README.md`](../e2e/gate/README.md)) | Gate smoke (after every green push build of main), Gate OTA (PR, path-filtered), Gate (CI runners) (manual) |
 | Post-release smoke | A released OTA bundle, rebuilt and smoked after release; withdraws it on a red smoke | Not run locally | Post-release smoke and Brake watchdog, after each OTA release |
 | Device-only (hardware attestation, BLE, background) | Secure Enclave / StrongBox attestation, BLE locality | `yarn e2e:vrc:devices`, `yarn e2e:vrc:witnessed:devices`, `yarn e2e:vrc:witnessed:locality:devices` (attended, physical phones) | Never. Emulators and simulators fall back silently to a plain exchange, so only these runs prove attestation |
-| VTI conformance | Upstream's VTI SDK accepts Keyring's Vetting Card and statement | `scripts/openvtc/card-verify/check-keyring-card.sh` (wallet root; `external/` at the pins first: `node scripts/openvtc/setup-external.mjs`). The first run needs `CARD_VERIFY_BUILD=1`, a cargo build of `card-verify` against the pinned VTI that needs more than 14 GB of memory (heavy: follow the shared-machine rules). It checks the card and the vetted/1 statement; CI also runs the 0.47 statement (`card-verify-v047`) and the Trust Task documents, which have no local wrapper. Not run for this page (**unverified** here) | bifold VTI conformance (PR and push, path-filtered; downloads prebuilt Apple-silicon checkers, so it cannot be reused on Linux) |
+| VTI conformance | Upstream's VTI SDK accepts OpenVTI Keyring's Vetting Card and statement | `scripts/openvtc/card-verify/check-keyring-card.sh` (wallet root; `external/` at the pins first: `node scripts/openvtc/setup-external.mjs`). The first run needs `CARD_VERIFY_BUILD=1`, a cargo build of `card-verify` against the pinned VTI that needs more than 14 GB of memory (heavy: follow the shared-machine rules). It checks the card and the vetted/1 statement; CI also runs the 0.47 statement (`card-verify-v047`) and the Trust Task documents, which have no local wrapper. Not run for this page (**unverified** here) | bifold VTI conformance (PR and push, path-filtered; downloads prebuilt Apple-silicon checkers, so it cannot be reused on Linux) |
 | Plan structure | Plans in the two-part format: Overview, part markers and banners, numbered precision section, `§` references, Mermaid blocks, mockup paths and their theme-token fingerprints; each linked mockups folder's contact sheet (`sheet.png`) embedded and current with its SVGs and the tokens (a hash compare against `sheet.manifest.json`; regenerate with `kit.ts sheet`); the mockup kit's tokens against the app theme | `node --experimental-strip-types scripts/plans/check-plans.ts` (Node 22.6+, or `bun scripts/plans/check-plans.ts`); tests: `node --experimental-strip-types --test scripts/plans/check-plans.test.ts scripts/plans/mockup-kit/*.test.ts`. Rules: [`plans/CLAUDE.md`](./plans/CLAUDE.md), "Checking a plan's structure" | Plan structure (PR touching `docs/plans/**`, `scripts/plans/**`, the app theme or the framework sources the mockup kit reads, any base) |
 
 Notes:
@@ -95,7 +95,7 @@ That covers workflows, scripts, package files, lockfiles, agent instruction file
 test reads (`docs/plans/agent-connect-plan.md`). Workflow files, DCO sign-off, Plan structure and the TSP reference
 tests still run on a docs-only change.
 
-## CI: keyring-wallet (`.github/workflows/`)
+## CI: openvti-keyring (`.github/workflows/`)
 
 | Workflow (file) · jobs | Trigger | What it checks or does | Secrets / environment |
 |---|---|---|---|
@@ -111,17 +111,17 @@ tests still run on a docs-only change.
 | Push gateway image (`push-gateway-image.yml`) · Gateway tests with patches, Gateway image, Mediator image | PR into `main` touching `deploy/keyring-messaging/**`; manual | Builds the push-gateway image, runs its first-run checks, uploads it as an artifact (nothing pushed to a registry) | none |
 | Dependency cache (`deps-cache.yml`) | Push to `main` changing `yarn.lock`; PR touching its own file; weekly (Mon 06:17 UTC); manual | Saves the yarn cache Code Quality restores | none |
 | Roadmap card status (`roadmap-pr-status.yml`) | `pull_request_target` (opened, reopened, ready_for_review, edited), non-draft | Moves the PR's roadmap cards | `ROADMAP_TOKEN` |
-| Staging - Internal Testing Build & Deploy (`staging.yaml`) | Push to `staging`; manual (`audience`, `platform`) | `yarn test --passWithNoTests`, then signed store builds to TestFlight and Google Play, a staging tag, a Slack notice | Apple signing and App Store Connect keys, Play keystore and API credentials, `MEDIATOR_URL`, `MEDIATOR_V2_URL`, `SLACK_WEBHOOK_URL`; env `internal` |
 | deploy-to-dev-server (`staging-witness.yaml`) | PR into `staging`; manual (`branch`) | Builds and deploys the witness to the dev server over SSH | `SSH_KEY`; env `development` |
 | OTA release (`ota-publish.yml`) · tier, approve, publish | Manual (`action`, `channel`, `dry_run` default true, …) | Publishes, promotes or withdraws an OTA bundle; device-test actions | `HOT_UPDATER_AUTH_TOKEN`, `OTA_SIGNING_KEY_PEM`, `OTA_TEST_SIGNING_KEY_PEM` |
 | Post-release smoke (`post-release.yml`) · smoke, brake | After "OTA release" completes (`workflow_run`); also "OTA publish (ring 0)", the name older release and hotfix branches still give it | Rebuilds the released commit, runs Gate smoke on it, lists changed screens; Brake withdraws the release on a red smoke | `HOT_UPDATER_AUTH_TOKEN`; env `ota` |
 | Brake watchdog (`brake-watchdog.yml`) | After Post-release smoke completes, unless it succeeded or was skipped | Withdraws a smoke-red release whose Brake job never ran | `HOT_UPDATER_AUTH_TOKEN`; env `ota` |
-| Promote Android build (`promote-android.yml`) | Manual (`dry_run` default true, `version_code`, `rollout`) | Promotes a Play build from internal to open testing (beta) | `GOOGLE_API_CREDENTIALS_BASE64` |
 | OTA fingerprint (diagnostic) (`ota-fingerprint.yml`) | Manual | Computes the native fingerprint as store builds and the OTA publisher do, fails unless they agree | none |
 
-Shared composite actions live in `.github/workflows/actions/` (`setup-node`,
-`create-ios-sig-creds`, `export-ios-archive`, `ship-to-itunes`); there is no
-`.github/actions/` directory.
+Shared composite actions live in `.github/workflows/actions/` (`setup-node`); there
+is no `.github/actions/` directory. The store-build workflow (`staging.yaml`, the
+TestFlight and Play upload), the Android promotion workflow (`promote-android.yml`)
+and their composite actions (`create-ios-sig-creds`, `export-ios-archive`,
+`ship-to-itunes`) were removed from this repository.
 
 Observations:
 
@@ -147,7 +147,7 @@ Each runs with `bifold/` as its working directory, which keeps its own
 | Framework quality · Framework tests scope | PR, any base | Repeats Framework tests' verdict with what it ran in the job name | none |
 | Framework quality · Type check (ratchet) | PR, any base; push to `main` touching `bifold/**` | `tsc` over `@bifold/core` including tests, against `bifold/packages/core/tsc-baseline.txt`; no new errors, baseline only shrinks | none |
 | Framework full suite (`framework-full.yml`) · Framework jest part (n), Framework full suite | Push to `main` touching `bifold/**`; nightly (07:23 UTC); manual | Every framework package's jest, sharded | none |
-| Framework VTI conformance (`framework-vti-conformance.yml`) · VTI SDK accepts Keyring's card and statement | PR (any base) and push to `main` touching `bifold/packages/core/src/modules/trust-tasks/**`, `bifold/packages/trust-tasks/**` or `scripts/openvtc/**`; manual | Upstream's pinned VTI SDK verifies a Vetting Card and statement made by Keyring's shipping code | none |
+| Framework VTI conformance (`framework-vti-conformance.yml`) · VTI SDK accepts OpenVTI Keyring's card and statement | PR (any base) and push to `main` touching `bifold/packages/core/src/modules/trust-tasks/**`, `bifold/packages/trust-tasks/**` or `scripts/openvtc/**`; manual | Upstream's pinned VTI SDK verifies a Vetting Card and statement made by OpenVTI Keyring's shipping code | none |
 
 `keyring-bifold`'s Commit Requirements is covered by this repository's own;
 its targeted-jest, maintenance, scorecard, publish and repolinter workflows were
@@ -165,7 +165,7 @@ repository ruleset on `main`, not classic branch protection.
 
 | Repo | Ruleset | Required |
 |---|---|---|
-| `berkmancenter/keyring-wallet` | 15135312 | Signed commits; no force-push; no deletion. Status checks: **DCO sign-off and commit signature**, **Workflow files**, **Lint+Format+Types**, **Testing**, **Framework tests**, **Type check (ratchet)** (the last two added on 2026-11-22, after the fold). Not strict (a PR need not be up to date with `main`). No required-review rule |
+| `OpenVTC/openvti-keyring` | 15135312 | Signed commits; no force-push; no deletion. Status checks: **DCO sign-off and commit signature**, **Workflow files**, **Lint+Format+Types**, **Testing**, **Framework tests**, **Type check (ratchet)** (the last two added on 2026-11-22, after the fold). Not strict (a PR need not be up to date with `main`). No required-review rule |
 
 `keyring-bifold` (ruleset 15135301) is frozen since the fold and archived after
 store build 282; its rules no longer gate anything that ships from `main`.
@@ -176,7 +176,7 @@ framework file). Organisation rulesets could not be listed (needs the
 `admin:org` scope), but the `rules/branches/main` endpoint returns every rule
 that applies, and showed only the repository ruleset.
 
-Re-check: `gh api repos/berkmancenter/keyring-wallet/rules/branches/main`
+Re-check: `gh api repos/OpenVTC/openvti-keyring/rules/branches/main`
 (look for `required_status_checks`). The required check names are job `name:`
 values: renaming one of those jobs needs the ruleset changed with it.
 
@@ -196,11 +196,9 @@ successful run in that window.
 | wallet | Gate (CI runners) | — (**unverified**; the file says it is not usable until the CI identity is approved) |
 | wallet | Dependency cache | 0.3 min |
 | wallet | Roadmap card status | 0.2 min |
-| wallet | Staging - Internal Testing Build & Deploy | 61.7 min (73.8) |
 | wallet | OTA release | 22.1 min (33.5) |
 | wallet | Post-release smoke | 17.2 min (74.9) |
 | wallet | Brake watchdog | — (skipped when post-release is green) |
-| wallet | Promote Android build | 0.6 min (dry run) |
 | wallet | Plan structure | — (new) |
 | wallet | pnm for CI runners, Short invitation links, Push gateway image, deploy-to-dev-server, OTA fingerprint | — |
 | bifold | Code Quality (whole workflow) | 5.0 min (9.0) |

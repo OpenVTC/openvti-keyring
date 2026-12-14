@@ -1,8 +1,8 @@
 /**
  * VtaClient — the phone as the manager of a personal VTA.
  *
- * Under §2.4 B of `community_vetting_subtask.md` every Keyring user has a VTA
- * of their own, and Keyring is its manager the way upstream's terminal client
+ * Under §2.4 B of `community_vetting_subtask.md` every OpenVTI Keyring user has a VTA
+ * of their own, and OpenVTI Keyring is its manager the way upstream's terminal client
  * and browser plugin are: it enrols once, then asks the agent to mint personas,
  * releases their keys for the moments the phone must act as one, and answers
  * the agent's questions. This is that surface, over the same DIDComm v2
@@ -332,7 +332,7 @@ export interface VtaVaultEntry {
 }
 
 /**
- * `vault/_shared` SealedEnvelope, the one variant Keyring makes (vta-service trust_tasks/vault.rs:168-188):
+ * `vault/_shared` SealedEnvelope, the one variant OpenVTI Keyring makes (vta-service trust_tasks/vault.rs:168-188):
  * `didcomm-authcrypt` at 0.1, `didcommAuthcrypt` from 0.2 (vaultPayloadFor spells it for the version sent).
  */
 export type VtaSealedSecret = { envelope: 'didcomm-authcrypt' | 'didcommAuthcrypt'; jwe: string }
@@ -431,7 +431,7 @@ export interface VtaWhoAmI {
   [key: string]: unknown
 }
 
-/** An agent context for Keyring's personas, used when the agent has one (IN-259). */
+/** An agent context for OpenVTI Keyring's personas, used when the agent has one (IN-259). */
 export const PERSONA_CONTEXT_ID = 'keyring'
 /** The context every agent starts with. */
 const DEFAULT_CONTEXT_ID = 'vta'
@@ -491,7 +491,7 @@ export interface VtaMintedDid {
 /**
  * One row of a VTA's access list, as the canonical `AclEntry` spells it
  * (vta-sdk protocols/acl_management/entry.rs:174-233; the published schema is
- * `acl/_shared/0.1/acl-entry`). Only what Keyring reads is typed; the rest of a
+ * `acl/_shared/0.1/acl-entry`). Only what OpenVTI Keyring reads is typed; the rest of a
  * row is ignored. `scopes` absent or empty on an admin row means unrestricted:
  * the agent's full administrator (vti-common acl/mod.rs:868-870).
  */
@@ -677,7 +677,7 @@ function keysFrom(value: unknown): { keys?: VtaAclEntry['keys'] } {
   return { keys: { scope: 'listed', keys: [...new Set(ids)] } }
 }
 
-/** Read an `AclEntry` off the wire, keeping only the members Keyring uses; undefined if it is not one. */
+/** Read an `AclEntry` off the wire, keeping only the members OpenVTI Keyring uses; undefined if it is not one. */
 function aclEntryFrom(value: unknown): VtaAclEntry | undefined {
   if (!value || typeof value !== 'object') return undefined
   const raw = value as Record<string, unknown>
@@ -735,7 +735,7 @@ export class AgentAccessUnsupportedError extends Error {
 /** The purpose an agent is never granted (§3.3). */
 const MODEL_TRAINING = 'modelTraining'
 
-/** An AI agent's entry as Keyring writes it (§3.3). */
+/** An AI agent's entry as OpenVTI Keyring writes it (§3.3). */
 export type AgentGrant = {
   subject: string
   /** The memories it is bound to, by exact context path (at least one). */
@@ -2549,7 +2549,7 @@ export class VtaClient {
         throw new VtiRefusal(p?.code ?? 'problem-report', p?.comment ?? `the VTA refused ${type}`)
       }
       // vta-sdk's client refuses a reply that is unsigned, does not verify, or
-      // was signed by a key other than this VTA's (verify_reply). Keyring logs
+      // was signed by a key other than this VTA's (verify_reply). OpenVTI Keyring logs
       // the verdict first, off the answer's path, and refuses nothing yet.
       void checkVtaReply(this.agent, (answer.body ?? {}) as Record<string, unknown>, this.vtaDid).then((verdict) => {
         const logger = this.agent.config?.logger
@@ -3114,7 +3114,7 @@ export class VtaClient {
   /**
    * Every access-list entry, each with the id and kind of the device its subject authenticates as. Both listings are
    * read to their end; `complete` is false if either was not, so nothing is decided from a part of the list. For the
-   * pairing's re-list (plan §3.2 step 10): after the agent's key swap, the entry is under a key Keyring was never
+   * pairing's re-list (plan §3.2 step 10): after the agent's key swap, the entry is under a key OpenVTI Keyring was never
    * told, and is found among all of them by what the grant's own answer said of it.
    */
   async listAgentEntries(): Promise<{
@@ -3258,7 +3258,7 @@ export class VtaClient {
   async sendTestRequest(): Promise<{ kind: 'held' } | { kind: 'letThrough'; cleanedUp: boolean }> {
     const id = `keyring-test-request-${Date.now()}`
     try {
-      await this.enqueue(VTA_TASK.contextsCreate, { id, name: 'Keyring test request' }, 30000, {})
+      await this.enqueue(VTA_TASK.contextsCreate, { id, name: 'OpenVTI Keyring test request' }, 30000, {})
     } catch (error) {
       const pending = consentPendingOf(error)
       if (!pending) throw error
@@ -3313,7 +3313,7 @@ export class VtaClient {
    * only over that version (0: only where no live item is); without it, it applies whatever is there. Answers the
    * version the write took.
    *
-   * Names no `purpose`: purposes bind reads by the agent's entry (§3.3), and Keyring's own write naming one would record
+   * Names no `purpose`: purposes bind reads by the agent's entry (§3.3), and OpenVTI Keyring's own write naming one would record
    * a use that did not happen (the 7.23 brief, K23-a, "Decided here").
    */
   async memoryPut(item: {
@@ -3549,7 +3549,7 @@ export class VtaClient {
 
   /**
    * The agent context new personas are minted in (IN-259): one named for
-   * Keyring if the agent has it, else the agent's default context ("vta"),
+   * OpenVTI Keyring if the agent has it, else the agent's default context ("vta"),
    * and only then the first it lists. The first was used before, which put a
    * persona beside whatever came first — a tester's was "did-git-sign". The
    * phone does not make a context itself: `vta/contexts/create` is a task the

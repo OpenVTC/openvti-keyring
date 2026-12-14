@@ -2154,7 +2154,7 @@ describe("the release gate's credential conditions (7.23, K23-f)", () => {
       expect(credentialAclSends([...relayed, relay])).toEqual([
         `credential condition 1: ${relay.path} re-exports revokeAgentConnection from ../revoke, which can send an acl/ write`,
       ])
-      // Keyring's note on #1228: a run-time import written with .js is read as the .ts it names.
+      // OpenVTI Keyring's note on #1228: a run-time import written with .js is read as the .ts it names.
       expect(
         credentialAclSends(swap(`${real!.text}\nexport const drop = async () => (await import('../revoke.js')).x\n`))
       ).toEqual([

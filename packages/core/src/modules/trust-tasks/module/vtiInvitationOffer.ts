@@ -14,7 +14,7 @@
  *
  * Either way the offer is an OID4VCI pre-authorized-code offer whose
  * `credential_issuer` is the community's DID, not an https URL. A generic
- * OID4VCI client cannot redeem it (VTI-Q32); Keyring redeems it the way the
+ * OID4VCI client cannot redeem it (VTI-Q32); OpenVTI Keyring redeems it the way the
  * community takes it: `POST {VTCRest}/v1/credential-exchange/request` with the
  * `Trust-Task` header and a bare `{ credential_request }` body carrying an
  * `openid4vci-proof+jwt` key-binding proof — `aud` the community, `nonce` the
@@ -23,7 +23,7 @@
  * `routes/credential_exchange.rs:31-50`, `tests/invitations.rs:390-518`).
  *
  * What comes back is the `InvitationCredential`, exactly what a
- * `keyring://vti/invitation` link carries, so it is kept as a pending
+ * `openvti://vti/invitation` link carries, so it is kept as a pending
  * invitation and joined with as before. Redeeming does not join: the join
  * presents the credential (`routes/invitations.rs:1-8`).
  *

@@ -1,6 +1,6 @@
 /**
  * The credential envelope (docs/briefs/2026-11-29-agent-connect-7.23.md, part K23-b; the plan's §3.15 step (4)): the
- * JSON text Keyring writes with `vta/memory/put/0.3` under `credential/<id>` in an agent's memory when the owner gives
+ * JSON text OpenVTI Keyring writes with `vta/memory/put/0.3` under `credential/<id>` in an agent's memory when the owner gives
  * the agent a credential, and the marker it overwrites that item with once the credential is revoked or expired
  * (ruling 4's interim (a)).
  *
@@ -16,7 +16,7 @@
  *   Decided in the brief: the values come from the presentation, never from the phone's own copy, so the envelope says
  *   exactly what the agent was shown.
  * - `readEnvelope` accepts only this `type` and `version` and answers the item's state for frame 46. The fourth state
- *   frame 46 draws, `changed` (ruling 6), is the reconcile's (K23-d): it compares a digest of what Keyring wrote, which
+ *   frame 46 draws, `changed` (ruling 6), is the reconcile's (K23-d): it compares a digest of what OpenVTI Keyring wrote, which
  *   an envelope cannot carry about itself.
  * - `markRevoked` makes ruling 4's marker: no presentation, no claim value.
  *
@@ -264,7 +264,7 @@ function isWellFormed(o: Record<string, unknown>): boolean {
   const r = o.revoked
   if (!isPlainObject(r) || Object.keys(r).length !== 2 || !isIsoTime(r.at)) return false
   if (typeof r.reason !== 'string' || !REASONS.includes(r.reason)) return false
-  // A marker carries nothing to use and nothing markRevoked drops: anything more in one is not Keyring's.
+  // A marker carries nothing to use and nothing markRevoked drops: anything more in one is not OpenVTI Keyring's.
   return (
     o.presentation === undefined &&
     o.validUntil === undefined &&

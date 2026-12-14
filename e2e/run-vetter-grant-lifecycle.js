@@ -48,7 +48,7 @@ import { printSuccess, printFailure } from "./lib/banner.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PLATFORM = process.env.PLATFORM || "android";
-const APP_ID = "asml.bkc.harvard.wallet";
+const APP_ID = "org.openvti.keyring";
 const RUNNER_VTA = process.env.RUNNER_VTA || "bob";
 if (RUNNER_VTA === "alice") throw new Error("alice is reserved for the TestFlight phone — use a runner VTA");
 const ADMIN = path.resolve(here, "../tsp-reference/ref-20-local-vetting/vtc-admin.mjs");

@@ -241,7 +241,7 @@ export class FileSealer {
     return sealed
   }
 
-  /** The blob's manifest and the file's (never padded: Keyring does not pad), once the final segment is sealed. */
+  /** The blob's manifest and the file's (never padded: OpenVTI Keyring does not pad), once the final segment is sealed. */
   public finish(name: string, mediaType?: string): { blob: BlobManifest; file: FileManifest } {
     if (this.index !== this.count) throw new FileStreamError('finished before the final segment')
     const blob = this.manifest.finish()

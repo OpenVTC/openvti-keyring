@@ -1,4 +1,4 @@
-package asml.bkc.harvard.wallet
+package org.openvti.keyring
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -7,7 +7,7 @@ import org.junit.Test
 class OtaTrialTest {
     private val key = "HotUpdaterPrefs_ed918b79_0.2.0+271_production"
     private val staging = "01a1708e-25e6-7f0d-b36a-63220f0b1521"
-    private val bundle = "/data/user/0/asml.bkc.harvard.wallet/files/bundle-store/$staging/index.android.bundle"
+    private val bundle = "/data/user/0/org.openvti.keyring/files/bundle-store/$staging/index.android.bundle"
 
     private fun metadata(
         isolationKey: String? = key,
@@ -38,7 +38,7 @@ class OtaTrialTest {
     @Test
     fun doesNotArmWhenTheBundleIsNotUnderTheStagingId() {
         assertNull(OtaTrial.trialBundleId(metadata(), key, "assets://index.android.bundle"))
-        assertNull(OtaTrial.trialBundleId(metadata(), key, "/data/user/0/asml.bkc.harvard.wallet/files/bundle-store/01a16998-e09d-7e22-8440-98fab0992afd/index.android.bundle"))
+        assertNull(OtaTrial.trialBundleId(metadata(), key, "/data/user/0/org.openvti.keyring/files/bundle-store/01a16998-e09d-7e22-8440-98fab0992afd/index.android.bundle"))
         assertNull(OtaTrial.trialBundleId(metadata(), key, null))
     }
 

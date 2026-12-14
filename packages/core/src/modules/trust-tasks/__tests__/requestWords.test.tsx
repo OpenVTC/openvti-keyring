@@ -1,7 +1,7 @@
 /**
  * What a request card says about who asks and what for (Alberto's approval
  * loop on al-signer, 10-06: "Someone asks your agent to run
- * vta/contexts/create/1.0", and "Keyring couldn't tell what this would do").
+ * vta/contexts/create/1.0", and "OpenVTI Keyring couldn't tell what this would do").
  */
 import { fireEvent, render, within } from '@testing-library/react-native'
 import i18n from 'i18next'
@@ -57,7 +57,7 @@ describe('the words', () => {
     expect(taskWords(`${SPEC}did-management/did/publish/0.1`, t)).toBe('add to its identities (DIDs)')
     expect(taskWords(`${SPEC}vta/seeds/rotate/1.0`, t)).toBe('change its key seeds')
     expect(taskWords(`${SPEC}persona/attribute/delete/0.1`, t)).toBe('remove from your identity details')
-    // A word Keyring does not know for the action: no guess.
+    // A word OpenVTI Keyring does not know for the action: no guess.
     expect(taskWords(`${SPEC}keys/frobnicate/0.1`, t)).toBeUndefined()
   })
 
@@ -84,7 +84,7 @@ describe('the words', () => {
     )
     // Never the task's URI in the sentence (10-06: "…to run vta/contexts/get/1.0").
     const unknown = requestLine({ requester: COMPUTER, taskType: `${SPEC}vta/something/new/0.1` }, context, t)
-    expect(unknown).toBe("al-mac asks your agent to do something Keyring can't describe yet.")
+    expect(unknown).toBe("al-mac asks your agent to do something OpenVTI Keyring can't describe yet.")
     expect(unknown).not.toMatch(/vta\//)
   })
 
@@ -135,7 +135,7 @@ describe('a memory access request', () => {
 
   it('CONTROL: with no name to read, it is said as any other request', () => {
     expect(requestLine(hcpApproval({ effects: [] }), context, t)).toBe(
-      "A computer or other app asks your agent to do something Keyring can't describe yet."
+      "A computer or other app asks your agent to do something OpenVTI Keyring can't describe yet."
     )
   })
 
@@ -194,7 +194,7 @@ describe('what approving would do, when the agent did not say', () => {
     subject: 'keyring-demo',
   }
 
-  it("a task Keyring knows: says what it is, in words that say they are Keyring's, and the subject", () => {
+  it("a task OpenVTI Keyring knows: says what it is, in words that say they are OpenVTI Keyring's, and the subject", () => {
     const tree = render(
       <BasicAppContext>
         <ApprovalDetails approval={approval} />

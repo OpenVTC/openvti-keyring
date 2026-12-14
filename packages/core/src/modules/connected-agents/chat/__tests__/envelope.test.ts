@@ -1,7 +1,7 @@
 /**
  * Signed chat and control envelopes (plan §7.9; backlog 2, fb-C2), against the shared vectors
  * (`vectors/control-messages.json`, #1074, generated independently of both implementations): every `valid` vector
- * verifies, and every `refuse` vector is refused for its stated reason. Then Keyring's own signing, the version rule,
+ * verifies, and every `refuse` vector is refused for its stated reason. Then OpenVTI Keyring's own signing, the version rule,
  * the freshness edges, and the order of the record and the act.
  */
 import { DidKey, TypedArrayEncoder } from '@credo-ts/core'
@@ -132,7 +132,7 @@ describe('the room offer at 1.1 (WO-67): an optional roomName, against the share
   const at10 = offers.find((v) => v.document.type === 'keyring/agent/room-offer/1.0') as Vector
 
   it('the vectors keep the 1.0 offer and have a 1.1 offer with roomName and one without it', () => {
-    // Keyring sends 1.2 since recordMembers (an optional member, as roomName was at 1.1); 1.1 and 1.0 read the same.
+    // OpenVTI Keyring sends 1.2 since recordMembers (an optional member, as roomName was at 1.1); 1.1 and 1.0 read the same.
     expect(ENVELOPE_TYPE.roomOffer).toBe('keyring/agent/room-offer/1.2')
     expect(at10).toBeDefined()
     expect(named.document.payload).toMatchObject({ version: '1.1', roomName: 'Book club' })
@@ -142,13 +142,13 @@ describe('the room offer at 1.1 (WO-67): an optional roomName, against the share
   it.each([
     ['with roomName', () => named],
     ['without roomName', () => unnamed],
-  ])('round-trips %s: Keyring builds the vector document from its members, and it verifies', async (_n, of) => {
+  ])('round-trips %s: OpenVTI Keyring builds the vector document from its members, and it verifies', async (_n, of) => {
     const vector = of()
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { proof: _proof, issuer: _issuer, ...unsigned } = vector.document
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { version: _version, ...members } = vector.document.payload
-    // At the vector's own type (1.1): Keyring now sends 1.2, and an offer's members build the same document at any minor.
+    // At the vector's own type (1.1): OpenVTI Keyring now sends 1.2, and an offer's members build the same document at any minor.
     const built = buildEnvelope({
       type: vector.document.type as typeof ENVELOPE_TYPE.roomOffer,
       recipient: vector.document.recipient,
@@ -179,7 +179,7 @@ describe('the room offer at 1.1 (WO-67): an optional roomName, against the share
   })
 })
 
-describe("Keyring's own envelopes", () => {
+describe("OpenVTI Keyring's own envelopes", () => {
   const keyring = didKeySigner()
   const agentSide = didKeySigner()
   const NOW = new Date('2026-11-27T12:00:00.250Z')
@@ -201,7 +201,7 @@ describe("Keyring's own envelopes", () => {
     now: overrides.now ?? NOW,
   })
 
-  /** A document as a peer at another version would sign it: the envelope builder only writes Keyring's own. */
+  /** A document as a peer at another version would sign it: the envelope builder only writes OpenVTI Keyring's own. */
   const signedAs = (signer: ReturnType<typeof didKeySigner>, doc: UnsignedEnvelope | Record<string, unknown>) =>
     signEnvelope(signer.agent, doc as never, signer.did)
 
@@ -299,7 +299,7 @@ describe("Keyring's own envelopes", () => {
       }
     })
 
-    it('a higher minor that lacks a member Keyring needs is versionMismatch, and is not recorded', async () => {
+    it('a higher minor that lacks a member OpenVTI Keyring needs is versionMismatch, and is not recorded', async () => {
       const payload: Record<string, unknown> = { ...chat().payload, version: '1.1' }
       delete payload.eventId
       const seen = new MemorySeenIdStore()
@@ -308,7 +308,7 @@ describe("Keyring's own envelopes", () => {
       expect(seen.ids.size).toBe(0)
     })
 
-    it("at Keyring's own version, a missing member is malformed", async () => {
+    it("at OpenVTI Keyring's own version, a missing member is malformed", async () => {
       const payload: Record<string, unknown> = { ...chat().payload }
       delete payload.eventId
       const doc = await signedAs(keyring, { ...chat(), payload })
@@ -333,7 +333,7 @@ describe("Keyring's own envelopes", () => {
       expect((await verifyEnvelope(verifier, doc, expectation())).result).toBe('proof')
     })
 
-    it('a type of Keyring’s major that it does not know is unknownType', async () => {
+    it('a type of OpenVTI Keyring’s major that it does not know is unknownType', async () => {
       const doc = await signedAs(keyring, { ...chat(), type: 'keyring/agent/something-new/1.1' })
       expect((await verifyEnvelope(verifier, doc, expectation())).result).toBe('unknownType')
     })

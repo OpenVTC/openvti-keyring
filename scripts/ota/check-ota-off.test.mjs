@@ -20,7 +20,7 @@ const run = (platform, files = {}) => {
     'app/.env': 'MEDIATOR_URL=https://example.invalid\n',
     [PLIST]: '<plist><dict><key>CFBundleVersion</key><string>1</string></dict></plist>\n',
     [MANIFEST]: '<manifest><application android:name=".MainApplication"/></manifest>\n',
-    [STRINGS]: '<resources><string name="app_name">Keyring</string></resources>\n',
+    [STRINGS]: '<resources><string name="app_name">OpenVTI Keyring</string></resources>\n',
     ...files,
   }
   for (const [f, text] of Object.entries(all)) {

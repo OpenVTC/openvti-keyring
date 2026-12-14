@@ -1,5 +1,5 @@
 /**
- * What an agent says it runs on (heartbeat 1.1's `host`): cleaned and capped again by Keyring, drawn as the agent's
+ * What an agent says it runs on (heartbeat 1.1's `host`): cleaned and capped again by OpenVTI Keyring, drawn as the agent's
  * own claim on its details ("It says it runs on …"), and never used to decide anything. Invisible characters are
  * written here as escapes, so none sits in this file.
  */
@@ -29,7 +29,7 @@ beforeAll(async () => {
   await i18n.init({ lng: 'en', fallbackLng: false, resources: { en: { translation: en } } })
 })
 
-describe('cleanClaimText: one claim string as Keyring draws it', () => {
+describe('cleanClaimText: one claim string as OpenVTI Keyring draws it', () => {
   it('drops the bidirectional controls, the zero-width characters and the other format characters', () => {
     // RLO, LRI..PDI, ZWSP, ZWJ, LRM, the soft hyphen, the word joiner, U+061C and U+FEFF.
     expect(cleanClaimText('Co\u202Ede\u200Bx', 40)).toBe('Codex')
@@ -111,10 +111,10 @@ describe('viewOf: the claim reaches the screen cleaned, and changes nothing else
 
   it('CONTROL: the name, the status and every other part of the view are the same with or without a claim', () => {
     const plain = agentRecord()
-    // A claim that tries to look like something Keyring decides on.
-    const claiming = { ...plain, hostClaim: { product: 'Keyring verified', model: plain.name } }
+    // A claim that tries to look like something OpenVTI Keyring decides on.
+    const claiming = { ...plain, hostClaim: { product: 'OpenVTI Keyring verified', model: plain.name } }
     const { hostClaim, ...rest } = viewOf(claiming, opts) ?? {}
-    expect(hostClaim).toEqual({ product: 'Keyring verified', model: plain.name })
+    expect(hostClaim).toEqual({ product: 'OpenVTI Keyring verified', model: plain.name })
     expect(rest).toEqual(viewOf(plain, opts))
     expect(statusOf(claiming, FIXTURE_NOW)).toBe(statusOf(plain, FIXTURE_NOW))
   })
@@ -178,7 +178,7 @@ describe('the details: "It says it runs on …"', () => {
     const plainTexts = texts(plain)
     const plainIds = ids(plain)
     plain.unmount()
-    const claiming = details({ hostClaim: { product: 'Keyring', model: 'verified owner' } })
+    const claiming = details({ hostClaim: { product: 'OpenVTI Keyring', model: 'verified owner' } })
     expect(texts(claiming)).toEqual(plainTexts)
     expect(ids(claiming)).toEqual(plainIds)
     expect(claiming.getByText('Tutor')).toBeTruthy()

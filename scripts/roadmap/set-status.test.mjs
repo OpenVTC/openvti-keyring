@@ -42,10 +42,10 @@ test('a card moves forward only, never back or out of Not planned', () => {
 });
 
 test('refs: repo#N defaults the owner, owner/repo#N keeps it, anything else is refused', () => {
-  assert.deepEqual(parseRef('keyring-wallet#12'), { owner: 'berkmancenter', repo: 'keyring-wallet', number: 12 });
+  assert.deepEqual(parseRef('openvti-keyring#12'), { owner: 'berkmancenter', repo: 'openvti-keyring', number: 12 });
   assert.deepEqual(parseRef('acme/app#3'), { owner: 'acme', repo: 'app', number: 3 });
   assert.equal(parseRef('#12'), null);
-  assert.equal(parseRef('keyring-wallet 12'), null);
+  assert.equal(parseRef('openvti-keyring 12'), null);
 });
 
 test("a pull request moves the cards it names with Refs, in its own and other repos, and sets Shipped in", async () => {

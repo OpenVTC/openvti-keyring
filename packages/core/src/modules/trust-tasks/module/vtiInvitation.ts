@@ -4,9 +4,9 @@
  * A community's admin issues an `InvitationCredential` to a DID
  * (`POST /v1/invitations`, or the `vtc/invitations/issue/0.1` task). Upstream
  * has no channel that delivers it to the invitee — the operator copies it.
- * Keyring's stand-in is a link the admin's console can show as a QR or send:
+ * OpenVTI Keyring's stand-in is a link the admin's console can show as a QR or send:
  *
- *   keyring://vti/invitation?c=<base64url(JSON InvitationCredential)>
+ *   openvti://vti/invitation?c=<base64url(JSON InvitationCredential)>
  *
  * The phone opens the link (scan or tap), keeps the credential as a pending
  * invitation, and presents it when the person chooses to join. The link IS
@@ -23,13 +23,13 @@ import type { VtiInvitation } from './VtiCommunityStore'
 export const VTI_INVITATION_PATH = 'vti/invitation'
 
 export function isVtiInvitationLink(url: string): boolean {
-  return /^keyring:\/\/vti\/invitation(\?|$)/.test(url)
+  return /^openvti:\/\/vti\/invitation(\?|$)/.test(url)
 }
 
 /** Build the link an admin console would show; the inverse of `parseVtiInvitationLink`. */
 export function buildVtiInvitationLink(credential: Record<string, unknown>): string {
   const bytes = new TextEncoder().encode(JSON.stringify(credential))
-  return `keyring://${VTI_INVITATION_PATH}?c=${TypedArrayEncoder.toBase64Url(bytes)}`
+  return `openvti://${VTI_INVITATION_PATH}?c=${TypedArrayEncoder.toBase64Url(bytes)}`
 }
 
 /** Read the credential out of the link and describe it as a pending invitation. */

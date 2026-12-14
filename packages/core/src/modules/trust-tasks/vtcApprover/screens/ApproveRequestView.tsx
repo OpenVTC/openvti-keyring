@@ -3,8 +3,8 @@
  * community's name from this phone's own records, the identity, the action, and the community's reason. Approve and
  * Decline call back; nothing here signs or sends.
  *
- * - An action Keyring knows gets a plain sentence, with every field under it.
- * - Any other action gets "Keyring can't describe this" and every field.
+ * - An action OpenVTI Keyring knows gets a plain sentence, with every field under it.
+ * - Any other action gets "OpenVTI Keyring can't describe this" and every field.
  * - The community's reason scrolls in its box and is never cut; "These are their words" stays under the box.
  * - Hidden characters, and ones that turn text around, are tagged where they stand (MarkedLine).
  *

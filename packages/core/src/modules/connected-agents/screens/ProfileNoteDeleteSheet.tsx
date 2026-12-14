@@ -15,7 +15,7 @@ import { testIdWithKey } from '../../../utils/testable'
 import { AGENT_COLORS } from '../components/agentStyle'
 
 // As the other delete sheets (canvas frame 23): 16 pt sides, a 22 pt title, a 17 pt body, and two full-width 52 pt
-// buttons, "Cancel" outlined in Keyring's purple first, then the delete filled in the danger red.
+// buttons, "Cancel" outlined in OpenVTI Keyring's purple first, then the delete filled in the danger red.
 const styles = StyleSheet.create({
   sheet: { gap: 16, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 16 },
   title: { fontFamily: 'SourceSans3-Bold', fontSize: 22, lineHeight: 28, color: AGENT_COLORS.text },

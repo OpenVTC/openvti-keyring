@@ -11,7 +11,7 @@ import type { HcpRevokeResult } from '../revoke'
 import { useHcpCopy } from './useHcpCopy'
 
 // Canvas frame 54, as the base sheet (frame 19): 16 pt sides, a 22 pt title, a 17 pt body, and two full-width 52 pt
-// buttons, "Revoke" filled in the danger red and "Keep" outlined in Keyring's purple.
+// buttons, "Revoke" filled in the danger red and "Keep" outlined in OpenVTI Keyring's purple.
 const styles = StyleSheet.create({
   sheet: { gap: 16, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 16 },
   title: { fontFamily: 'SourceSans3-Bold', fontSize: 22, lineHeight: 28, color: AGENT_COLORS.text },

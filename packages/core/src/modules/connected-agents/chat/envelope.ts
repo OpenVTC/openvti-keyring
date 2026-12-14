@@ -1,5 +1,5 @@
 /**
- * Signed chat and control envelopes between Keyring and its agent (plan §7.9, Step 6; backlog 2, fb-C2).
+ * Signed chat and control envelopes between OpenVTI Keyring and its agent (plan §7.9, Step 6; backlog 2, fb-C2).
  *
  * Every document the chat carries, a chat event or a control message, is one envelope: `type`, `id` (`urn:uuid:`),
  * `issuer`, `recipient`, `issuedAt` and a `payload` carrying `version`, with a `DataIntegrityProof`
@@ -9,8 +9,8 @@
  *
  *  - **proof:** by the expected issuer's key, and the `issuer` member is that issuer;
  *  - **recipient:** the receiver's own chat identity, no other;
- *  - **version:** Keyring's own major (1), any minor; a higher minor may carry members Keyring does not know, which
- *    are ignored, but not lack one Keyring needs; another major is `versionMismatch` and is never acted on;
+ *  - **version:** OpenVTI Keyring's own major (1), any minor; a higher minor may carry members OpenVTI Keyring does not know, which
+ *    are ignored, but not lack one OpenVTI Keyring needs; another major is `versionMismatch` and is never acted on;
  *  - **freshness:** `issuedAt` at most 300 s ahead of, and at most 604 800 s (7 days) behind, the receiver's now;
  *  - **state:** a `keyring/agent/settings` or `keyring/agent/room-offer` not newer than the last of its type applied
  *    is `olderState`;
@@ -35,13 +35,13 @@ import { signDocumentProof, verifyDocumentProof, wireTimestamp } from '../../tru
 import { ENVELOPE_MAX_AGE_MS, ENVELOPE_MAX_AHEAD_MS, type SeenIdStore } from './seenIds'
 
 /**
- * Keyring's own envelope version: major 1, minor 0. A type at a later minor (the room offer's 1.1) is sent at its own
+ * OpenVTI Keyring's own envelope version: major 1, minor 0. A type at a later minor (the room offer's 1.1) is sent at its own
  * minor: {@link buildEnvelope} writes the payload's `version` from the type.
  */
 export const ENVELOPE_VERSION = '1.0'
 const OWN_MAJOR = 1
 
-/** The envelope types of the vectors, at Keyring's version. */
+/** The envelope types of the vectors, at OpenVTI Keyring's version. */
 export const ENVELOPE_TYPE = {
   chat: 'keyring/chat/1.0',
   settings: 'keyring/agent/settings/1.0',
@@ -75,7 +75,7 @@ export type EnvelopeType = (typeof ENVELOPE_TYPE)[keyof typeof ENVELOPE_TYPE]
 
 /**
  * The payload members a receiver needs of each type, by the type's name without its version. A higher minor may add
- * members; it may not drop one of these. Taken from the vectors' documents: the members the plugin and Keyring read.
+ * members; it may not drop one of these. Taken from the vectors' documents: the members the plugin and OpenVTI Keyring read.
  */
 const NEEDED_MEMBERS: Record<string, readonly string[]> = {
   'keyring/chat': ['profile', 'eventId', 'type'],
@@ -122,8 +122,8 @@ export interface SignedEnvelope extends UnsignedEnvelope {
 /**
  * Why an envelope was refused. The first seven are the vectors' refusal names (`older-state` there is `olderState`
  * here), `versionMismatch` is §7.9's version rule. Two more, not in the brief's list, so no case shares a code with
- * another (recorded in the PR): `malformed`, a document missing an envelope member or one its type needs at Keyring's
- * own version; and `unknownType`, a type of Keyring's major that this Keyring does not know, which a later minor may
+ * another (recorded in the PR): `malformed`, a document missing an envelope member or one its type needs at OpenVTI Keyring's
+ * own version; and `unknownType`, a type of OpenVTI Keyring's major that this OpenVTI Keyring does not know, which a later minor may
  * add and the receiver ignores.
  */
 export type EnvelopeRefusal =
@@ -141,7 +141,7 @@ export type EnvelopeCheck = { result: 'ok'; envelope: SignedEnvelope } | { resul
 
 /** What the receiver expects of an envelope. */
 export interface EnvelopeExpectation {
-  /** The receiver's own chat identity: Keyring's `chatDid` (`K_c`), or the agent's `agentDid` (`K_a`). */
+  /** The receiver's own chat identity: OpenVTI Keyring's `chatDid` (`K_c`), or the agent's `agentDid` (`K_a`). */
   receiver: string
   /** Who must have issued and signed it: the peer's chat identity. */
   issuer: string
@@ -208,7 +208,7 @@ function shapeProblem(doc: Record<string, unknown>): string | undefined {
 }
 
 /**
- * Sign `doc` as `chatDid`, Keyring's chat identity, for `assertionMethod`. `issuer` is set to `chatDid`; a document
+ * Sign `doc` as `chatDid`, OpenVTI Keyring's chat identity, for `assertionMethod`. `issuer` is set to `chatDid`; a document
  * naming another issuer is refused, as is one without the envelope members. A proof already on `doc` is replaced, so
  * a resend may be signed afresh while keeping its `id`.
  */
@@ -278,7 +278,7 @@ export async function verifyEnvelope(agent: Agent, doc: unknown, expect: Envelop
   return { result: 'ok', envelope }
 }
 
-/** The version rule (§7.9): the type's and the payload's major are Keyring's, and the members it needs are there. */
+/** The version rule (§7.9): the type's and the payload's major are OpenVTI Keyring's, and the members it needs are there. */
 function checkVersion(envelope: SignedEnvelope): EnvelopeCheck | undefined {
   const typeVersion = parseVersion(envelope.type.slice(envelope.type.lastIndexOf('/') + 1))
   const payloadVersion = parseVersion(envelope.payload.version)
@@ -287,15 +287,15 @@ function checkVersion(envelope: SignedEnvelope): EnvelopeCheck | undefined {
   if (typeVersion.major !== OWN_MAJOR || payloadVersion.major !== OWN_MAJOR) {
     return {
       result: 'versionMismatch',
-      detail: `${envelope.type} at version ${envelope.payload.version}; Keyring reads major ${OWN_MAJOR}`,
+      detail: `${envelope.type} at version ${envelope.payload.version}; OpenVTI Keyring reads major ${OWN_MAJOR}`,
     }
   }
   const needed = NEEDED_MEMBERS[envelopeBaseType(envelope.type)]
-  if (!needed) return { result: 'unknownType', detail: `${envelope.type} is not a type this Keyring knows` }
+  if (!needed) return { result: 'unknownType', detail: `${envelope.type} is not a type this OpenVTI Keyring knows` }
   const missing = needed.filter((member) => !(member in envelope.payload))
   if (missing.length > 0) {
-    // At Keyring's own minor the document is simply incomplete; at a higher one the newer peer no longer sends what
-    // this Keyring needs, which an update fixes.
+    // At OpenVTI Keyring's own minor the document is simply incomplete; at a higher one the newer peer no longer sends what
+    // this OpenVTI Keyring needs, which an update fixes.
     const higherMinor = Math.max(typeVersion.minor, payloadVersion.minor) > 0
     return {
       result: higherMinor ? 'versionMismatch' : 'malformed',

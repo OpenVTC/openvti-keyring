@@ -19,7 +19,9 @@ const SECTION_6 = PLAN.slice(PLAN.indexOf('\n## 6. UX'), PLAN.indexOf('\n## 7. S
 
 /** §6's revoked line, as the plan quotes it (with "<credential>" and "<memory>"). */
 const REVOKED_LINES = [
-  ...SECTION_6.matchAll(/^\s*- \*Telling the agent a credential was revoked\*[^\n]*?: "(Keyring: [^\n]*)"[ \t]*$/gm),
+  ...SECTION_6.matchAll(
+    /^\s*- \*Telling the agent a credential was revoked\*[^\n]*?: "(OpenVTI Keyring: [^\n]*)"[ \t]*$/gm
+  ),
 ].map((m) => m[1])
 const PLAN_REVOKED = REVOKED_LINES[0]
 

@@ -185,8 +185,8 @@ describe('a path that is not the picker’s copy', () => {
 
 describe('iOS’s own copy of a picked file', () => {
   it('goes from the Inbox, whose copy carries the real name', async () => {
-    await removeSystemInboxCopy('file:///tmp-app/asml.bkc.harvard.wallet-Inbox/My%20salary.pdf')
-    expect(mockUnlink.mock.calls).toEqual([['/tmp-app/asml.bkc.harvard.wallet-Inbox/My salary.pdf']])
+    await removeSystemInboxCopy('file:///tmp-app/org.openvti.keyring-Inbox/My%20salary.pdf')
+    expect(mockUnlink.mock.calls).toEqual([['/tmp-app/org.openvti.keyring-Inbox/My salary.pdf']])
   })
 
   it.each([
@@ -210,11 +210,11 @@ describe('iOS’s own copy of a picked file', () => {
 
   it('every sweep clears the Inbox folders on iOS, and only those', async () => {
     mockReadDir.mockResolvedValueOnce([
-      { name: 'asml.bkc.harvard.wallet-Inbox', path: '/tmp-app/asml.bkc.harvard.wallet-Inbox' },
+      { name: 'org.openvti.keyring-Inbox', path: '/tmp-app/org.openvti.keyring-Inbox' },
       { name: 'unrelated', path: '/tmp-app/unrelated' },
     ])
     await lock()
-    expect(mockUnlink.mock.calls).toEqual([[COPIES], ['/tmp-app/asml.bkc.harvard.wallet-Inbox']])
+    expect(mockUnlink.mock.calls).toEqual([[COPIES], ['/tmp-app/org.openvti.keyring-Inbox']])
   })
 
   it('Android has no Inbox to clear', async () => {

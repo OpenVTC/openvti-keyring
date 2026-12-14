@@ -95,7 +95,7 @@ function pnm(args, timeout = 120000) {
   return out;
 }
 const PIN_DEV = PLATFORM === "android" ? process.env.DEVICE_PIN || "" : "";
-const BID = process.env.E2E_APP_ID || "asml.bkc.harvard.wallet";
+const BID = process.env.E2E_APP_ID || "org.openvti.keyring";
 const OWNER_ROWS = process.env.OWNER_ROWS === "1" && Boolean(PIN_DEV);
 const rows = createRows({ label: "vta-approvals" });
 const ASKS = "317 Approve asks the owner";
@@ -302,7 +302,7 @@ try {
     }
     const seen = record
       ? `wake posted (when=${when}) on channel ${channel} (want keyring_wake, not fcm_fallback_notification_channel)`
-      : "no wake arrived in 2 min (no Keyring notification posted)";
+      : "no wake arrived in 2 min (no OpenVTI Keyring notification posted)";
     await row("ANDROID-NOTIF-CHANNEL", channel === "keyring_wake" && importance >= 4,
       `${seen} · agent says pushCapable ${capable} · ${fcm.length} FCM line(s) in the phone's log since Home (wake-logcat.txt) · channel importance ${importance} (4 = high: heads-up) · name "${name}"`);
     // A real check again (10-14): the misses of 1014-0451/1651/2239 were the gate AVD's stale Play-services state
@@ -338,7 +338,7 @@ try {
       technical = (await existsTestId(d, "RequestTaskDid", 5000)) ? (await textOf(d, "RequestTaskDid")).trim() : "";
     }
     await row("card technical name behind the toggle", /contexts\/get/.test(technical), technical ? `"${technical}"` : "no RequestTaskToggle / RequestTaskDid", { skip: lacksCard });
-    // What it would do: the agent's own effects (ApprovalOutcome), else Keyring's words with the caution line.
+    // What it would do: the agent's own effects (ApprovalOutcome), else OpenVTI Keyring's words with the caution line.
     const outcome = await existsTestId(d, "ApprovalOutcome", 1000);
     const unknown = await existsTestId(d, "ApprovalOutcomeUnknown", 1000);
     await row("card says what it would do", outcome || (Boolean(does) && unknown), outcome ? "the agent's effects (ApprovalOutcome)" : `"${does}"${unknown ? " + ApprovalOutcomeUnknown" : " (no ApprovalOutcomeUnknown)"}`, { skip: lacksCard });

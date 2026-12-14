@@ -109,14 +109,14 @@ describe('agentMessageRows', () => {
   })
 })
 
-describe("Keyring's own line (7.23 K23-d, ruling 5's interim)", () => {
+describe("OpenVTI Keyring's own line (7.23 K23-d, ruling 5's interim)", () => {
   const connectionId = 'agent-chat:' + notes.id
   const keyringLine = (at: number) => {
-    const line = message(connectionId, 'Keyring: "Degree" was revoked', at, 'sent')
+    const line = message(connectionId, 'OpenVTI Keyring: "Degree" was revoked', at, 'sent')
     line.setTag(KEYRING_LINE_TAG, 'credentialRemoved')
     return line
   }
-  // Keyring's lines are P1's: on here, off in the cases that say so.
+  // OpenVTI Keyring's lines are P1's: on here, off in the cases that say so.
   beforeEach(() => {
     setAgentConnectEnabled(true)
     setAgentRoomsEnabled(true)
@@ -143,17 +143,17 @@ describe("Keyring's own line (7.23 K23-d, ruling 5's interim)", () => {
     setAgentRoomsEnabled(true)
     expect(
       agentMessageRows([notes], new Map([[connectionId, [owners, keyringLine(FIXTURE_NOW)]]]), FIXTURE_NOW)[0]
-    ).toMatchObject({ lastByKeyring: true, lastText: 'Keyring: "Degree" was revoked' })
+    ).toMatchObject({ lastByKeyring: true, lastText: 'OpenVTI Keyring: "Degree" was revoked' })
   })
 
-  it("a last message Keyring sent itself marks the row as Keyring's", () => {
+  it("a last message OpenVTI Keyring sent itself marks the row as OpenVTI Keyring's", () => {
     const rows = agentMessageRows([notes], new Map([[connectionId, [keyringLine(FIXTURE_NOW)]]]), FIXTURE_NOW)
     expect(rows).toEqual([
       {
         agentId: notes.id,
         name: 'Notes helper',
         connectionId,
-        lastText: 'Keyring: "Degree" was revoked',
+        lastText: 'OpenVTI Keyring: "Degree" was revoked',
         lastAt: new Date(FIXTURE_NOW).toISOString(),
         lastByKeyring: true,
       },
@@ -173,7 +173,7 @@ describe("Keyring's own line (7.23 K23-d, ruling 5's interim)", () => {
 
   it('isKeyringLine reads the tag on a sent event only', () => {
     expect(isKeyringLine(keyringLine(FIXTURE_NOW))).toBe(true)
-    // control: the same tag on a received event is not Keyring's (the agent cannot set a phone-side tag anyway).
+    // control: the same tag on a received event is not OpenVTI Keyring's (the agent cannot set a phone-side tag anyway).
     const received = message(connectionId, 'x', FIXTURE_NOW)
     received.setTag(KEYRING_LINE_TAG, 'credentialRemoved')
     expect(isKeyringLine(received)).toBe(false)

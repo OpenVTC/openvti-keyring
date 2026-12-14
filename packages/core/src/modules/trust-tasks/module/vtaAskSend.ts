@@ -1,7 +1,7 @@
 /**
  * Sending a "which VTA?" answer (vtaAsk.ts) from a one-time address.
  *
- * The answer never comes from one of the person's identities. For each answer Keyring makes a fresh `did:peer` on
+ * The answer never comes from one of the person's identities. For each answer OpenVTI Keyring makes a fresh `did:peer` on
  * the site's own mediator (the one the site's code names), opens a session as it, sends the one message, waits a
  * moment for the mediator to refuse it, and closes the session. The site learns the VTA's address and nothing else
  * about the person.

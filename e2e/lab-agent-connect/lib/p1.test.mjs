@@ -27,7 +27,7 @@ test("off until LAB_COMMUNITY is set: every hook step is skipped with the reason
   assert.deepEqual(steps.map((st) => st.id), ["p1-stack", "p1-rooms-plan", "p1-rooms"]);
   for (const st of steps) {
     assert.equal(st.skip(ctx), P1_OFF);
-    assert.match(describeStep(st, ctx, 1), /skipped: the P1 hook is off: LAB_COMMUNITY is not set \(Keyring's local lab community is not online yet\)/);
+    assert.match(describeStep(st, ctx, 1), /skipped: the P1 hook is off: LAB_COMMUNITY is not set \(OpenVTI Keyring's local lab community is not online yet\)/);
   }
 });
 

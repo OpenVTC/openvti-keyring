@@ -9,7 +9,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:336844734698:android:32ba871274f5283ede5793",
         "android_client_info": {
-          "package_name": "asml.bkc.harvard.wallet"
+          "package_name": "org.openvti.keyring"
         }
       },
       "oauth_client": [],
@@ -28,7 +28,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:336844734698:android:4b88800f72f8d6c5de5793",
         "android_client_info": {
-          "package_name": "asml.bkc.harvard.wallet.pushtest"
+          "package_name": "org.openvti.keyring.pushtest"
         }
       },
       "oauth_client": [],

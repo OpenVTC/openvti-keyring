@@ -31,7 +31,7 @@ name: Gate (CI runners)
 # The gate's sleep marking (gate.sh run_leg) is bypassed here: a hosted runner does not sleep.
 # Revoking: delete the identity's ACL entry on the CI lane's runner VTA and empty the two secrets.
 #
-#   gh workflow run gate-ci.yml -R berkmancenter/keyring-wallet -f legs="testreq linkwait"
+#   gh workflow run gate-ci.yml -R OpenVTC/openvti-keyring -f legs="testreq linkwait"
 
 on:
   workflow_dispatch:

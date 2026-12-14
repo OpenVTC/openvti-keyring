@@ -1,7 +1,7 @@
 /**
- * Keyring's chat identity for one agent (docs/plans/agent-connect-plan.md §3.5, §3.2 step 13; backlog 2 fb-C1).
+ * OpenVTI Keyring's chat identity for one agent (docs/plans/agent-connect-plan.md §3.5, §3.2 step 13; backlog 2 fb-C1).
  *
- * Keyring talks to an agent `K_a` from its own pairwise key `K_c`, a fresh `did:key` made for that agent alone (its
+ * OpenVTI Keyring talks to an agent `K_a` from its own pairwise key `K_c`, a fresh `did:key` made for that agent alone (its
  * **`chatDid`**), signed in at the mediator the chat uses. Its chat module keeps the conversation's events under
  * `chatConnectionId`, `agent-chat:<record id>`, so `modules/chat/`'s storage and `mergeByTime` run unchanged; only the
  * send is replaced (`./carrier.ts`).
@@ -12,7 +12,7 @@
  * would cut the chat off for good.
  *
  * **Not announced.** Nothing here tells the agent `chatDid` or the mediator; how they reach it is the plan owner's open
- * question (§11 Q7: the VTA writes them into `redeem`'s `ext`, or Keyring's first message names them, signed by
+ * question (§11 Q7: the VTA writes them into `redeem`'s `ext`, or OpenVTI Keyring's first message names them, signed by
  * `ownerPersonaDid`). That lands with the answer.
  *
  * @module connected-agents/chat/chatIdentity
@@ -36,7 +36,7 @@ export const recordIdOfChatConnection = (connectionId: string): string | undefin
     ? connectionId.slice(AGENT_CHAT_CONNECTION_PREFIX.length)
     : undefined
 
-/** Keyring's chat identity for one agent. */
+/** OpenVTI Keyring's chat identity for one agent. */
 export type ChatIdentity = { chatDid: string; chatConnectionId: string }
 
 /** What makes `K_c`: a fresh Ed25519 `did:key` whose key stays in the KMS. {@link chatIdentityKms} in the app. */

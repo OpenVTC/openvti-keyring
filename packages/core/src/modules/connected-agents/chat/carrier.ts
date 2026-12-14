@@ -2,7 +2,7 @@
  * The agent chat's carrier (docs/plans/agent-connect-plan.md §3.5, §2.4, §2.5; backlog 2 fb-C1): what replaces the
  * Credo send for a chat whose peer is an agent `K_a`.
  *
- * **Sending.** From Keyring's `chatDid` (`K_c`, `./chatIdentity.ts`), an authcrypt DIDComm v2 message to the agent's
+ * **Sending.** From OpenVTI Keyring's `chatDid` (`K_c`, `./chatIdentity.ts`), an authcrypt DIDComm v2 message to the agent's
  * current key (`agentDid`), wrapped in an **authcrypt** `routing/2.0/forward` with `next` = `K_a`, posted to **the
  * owner's own mediator** (P0, §3.5) over a {@link VtiMediatorSession} signed in as `chatDid` (`sendToSettled`,
  * which authcrypts the inner message, forwards it and fences it: fb-P1a, #1118). The session packs every frame to the mediator with `chatDid`'s
@@ -636,12 +636,12 @@ export class AgentChatCarrier {
    * carrying a status or a code, {@link mediatorRefusalOf}), is refused; a rejection carrying neither (no answer, a
    * closed socket) is transport.
    *
-   * **Why both (run 2 on 283).** `sendForwarded` lets Keyring send to the agent; `receiveForwarded` lets the agent's
+   * **Why both (run 2 on 283).** `sendForwarded` lets OpenVTI Keyring send to the agent; `receiveForwarded` lets the agent's
    * replies reach `chatDid`. A mediator whose default ACL lacks RECEIVE_FORWARDED (upstream's shipped default,
    * `DENY_ALL,LOCAL,SEND_MESSAGES,RECEIVE_MESSAGES`) refuses a forward to an account without it, 403
    * `e.p.delivery.refused` ("recipient is not accepting forwarded messages", affinidi-messaging-mediator `routing.rs`
-   * at f6ed815). The agent's own key gets both from the VTI SDK's acl-setup on every connect; Keyring's chat key asked
-   * only for the first, so the agent's replies, the VDC acceptance among them, were refused while Keyring's sends went
+   * at f6ed815). The agent's own key gets both from the VTI SDK's acl-setup on every connect; OpenVTI Keyring's chat key asked
+   * only for the first, so the agent's replies, the VDC acceptance among them, were refused while OpenVTI Keyring's sends went
    * through. A mediator that grants only one is not counted as granted: the chat would send and never hear back.
    */
   private async askSelfGrant(line: Line): Promise<SelfGrantOutcome> {

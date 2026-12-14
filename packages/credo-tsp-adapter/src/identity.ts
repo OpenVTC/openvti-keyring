@@ -42,7 +42,7 @@ import { tsp } from '@bifold/trust-tasks'
 
 /**
  * A KMS backend that holds keys outside the wallet's store and lends the raw
- * Askar key for an operation the KMS API does not offer (Keyring's in-memory
+ * Askar key for an operation the KMS API does not offer (OpenVTI Keyring's in-memory
  * backend for persona key copies). Duck-typed so this package needs nothing
  * from the app.
  */
@@ -121,7 +121,8 @@ export function keyAgreementFromAskarKey(agent: Agent, kmsKeyId: string, publicK
     publicKey,
     async agree(peerPublicKey) {
       const sharedSecret = await withRawKey(agent, kmsKeyId, (key) => {
-        const x25519Key = key.algorithm === KeyAlgorithm.X25519 ? key : key.convertkey({ algorithm: KeyAlgorithm.X25519 })
+        const x25519Key =
+          key.algorithm === KeyAlgorithm.X25519 ? key : key.convertkey({ algorithm: KeyAlgorithm.X25519 })
         const peerKey = Key.fromPublicBytes({
           algorithm: KeyAlgorithm.X25519,
           publicKey: Uint8Array.from(peerPublicKey),
@@ -150,7 +151,7 @@ export function signingKeyFromEd25519Key(agent: Agent, signingKeyId: string, pub
 /**
  * The pair of local ports (`SigningKey` + derived `KeyAgreement`) for an
  * existing Ed25519 identity key, given its Credo KMS key id and public key —
- * the shape most Keyring callers need: an existing relationship DID's
+ * the shape most OpenVTI Keyring callers need: an existing relationship DID's
  * owning key, not a freshly minted one.
  */
 export function identityFromEd25519Key(agent: Agent, signingKeyId: string, publicKey: Uint8Array): tsp.TspIdentity {
@@ -217,7 +218,9 @@ export async function identityFromDid(agent: Agent, did: string): Promise<tsp.Ts
   // DIDs, did:key), which is what those documents publish anyway.
   const keyAgreementVm = firstKeyAgreementVerificationMethod(didDocument)
   if (keyAgreementVm) {
-    const agreementRelativeId = keyAgreementVm.id.startsWith(did) ? keyAgreementVm.id.slice(did.length) : keyAgreementVm.id
+    const agreementRelativeId = keyAgreementVm.id.startsWith(did)
+      ? keyAgreementVm.id.slice(did.length)
+      : keyAgreementVm.id
     const agreementJwk = getPublicJwkFromVerificationMethod(keyAgreementVm)
     // Unlike the signing-key lookup above, there is no legacy fallback here:
     // only did:peer:2 (DIDComm v2) registers a SEPARATE Askar key for its

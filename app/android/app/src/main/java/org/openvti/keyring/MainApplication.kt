@@ -1,4 +1,4 @@
-package asml.bkc.harvard.wallet
+package org.openvti.keyring
 
 import android.app.Application
 import android.app.NotificationChannel

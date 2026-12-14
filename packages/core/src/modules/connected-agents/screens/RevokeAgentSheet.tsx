@@ -27,7 +27,7 @@ export interface RevokeAgentSheetProps {
 }
 
 // Canvas frame 19 (docs/plans/agent-connect-plan/canvas/19-revoke.png), drawn at 2x: 16 pt sides, a 22 pt title, a
-// 17 pt body, and two full-width 52 pt buttons, "Revoke" filled in the danger red and "Keep" outlined in Keyring's
+// 17 pt body, and two full-width 52 pt buttons, "Revoke" filled in the danger red and "Keep" outlined in OpenVTI Keyring's
 // purple.
 // The name is shown as typed: i18next's default escaping would print "Maya's tutor" as "Maya&#39;s tutor".
 const RAW = { interpolation: { escapeValue: false } }

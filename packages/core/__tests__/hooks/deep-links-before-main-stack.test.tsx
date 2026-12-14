@@ -28,7 +28,7 @@ jest.mock('../../src/contexts/activity', () => ({
 // eslint-disable-next-line import/first
 import { keepLinksUntilMainStack, useDeepLinks } from '../../src/hooks/deep-links'
 
-// A community's DID, as the VTC landing page's "Open in Keyring" links to it.
+// A community's DID, as the VTC landing page's "Open in OpenVTI Keyring" links to it.
 const COMMUNITY = 'did:webvh:QmCommunity:vtc.example:first-vtc'
 
 const urlRegistrations = () =>

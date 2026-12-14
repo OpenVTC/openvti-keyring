@@ -5,9 +5,9 @@ openvtc vetter applies to the card an applicant sends
 (`vta-sdk/src/vetting/card.rs`, built from the pinned
 `external/verifiable-trust-infrastructure`).
 
-It exists because Keyring's cards passed Keyring's own checks and failed
+It exists because OpenVTI Keyring's cards passed OpenVTI Keyring's own checks and failed
 openvtc's. On 2026-09-24 an openvtc vetter refused every card because the
-identity commitment hashed an extra member (keyring-bifold#108). Keyring's own
+identity commitment hashed an extra member (keyring-bifold#108). OpenVTI Keyring's own
 vetters never recompute the commitment, so nothing in our harness noticed.
 
 ## The gate step
@@ -72,17 +72,17 @@ card-verify verify-eligibility <vp.json> <expect.json> [<key>]
 
 - **`shape`** prints `v1`: this build judges DTG Credentials v1 shapes (vta-sdk 0.55 and later). An older build prints its usage and exits 2. keyring-bifold's conformance job fails if the build at the pin does not print `v1`.
 
-- **`digest`** prints DTG Credentials' `digestMultibase`: JCS without the top-level `proof`, sha-256 multihash, base58btc (`dtg_credentials::digest_multibase_json`, the function vta-sdk's `vetting::digest` calls). A golden vector for a fixture comes from this, never from Keyring's own code (keyring-bifold `openvtcVetterStatement.test.ts`).
+- **`digest`** prints DTG Credentials' `digestMultibase`: JCS without the top-level `proof`, sha-256 multihash, base58btc (`dtg_credentials::digest_multibase_json`, the function vta-sdk's `vetting::digest` calls). A golden vector for a fixture comes from this, never from OpenVTI Keyring's own code (keyring-bifold `openvtcVetterStatement.test.ts`).
 - **`verify-statement`** verifies the card, then runs vta-sdk's `verify_statement` and `check_against_card` on the statement. That is what an openvtc applicant runs on a statement it receives (openvtc-core `vetting/applicant.rs:1068`, at `ed13d29`). With the vetting session document as the fourth argument, it also runs `check_against_session`. The statement must be a vetted/1 StatementCredential; the older endorsement shape is refused. `expect.json` may add `statementNow`, which defaults to one second after the statement's `validFrom`.
 - **`verify-eligibility`** runs vta-sdk's `verify_eligibility_vp` on a vetter's eligibility presentation. It reads `vetter`, `community`, `role`, `challenge`, `domain` and `now` from the `expect.json` key named by `<key>`, which defaults to `eligibility`. The presented grant must be a role VAC: `AuthorityCredential`, `issuerScope` public, scope the community, action `role:vetter`, `maxAttenuation` 0. `now` must fall inside its validity window. As with the card, `did:key` DIDs are judged offline.
 
-`check-keyring-card.sh` runs both directions: the card Keyring's applicant sends, and the vetted/1 statement (`statement-v1.json` with `session.json`) and eligibility presentation (`eligibility-v1.json`, key `eligibilityV1`) Keyring's vetter makes. `BIFOLD_DIR` points it at a bifold checkout other than the submodule.
+`check-keyring-card.sh` runs both directions: the card OpenVTI Keyring's applicant sends, and the vetted/1 statement (`statement-v1.json` with `session.json`) and eligibility presentation (`eligibility-v1.json`, key `eligibilityV1`) OpenVTI Keyring's vetter makes. `BIFOLD_DIR` points it at a bifold checkout other than the submodule.
 
-Measured on 2026-09-25: on bifold main (`eaa563d3`), Keyring's statement was refused with `Binding("cardDigestMultibase")`, because Keyring hashed the card with its proof. keyring-bifold#116 fixes that, and both directions then pass.
+Measured on 2026-09-25: on bifold main (`eaa563d3`), OpenVTI Keyring's statement was refused with `Binding("cardDigestMultibase")`, because OpenVTI Keyring hashed the card with its proof. keyring-bifold#116 fixes that, and both directions then pass.
 
 ## Trust Task documents
 
-Two modes check the Trust Task documents Keyring signs. They run what a VTA or a VTC runs on each task it receives:
+Two modes check the Trust Task documents OpenVTI Keyring signs. They run what a VTA or a VTC runs on each task it receives:
 
 ```sh
 card-verify verify-task <task.json> <expected-signer-did> [<expected-type>]
@@ -100,7 +100,7 @@ card-verify verify-tasks <tasks.json> <dir>
    - a serde parse into the typed payload, as openvtc's `vetting/wire.rs` `open::<P>` does.
 
    A type that `card-verify` does not map, but for which upstream publishes a schema (`schema_index::schema_for`), is checked against that schema alone. A type with neither is accepted with `payload: no typed schema upstream`.
-5. **The proof purpose matches the type (opt-in).** With `CARD_VERIFY_EXPECT_PURPOSE=1`, the proof's `proofPurpose` must be the one vta-sdk signs that type for (`trust_task_proof::purpose_for_document_type`): `assertionMethod` for an approver's attestation, `authentication` for everything else. It is off by default, because a Keyring that signs every document for `assertionMethod` is still accepted by every verifier. keyring-bifold's conformance job turns it on once Keyring signs by type.
+5. **The proof purpose matches the type (opt-in).** With `CARD_VERIFY_EXPECT_PURPOSE=1`, the proof's `proofPurpose` must be the one vta-sdk signs that type for (`trust_task_proof::purpose_for_document_type`): `assertionMethod` for an approver's attestation, `authentication` for everything else. It is off by default, because an OpenVTI Keyring that signs every document for `assertionMethod` is still accepted by every verifier. keyring-bifold's conformance job turns it on once OpenVTI Keyring signs by type.
 
 **`verify-tasks`** runs `verify-task` on every `{ file, type, signer }` entry of the `tasks.json` that bifold's `cardConformance.test.ts` writes, with `file` relative to `<dir>`. For each document it prints one line: `OK`, `PAYLOAD-UNCHECKED` or `REFUSED` with the reason. Then it prints a count. It exits non-zero if any document is refused or the list is empty.
 
@@ -112,7 +112,7 @@ card-verify verify-tasks /some/dir/tasks.json /some/dir
 Measured on 2026-09-25 against keyring-bifold#128 (`c39d5a3a`), 22 documents: 20 OK, 1 payload-unchecked, 1 refused.
 
 - **Payload unchecked:** `trust-task-error/0.3`. The crate models only 0.5, as `ErrorPayload`, which has no schema. The `0.5` URI is parsed into `ErrorPayload`.
-- **Refused:** `task-consent/decision/0.1`. Its `payloadDigest` is `"zQm"`, but the schema's DigestMultibase needs at least 16 characters. The test feeds that value in, and Keyring echoes the approval's digest without checking it.
+- **Refused:** `task-consent/decision/0.1`. Its `payloadDigest` is `"zQm"`, but the schema's DigestMultibase needs at least 16 characters. The test feeds that value in, and OpenVTI Keyring echoes the approval's digest without checking it.
 
 Tampered copies are refused:
 

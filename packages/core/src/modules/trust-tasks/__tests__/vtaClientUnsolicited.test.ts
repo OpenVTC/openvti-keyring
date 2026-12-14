@@ -127,7 +127,7 @@ describe('a reply is matched to its request by thread', () => {
   })
 
   // VTI #2906 (the V0 demo contract): a reply's threadId is the request's threadId when it has one, else its id.
-  // Keyring always sends a threadId, and takes either.
+  // OpenVTI Keyring always sends a threadId, and takes either.
   it("matched by the reply document threadId naming the request's threadId, as the VTA threads an HCP reply", () => {
     const { resolve, deliver } = waitingClient()
     const answer = reply(

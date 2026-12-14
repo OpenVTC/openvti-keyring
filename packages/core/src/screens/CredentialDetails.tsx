@@ -134,7 +134,7 @@ const CredentialDetails: React.FC<CredentialDetailsProps> = ({ navigation, route
 
   const navigateToContactDetails = () => {
     if (credential?.connectionId) {
-      // Keyring's ContactDetails expects a full contact object, so route to Chat by connection id instead
+      // OpenVTI Keyring's ContactDetails expects a full contact object, so route to Chat by connection id instead
       navigation.navigate(Stacks.ContactStack, {
         screen: Screens.Chat,
         params: { connectionId: credential.connectionId },

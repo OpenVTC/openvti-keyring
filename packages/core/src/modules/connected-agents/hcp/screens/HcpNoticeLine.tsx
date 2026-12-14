@@ -16,7 +16,7 @@ type PendingKey = 'RevokeTelling' | 'RevokeWaitingForAgent'
 type SettledKey = Exclude<NoticeKey, PendingKey>
 type Tone = { bg: string; border: string; text: string }
 
-// Canvas frame 55: telling in Keyring's purple with a spinner, told in green with a tick, not told in amber with a
+// Canvas frame 55: telling in OpenVTI Keyring's purple with a spinner, told in green with a tick, not told in amber with a
 // warning sign. The colour and the mark only repeat the words. "Revoked." alone (nothing was disclosed, so no one is
 // left to tell) is not in the frame and is not a notice: it is bare text in the muted colour, with no box, no border
 // and no mark, so that it does not read as one of the three notices.

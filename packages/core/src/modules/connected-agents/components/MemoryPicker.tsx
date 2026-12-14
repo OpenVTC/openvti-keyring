@@ -138,7 +138,7 @@ const MemoryPicker: React.FC<MemoryPickerProps> = ({
 
   const create = async () => {
     if (!canCreate) return
-    // The VTA allows two memories of one name; Keyring does not, among the owner's own (§3.15). Say so at once.
+    // The VTA allows two memories of one name; OpenVTI Keyring does not, among the owner's own (§3.15). Say so at once.
     if (memories.some((m) => m.name === name)) {
       setError('duplicateName')
       return

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The store build's identity step (.github/workflows/staging.yaml): applies a store identity other than the one
+// The store build's identity step (a workflow removed from this repository): applies a store identity other than the one
 // committed, for one platform, from the repository variable APP_IDENTITY_JSON and the Firebase files in secrets.
 //
 //   node scripts/app-identity/ci-apply.mjs android|ios

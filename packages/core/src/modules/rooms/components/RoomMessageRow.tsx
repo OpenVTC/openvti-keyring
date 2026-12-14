@@ -60,7 +60,7 @@ const RoomMessageRow: React.FC<RoomMessageRowProps> = ({ row, onOpen }) => {
   const petnames = usePetnames(row.communityDid)
   // Names already on this phone only: an empty list asks the directory nothing.
   const directoryNames = useDirectoryNames(useDirectoryService(), row.communityDid, NO_DIDS)
-  // The phone's own agents by their Keyring names, from its own records, as the room screen names them (T6GD-RSA4).
+  // The phone's own agents by their OpenVTI Keyring names, from its own records, as the room screen names them (T6GD-RSA4).
   const ownAgentNames = useOwnAgentNames()
 
   const name = roomTitle(t, { name: row.roomName, nameFrom: row.nameFrom })

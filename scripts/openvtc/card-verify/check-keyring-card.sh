@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Does an openvtc vetter accept the Vetting Card Keyring sends? Runs the VTI
-# SDK's own verify_card (the check openvtc's vetter runs) on a card Keyring's
+# Does an openvtc vetter accept the Vetting Card OpenVTI Keyring sends? Runs the VTI
+# SDK's own verify_card (the check openvtc's vetter runs) on a card OpenVTI Keyring's
 # shipping sendCard produces. No simulator, no network: the card is signed by
 # a did:key. A few seconds once card-verify is built.
 #
 #   scripts/openvtc/card-verify/check-keyring-card.sh
 #   CARD_VERIFY_BUILD=1 scripts/openvtc/card-verify/check-keyring-card.sh   # build card-verify first (a heavy compile: declare it)
 #
-# Then the reverse direction: the vetted/1 statement Keyring's vetter makes
+# Then the reverse direction: the vetted/1 statement OpenVTI Keyring's vetter makes
 # over that card, checked by vta-sdk's verify_statement, check_against_card and
 # check_against_session (what an openvtc applicant runs on a statement it
 # receives), and the vetter's eligibility presentation with its role VAC.

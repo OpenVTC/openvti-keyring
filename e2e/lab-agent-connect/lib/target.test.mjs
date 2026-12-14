@@ -329,7 +329,7 @@ test("the run companion records the target, and on a farm target the runner's VT
   assert.match(farm, /\*\*Community C:\*\* `did:webvh:QmCommunityC:vtc-c\.ic3\.dev` at https:\/\/vtc-c\.ic3\.dev; vtc 0\.9\.1, as read/);
   assert.doesNotMatch(farm, /\*\*Lab mediator:\*\*/);
   const local = runCompanion({ ...base, target: { kind: "local" }, lab: { vtaDid: "did:webvh:x" } });
-  assert.match(local, /\*\*Target:\*\* local, Keyring's local lab/);
+  assert.match(local, /\*\*Target:\*\* local, OpenVTI Keyring's local lab/);
   assert.match(local, /against the lab VTA \(vta 0\.87\.2\)/);
   assert.match(local, /\*\*Lab mediator:\*\* v0\.53\.0/);
 });
@@ -339,7 +339,7 @@ test("the run companion records the target, and on a farm target the runner's VT
 test("DRY=1 on the local target prints the target and every step, the local lab's included", () => {
   const out = dry(config());
   assert.match(out, /DRY: \d+ steps; nothing is run\./);
-  assert.match(out, /DRY: target local: Keyring's local lab/);
+  assert.match(out, /DRY: target local: OpenVTI Keyring's local lab/);
   for (const id of ["pin-vta", "pin-mediator", "lock", "mediator-up", "vta-up", "emulator-up", "link-phone", "pair", "walk", "companion", "vta-down", "mediator-down"])
     assert.match(out, new RegExp(`\\] ${id}: `), id);
   assert.doesNotMatch(out, /farm-vta-version|a run would refuse: .*Farm/);

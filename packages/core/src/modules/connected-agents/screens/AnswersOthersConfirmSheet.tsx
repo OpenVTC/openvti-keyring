@@ -27,7 +27,7 @@ export interface AnswersOthersConfirmSheetProps {
 const RAW = { interpolation: { escapeValue: false } }
 
 // Canvas frame 15 (docs/plans/agent-connect-plan/canvas/15-answers-on.png), drawn like frame 23's sheet: a 22 pt
-// title, the body in the amber warning box with its triangle, then "Keep it off" filled in Keyring's purple above "Turn
+// title, the body in the amber warning box with its triangle, then "Keep it off" filled in OpenVTI Keyring's purple above "Turn
 // on" outlined in it. Keeping it off is the filled, first choice.
 const styles = StyleSheet.create({
   sheet: { gap: 16, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 16 },

@@ -77,7 +77,7 @@ describe("the sign-in's VTA calls", () => {
   const signInEntry = {
     contextId: 'personal',
     targets: [{ kind: 'did', did: 'did:web:vtc' }],
-    label: 'Keyring sign-in',
+    label: 'OpenVTI Keyring sign-in',
     secretKind: 'did-self-issued',
     sealedSecret: { envelope: 'didcomm-authcrypt' as const, jwe: '{"ciphertext":"c"}' },
   }

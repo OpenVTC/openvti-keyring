@@ -26,7 +26,7 @@ fin() {
 }
 LEG_CLEANUP=fin
 emu_start 5572
-# The app's own log for the whole leg (#591's pattern): both 270 links here stopped at onboarding on "Keyring couldn't
+# The app's own log for the whole leg (#591's pattern): both 270 links here stopped at onboarding on "OpenVTI Keyring couldn't
 # reach its message service" and the leg kept no app line to say why (10-24).
 adb -s $E logcat -c; adb -s $E logcat -v time > "$LEG_DIR/logcat.log" 2>/dev/null & LC=$!
 cd "$E2E"

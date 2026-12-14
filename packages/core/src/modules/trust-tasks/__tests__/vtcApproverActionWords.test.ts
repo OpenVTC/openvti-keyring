@@ -1,5 +1,5 @@
 /**
- * What an action will do (vtcApprover/screens/actionWords): a sentence only for actions Keyring knows, from the same
+ * What an action will do (vtcApprover/screens/actionWords): a sentence only for actions OpenVTI Keyring knows, from the same
  * fields the community's own summary names, and every field of any action, in the order sent.
  */
 import { actionFields, describeAction } from '../vtcApprover/screens/actionWords'
@@ -58,7 +58,7 @@ describe('describeAction', () => {
   })
 
   test.each([
-    ['an action Keyring has no words for', `${SPEC}/policy/upsert/0.3`, { name: 'p' }],
+    ['an action OpenVTI Keyring has no words for', `${SPEC}/policy/upsert/0.3`, { name: 'p' }],
     ['another version of a known action', `${SPEC}/acl/grant/0.1`, { entry: { subject: SAM, role: 'admin' } }],
     ['a known action missing a word', `${SPEC}/acl/change-role/0.2`, { subject: SAM, toRole: 'admin' }],
     ['a word that is not text', `${SPEC}/acl/revoke/0.2`, { subject: { id: SAM } }],

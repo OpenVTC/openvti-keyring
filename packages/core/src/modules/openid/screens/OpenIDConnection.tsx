@@ -83,14 +83,14 @@ const OpenIDConnection: React.FC<ConnectionProps> = ({ navigation, route }) => {
   return (
     <>
       <View style={styles.pageContainer}>
-        <LoadingSpinner color={ColorPalette.brand.loadingIcon} name='loading' size={50}/>
+        <LoadingSpinner color={ColorPalette.brand.loadingIcon} name="loading" size={50} />
       </View>
       <FullScreenErrorModal
         errorTitle={errorDetails?.title ?? ''}
         errorDescription={errorDetails?.description ?? ''}
         visible={showErrorModal}
         onPressCTA={() => {
-          // Close the modal, then go home. Keyring has no Home tab
+          // Close the modal, then go home. OpenVTI Keyring has no Home tab
           // (TabStacks.HomeStack is never registered), so the old
           // navigate(HomeStack) did nothing and the person was stuck behind a
           // modal with no way out. The tab stack opens on its first tab.

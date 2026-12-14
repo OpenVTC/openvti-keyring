@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pidOf, startedPids, tokenLines } from './tokenlines.mjs';
 
-const BID = 'asml.bkc.harvard.wallet';
-// Lines cut from the dry run 1011-0020's android-logcat-all.txt (logcat -v time): Keyring started as 3480, then
+const BID = 'org.openvti.keyring';
+// Lines cut from the dry run 1011-0020's android-logcat-all.txt (logcat -v time): OpenVTI Keyring started as 3480, then
 // relaunched as 4685 and 5704; the emulator's Google Messages (pid 2272) logged Firebase StrictMode frames.
 const LOG = readFileSync(new URL('./fixtures/tokenlines/logcat-1011-0020.txt', import.meta.url), 'utf8');
 
-test("Keyring's pids are every Start proc of its bundle id, relaunches included", () => {
+test("OpenVTI Keyring's pids are every Start proc of its bundle id, relaunches included", () => {
   assert.deepEqual([...startedPids(LOG, BID)], ['3480', '4685', '5704']);
 });
 
@@ -18,8 +18,8 @@ test("another app's Firebase lines do not count (1011-0020: Google Messages, pid
   assert.deepEqual(tokenLines(LOG, startedPids(LOG, BID)), []);
 });
 
-test("a Keyring token line still fails the row, in any of its pids", () => {
-  // Synthetic: no Keyring line like these exists in the run; they stand for what the row must still catch.
+test("an OpenVTI Keyring token line still fails the row, in any of its pids", () => {
+  // Synthetic: no OpenVTI Keyring line like these exists in the run; they stand for what the row must still catch.
   const own = [
     '10-11 02:22:30.100 D/FirebaseMessaging( 4685): Fetching registration token',
     '10-11 02:31:40.200 I/FirebaseInstallations( 5704): Firebase Installation created',

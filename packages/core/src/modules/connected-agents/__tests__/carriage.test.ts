@@ -2,7 +2,7 @@
  * The pairing carriage (plan §3.2, §7.5).
  *
  * DRAFT #1386 at ceda53bca: the `deviceEnrol` path runs against a fake `auth/oob` service that follows the open
- * upstream pull request trustoverip/dtgwg-trust-tasks-tf #1386. Every request Keyring sends and every answer the fake
+ * upstream pull request trustoverip/dtgwg-trust-tasks-tf #1386. Every request OpenVTI Keyring sends and every answer the fake
  * gives is checked against that draft's own schemas (`fixtures/auth-oob-draft-1386`). Nothing here is proven against
  * a real service: no VTA serves `auth/oob` today. One difference from the draft is deliberate and stated: the fake
  * takes a two-digit number on `deviceEnrol`, as §7.2 and §11 Q8 have it, where the draft's `MatchNumber` asks four.

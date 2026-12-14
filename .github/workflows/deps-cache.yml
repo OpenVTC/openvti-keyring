@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-22.04
     name: Save the yarn cache
     steps:
-      - name: Checkout KeyRing
+      - name: Checkout OpenVTI Keyring
         uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5

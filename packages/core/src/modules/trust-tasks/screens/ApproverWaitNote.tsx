@@ -1,7 +1,7 @@
 /**
  * Who a held task waits on (trusted-approver plan T3; mock frames 4 and 6a): while this phone's agent holds one of
  * its tasks for consent, and the task is an action this phone's approvers cover, it names them and says they may need
- * to open Keyring to answer (the agent cannot wake a phone it has no ACL entry for, plan §9). Once the agent says
+ * to open OpenVTI Keyring to answer (the agent cannot wake a phone it has no ACL entry for, plan §9). Once the agent says
  * someone approved (its `task-consent/granted` notice), it says that, for a while.
  *
  * Only what the phone knows. A hold names no approver, so the names are the ones this phone wrote on its agent for

@@ -17,7 +17,7 @@ import { AGENT_COLORS } from '../components/agentStyle'
 
 /**
  * The scan screen's own dark ground, behind the camera and behind the pasting step's white heading. Fixed here, not
- * read from the theme: a theme's `brand.secondaryBackground` is light in Keyring's theme (#F5F5F5), and white words
+ * read from the theme: a theme's `brand.secondaryBackground` is light in OpenVTI Keyring's theme (#F5F5F5), and white words
  * on it cannot be read.
  */
 export const SCAN_BACKGROUND = '#0C1118'
@@ -78,7 +78,7 @@ export interface ConnectScanViewProps {
  * "Scan the code in your terminal" (§6 "Scan step"; canvas frame 2), with "Paste the link instead", the path that
  * needs no camera (§6, Accessibility). A pasted link goes where a scanned one goes.
  *
- * Drawn in Keyring's standard scanner frame (components/misc/QRScanner.tsx): the camera fills the screen, behind the
+ * Drawn in OpenVTI Keyring's standard scanner frame (components/misc/QRScanner.tsx): the camera fills the screen, behind the
  * same viewfinder mask, with the title as its one line at the top (with the scan icon) and "Paste the link instead"
  * at the bottom. Only the words are this flow's own.
  */

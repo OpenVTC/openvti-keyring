@@ -1,7 +1,7 @@
 /**
  * Whether a contact speaks `keyring/chat/1.0`.
  *
- * Keyring has no DIDComm Discover Features exchange. A contact's
+ * OpenVTI Keyring has no DIDComm Discover Features exchange. A contact's
  * capabilities come from the RCE version it announces in the relationship
  * handshake (`vrc:rceVersion:<n>`), stored on its RelationshipDidRecord, the
  * same check VRC issuance uses (`counterpartyRceVersionAtLeast` in

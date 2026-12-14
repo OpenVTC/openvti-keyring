@@ -1,5 +1,5 @@
 /**
- * The audit read of "What my agent saw" (C4; backlog brief, section B part 3, "The reads"): Keyring, as Management
+ * The audit read of "What my agent saw" (C4; backlog brief, section B part 3, "The reads"): OpenVTI Keyring, as Management
  * Client, sends `hcp/audit/read/0.1` `{ client, limit }` (with `eventType` and `from` when a caller narrows the read,
  * as the grant-id lookup and the revoke notice do) through the HCP port and follows `nextCursor` until it is
  * absent or {@link HCP_AUDIT_MAX_EVENTS} events have been read.
@@ -7,7 +7,7 @@
  * Nothing here logs a payload or a response.
  *
  * An answer with no `context.read` ("It hasn't read anything yet.") is only as true as the VTA's audit log is complete:
- * Keyring cannot see a disclosure the VTA did not record.
+ * OpenVTI Keyring cannot see a disclosure the VTA did not record.
  *
  * @module connected-agents/hcp/whatItSaw/audit
  */
@@ -97,7 +97,7 @@ export interface HcpAuditQuery {
 
 const isString = (v: unknown): v is string => typeof v === 'string'
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
-/** An ISO-8601 instant Keyring can compare. */
+/** An ISO-8601 instant OpenVTI Keyring can compare. */
 export const isInstant = (v: unknown): v is string => isString(v) && !Number.isNaN(Date.parse(v))
 
 const isEntryId = (v: unknown): v is string => isString(v) && v !== ''

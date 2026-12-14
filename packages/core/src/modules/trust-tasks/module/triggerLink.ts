@@ -4,10 +4,10 @@
  * sender's verified DID document.
  *
  * Written to the reading order of the VTI trigger-link chapter
- * (dtgwg-vti-spec PR #58, `spec/07a-links.md`) and Keyring's own
+ * (dtgwg-vti-spec PR #58, `spec/07a-links.md`) and OpenVTI Keyring's own
  * `docs/specs/keyring-qr-and-links.md` (keyring-wallet #354), and ported from
  * the reference reader that passes every one of that spec's vectors
- * (keyring-wallet `tsp-reference/ref-21-trigger-link-reader`).
+ * (openvti-keyring `tsp-reference/ref-21-trigger-link-reader`).
  *
  * Pure: no network, no storage, and the text is never logged or echoed — a
  * rejection carries only an outcome, a reason and the class of words to show.
@@ -76,7 +76,7 @@ export type TriggerFlow = {
   /** The DID methods (`did:webvh`, …) the flow accepts as its contact, or any. */
   allowedVidTypes: string[] | 'any'
   supported: Record<string, number[] | 'any'>
-  /** Whether Keyring carries the flow through. A known flow it does not is answered `update`. */
+  /** Whether OpenVTI Keyring carries the flow through. A known flow it does not is answered `update`. */
   implemented?: boolean
   testOnly?: boolean
   /** A tighter link length than the reader's, in code points. Over it the link is `too-long`. */
@@ -105,7 +105,7 @@ export type TriggerConfig = {
   /** Allowance for the phone's clock, in seconds. */
   skew?: number
   maxLinkLength?: number
-  /** Schemes besides https that are this wallet's own (`keyring`). */
+  /** Schemes besides https that are this wallet's own (`openvti`). */
   aliasSchemes?: string[]
   flows?: TriggerFlow[]
 }
@@ -153,7 +153,7 @@ export const SHARED_CONNECT_TRIGGER_FLOW: TriggerFlow = {
 
 /**
  * Agent connect's P0 fallback (docs/plans/agent-connect-plan.md §3.2): the agent's session shows its throwaway
- * `did:key` `K_t` as `_from`. The type URI is Keyring's proposal (ledger AC-16), not registered; read only behind
+ * `did:key` `K_t` as `_from`. The type URI is OpenVTI Keyring's proposal (ledger AC-16), not registered; read only behind
  * the agent-connect developer flag.
  */
 export const AGENT_CONNECT_FLOW = `https://${TRIGGER_LINK_HOST}/vti/flow/agent-connect`
@@ -209,15 +209,15 @@ export function utf8ByteLength(text: string): number {
 }
 
 /**
- * What Keyring reads. Sign-in is the one flow it carries through; an agent
+ * What OpenVTI Keyring reads. Sign-in is the one flow it carries through; an agent
  * claim is known, so it is read and then answered `update` rather than
- * "can't be used". `keyring:` is the app's own scheme, which `isTriggerLink`
+ * "can't be used". `openvti:` is the app's own scheme, which `isTriggerLink`
  * already claims.
  */
 export const KEYRING_TRIGGER_CONFIG: TriggerConfig = {
   skew: 60,
   maxLinkLength: 1536,
-  aliasSchemes: ['keyring'],
+  aliasSchemes: ['openvti'],
   flows: [
     {
       flow: 'sign-in',
@@ -300,7 +300,7 @@ const UI_FOR_REASON: Record<string, TriggerUi> = {
   'unsupported-vid': 'update',
   'unknown-flow': 'update',
   'unsupported-version': 'update',
-  // bam-5 R10: "This code uses a mediator your Keyring doesn't know. Update Keyring."
+  // bam-5 R10: "This code uses a mediator your OpenVTI Keyring doesn't know. Update OpenVTI Keyring."
   'unknown-mediator': 'update',
   expired: 'expired',
   'no-common-transport': 'unreachable',
@@ -511,7 +511,7 @@ type ParsedType = { uri: string; base: string; path: string; host: string; major
  * pathname of `https://host/vti/flow/shared-connect` is `/vti/flow/shared-connect/` while jest's (Node's) has no
  * trailing `/`. The WP9 live run (2026-11-07) caught a link built that way carrying `_type=…/shared-connect//0.1`.
  *
- * For Keyring's own flow URIs (a flow's `typeBase`, always lower-case, no userinfo, no port), where it reads what
+ * For OpenVTI Keyring's own flow URIs (a flow's `typeBase`, always lower-case, no userinfo, no port), where it reads what
  * Node's `URL` reads (`host`, `pathname`). The `_type` a link carries is not read here but by `parseType`, with
  * its own grammar. Not Node's exact reading: for a URI with no path Node's `pathname` is `/` and this gives `''`
  * (which `parseType`, whose paths all begin with `/`, never equals: the safe side).
@@ -672,7 +672,7 @@ export function readTrigger(
     if (!type) return reject('bad-type')
     flow = flows.find((f) => f.typeBase === type.base)
     if (!flow) {
-      // A flow Keyring knows, served from another host: "update the app" would
+      // A flow OpenVTI Keyring knows, served from another host: "update the app" would
       // be wrong, as no version of it reads that.
       const samePath = flows.some((f) => {
         const base = uriHostAndPath(f.typeBase)
@@ -739,9 +739,9 @@ export function readTrigger(
 }
 
 /**
- * What Keyring does with a read link: carry a flow it implements through, or
+ * What OpenVTI Keyring does with a read link: carry a flow it implements through, or
  * say one of the five things. A link with no flow named, or a known flow
- * Keyring does not carry through yet (an agent claim), is `update`.
+ * OpenVTI Keyring does not carry through yet (an agent claim), is `update`.
  */
 export function triggerAction(
   result: TriggerResult,
@@ -765,7 +765,7 @@ export type SelectionConfig = {
   consumer?: { supported?: string[]; preference?: string[] }
 }
 
-/** Keyring reaches a sign-in's community over the Trust Task HTTPS binding only, for now. */
+/** OpenVTI Keyring reaches a sign-in's community over the Trust Task HTTPS binding only, for now. */
 export const KEYRING_SELECTION: SelectionConfig = {
   serviceTypeToBinding: { TrustTaskHTTPS: 'https' },
   consumer: { supported: ['https'], preference: ['https'] },
@@ -779,7 +779,7 @@ export type SelectionResult =
 /**
  * Whether a service endpoint may be used: an https URL with no userinfo, no
  * port, and a host that meets the host rules, or a DID. Stricter than #58,
- * which does not mention userinfo; Keyring's spec refuses it, as the link's
+ * which does not mention userinfo; OpenVTI Keyring's spec refuses it, as the link's
  * own authority already does.
  */
 export function isCandidateEndpoint(endpoint: unknown): endpoint is string {
@@ -882,7 +882,7 @@ export const SHARED_CONNECT_CARRIAGE_PREFERENCE: string[] = ['tsp', 'didcomm']
 
 /**
  * The service spellings read as each binding. TSP has no agreed spelling
- * across stacks (companion §2.1): Keyring and the VTA write `TSPTransport`
+ * across stacks (companion §2.1): OpenVTI Keyring and the VTA write `TSPTransport`
  * with a string endpoint (a mediator DID or URL), the TSP reference writes
  * `tsp` with a `{uri}` object. `dm` is numalgo 2's abbreviation of
  * `DIDCommMessaging`. Matched on type, never on id.

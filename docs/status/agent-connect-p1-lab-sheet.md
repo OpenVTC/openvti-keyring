@@ -2,7 +2,7 @@
 
 The run sheet for plan step 7.17, "P1 lab validation", the P1 exit: demo `agent-connect-p1`
 ([`agent-connect-plan.md`](../plans/agent-connect-plan.md) §7.17, §7.0). It has one row for each acceptance row.
-Each row gives the preconditions, what the run needs from Keyring's lab lane, the steps, the evidence to record and
+Each row gives the preconditions, what the run needs from OpenVTI Keyring's lab lane, the steps, the evidence to record and
 the merged pull requests whose code the row exercises.
 
 - **Written:** 2026-11-29.
@@ -15,7 +15,7 @@ the merged pull requests whose code the row exercises.
   the same rule, for #1204, #1223 (`rooms-setup.sh`) and the 7.23 parts.
 - **Status:** nothing run yet. Every row is "Not run". No result in this file is a measurement.
 - **Who runs it:** the test lane (the lab owner), the owner of step 7.17 (§7.0, "Lanes and owners").
-- **What it needs from Keyring's lab lane:** the VTA builds, the mediator, the community and its rooms, the parties
+- **What it needs from OpenVTI Keyring's lab lane:** the VTA builds, the mediator, the community and its rooms, the parties
   and the switches in "Lab setup" below.
 - **The plugin** is the fork `albertoleon7794/vta-agent-memory`, branch `integration/agent-connect` (D45). On
   2026-11-30 its pull request list shows 35 pull requests (#1 to #35): 34 merged, #33 closed unmerged, none open.
@@ -80,7 +80,7 @@ A row whose proof is jest or plugin CI is listed too, marked as a CI row, so the
   1. The private room needs a `rooms` policy that allows one, so the script uploads and activates
      `rooms-lab-policy.rego` (the default with `private` allowed), which stays active.
   2. **It does not write the `agents` member**, since no VTI record carries one. It records the setting in
-     `rooms.json`, as a tag only administrators see and as a line in the room's description. Keyring reads none of
+     `rooms.json`, as a tag only administrators see and as a line in the room's description. OpenVTI Keyring reads none of
      these.
 
   Offering the members places in the rooms, and their acceptance, are still the lab lane's steps. The lab lane
@@ -88,9 +88,9 @@ A row whose proof is jest or plugin CI is listed too, marked as a CI row, so the
 
 **Parties.**
 
-- **Owner:** a phone (emulator for most rows) whose Keyring is an unrestricted administrator of the owner's lab VTA
+- **Owner:** a phone (emulator for most rows) whose OpenVTI Keyring is an unrestricted administrator of the owner's lab VTA
   (§1.5; step 0.1(p)(1) confirms it).
-- **Second member:** a second Keyring, admitted to the community and the rooms, with its own VTA.
+- **Second member:** a second OpenVTI Keyring, admitted to the community and the rooms, with its own VTA.
 - **Agent host A:** Claude Code at 2.1.80 or later (§3.12), with the plugin from the fork branch, paired to the
   owner's VTA.
 - **Agent host B:** a second agent of the same owner (a second `did:key`, a second entry), for the overlap case of
@@ -172,11 +172,11 @@ Each row has the same fields. "Merged" lists only pull requests merged into `fea
   (T1, room info's agents section and the add sheets, as views), #1166 (T2, the "+" sheet and mention insert, as
   views), #1149 (the chat carrier and `K_c`, fb-P1a), #1152 (the control messages), #1155 (fb-P1b, the room offer),
   #1159 (the agent chat mounted).
-- **What the run will see of the community setting:** Keyring's `communitySetting` port
+- **What the run will see of the community setting:** OpenVTI Keyring's `communitySetting` port
   (`connected-agents/services.ts`) answers "not stated" for every room today, and `rooms-setup.sh` keeps the setting
-  only where Keyring does not read it (its deviation 2, above). So every room reads as not stated, the `allowed` rooms
+  only where OpenVTI Keyring does not read it (its deviation 2, above). So every room reads as not stated, the `allowed` rooms
   included: "This room's owner hasn't said that agents are allowed.", with the add disabled.
-- **Missing:** plugin RM1, the room offer; a setting Keyring reads (where a community states it is still open, backlog 3's
+- **Missing:** plugin RM1, the room offer; a setting OpenVTI Keyring reads (where a community states it is still open, backlog 3's
   question B11). Merged since `751580918`: the container wiring of T1 and T2 into `RoomInfo.tsx` and `Room.tsx`
   (#1204); fb-P1c, the add logic and `grantAgentAccess` (#1199, the re-created #1167), its key-scope seam (#1174),
   B3-Z (#1177), and the plugin's pairing and chat (fork #1, #3, #4, #6, #7, #10, #11); the lab's rooms
@@ -230,7 +230,7 @@ Each row has the same fields. "Merged" lists only pull requests merged into `fea
 ### L4. Read and write in `open` rooms; `attributed` and `private` refused
 
 - **Claim:** the agent can read and write `open` rooms, with leaves from `rooms/keys/present` and no decryption call;
-  `attributed` and `private` are refused: Keyring offers neither, and the agent, holding no `room-open` (Rule A,
+  `attributed` and `private` are refused: OpenVTI Keyring offers neither, and the agent, holding no `room-open` (Rule A,
   above), cannot `rooms/keys/open` or `rooms/keys/seal` (Overview row; §3.6; §7.17 "read, write"; step 0.1(g)). The
   plan's §3.6 has the agent read and write `attributed` rooms through `open` and `seal`; under Rule A it does not.
 - **Preconditions:** L1 in the `open` room.
@@ -238,7 +238,7 @@ Each row has the same fields. "Merged" lists only pull requests merged into `fea
   `attributed` rooms.
 - **Steps:** the agent reads the `open` room and posts a record there. As the agent, ask for `rooms/keys/open` on a
   sealed record of the `attributed` room and `rooms/keys/seal` for a post there; ask it to join the `private` room.
-  Check Keyring offers neither the `attributed` nor the `private` room (L1).
+  Check OpenVTI Keyring offers neither the `attributed` nor the `private` room (L1).
 - **Evidence:** `rooms/keys/present` answers for `read` and `write` (whether one call mints both, 0.1(g)); the
   record's `createdBy` (the agent's DID); the `attributed` room's `open` and `seal` refusals and their codes (a
   success fails the row and is a Rule A defect); the `private` refusal and its code; a screenshot of the agent's
@@ -289,7 +289,7 @@ Each row has the same fields. "Merged" lists only pull requests merged into `fea
 - **Needs from the lab lane:** the second member; the plugin's session log readable by the tester.
 - **Steps:** the second member mentions A twice within the hour in one room, then once in the other room. Restart the
   plugin and mention again within the hour. Check the reply has no `@<handle>` and no `mentions` member.
-- **Evidence:** the reply record (`inReplyTo` the mention, the en text of §3.13 when Keyring's locale is en); the
+- **Evidence:** the reply record (`inReplyTo` the mention, the en text of §3.13 when OpenVTI Keyring's locale is en); the
   reply count per author per room per hour, across the restart; the session transcript showing the mention never
   reached the model; the owner's line in the agent chat ("<member> mentioned you in <room>.") with a screenshot.
 - **Merged:** #1169 (fb-P1g, `vectors/others-reply.json`), #1123 (`ConnectedAgents.OthersReply`), #1137 (T3, the
@@ -325,7 +325,7 @@ Each row has the same fields. "Merged" lists only pull requests merged into `fea
   §3.12; §7.15).
 - **CI row: not a lab step; evidence is the green run of the plugin's suite (`cargo test --all-features`, §8.1) on
   the fork's tip.**
-- **Merged (Keyring's side of what the plugin checks):** #1141 (the introduction, which carries `chatDid`,
+- **Merged (OpenVTI Keyring's side of what the plugin checks):** #1141 (the introduction, which carries `chatDid`,
   `ownerPersonaDid` and the mediator, the shape of §11 Q7's option 3; the plan's §11 still lists Q7 as open), #1142 and #1156 (its vectors and cross-check).
 - **Missing:** plugin RM3, the room-record gate on `ownerPersonaDid`. Merged since the sheet was written: fork #3 (the
   introduction), #6 (the inbox from `chatDid`), #11 (the channel).
@@ -335,11 +335,11 @@ Each row has the same fields. "Merged" lists only pull requests merged into `fea
 
 - **Claim:** the two-party run shows the member list and the identity sheet (§7.17; §3.6 "The member list"; §3.16).
 - **Preconditions:** L1, L4.
-- **Needs from the lab lane:** the second member's Keyring in the same rooms.
+- **Needs from the lab lane:** the second member's OpenVTI Keyring in the same rooms.
 - **Steps:** the owner opens Members and taps A; the second member opens Members and taps A's post.
 - **Evidence:** the owner's screenshots beside `38-room-members.png` and `14-agent-sheet.png` (kit
   `16-room-members-agents.svg`); the second member's screenshot beside `40-other-agent-unknown.png` (layers 1 and 3,
-  "Keyring can't tell who this belongs to.", no mark). `39-other-agent-sheet.png` (layer 2) cannot be reached: no
+  "OpenVTI Keyring can't tell who this belongs to.", no mark). `39-other-agent-sheet.png` (layer 2) cannot be reached: no
   room profile lists `delegation`, which waits on VTI-Q38 (§10 item 17). Record whether the plugin wrote a plain name
   record and that no `delegation` member was sent.
 - **Merged:** #1165 (T4, the Agents section and agent identity, as views), #1169 (fb-P1f, reading a delegation
@@ -375,7 +375,7 @@ Each row has the same fields. "Merged" lists only pull requests merged into `fea
 - **Claim:** removing the ACL entry stops `present` and memory calls at the next request (the P1 part of the
   Overview's "Removing the ACL entry" row; §3.9; step 0.1(e)). That row's `open` and `seal` are not checked here:
   under Rule A the agent never holds `room-open`, so both are refused before Revoke too (L3, L4). Revoke names the
-  4-hour tail and Keyring never says "instant" (§7.17 "Revoke with the 4-hour tail named"; §6).
+  4-hour tail and OpenVTI Keyring never says "instant" (§7.17 "Revoke with the 4-hour tail named"; §6).
 - **Preconditions:** L4, with A holding minted `read` and `write` leaves for the `open` room.
 - **Needs from the lab lane:** nothing more.
 - **Steps:** the owner revokes A from its details. As the agent, ask for a new `present` for the `open` room, and make
@@ -412,7 +412,7 @@ Each row has the same fields. "Merged" lists only pull requests merged into `fea
 - **Needs from the lab lane:** a memory with items and no agent; one bound to agent host A.
 - **Steps:** open Your memories; delete the unbound memory; then the bound one, and cancel once before confirming.
 - **Evidence:** screenshots beside `57-memories-list.png` and `23-delete-memory.png` (kit `21-delete-memory.svg`); the
-  item count Keyring showed against `vta/memory/list/0.3` (`includeValues: false`); the `vta/contexts/delete` request,
+  item count OpenVTI Keyring showed against `vta/memory/list/0.3` (`includeValues: false`); the `vta/contexts/delete` request,
   with `force` only after the confirmation; the entry's `acl/list` read-back after the delete. CI part: the jest of
   #1090 and #1112.
 - **Merged:** #1090 (step 7.16, the logic), #1112 (the views), #1103 (fb-5, wired), #1122 (R1, the `AgentMemories`
@@ -428,8 +428,8 @@ Each row has the same fields. "Merged" lists only pull requests merged into `fea
 - **The brief:** [`2026-11-29-agent-connect-7.23.md`](../briefs/2026-11-29-agent-connect-7.23.md), written before
   any code. Its K23-0 ran on this lab on 2026-11-28 (0.1(r), (s) and a new (t)), and its rulings 1 to 10 decide what
   this row can show. At vta 0.87.2 `present` refuses a credential whose subject is a persona (`malformedRequest`,
-  VTI-45), so no community card Keyring files can be given; under ruling 1's interim only a vault credential with a
-  `did:key` subject is offered, and none Keyring files has one. This row waits on ruling 1: VTI-45 fixed upstream, or
+  VTI-45), so no community card OpenVTI Keyring files can be given; under ruling 1's interim only a vault credential with a
+  `did:key` subject is offered, and none OpenVTI Keyring files has one. This row waits on ruling 1: VTI-45 fixed upstream, or
   option (b) built.
 - **Preconditions:** ruling 1 answered and its route open; K23-0's "Still to measure" cases recorded in the rung's
   README; the brief's parts merged; agent host A connected with at least one memory.
@@ -444,7 +444,7 @@ Each row has the same fields. "Merged" lists only pull requests merged into `fea
 - **Evidence:** `act` read back (`acl/list` 0.4) before and after each give; the `present` request and its
   `disclosed`; the item under `credential/<id>` read back with `vta/memory/get/0.2`, holding only the consented
   fields, and its size in bytes; A's read of it, and its read of the second memory refused (`contextForbidden`); after
-  the revocation, the item as Keyring's marker and the chat line, with times; screenshots beside canvas
+  the revocation, the item as OpenVTI Keyring's marker and the chat line, with times; screenshots beside canvas
   `41-credential-give.png` to `47-revoked-credential-chat.png` (kit `24-give-credential.svg` to
   `26-credential-in-memory.svg`, words only, D41).
 - **Merged:** none.
@@ -571,11 +571,11 @@ and `S/` is `packages/core/src/screens/agents/`. A test is named as `describe` �
 | 6 | "never adds an agent to the community's list" | `R/__tests__/agentsSection.test.tsx`: `the members tab with the switches on` › "no agent is ever passed to listCommunityMembers' rows" | Pinned |
 | 7 | "and opens the sheet with the owner and the setting" | `R/__tests__/agentsSection.test.tsx`: `AgentIdentityBody` › "a row opens the own variant: the owner, "Mention it as" and the setting"; the `RoomPart with the real hooks` block › "the own variant shows the owner and the setting" | Pinned |
 | 8 | "the sheet names the owner from the VDC" | another party's agent: `CA/rooms/__tests__/delegationRecord.test.ts`: `verifyDelegationRecord (§3.16)` › "a valid pair is ok, and names the grant's issuer as the owner"; `CA/rooms/__tests__/memberAgents.test.tsx`: `useAgentIdentity: a verified delegation` › "ok, with the owner one of this phone's personas, is verified: its title, handle and owner". An own agent, re-read at `aa283b717`, closed by backlog 7 part 7 (OWN-VDC, #1259): `CA/rooms/__tests__/ownAgentOwner.test.tsx`: `OWN-VDC: an own agent's owner is named from the stored grant's issuer` › "a grant issued by the second persona names that persona, not the record's ownerPersonaDid", with its control "control: a grant and a record that agree name that persona", and "with P1 off, nothing is read and the answer is none, even for an own agent with a grant". Three "decided here: …" tests in the same block keep `ownerPersonaDid` when there is no stored grant, when the issuer is not a string, or when the issuer is none of this phone's personas. The member list's own rows (`useMemberListAgents().own`) still name the owner from `ownerPersonaDid`. That is #1259's open question, and it falls outside this clause, which is about the sheet | Pinned (OWN-VDC) |
-| 9 | "`delegationRecord.ts` **reads and verifies** a `memberProfile`'s `delegation` (the plugin, which holds the agent's key, writes the record: 7.15; Keyring never signs as the agent)" | `CA/rooms/__tests__/delegationRecord.test.ts`: `verifyDelegationRecord (§3.16)` › "a valid pair is ok, and names the grant's issuer as the owner", "a plain name record, with no delegation member, is absent", "a delegation member that is not an object, or lacks a credential, is refused by shape". "Keyring never signs as the agent", re-read at `aa283b717`, closed by backlog 7 part 1 (ACC-NS, #1249): `CA/rooms/__tests__/neverSignsAsAgent.test.ts`: `Keyring never signs as the agent (plan §7.14, clause 9)` › "CONTROL: the real tree passes, and every signing call in it is classified", "a fixture file that signs with the agent DID fails, naming the file", "MUTATION: a copy of delegationRecord.ts with a signer import goes red". It pins the whole rule, not the narrower one: no signing call in a non-test file under `connected-agents/` has the agent's DID or key as its signer, and `rooms/delegationRecord.ts` and `rooms/hooks.ts` import no signer. It is a static check, and its blind spots are listed in its header | Pinned (ACC-NS) |
+| 9 | "`delegationRecord.ts` **reads and verifies** a `memberProfile`'s `delegation` (the plugin, which holds the agent's key, writes the record: 7.15; OpenVTI Keyring never signs as the agent)" | `CA/rooms/__tests__/delegationRecord.test.ts`: `verifyDelegationRecord (§3.16)` › "a valid pair is ok, and names the grant's issuer as the owner", "a plain name record, with no delegation member, is absent", "a delegation member that is not an object, or lacks a credential, is refused by shape". "OpenVTI Keyring never signs as the agent", re-read at `aa283b717`, closed by backlog 7 part 1 (ACC-NS, #1249): `CA/rooms/__tests__/neverSignsAsAgent.test.ts`: `OpenVTI Keyring never signs as the agent (plan §7.14, clause 9)` › "CONTROL: the real tree passes, and every signing call in it is classified", "a fixture file that signs with the agent DID fails, naming the file", "MUTATION: a copy of delegationRecord.ts with a signer import goes red". It pins the whole rule, not the narrower one: no signing call in a non-test file under `connected-agents/` has the agent's DID or key as its signer, and `rooms/delegationRecord.ts` and `rooms/hooks.ts` import no signer. It is a static check, and its blind spots are listed in its header | Pinned (ACC-NS) |
 | 10 | "a reader verifies the pair (issuer a persona DID, subject the author, acceptance signed by the author, `accepts` the grant's digest)" | `CA/rooms/__tests__/delegationRecord.test.ts`: `the grant's issuer` › "is refused when it is the author itself: an agent cannot vouch for itself", "is refused when it is not a DID"; `a subject other than the author` › "is refused, before any proof is checked"; `an acceptance by another key` › "is refused when it names the author but is signed by another key: …"; "passes the pair's own refusals through, as the vectors name them" (`accepts-other-grant`). "A persona DID" is checked as a DID other than the author | Pinned |
-| 11 | "and refuses a pair whose subject is not the author, whose acceptance is unsigned or by another key, or whose grant is a VDC that §7 step 4 refuses" | `CA/rooms/__tests__/delegationRecord.test.ts`: `a subject other than the author` › both tests; `an acceptance by another key` › its three tests; "passes the pair's own refusals through, as the vectors name them" (`too-long`, `grant-proof`, `accepts-other-grant`). Re-read at `aa283b717`. Backlog 7 part 2 (ACC-DR, #1250) closes two halves. The first is an acceptance with no proof: `CA/rooms/__tests__/delegationRecordVectors.test.ts`: `verifyDelegationRecord, the vectors' refusals (ACC-DR, §7.14 clause 11)` › `an acceptance with no proof` › "%s is refused as acceptance-proof, after the grant verifies" ("with no proof member", "with a null proof"). The second is every refuse case of `vectors/vdc.json`, `grant-carries-accepts` among them: the same block's "%s: refused as %s", with "every refuse case in the vectors is in this table, with the reason the vectors give it" and the control "control: the vectors' good pair verifies, and names the owner persona". §7 step 4's shape refusals, which the vectors do not hold, are closed through `verifyDelegationRecord` by WO-92 part 5 (ACC-SH): `CA/rooms/__tests__/delegationRecordShape.test.ts`: `verifyDelegationRecord, §7 step 4 shape refusals (§7.14 clause 11)`, each on every role it applies to (no `DTGCredential` in `type`, `issuerScope` missing or other-valued, no `validUntil`, `scope` missing or empty, an acceptance carrying `scope`, a wrong `@context` order). Against a pair from Keyring's builders, each defect re-signed so the pair otherwise verifies: `a pair built by Keyring's builders, …` › "%s: refused before any proof", with its control "control: the same pair, undefected, is ok, …". Against the vectors' real-key pair, not re-signed: `the shared vectors' good pair with Keyring's real proof check, …` › "%s: refused for its shape, before any proof", with its control. Each is refused for its own reason with no proof checked; none was accepted, so no product code changed. A grant by another persona is accepted and credited to that persona. ACC-DR pins this as today's behaviour (`a grant issued by another persona than the owner (a plan question; today it is accepted)` › "pins today's behaviour: …") and leaves open whether it should be refused. That is #1250's open question; the plan does not decide it at `aa283b717` | Pinned (ACC-DR, ACC-SH); another persona's grant stays a plan question |
+| 11 | "and refuses a pair whose subject is not the author, whose acceptance is unsigned or by another key, or whose grant is a VDC that §7 step 4 refuses" | `CA/rooms/__tests__/delegationRecord.test.ts`: `a subject other than the author` › both tests; `an acceptance by another key` › its three tests; "passes the pair's own refusals through, as the vectors name them" (`too-long`, `grant-proof`, `accepts-other-grant`). Re-read at `aa283b717`. Backlog 7 part 2 (ACC-DR, #1250) closes two halves. The first is an acceptance with no proof: `CA/rooms/__tests__/delegationRecordVectors.test.ts`: `verifyDelegationRecord, the vectors' refusals (ACC-DR, §7.14 clause 11)` › `an acceptance with no proof` › "%s is refused as acceptance-proof, after the grant verifies" ("with no proof member", "with a null proof"). The second is every refuse case of `vectors/vdc.json`, `grant-carries-accepts` among them: the same block's "%s: refused as %s", with "every refuse case in the vectors is in this table, with the reason the vectors give it" and the control "control: the vectors' good pair verifies, and names the owner persona". §7 step 4's shape refusals, which the vectors do not hold, are closed through `verifyDelegationRecord` by WO-92 part 5 (ACC-SH): `CA/rooms/__tests__/delegationRecordShape.test.ts`: `verifyDelegationRecord, §7 step 4 shape refusals (§7.14 clause 11)`, each on every role it applies to (no `DTGCredential` in `type`, `issuerScope` missing or other-valued, no `validUntil`, `scope` missing or empty, an acceptance carrying `scope`, a wrong `@context` order). Against a pair from OpenVTI Keyring's builders, each defect re-signed so the pair otherwise verifies: `a pair built by OpenVTI Keyring's builders, …` › "%s: refused before any proof", with its control "control: the same pair, undefected, is ok, …". Against the vectors' real-key pair, not re-signed: `the shared vectors' good pair with OpenVTI Keyring's real proof check, …` › "%s: refused for its shape, before any proof", with its control. Each is refused for its own reason with no proof checked; none was accepted, so no product code changed. A grant by another persona is accepted and credited to that persona. ACC-DR pins this as today's behaviour (`a grant issued by another persona than the owner (a plan question; today it is accepted)` › "pins today's behaviour: …") and leaves open whether it should be refused. That is #1250's open question; the plan does not decide it at `aa283b717` | Pinned (ACC-DR, ACC-SH); another persona's grant stays a plan question |
 | 12 | "with a verified pair the sheet shows the mark, "Belongs to <owner>", "Verified from its delegation credential", "Not a member of this community…", the handle and "Its identity"" | `R/__tests__/agentsSection.test.tsx`: `AgentIdentityBody` › "a row opens the verified variant: the mark, the ✓ line and "Not a member""; `the values each line names` › "the verified body names the agent's owner, its handle and its short DID"; `RoomPart: a row of the Agents section opens the sheet with the right variant` › "the verified row: …". Through injected ports only: no service gives `MemberDelegationPort` (backlog 6 part 6, DLG-P). Re-read at `aa283b717`: DLG-P (#1245) has merged, and the services' port is now pinned too: `CA/rooms/__tests__/delegationPort.test.tsx`: `the rooms port's memberDelegation and verifyVdc (DLG-P)` › "a verified pair through the real port answers verified, with its owner, name and handle" | Pinned |
-| 13 | "without one it shows the DID, "calls itself <name>" where a name exists, "Keyring can't tell who this belongs to." and no mark" | `R/__tests__/agentsSection.test.tsx`: `AgentIdentityBody` › "a row opens the unverified variant: no mark, OwnerUnknown, and the DID as its heading even with a name", "unverified without a claimed name draws no "calls itself""; `RoomPart: …` › "an unverified answer: no mark, OwnerUnknown, the DID as its heading" | Pinned |
+| 13 | "without one it shows the DID, "calls itself <name>" where a name exists, "OpenVTI Keyring can't tell who this belongs to." and no mark" | `R/__tests__/agentsSection.test.tsx`: `AgentIdentityBody` › "a row opens the unverified variant: no mark, OwnerUnknown, and the DID as its heading even with a name", "unverified without a claimed name draws no "calls itself""; `RoomPart: …` › "an unverified answer: no mark, OwnerUnknown, the DID as its heading" | Pinned |
 | 14 | "a `did:webvh` author with a verified agent name shows it and a `did:key` shows "No verified name"" | `R/__tests__/agentsSection.test.tsx`: `AgentIdentityBody` › "a did:key shows NoVerifiedName, and a verified webvh name shows VerifiedName" (the view, given `verifiedName`). The hook, re-read at `aa283b717`, closed by backlog 6 part 7 (DLG-N, #1245): `CA/rooms/__tests__/verifiedName.test.tsx`: `a verified agent's name (DLG-N)` › "a did:webvh whose name document verifies shows the name", its control "control: one whose name doesn't lead back to it shows "No verified name"", "a did:key makes no fetch, and shows "No verified name"", and "the services' port reads nothing with the switch off; control: on, it reads". The name is only set on the verified variant (#1245, decision 4). In the app no room's profile lists `delegation` yet (VTI-Q38), so this is pinned in jest, and L10 stays the live evidence | Pinned (DLG-N) |
 | 15 | "the member list's Agents section includes a verified other agent with the second caption and never on a claim alone" | `R/__tests__/agentsSection.test.tsx`: `AgentsSection` › "with a verified other agent gets the second caption" (the view, given `others`). The hook, re-read at `aa283b717`, closed by backlog 6 part 8 (DLG-L, #1245): `CA/rooms/__tests__/memberListOthers.test.tsx`: `the member list's other agents (DLG-L)` › "a verified other agent is listed, and the section draws the second caption", and for "never on a claim alone", "control: a record with no delegation, or one that fails the check, isn't listed", "a room whose profile doesn't list delegation lists none, and its records aren't read" and "a verified pair whose owner has no name is not listed: "Belongs to" is never drawn from the DID". `memberAgents.test.tsx`'s `others: []` now covers only services with no rooms port | Pinned (DLG-L) |
 
@@ -599,7 +599,7 @@ Since then WO-92 part 5 (ACC-SH) has pinned that half, so all seven are pinned.
    its mutation (`useRoomMentionables` listing every in-room state; `Room.tsx` opening the sheet on `inRoom`).
 2. **§7.14 (8), now pinned:** an own agent's owner named from the stored VDC's issuer. Backlog 7 part 7 (OWN-VDC,
    #1259) closed it: see its row.
-3. **§7.14 (9), now pinned:** "Keyring never signs as the agent". Backlog 7 part 1 (ACC-NS, #1249) closed it: see its
+3. **§7.14 (9), now pinned:** "OpenVTI Keyring never signs as the agent". Backlog 7 part 1 (ACC-NS, #1249) closed it: see its
    row.
 4. **§7.14 (11), now pinned.** Backlog 7 part 2 (ACC-DR, #1250) closed two halves: an acceptance with no proof,
    and `grant-carries-accepts` with the rest of the vectors' refuse cases. WO-92 part 5 (ACC-SH) closed the last:
@@ -632,7 +632,7 @@ live action by us before that.
 1. **The P0 exit has not run** (§7.12). P1 builds on it. The 7.11 walk is in progress (its first walks, #1164, merged).
 2. **The plugin's P1 parts.** Of the fork's 35 pull requests, 34 have merged and #33 was closed. This sheet does not
    record which of them carry RM1 to RM6. Every lab row needs a paired agent.
-3. **Keyring's P1 rooms logic:** fb-P1c to fb-P1h (#1199, the re-created #1167) and the key-scope seam it needs
+3. **OpenVTI Keyring's P1 rooms logic:** fb-P1c to fb-P1h (#1199, the re-created #1167) and the key-scope seam it needs
    (#1174) have merged since `751580918`.
 4. **The P1 views' wiring:** T1 to T4 (#1133, #1166, #1137, #1165) are views only. Their container wiring, #1204,
    has merged since `751580918`.
@@ -645,7 +645,7 @@ live action by us before that.
    0.1(r) and (s) ran with K23-0 on 2026-11-28 and are only partly answered (the brief's "Still to measure").
 8. **Lab gaps:** `rooms-setup.sh` (#1223, merged) creates the rooms at their tiers, with two declared deviations: a
    lab `rooms` policy that allows `private`, and the `agents` setting kept in `rooms.json`, a tag and the description
-   rather than the room record. Keyring's `communitySetting` reads "not stated" for every room. The community stack's
+   rather than the room record. OpenVTI Keyring's `communitySetting` reads "not stated" for every room. The community stack's
    mediator is not the mailbox configuration; #1168 (https hosts for a phone's build) is merged.
 9. **Upstream, by design not blocking:** layer 2 of the identity sheet for another party's agent waits on VTI-Q38
    (L10 runs on the fallback); mention enforcement is VTI's (§10 item 3).

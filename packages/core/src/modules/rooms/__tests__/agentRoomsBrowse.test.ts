@@ -211,7 +211,7 @@ describe("a room's listing at the agent's browse version", () => {
     expect(await service.listNotes(ROOM)).not.toHaveProperty('lastPrune')
   })
 
-  it('every browse and read version Keyring sends shares the read lane', () => {
+  it('every browse and read version OpenVTI Keyring sends shares the read lane', () => {
     expect(inReadLane(ROOMS_TASK.keysBrowse03)).toBe(true)
     expect(inReadLane(ROOMS_TASK.keysBrowse)).toBe(true)
     expect(inReadLane(ROOMS_TASK.keysRead)).toBe(true)

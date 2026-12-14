@@ -132,7 +132,7 @@ Read from source at `ed13d29` for `tuiRoles.js`'s applicant steps
 - **Faces:** the card is read from the face the application wears in its
   context. With none, `f` says `"You have no faces yet — make one under My
   Identity with the claims the community requires, then press f again."`
-  (vetting_actions.rs:3110; measured on the lab 2026-09-25), and the Keyring
+  (vetting_actions.rs:3110; measured on the lab 2026-09-25), and the OpenVTI Keyring
   vetter's session asks for `name.legal`. **Making one** (My Identity, tabs told
   apart by their key hints, identity_panel.rs:278, :285): Your attributes → `n`,
   `" Add an attribute"` (:1380), fields Type, Label, Value type (`◂ string ▸`
@@ -164,7 +164,7 @@ Read from source at `ed13d29` for `tuiRoles.js`'s applicant steps
   send. The link must name the application's community (openvtc-core
   applicant.rs:692-697; errors :96, :100). Sent: `"Request sent to {vetter} —
   it is answered only if your ticket is valid."` (vetting_actions.rs:3361).
-  Keyring's `vetting-ticket:?v=1&community=…&vetter=…` link is the same scheme.
+  OpenVTI Keyring's `vetting-ticket:?v=1&community=…&vetter=…` link is the same scheme.
   **[177a218]** two fields (Vetter DID, Ticket code; vetting_panel.rs:293,
   :299). A bracketed paste of a link fills both at once (ui/pages/main/mod.rs:254-267):
   `"Filled in from the ticket link: {vetter}. Enter sends the request."`
@@ -246,7 +246,7 @@ vetter side differs only in line numbers and the ticket status text above.
   statement(s)"` (:243), Enter → the invitation step as at ed13d29.
 - **Wire:** 177a218 types a document for a community (the manifest request) as
   the task URI, not the Trust Task envelope; ed13d29 changed that because a VTC
-  refuses it (VTI #1687, Keyring VTI-42; ed13d29 openvtc-core vetting/wire.rs:104-140).
+  refuses it (VTI #1687, OpenVTI Keyring VTI-42; ed13d29 openvtc-core vetting/wire.rs:104-140).
   Against a current community, 177a218's requirements questions may go
   unanswered (a guess from the ed13d29 comment, not measured).
 - **Config:** the format is unchanged (openvtc-core config/public_config.rs is

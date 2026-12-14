@@ -45,7 +45,7 @@ const table: [string, string, KeyringAgentLinkKind | undefined][] = [
   ],
   ['approvals link', APPROVALS_LINK, 'approvals'],
   ['enrolment offer', encodeEnrolmentLink(offer), 'enrolment'],
-  ['invitation', 'keyring://vti/invitation?c=abc', 'invitation'],
+  ['invitation', 'openvti://vti/invitation?c=abc', 'invitation'],
   [
     'invitation offer (OID4VCI, DID issuer)',
     `openid-credential-offer://?credential_offer=${credentialOffer}`,
@@ -71,7 +71,7 @@ const table: [string, string, KeyringAgentLinkKind | undefined][] = [
   ['garbage', 'not a link at all', undefined],
   ['empty', '', undefined],
   // The one row that is the SEDI demo's: claimed by its prefix before every other rule.
-  ['keyring://guardian-card', 'keyring://guardian-card?u=https%3A%2F%2Foffice.example%2Fcard', 'guardianCard'],
+  ['openvti://guardian-card', 'openvti://guardian-card?u=https%3A%2F%2Foffice.example%2Fcard', 'guardianCard'],
 ]
 
 describe('the kind of each link', () => {

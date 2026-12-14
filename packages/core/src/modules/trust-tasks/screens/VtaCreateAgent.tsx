@@ -1,6 +1,6 @@
 /**
  * Claim your agent (own_agent_subtask.md §1, §7): a person with only a phone
- * and an agent host's website makes an agent and owns it from Keyring.
+ * and an agent host's website makes an agent and owns it from OpenVTI Keyring.
  *
  * The steps follow the host's own wizard: the agent's address first (the
  * phone's key names the agent's mediator, so it cannot be made before), then
@@ -388,7 +388,7 @@ const VtaCreateAgent: React.FC = () => {
   // inside the window. checkManualGrant skips while one is already in flight.
   const showingCode = link.kind === 'showingKey'
   const waiting = showingCode && pollUntil !== undefined && !pollExpired
-  // The window counts time in Keyring, not time asleep (IN-135): leaving the
+  // The window counts time in OpenVTI Keyring, not time asleep (IN-135): leaving the
   // app keeps what was left of it, and coming back starts that again. A
   // phone that slept through a slow setup came back to "Check again" with
   // the window spent.

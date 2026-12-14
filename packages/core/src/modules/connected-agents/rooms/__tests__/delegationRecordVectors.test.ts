@@ -60,7 +60,7 @@ const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 const pairOf = (c: RefuseCase) =>
   c.role === 'grant' ? { grant: c.credential, acceptance: c.acceptance } : { grant: c.grant, acceptance: c.credential }
 
-/** The agent's own profile record carrying the pair, read in a room that lists `delegation`, by Keyring's real check. */
+/** The agent's own profile record carrying the pair, read in a room that lists `delegation`, by OpenVTI Keyring's real check. */
 const check = (pair: { grant: unknown; acceptance: unknown }, verify: VdcProofVerifier = realVerify) =>
   verifyDelegationRecord({
     profileBody: { title: 'Helper', [DELEGATION_MEMBER]: pair },

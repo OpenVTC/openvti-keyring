@@ -135,7 +135,7 @@ const VtiHiddenVetter: React.FC = () => {
   )
 
   // Where the agent stands, and what is waiting; a draw that is due is made,
-  // since tokens are only drawn while Keyring is open.
+  // since tokens are only drawn while OpenVTI Keyring is open.
   useEffect(() => {
     if (!agent || !seam || !communityDid) return
     let live = true
@@ -299,7 +299,7 @@ const VtiHiddenVetter: React.FC = () => {
                 {t('Vetting.Vouch.LapsesOn', { date: localDate(standing.lapsesAt) })}
               </ThemedText>
             ) : null}
-            {/* Tokens are drawn on a schedule, and only while Keyring is open. */}
+            {/* Tokens are drawn on a schedule, and only while OpenVTI Keyring is open. */}
             <ThemedText style={styles.muted}>{t('Vetting.Vouch.KeepOpening')}</ThemedText>
             {drawDue(standing, Date.now()) || tokens === 0 ? (
               <Button

@@ -39,7 +39,7 @@ export function base58btcDecode(str) {
 
 // ---- offer / link ----
 
-export const LINK_PREFIX = 'keyring://vta/enrol?o='
+export const LINK_PREFIX = 'openvti://vta/enrol?o='
 
 export function buildOffer({ vta, label, publicUrl, nonce, exp }) {
   // Key order is part of the protocol: v, t, vta, label, url, n, exp.

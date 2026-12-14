@@ -31,7 +31,7 @@ export interface MediatorConfig {
 }
 
 export const DEFAULT_PORT = 3010
-export const DEFAULT_LABEL = 'Keyring Local Mediator'
+export const DEFAULT_LABEL = 'OpenVTI Keyring Local Mediator'
 export const DEFAULT_WALLET_ID = 'keyring-local-mediator'
 
 const packageRoot = join(__dirname, '..')

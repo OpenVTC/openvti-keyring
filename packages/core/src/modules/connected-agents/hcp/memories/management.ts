@@ -3,7 +3,7 @@
  *
  * C10 is the memories list by `hcp/entries/get`, Delete memory by `hcp/entries/withdraw` and edit by
  * `hcp/entries/revise`. At the suite pin (4e2dd42fa) all three require `accessToken`, even from a Management Client.
- * Keyring, as the person's Management Client, has none: it authenticates as the administrator DID with a document
+ * OpenVTI Keyring, as the person's Management Client, has none: it authenticates as the administrator DID with a document
  * proof (plan D2, companion finding 12). Giving it one is a VTI decision, and plan §11 Q9 (whether HCP memories and
  * `vta/memory/*` merge) is open too. So {@link hcpManagementCall} sends one of these three tasks only with a token,
  * and without one answers `needsToken` having sent nothing: once the token question is answered, C10 is a call site
@@ -29,7 +29,7 @@ export const HCP_ENTRIES_REVISE = 'https://trusttasks.org/spec/hcp/entries/revis
 /** The tasks whose schema requires `accessToken` even from a Management Client: never sent without a token. */
 export const HCP_TOKEN_REQUIRED_TASKS: readonly string[] = [HCP_ENTRIES_GET, HCP_ENTRIES_WITHDRAW, HCP_ENTRIES_REVISE]
 
-/** The HCP access token Keyring would act under, or none: today always none (see the module comment). */
+/** The HCP access token OpenVTI Keyring would act under, or none: today always none (see the module comment). */
 export type HcpManagementToken = { token: string } | { none: true }
 
 /** An {@link HcpCallOutcome}, or `needsToken`: a task that requires a token was not sent, as none was given. */
@@ -41,7 +41,7 @@ export type HcpManagementOutcome<T> = HcpCallOutcome<T> | { ok: false; needsToke
  * goes as every Management Client task does today, with no `accessToken`. The `token` argument is the only source of
  * the member: an `accessToken` already in `payload` is dropped, so a token never travels unless it was given here.
  *
- * `needsToken` is no VTA refusal and no unreachable VTA: nothing was sent, and no retry changes it until Keyring has
+ * `needsToken` is no VTA refusal and no unreachable VTA: nothing was sent, and no retry changes it until OpenVTI Keyring has
  * a token. The HCP flags are checked by the port, as for every HCP task: with them off nothing is sent either.
  */
 export async function hcpManagementCall<T>(

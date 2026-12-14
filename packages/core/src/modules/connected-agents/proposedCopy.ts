@@ -12,6 +12,11 @@
  * @module connected-agents/proposedCopy
  */
 export const PROPOSED_COPY: Readonly<Record<string, string>> = {
+  // Alberto (12-08), after the demo build's "Change memories" showed only "New memory": the agent's own memory is
+  // never in the picker, so an owner with no other memory saw an empty list with no word why.
+  ChangeMemoriesOwn:
+    'Alberto (12-08): under "Memory it can use", the agent\'s own memory is always its own and is not in the list',
+  ChangeMemoriesNoneYet: 'Alberto (12-08): the owner has no other memory, so the list shows only "New memory"',
   // eb (12-02): setup before the scanner, and the community check before it (coordinator picked A).
   WhatIsAnAgent: "283.x (eb, 12-02): the first-time AI agents tab's body, what an agent is, before the setup steps",
   SetupStepCommand:
@@ -48,7 +53,8 @@ export const PROPOSED_COPY: Readonly<Record<string, string>> = {
   AddRoomRefused: 'backlog 3 ruling 2 (step 7.13): the VTA refused the room add; §6 and §3.10 give no words',
   AddRoomUnreachable: 'backlog 3 ruling 2 (step 7.13): the VTA was unreachable at the room add; §3.10 gives no words',
   AddRoomNotAddable: 'backlog 3 ruling 2 (step 7.13): the agent left the addable list between the list and the press',
-  AnswersOthersNotSaved: 'backlog 3 ruling 2 (step 7.14): Keyring could not store an "Answers other people" change',
+  AnswersOthersNotSaved:
+    'backlog 3 ruling 2 (step 7.14): OpenVTI Keyring could not store an "Answers other people" change',
   AgentsNotInAttributed:
     'backlog 3 (step 7.13, decided 11-28): agents work in open rooms only; the add is off in an attributed room',
   AnswersOthersPending:
@@ -58,7 +64,7 @@ export const PROPOSED_COPY: Readonly<Record<string, string>> = {
   MentionedYouIn_other:
     'backlog 3 B2 = (a) (step 7.14): §6 asks for "a count when there are several in an hour" and gives no count words',
   SentFixedReply:
-    'backlog 3 B2 = (a) (step 7.14): RM4\'s "Sent the fixed reply" line, now drawn by Keyring; §6 gives no words',
+    'backlog 3 B2 = (a) (step 7.14): RM4\'s "Sent the fixed reply" line, now drawn by OpenVTI Keyring; §6 gives no words',
   SuggestNoteNoProfile:
     "plugin #110 suggest_note (coordinator, 12-05): an agent's suggested note where the VTA does not serve the profile; no Add",
   ActionGone:
@@ -196,6 +202,10 @@ export const PROPOSED_COPY: Readonly<Record<string, string>> = {
   OwnReadRequestApproved: 'own agent read request (12-06): the card once approved',
   OwnReadRequestDeclined: 'own agent read request (12-06): the card once declined',
   OwnReadRequestNotApproved: 'own agent read request (12-06): an Approve that did not go through; the buttons stay',
+  // Room info's wait (12-06): "Agents in this room" was absent until its answer, and a failed read looked like none.
+  AgentsChecking: 'room info\'s wait (12-06): under "Agents in this room" until the room\'s agents are first read',
+  AgentsCheckFailed:
+    'room info\'s wait (12-06): under "Agents in this room" when they could not be read; pressing it reads again',
 }
 
 /**

@@ -180,7 +180,7 @@ export function classifyCredential(vc: Record<string, unknown>): VtiReceivedCred
  *
  * Then whether the card itself holds up (`vtiDeliveredCheck`, as openvtc
  * checks every issued credential since #380): `proof`, `notYetValid`,
- * `expired`, `revoked`. Until then Keyring kept a card on the sender alone.
+ * `expired`, `revoked`. Until then OpenVTI Keyring kept a card on the sender alone.
  */
 export type VtiCredentialRefusal =
   | 'issuerNotSender'
@@ -260,7 +260,7 @@ export async function receiveIssue(
       continue
     }
     // Everything else comes from a community, about this persona (openvtc
-    // `handle_credential_issue`, `vetter_grant`). Before PR E Keyring checked
+    // `handle_credential_issue`, `vetter_grant`). Before PR E OpenVTI Keyring checked
     // the type and, when there was one, the subject — so anyone could hand
     // this persona a membership or a vetter grant in any community's name.
     const refusal = credentialRefusal(item, sender, personaDid)

@@ -123,7 +123,7 @@ const act = (client: VtaClient, key: string, completes: string) =>
   client.task(ACT, { key, document: { type: completes } }, 30_000)
 
 describe('what goes first', () => {
-  it('is on, a seal at every version Keyring sends, and an act only when it completes a records put', () => {
+  it('is on, a seal at every version OpenVTI Keyring sends, and an act only when it completes a records put', () => {
     expect(VTA_SENDS_FIRST).toBe(true)
     for (const type of VTA_SEND_SEAL_TYPES) expect(goesFirst(type, {})).toBe(true)
     for (const type of VTA_SEND_ACT_TYPES) expect(goesFirst(type, { document: { type: PUT } })).toBe(true)

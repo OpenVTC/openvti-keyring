@@ -55,7 +55,7 @@ const BiometricConfirmationModal: React.FC = () => {
   // Outside an AuthProvider (a test, a host that mounts none) there is no PIN to check.
   const walletSecret = useAuth()?.walletSecret
   const [logger] = useServices([TOKENS.UTIL_LOGGER])
-  // The biometric key was not there: the sheet stays and offers the Keyring PIN.
+  // The biometric key was not there: the sheet stays and offers the OpenVTI Keyring PIN.
   const [pinAfterMissingKey, setPinAfterMissingKey] = useState(false)
   const [pinOpen, setPinOpen] = useState(false)
   const [pinUnavailable, setPinUnavailable] = useState(false)
@@ -69,8 +69,8 @@ const BiometricConfirmationModal: React.FC = () => {
 
   const isPasscodeMode = pendingRequest?.authMode === 'passcode'
   const isHardwareSigningFlow = pendingRequest?.skipNativeBiometric === true
-  // With Biometric Unlock off in Keyring the app has removed the key Face ID or
-  // a fingerprint would open, so the person confirms with the Keyring PIN (IN-452).
+  // With Biometric Unlock off in OpenVTI Keyring the app has removed the key Face ID or
+  // a fingerprint would open, so the person confirms with the OpenVTI Keyring PIN (IN-452).
   const isKeyringPinMode =
     !isHardwareSigningFlow &&
     (pendingRequest?.authMode === 'keyringPin' ||
@@ -214,7 +214,7 @@ const BiometricConfirmationModal: React.FC = () => {
   // it, a PIN could not be told right from wrong, so the sheet says so instead.
   const openPin = useCallback(() => {
     if (!walletSecret) {
-      logger.info(`${LOG_PREFIX} confirm: the Keyring PIN cannot be checked here`)
+      logger.info(`${LOG_PREFIX} confirm: the OpenVTI Keyring PIN cannot be checked here`)
       setPinUnavailable(true)
       return
     }
@@ -226,7 +226,7 @@ const BiometricConfirmationModal: React.FC = () => {
       // PINVerify reports false when its wrong-PIN notice is closed: the entry stays open.
       if (verified !== true) return
       setPinOpen(false)
-      logger.info(`${LOG_PREFIX} confirm: confirmed with the Keyring PIN`)
+      logger.info(`${LOG_PREFIX} confirm: confirmed with the OpenVTI Keyring PIN`)
       onConfirm()
     },
     [logger, onConfirm]
@@ -264,7 +264,7 @@ const BiometricConfirmationModal: React.FC = () => {
         // The keychain answers "nothing here" only when the biometric copy of the
         // key is gone (it rejects on a cancel or a failed scan): no prompt was
         // shown, so closing would look like nothing happened. Offer the PIN.
-        logger.info(`${LOG_PREFIX} confirm: the biometric key is not there, offering the Keyring PIN`)
+        logger.info(`${LOG_PREFIX} confirm: the biometric key is not there, offering the OpenVTI Keyring PIN`)
         setPinAfterMissingKey(true)
       } else {
         logger.info(`${LOG_PREFIX} confirm: the biometric key is not there and the PIN cannot be checked`)

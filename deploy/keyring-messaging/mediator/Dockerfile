@@ -50,7 +50,7 @@ RUN cargo build --release --locked -p affinidi-messaging-mediator --features tsp
 RUN cargo build --release --locked -p affinidi-messaging-mediator-setup \
       --no-default-features --features secrets-aws,publish-aws
 
-# Keyring's account tool, added to the workspace's member list. Not --locked:
+# OpenVTI Keyring's account tool, added to the workspace's member list. Not --locked:
 # the lock file gains this one package; every dependency it shares with the
 # mediator crates resolves to the version already pinned there.
 COPY account-tool/ /src/keyring/mediator-account/

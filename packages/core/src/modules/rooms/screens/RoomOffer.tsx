@@ -46,7 +46,7 @@ const REFUSAL_KEY: Record<string, string> = {
 
 /**
  * What a failed accept says, and whether it is final for this offer (Join is then not offered again). A refusal the
- * service named is said in its words; a Keyring fault (a key package the community rejected) or a failure with no
+ * service named is said in its words; an OpenVTI Keyring fault (a key package the community rejected) or a failure with no
  * answer is the plain "Couldn't join the room. Try again."
  */
 export function acceptFailureText(t: TFunction, refusal?: AcceptRefusal): { text: string; final: boolean } {

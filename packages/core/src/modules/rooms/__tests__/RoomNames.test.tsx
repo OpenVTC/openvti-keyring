@@ -1,6 +1,6 @@
 /**
  * A room's header and its people (header B, names step 1): the room's letters, name, community, access end and
- * tier, and no "You act here as" line; the member posts as their Keyring profile's name, said once at the composer;
+ * tier, and no "You act here as" line; the member posts as their OpenVTI Keyring profile's name, said once at the composer;
  * another member is "Member …saddle", never a raw ID; a name opens the person's sheet, where the identity lives
  * with Copy, and for the member themselves, their profile.
  */

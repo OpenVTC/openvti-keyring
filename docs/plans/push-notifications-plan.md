@@ -1,6 +1,6 @@
 # Push notifications — waking a backgrounded phone without telling Apple or Google anything
 
-**Roadmap epic:** [keyring-wallet#697](https://github.com/berkmancenter/keyring-wallet/issues/697)
+**Roadmap epic:** [openvti-keyring#697](https://github.com/berkmancenter/keyring-wallet/issues/697)
 
 **Scope.** How Keyring tells a person that something is waiting when the app is
 in the background or closed. It uses a Signal-style contentless push sent by
@@ -167,7 +167,7 @@ commit with the sign-off trailer last (root `CLAUDE.md`).
 | # | Step | Done when |
 | --- | --- | --- |
 | 2.1 | Gateway change: a visible `mutable-content` push with fixed generic text and no server address | The push payload holds only the fixed text and flags. A patch against the pinned commit is carried in the package, with a gateway-side test that the payload holds only the fixed text and flags |
-| 2.2 | iOS notification service extension: a new Xcode target and bundle ID (`asml.bkc.harvard.wallet.<ext>`), an App ID with push, a signing profile, a Podfile target entry so the extension links without the app's pods and builds against the same Firebase `modular_headers` setup (`app/ios/Podfile`), and a second profile secret alongside `BUILD_PROVISION_PROFILE_BASE64` in `.github/workflows/staging.yaml` | After a force-quit, a wake still shows the generic notification on a real iPhone, attended, on `yarn e2e:vrc:devices`. The extension builds in CI with both profiles. The release flow's signing step accepts two profiles (§8) |
+| 2.2 | iOS notification service extension: a new Xcode target and bundle ID (`org.openvti.keyring.<ext>`), an App ID with push, a signing profile, a Podfile target entry so the extension links without the app's pods and builds against the same Firebase `modular_headers` setup (`app/ios/Podfile`), and a second profile secret alongside `BUILD_PROVISION_PROFILE_BASE64` in `.github/workflows/staging.yaml` | After a force-quit, a wake still shows the generic notification on a real iPhone, attended, on `yarn e2e:vrc:devices`. The extension builds in CI with both profiles. The release flow's signing step accepts two profiles (§8) |
 
 ### 4.3 Phase 3 steps and acceptance criteria
 
@@ -365,7 +365,7 @@ gateway runs.
 Push is tested apart from the release app and from the rest of the project's
 test infrastructure, until it works end to end on a real device:
 
-- **A separate app ID**, `asml.bkc.harvard.wallet.pushtest`, with a matching
+- **A separate app ID**, `org.openvti.keyring.pushtest`, with a matching
   Android application ID, built by the variant step 1.0 creates. The project has
   no switch for it today: both bundle and application IDs are literals and there
   are no flavors. It has its own development provisioning profile and

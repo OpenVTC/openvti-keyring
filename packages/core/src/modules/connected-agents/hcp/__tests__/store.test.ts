@@ -319,7 +319,7 @@ describe('a connection replaced while its grant may be live', () => {
     expect(await store.hasThread(THREAD)).toBe(true)
   })
 
-  it('heldFor lists every approval Keyring holds for the client, with its window', async () => {
+  it('heldFor lists every approval OpenVTI Keyring holds for the client, with its window', async () => {
     const { agent } = fakeAgent()
     const store = new HcpConnectionStore(agent)
     await store.put(connection({ approvalStartedAt: '2026-11-27T10:00:30.000Z' }))

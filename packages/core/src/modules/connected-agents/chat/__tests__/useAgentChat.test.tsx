@@ -333,8 +333,8 @@ describe('the stop at 20 (§3.5)', () => {
   })
 })
 
-describe("Keyring's own line in the chat (7.23): by Keyring, never the owner's, and only with the P1 switch on", () => {
-  /** A credential-removed line as AgentControl.keepLine stores it: sent, no delivery tag, tagged as Keyring's. */
+describe("OpenVTI Keyring's own line in the chat (7.23): by OpenVTI Keyring, never the owner's, and only with the P1 switch on", () => {
+  /** A credential-removed line as AgentControl.keepLine stores it: sent, no delivery tag, tagged as OpenVTI Keyring's. */
   const keyringLine = (at: number) =>
     new ChatEventRecord({
       connectionId: CONNECTION,
@@ -343,7 +343,7 @@ describe("Keyring's own line in the chat (7.23): by Keyring, never the owner's, 
       eventType: 'message',
       clientTs: new Date(at).toISOString(),
       sentTime: new Date(at),
-      content: { format: 'text/plain', text: 'Keyring: "Degree" was revoked, so it has been removed.' },
+      content: { format: 'text/plain', text: 'OpenVTI Keyring: "Degree" was revoked, so it has been removed.' },
       tags: { [KEYRING_LINE_TAG]: 'credentialRemoved' },
     })
   const view = (events: ChatEventRecord[], now: number) =>
@@ -366,7 +366,7 @@ describe("Keyring's own line in the chat (7.23): by Keyring, never the owner's, 
     const mine = messages?.find((m) => m.eventId === line.eventId)
     expect(mine).toMatchObject({ role: 'sent', byKeyring: true, text: line.content?.text })
     expect(mine).not.toHaveProperty('delivery')
-    // control: the owner's message keeps its delivery and is not Keyring's; the agent's reply is neither
+    // control: the owner's message keeps its delivery and is not OpenVTI Keyring's; the agent's reply is neither
     const owner = messages?.find((m) => m.text === 'hello')
     expect(owner).toMatchObject({ role: 'sent', delivery: 'sent' })
     expect(owner).not.toHaveProperty('byKeyring')

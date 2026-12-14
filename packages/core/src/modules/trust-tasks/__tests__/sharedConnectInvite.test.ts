@@ -1,5 +1,5 @@
 /**
- * Keyring as the inviter of a shared-connect code (relationship-over-tsp plan WP9, §2.8): the one choke point, the
+ * OpenVTI Keyring as the inviter of a shared-connect code (relationship-over-tsp plan WP9, §2.8): the one choke point, the
  * standing rule, the per-code bound, the relationship accept, and the teardown. Every effect is a stand-in here;
  * the codec half (a real upstream scanner's XRFI answered) is sharedConnectInviteTsp.test.ts.
  */
@@ -186,7 +186,7 @@ afterEach(() => {
 // ---- the code -------------------------------------------------------------------------------------------------
 
 describe('the code', () => {
-  test("the link is one Keyring's own reader takes as shared-connect, with its _from, _id and _exp", () => {
+  test("the link is one OpenVTI Keyring's own reader takes as shared-connect, with its _from, _id and _exp", () => {
     setSharedConnectEnabled(true)
     const link = buildSharedConnectLink({ from: ME, id: ENACTMENT, exp: EXP })
     const read = readTrigger(link, { channel: 'scan', now: EXP - 300 })

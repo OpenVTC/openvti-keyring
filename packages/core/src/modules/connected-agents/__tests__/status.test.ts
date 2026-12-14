@@ -21,7 +21,7 @@ describe('statusOf: what a stored connection shows (§6)', () => {
     expect(statusOf(agentRecord({ state: 'pairing' }), FIXTURE_NOW)).toBeUndefined()
   })
 
-  it('an active temporary agent becomes Expired at its expiresAt, before Keyring writes the state', () => {
+  it('an active temporary agent becomes Expired at its expiresAt, before OpenVTI Keyring writes the state', () => {
     const record = agentRecord({ expiresAt: new Date(FIXTURE_NOW).toISOString() })
     expect(statusOf(record, FIXTURE_NOW - 1)).toBe('connectedUntil')
     expect(statusOf(record, FIXTURE_NOW)).toBe('expired')

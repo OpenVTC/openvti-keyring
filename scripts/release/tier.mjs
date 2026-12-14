@@ -134,7 +134,7 @@ export const RULES = [
   // consumers are gen-testids.mjs, e2e/ and CI. check-testids.mjs still holds the two copies together, both ways,
   // whatever the tier says.
   ['none', "core's e2e test-id manifest (generated from src; nothing the app ships reads it)", /^packages\/core\/testids\.json$/],
-  // The shared test vectors the plugin and Keyring both test against (connected-agents/vectors/*.json): only tests read
+  // The shared test vectors the plugin and OpenVTI Keyring both test against (connected-agents/vectors/*.json): only tests read
   // them, from disk, and no source the app ships imports them, so Metro never bundles them. tier.test.mjs fails when
   // any non-test source imports from that folder (import, export from, require, dynamic import), so this cannot quietly
   // become false. Only the folder's own .json files: anything else in or beside it is graded as it would be.

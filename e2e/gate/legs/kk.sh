@@ -1,5 +1,5 @@
 #!/bin/bash
-# K↔K: an iOS applicant meets the seated iOS vetter (both Keyring) and joins C by vetting. The applicant links to
+# K↔K: an iOS applicant meets the seated iOS vetter (both OpenVTI Keyring) and joins C by vetting. The applicant links to
 # the main runner; the vetter simulator is seated once, by hand, and only gets the build installed over it.
 # Rows: kk-link, kk-vetting, and from the vetting driver's own ROW lines (run-vti-vetting.js, lib/rows.js): a
 # foot-<shot> row per persona line it captures (#322), desk-finished-identity (#326) and id305: the applicant's

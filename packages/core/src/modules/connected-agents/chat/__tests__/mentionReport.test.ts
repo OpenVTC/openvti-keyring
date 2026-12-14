@@ -2,7 +2,7 @@
  * The mention report (backlog 3 B2 = (a); plan §3.6, PLAN:761, §6), against the shared vector
  * (`vectors/mention-report.json`): every valid payload reads as its report and every refused one for its reason, the
  * envelope check refuses the missing members first, the control hands a report on only when it reads `ok`, the chat
- * service keeps it apart from the chat's events, and Keyring draws it in the owner's language, never as the member's.
+ * service keeps it apart from the chat's events, and OpenVTI Keyring draws it in the owner's language, never as the member's.
  */
 import { readFileSync } from 'fs'
 import { join } from 'path'
@@ -73,7 +73,7 @@ function didKeySigner() {
   return { did, agent }
 }
 
-/** A report envelope from the agent to Keyring at `payload.version`, signed by the agent. */
+/** A report envelope from the agent to OpenVTI Keyring at `payload.version`, signed by the agent. */
 async function signedReport(
   from: ReturnType<typeof didKeySigner>,
   to: string,
@@ -231,7 +231,7 @@ describe('the envelope around it', () => {
       now: new Date(FIXTURE_NOW),
     })
 
-  it('accepts every valid case signed by the agent: the type is one Keyring knows', async () => {
+  it('accepts every valid case signed by the agent: the type is one OpenVTI Keyring knows', async () => {
     for (const c of vector.valid) expect([c.name, (await check(c.payload)).result]).toEqual([c.name, 'ok'])
   })
 
@@ -440,7 +440,7 @@ describe(`the stored reports: the newest ${MENTION_REPORTS_KEPT} per agent`, () 
   )
 })
 
-describe("Keyring's words for it, in the owner's language", () => {
+describe("OpenVTI Keyring's words for it, in the owner's language", () => {
   const tFor = async (locale: Locale): Promise<TFunction> => {
     const instance = i18n.createInstance()
     // i18next's own default escaping is kept here, so the lines must turn it off themselves.

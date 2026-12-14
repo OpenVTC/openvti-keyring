@@ -1,12 +1,12 @@
 #!/bin/bash
-# P2: Keyring as the VETTER, the openvtc TUI as the APPLICANT (the mirror of p1; e2e/openvtc/run-phase2.mjs).
-# A Keyring phone already seated as a vetter of C (linked, granted by C's admin, once, by hand, like kk's vetter
+# P2: OpenVTI Keyring as the VETTER, the openvtc TUI as the APPLICANT (the mirror of p1; e2e/openvtc/run-phase2.mjs).
+# An OpenVTI Keyring phone already seated as a vetter of C (linked, granted by C's admin, once, by hand, like kk's vetter
 # simulator) gets the candidate installed over its data. The TUI's applicant fixture mints a persona, applies to C,
-# pastes Keyring's ticket, reads the match code, sends its card, takes Keyring's statement and joins C with it.
+# pastes OpenVTI Keyring's ticket, reads the match code, sends its card, takes OpenVTI Keyring's statement and joins C with it.
 # Rows (the driver's own, lib/rows.js): p2-tui-applicant-ready, p2-vetter-seated, p2-ticket-issued,
 # p2-request-received, p2-session-opened, p2-card-received, p2-statement-signed, and the verdict p2-keyring-vets
 # (C's own member list holds the TUI persona's DID).
-# Needs a seated Keyring vetter and a TUI applicant fixture, neither of which the other legs have: without them every
+# Needs a seated OpenVTI Keyring vetter and a TUI applicant fixture, neither of which the other legs have: without them every
 # row SKIPs with what is missing (P2_BLOCKED="<why>" does the same on purpose). The seated device is never wiped.
 # P2_VETTER_PLATFORM=ios (default): a simulator, P2_VETTER_SIM_UDID. It may be kk's own vetter simulator
 # (VETTER_SIM_UDID): then p2 runs in the iOS group after kk, never beside it. android: a dedicated AVD,
@@ -39,7 +39,7 @@ else
     *) why="P2_VETTER_PLATFORM=$PLAT is not ios or android"; vars= ;;
   esac
   for v in $vars P2_VETTER_DID TUI_APPLICANT_FX TUI_APPLICANT_PROFILE TUI_APPLICANT_SLUG; do [ -n "${!v:-}" ] || miss="$miss $v"; done
-  [ -n "$why" ] || [ -z "$miss" ] || why="no seated Keyring vetter / TUI applicant fixture in $GATE_ENV:$miss is empty (prerequisites: e2e/gate/env.example, P2)"
+  [ -n "$why" ] || [ -z "$miss" ] || why="no seated OpenVTI Keyring vetter / TUI applicant fixture in $GATE_ENV:$miss is empty (prerequisites: e2e/gate/env.example, P2)"
   if [ -z "$why" ] && { [ ! -f "$TUI_APPLICANT_FX/config-$TUI_APPLICANT_PROFILE.json" ] || [ ! -f "$TUI_APPLICANT_FX/unlock-code" ]; }; then
     why="no TUI applicant fixture at TUI_APPLICANT_FX (config-$TUI_APPLICANT_PROFILE.json and unlock-code; e2e/openvtc/setup-fixture.mjs)"
   fi

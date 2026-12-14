@@ -33,7 +33,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const DEVICE = process.env.IOS_DEVICE_NAME || "iPhone 17 Release repro";
 const WDA = process.env.WDA_LOCAL_PORT || "8102";
 const ENROL_PORT = process.env.ENROL_PORT || "8192";
-const APP_ID = "asml.bkc.harvard.wallet";
+const APP_ID = "org.openvti.keyring";
 const PHASES = (process.env.PHASES || "A,B").split(",");
 // The runner VTA. alice is Alberto's TestFlight agent since 2026-09-22 and no
 // runner links to, mints on or grants on it.

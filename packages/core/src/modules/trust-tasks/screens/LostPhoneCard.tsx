@@ -3,7 +3,7 @@
  * change the agent's keys so any copy it kept stops working. The change is
  * offered only when the agent keeps its key ids through it (VTI 83492acf
  * onwards); an older agent would break existing relationships, so it gets
- * words, not a button. An agent Keyring can't read is treated the same, in
+ * words, not a button. An agent OpenVTI Keyring can't read is treated the same, in
  * softer words.
  *
  * @module trust-tasks/screens/LostPhoneCard
@@ -20,7 +20,7 @@ import { testIdWithKey } from '../../../utils/testable'
 export type RotationSupport = 'yes' | 'agentTooOld' | 'unknown'
 
 export const LostPhoneCard: React.FC<{
-  /** Undefined while Keyring is still asking the agent. */
+  /** Undefined while OpenVTI Keyring is still asking the agent. */
   rotation?: RotationSupport
   /** Resolves with calm words when the change is made but not seen by everyone yet. */
   onRotate: () => Promise<string | void>

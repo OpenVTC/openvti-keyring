@@ -28,7 +28,7 @@ import { createRows } from "./lib/rows.js";
 const { UDID, ROOM_NAME, KNOWN_FILE, KNOWN_SHA256 } = process.env;
 const FILE_BYTES = Number(process.env.FILE_BYTES ?? 300000);
 const PUT = process.env.PUT_FILE ?? `${process.env.HOME}/.keyring-gate/handoff/rooms-f4/put-file-on-sim.sh`;
-const BID = process.env.E2E_APP_ID ?? "asml.bkc.harvard.wallet";
+const BID = process.env.E2E_APP_ID ?? "org.openvti.keyring";
 const rows = createRows({ label: "file-roundtrip" });
 const POINTS = { browse: [287, 821], onMyIphone: [125, 324], firstFile: [71, 258] };
 

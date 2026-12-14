@@ -23,7 +23,7 @@ this plan proposes the machine it runs on.
 
 ---
 
-## 1. What Keyring needs from a Mac
+## 1. What OpenVTI Keyring needs from a Mac
 
 Keyring is React Native 0.81.5 (patched, `.yarn/patches/react-native-npm-0.81.5-*.patch`),
 React 19.1.0 and Expo SDK 54 (`expo ~54.0.31`), built through CocoaPods into

@@ -1,10 +1,10 @@
 /**
  * The HCP approval, as a small state machine (step 7.27 track C, part 2, "The flow, decided"):
  *
- * 1. The person names the agent (the name is Keyring's, never the request's) and scans the link: {@link start}. A link
- *    whose grant was already approved (`threadApproved`) says so: `alreadyApproved`. One whose thread Keyring holds
+ * 1. The person names the agent (the name is OpenVTI Keyring's, never the request's) and scans the link: {@link start}. A link
+ *    whose grant was already approved (`threadApproved`) says so: `alreadyApproved`. One whose thread OpenVTI Keyring holds
  *    another record for (`threadInUse`) is not approved twice: `expired`.
- * 2. Keyring waits for the VTA's consent request for that link ({@link findHcpApproval}).
+ * 2. OpenVTI Keyring waits for the VTA's consent request for that link ({@link findHcpApproval}).
  * 3. It waits at most {@link HCP_SCAN_WAIT_MS} from the scan, then `expired`.
  * 4. An approval whose own `expiresAt` has passed is `expired` too.
  * 5. The person types the four digits from their terminal: one try. A mismatch denies the request and counts one
@@ -12,7 +12,7 @@
  *    before any wait.
  * 6. A match shows the approve view. A request that names no purpose shows the purposes approving allows (no picker:
  *    VTI has not defined how a choice reaches the VTA);
- * 7. Approve declines (denies) a request Keyring cannot approve in V0: a `persistence` other than `temporary`, or a
+ * 7. Approve declines (denies) a request OpenVTI Keyring cannot approve in V0: a `persistence` other than `temporary`, or a
  *    grant `expiresAt` not in the future or more than {@link HCP_MAX_GRANT_TERM_MS} ahead (HCP 6.1.3). Otherwise it first writes part 3's approval in flight (`beforeApprove`, naming the
  *    grant), then calls `decide(id, 'approve')`, which runs the phone's owner check itself; 8. on `approved`,
  *    `onApproved` makes it part 3's connection; 9. Cancel before Approve denies the request if one was found, and
@@ -35,12 +35,12 @@ import { hcpNumberMatches } from './matchNumber'
 import { isHcpEnabled } from './hcpFlag'
 import type { HcpApprovalView, HcpConnectLink } from './types'
 
-/** How long Keyring waits for the consent request after the scan: the same bound as the request's `expiresAt`. */
+/** How long OpenVTI Keyring waits for the consent request after the scan: the same bound as the request's `expiresAt`. */
 export const HCP_SCAN_WAIT_MS = 5 * 60 * 1000
 
-/** The longest grant term Keyring approves: HCP 6.1.3's 24 hours for a temporary grant. */
+/** The longest grant term OpenVTI Keyring approves: HCP 6.1.3's 24 hours for a temporary grant. */
 export const HCP_MAX_GRANT_TERM_MS = 24 * 60 * 60 * 1000
-/** The reasons sent with the deny when Keyring cannot approve the request's terms in V0. */
+/** The reasons sent with the deny when OpenVTI Keyring cannot approve the request's terms in V0. */
 export const HCP_NOT_TEMPORARY_REASON = 'only a temporary grant can be approved'
 export const HCP_BAD_TERM_REASON = 'the grant expiry is not within the next 24 hours'
 
@@ -72,7 +72,7 @@ export type HcpApproveState =
  *   try may be offered (a second approval creates a second grant).
  * - `ApproveDeclined`: the VTA did not approve (`decide` failed, or the request settled other than approved).
  * - `ApproveAnsweredElsewhere`: approved outside this flow while it waited.
- * - `ApproveNotTemporary`, `ApproveBadTerm`: Keyring declined terms it cannot approve in V0 (and denied the request).
+ * - `ApproveNotTemporary`, `ApproveBadTerm`: OpenVTI Keyring declined terms it cannot approve in V0 (and denied the request).
  */
 export type HcpApproveFailure =
   | { key: 'ApproveNotApprovedStartAgain' }
@@ -103,7 +103,7 @@ export interface HcpApproveFlowDeps {
    */
   onApproved: (view: HcpApprovalView, approvedAt: Date) => Promise<void> | void
   /**
-   * Whether Keyring already holds a record for the thread (`HcpConnectionStore.hasThread`): such a link is never
+   * Whether OpenVTI Keyring already holds a record for the thread (`HcpConnectionStore.hasThread`): such a link is never
    * approved again. Absent: nothing is checked.
    */
   threadInUse?: (threadId: string) => Promise<boolean>
@@ -150,7 +150,7 @@ const errorText = (error: unknown) => (error instanceof Error ? error.message : 
 
 const failed = (error: string, message: HcpApproveFailure): HcpApproveState => ({ state: 'failed', error, message })
 
-/** Why Keyring cannot approve the view's terms in V0 at `now`, with the deny's reason; undefined when it can. */
+/** Why OpenVTI Keyring cannot approve the view's terms in V0 at `now`, with the deny's reason; undefined when it can. */
 export function unapprovable(
   view: HcpApprovalView,
   now: Date

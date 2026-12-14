@@ -26,7 +26,7 @@ async function generateQRCodeDataUrl(url: string): Promise<string> {
 
 export async function generateInvitationPage(config: WebServerConfig): Promise<string> {
   const qrCodeDataUrl = await generateQRCodeDataUrl(config.invitationUrl)
-  const eventName = config.witnessService.config?.eventName || 'Keyring'
+  const eventName = config.witnessService.config?.eventName || 'OpenVTI Keyring'
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -222,7 +222,7 @@ export async function generateInvitationPage(config: WebServerConfig): Promise<s
         })
       })()
     </script>
-    <p class="subtitle">Scan with the Keyring to connect to the witness</p>
+    <p class="subtitle">Scan with the OpenVTI Keyring to connect to the witness</p>
     <div class="accent-bar"></div>
     <div class="button-row">
       <a href="/log" class="nav-button">📊 Activity Log</a>

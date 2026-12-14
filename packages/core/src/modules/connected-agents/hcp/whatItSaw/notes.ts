@@ -1,6 +1,6 @@
 /**
  * The notes behind a read on "What it read" (C4): when the person opens a read, and only then, the text of each note
- * it disclosed. Keyring, as the person's own Management Client, sends `hcp/entries/get` by `entryId` and the `version`
+ * it disclosed. OpenVTI Keyring, as the person's own Management Client, sends `hcp/entries/get` by `entryId` and the `version`
  * that was read, through the memories management port (`../memories/managementPort.ts`, which chooses the task version
  * from the VTA's discovery answer).
  *

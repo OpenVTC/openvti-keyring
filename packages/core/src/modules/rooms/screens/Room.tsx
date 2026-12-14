@@ -405,7 +405,7 @@ const RoomScreen: React.FC = () => {
   const me = useMyName(communityDid)
   // The member's own names for the community's members, read once for every label on this screen.
   const petnames = usePetnames(communityDid)
-  // The phone's own agents by their Keyring names, for the reply bar, which sits above the screen's PetnamesProvider:
+  // The phone's own agents by their OpenVTI Keyring names, for the reply bar, which sits above the screen's PetnamesProvider:
   // the same read the provider makes, joined (T6GD-RSA4).
   const ownAgentNames = useOwnAgentNames()
   // The names other authors wrote on their own directory cards, where they show them to members.

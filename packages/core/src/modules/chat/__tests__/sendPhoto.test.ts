@@ -91,7 +91,7 @@ const photoOf = (byteCount: number, overrides: Partial<PreparedPhoto> = {}): Pre
   height: 1200,
   ...overrides,
 })
-const FALLBACK = '📷 Photo — update Keyring to see it'
+const FALLBACK = '📷 Photo — update OpenVTI Keyring to see it'
 
 beforeEach(() => {
   mockOrder.length = 0

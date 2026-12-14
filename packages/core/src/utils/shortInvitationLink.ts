@@ -6,7 +6,7 @@
  * (`parseInvitationShortUrl`, Accept: application/json), so nothing more is
  * needed on that side than letting the link through.
  *
- * The service's contract (keyring-wallet `deploy/keyring-links/README.md`):
+ * The service's contract (openvti-keyring `deploy/keyring-links/README.md`):
  * POST /i {"invitation": …} → 201 {"url", "expiresAt"}; GET /i/<id> → the
  * invitation as JSON, or a browser's redirect to the install page; kept seven
  * days, not consumed on fetch. Anything but a 201 naming one of ours, or no

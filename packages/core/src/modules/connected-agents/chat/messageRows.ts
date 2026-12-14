@@ -38,11 +38,11 @@ export interface AgentMessageRow {
   lastText?: string
   /** ISO instant of the last message. */
   lastAt?: string
-  /** The last message is a line Keyring sent itself (7.23 ruling 5's interim, frame 47), not one the owner wrote. */
+  /** The last message is a line OpenVTI Keyring sent itself (7.23 ruling 5's interim, frame 47), not one the owner wrote. */
   lastByKeyring?: true
 }
 
-/** Whether a chat event is a line Keyring sent itself: one definition, in `control.ts`, beside its tag. */
+/** Whether a chat event is a line OpenVTI Keyring sent itself: one definition, in `control.ts`, beside its tag. */
 export { isKeyringLine } from './control'
 
 const NO_ROWS: AgentMessageRow[] = []
@@ -59,7 +59,7 @@ export function agentMessageRows(
     const record = byId.get(agentId) as AgentConnection
     const connectionId = chatConnectionOf(record)
     const chat = events?.get(connectionId)
-    // Keyring's own lines are P1's (7.23): with its switch off, none is a row's preview, even one written while it was
+    // OpenVTI Keyring's own lines are P1's (7.23): with its switch off, none is a row's preview, even one written while it was
     // on; the row shows the last message before it, as the chat itself does (agentChatView).
     const messages = chat
       ? foldChatEvents([...chat], { order: agentArrivalOrder }).messages.filter((m) => p1 || !isKeyringLine(m))

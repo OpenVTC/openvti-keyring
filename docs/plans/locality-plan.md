@@ -1,11 +1,11 @@
 # Locality — co-presence evidence a third party can trust
 
-**Roadmap epic:** [keyring-wallet#691](https://github.com/berkmancenter/keyring-wallet/issues/691)
+**Roadmap epic:** [openvti-keyring#691](https://github.com/berkmancenter/keyring-wallet/issues/691)
 
 **Status.** The reference ladder (`ref-06p` … `ref-06p5`) is built. §10
 items 1–13 are implemented and on `main` in both repositories — the witness
 server and both phone platforms (keyring-bifold#40, #47, #49, #51, #53;
-keyring-wallet#21, #38). Item 14 is out of scope pending §11-Q5; §10.4 lists
+openvti-keyring#21, #38). Item 14 is out of scope pending §11-Q5; §10.4 lists
 the open follow-ups.
 
 **Scope.** A witness deployed in a physical space observes, over a short-range
@@ -1108,7 +1108,7 @@ submodule, with the user's explicit sign-off, before any of this could start.**
    from `build/`, not `src/` — a source edit with no `yarn build` silently
    keeps serving the old context to every consumer, portal-linked or not.
 
-### 10.3 Keyring app
+### 10.3 OpenVTI Keyring app
 
 **Status: items 7, 8, 9, 10, 11, 13 implemented, typechecked, and unit-tested
 — item 9's Android peripheral is proven live end to end on a physical
@@ -1130,7 +1130,7 @@ DIDComm session flow end-to-end against a live Android peripheral (§10.2
 items 1/3/4/5's own caveats still hold), and neither this wiring nor item
 9 has landed on `main` in either repository — both sit in open,
 unmerged PRs ([keyring-bifold#40](https://github.com/berkmancenter/keyring-bifold/pull/40),
-[keyring-wallet#21](https://github.com/berkmancenter/keyring-wallet/pull/21)),
+[openvti-keyring#21](https://github.com/berkmancenter/keyring-wallet/pull/21)),
 with keyring-bifold#40 itself cut from `feat/trust-tasks-integration`'s tip
 and not yet mergeable into `main` until that branch lands first. Item 12
 (`e2e:vrc:devices`) can now build on a working peripheral rather than

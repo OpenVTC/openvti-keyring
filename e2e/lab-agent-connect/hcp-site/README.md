@@ -8,8 +8,8 @@ What it does:
 
 1. **Connect, with one scan.** Press Connect. The site's server runs the agent's CLI,
    `vta-agent-memory hcp connect --await-vta` (fork.11 or later, built with HCP), and the page shows its one code
-   (a QR code, and the link to paste instead). In Keyring: AI agents → Memory access → Connect an agent, then scan it.
-   Keyring asks whether to connect the site to your VTA. **Yes** gives the site your VTA's address (the one the phone
+   (a QR code, and the link to paste instead). In OpenVTI Keyring: AI agents → Memory access → Connect an agent, then scan it.
+   OpenVTI Keyring asks whether to connect the site to your VTA. **Yes** gives the site your VTA's address (the one the phone
    is linked to) and nothing else,
    and the CLI asks that VTA. **No** tells the site no, and the page says so. No answer within the code's 10 minutes
    ends the visit too.
@@ -17,7 +17,7 @@ What it does:
    Approve.
 3. **Read.** The site asks two fixed questions and shows the answers, each with its "may be used until" time.
    "Read again" asks the same questions once more and shows the new answers in place of the old ones.
-4. **Revoke.** Revoke in Keyring. The agent's tool stops, so the site has no access left. The page says "Access
+4. **Revoke.** Revoke in OpenVTI Keyring. The agent's tool stops, so the site has no access left. The page says "Access
    ended", and a question asked after that is not sent to the VTA at all.
 
 **Paste instead.** Under "Paste your VTA's address instead", the page still takes your VTA's address (it starts with
@@ -59,7 +59,7 @@ site's HCP identity.
 
 ## Not covered yet
 
-- **The site wording on the phone (W3).** Until it lands, Keyring says "Only continue if you ran the command in your
+- **The site wording on the phone (W3).** Until it lands, OpenVTI Keyring says "Only continue if you ran the command in your
   own terminal just now". The page says so.
 - **OAuth.** The site is a Context Client using the agent's CLI, not an OAuth client.
 - **The VTA refusing a read with a revoked grant.** After Revoke the CLI stops, so the site never sends such a read.

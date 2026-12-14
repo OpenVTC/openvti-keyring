@@ -2,7 +2,7 @@
  * Nothing is sent to an agent whose key changed (`keyChanged`), until the owner decides (Revoke, or connect again).
  *
  * Every send this phone makes to an agent, one per path: the owner's chat message, the room offer, the VDC grant, the
- * settings, Keyring's credential-removed line, the revoke notice, the introduction, and the repair that sends again.
+ * settings, OpenVTI Keyring's credential-removed line, the revoke notice, the introduction, and the repair that sends again.
  * Each runs through the real control, the real introduction and the real chat carrier; only the mediator session is a
  * fake, so the test sees exactly what would go on the wire.
  *
@@ -226,7 +226,7 @@ const PATHS: [
     { result: 'keyChanged' },
   ],
   [
-    "Keyring's credential-removed line",
+    "OpenVTI Keyring's credential-removed line",
     (t) => t.control.sendCredentialRemoved(t.id, 'A credential was removed from a memory.', ITEM),
     {},
     { result: 'notConfirmed' },

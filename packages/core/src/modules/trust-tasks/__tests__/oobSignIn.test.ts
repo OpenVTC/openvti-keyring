@@ -449,7 +449,7 @@ describe('cancelling a claimed sign-in', () => {
 })
 
 describe("the community's name", () => {
-  it("is Keyring's own record of it, else its DID — never the answer's service.name", () => {
+  it("is OpenVTI Keyring's own record of it, else its DID — never the answer's service.name", () => {
     expect(signInCommunityLabel('Test Community', VTC)).toBe('Test Community')
     expect(signInCommunityLabel(undefined, VTC)).toBe(VTC)
     expect(signInCommunityLabel('  ', VTC)).toBe(VTC)

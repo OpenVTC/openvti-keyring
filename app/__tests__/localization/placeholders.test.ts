@@ -3,7 +3,7 @@
  * Many wallet entries are still placeholders, English with " (FR)" or " (PT-BR)" after it, and a placeholder over a
  * key bifold already translates hid bifold's real words behind it. None may: where bifold translates a key for a
  * language, and its English is the wallet's English (so its words are a translation of the same thing), the wallet has
- * no placeholder for it. A wallet value in real words is left alone, even over bifold's: it may be Keyring's wording.
+ * no placeholder for it. A wallet value in real words is left alone, even over bifold's: it may be OpenVTI Keyring's wording.
  */
 import fs from 'fs'
 import path from 'path'

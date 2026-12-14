@@ -5,7 +5,7 @@
  * report of its own vector (`vectors/mention-report.json`, backlog 3 B2), each signed and checked as an envelope
  * (`./envelope.ts`, fb-C2) and carried by the chat carrier (`./carrier.ts`, fb-C1):
  *
- * | Type | Direction | What Keyring does |
+ * | Type | Direction | What OpenVTI Keyring does |
  * |---|---|---|
  * | `keyring/agent/settings/1.0` | to the agent | {@link AgentControl.sendSettings}, on a change of `answersOthers` or the memories; intent first; newest wins |
  * | `keyring/agent/room-offer/1.2` | to the agent | {@link AgentControl.sendRoomOffer}, from a room add (P1, fb-P1c); 1.1 adds the optional `roomName` (WO-67), 1.2 the optional `recordMembers` |
@@ -16,7 +16,7 @@
  * | `keyring/agent/mention-report/1.0` | from the agent | `parseMentionReport`; on `ok` to `onMentionReport` |
  * | `keyring/agent/suggest-note/1.0` | from the agent | `parseSuggestNote`; on `ok` to `onSuggestNote` (plugin #110) |
  * | `keyring/agent/hcp-binding/1.0` | from the agent | `readHcpBinding`; on `ok` stored as the record's `hcpBinding` (plugin #98) |
- * | `keyring/chat/1.0`, Keyring's own line | to the agent | {@link AgentControl.sendCredentialRemoved} (7.23 K23-d); intent first |
+ * | `keyring/chat/1.0`, OpenVTI Keyring's own line | to the agent | {@link AgentControl.sendCredentialRemoved} (7.23 K23-d); intent first |
  *
  * **On the wire.** One DIDComm v2 plaintext per envelope: its `type` is the envelope's `type`, its `id` the envelope's
  * `id` (so a resend keeps both), and its `body` the signed envelope itself. The receiver checks the envelope, never
@@ -64,7 +64,7 @@
  *   `did:key` and when it was bound), with `store.update`, only while the record is `active` under that same key and
  *   VTA; a newer binding replaces it, an older one never does. A refused one is an `hcpBindingRefused` receipt and
  *   writes nothing. The AI agents list joins it with the HCP connection of that client (`../linked/rows.ts`).
- * - A type Keyring only sends (settings, room offer, revoked, grant) arriving here is `notForKeyring`, and nothing acts.
+ * - A type OpenVTI Keyring only sends (settings, room offer, revoked, grant) arriving here is `notForKeyring`, and nothing acts.
  *
  * `lastHeartbeatAt` and `lastReplyAt` are written onto the agent's record beside §3.11's members ({@link ChatLiveness});
  * `types.ts` is not this part's to edit, so they are declared here, and every other writer spreads the record and keeps
@@ -153,15 +153,15 @@ export const VDC_ACCEPTANCE_TYPE = 'keyring/agent/vdc-acceptance/1.0'
 export { isSettingsLocale, SETTINGS_LOCALES, type SettingsLocale, settingsLocaleOf } from './settingsLocale'
 
 /**
- * The tag a chat event Keyring itself sent carries (7.23 ruling 5's interim, frame 47); its value is the line's kind.
- * `messageRows.ts` reads it (`isKeyringLine`), so the line is drawn as Keyring's, not as the owner's bubble.
+ * The tag a chat event OpenVTI Keyring itself sent carries (7.23 ruling 5's interim, frame 47); its value is the line's kind.
+ * `messageRows.ts` reads it (`isKeyringLine`), so the line is drawn as OpenVTI Keyring's, not as the owner's bubble.
  */
 export const KEYRING_LINE_TAG = 'agentKeyringLine'
 export type KeyringLineKind = 'credentialRemoved'
 
 /**
- * Whether a chat event is a line Keyring sent itself ({@link AgentControl.sendCredentialRemoved}, tagged
- * {@link KEYRING_LINE_TAG}): drawn with the Keyring mark, never as the owner's bubble (7.23 U23-c). Here, beside the tag,
+ * Whether a chat event is a line OpenVTI Keyring sent itself ({@link AgentControl.sendCredentialRemoved}, tagged
+ * {@link KEYRING_LINE_TAG}): drawn with the OpenVTI Keyring mark, never as the owner's bubble (7.23 U23-c). Here, beside the tag,
  * so `messageRows.ts` and `useAgentChat.ts` read one definition: each imports this file, and `messageRows.ts` imports
  * `useAgentChat.ts`, so the hook importing it back would make a cycle.
  */
@@ -172,7 +172,7 @@ export function isKeyringLine(event: Pick<ChatEventRecord, 'role' | 'getTag'>): 
 /** The intent's own part for a credential-removed line: one per memory item, so two removals never replace each other. */
 const CREDENTIAL_REMOVED = 'credential-removed'
 
-/** Where Keyring's own lines are kept on the phone: the chat module's events (`ChatEventRepository`), a fake in tests. */
+/** Where OpenVTI Keyring's own lines are kept on the phone: the chat module's events (`ChatEventRepository`), a fake in tests. */
 export interface KeyringLineEvents {
   list(connectionId: string): Promise<ChatEventRecord[]>
   save(record: ChatEventRecord): Promise<void>
@@ -241,12 +241,12 @@ export interface AgentControlDeps {
   store: AgentConnectionStore
   kms: ChatIdentityKms
   carrier: ControlCarrier
-  /** Keyring's seen ids and applied state, as receiver (`KeyedSeenIdStore` in the app). */
+  /** OpenVTI Keyring's seen ids and applied state, as receiver (`KeyedSeenIdStore` in the app). */
   seen: SeenIdStore
   /** The VDC proofs' check. Default: `verifyDocumentProof` for `assertionMethod` by the expected controller. */
   verifyVdc?: VdcProofVerifier
   now?: () => number
-  /** Where Keyring's own chat lines are kept. Default: the chat module's repository on `agent`. */
+  /** Where OpenVTI Keyring's own chat lines are kept. Default: the chat module's repository on `agent`. */
   lines?: KeyringLineEvents
 }
 
@@ -275,7 +275,7 @@ export type RoomOffer = {
   contexts?: string[]
   /**
    * 1.1: the room's name as the room shows it to its members, for the plugin's mention report (RM4b). Absent when
-   * Keyring does not know it; never an empty string (see {@link buildRoomOffer}).
+   * OpenVTI Keyring does not know it; never an empty string (see {@link buildRoomOffer}).
    */
   roomName?: string
   /**
@@ -302,7 +302,7 @@ export type AcceptanceRefusal = { agentId: string; envelopeId: string; reason: A
 /** What one inbound message came to. */
 export type ControlReceipt =
   | { result: 'noRecord'; chatDid: string }
-  /** The record's agent key changed without Keyring seeing it (`keyChanged`): chat from it waits until the person decides. */
+  /** The record's agent key changed without OpenVTI Keyring seeing it (`keyChanged`): chat from it waits until the person decides. */
   | { result: 'keyChanged'; agentId: string }
   | { result: 'refused'; agentId: string; refusal: EnvelopeRefusal; detail: string }
   | { result: 'heartbeat'; agentId: string; at: string }
@@ -335,7 +335,7 @@ export type MentionReportListener = (message: AgentMentionReport) => void | Prom
 export type AgentSuggestedNote = { agentId: string; envelope: SignedEnvelope; note: SuggestedNote }
 export type SuggestNoteListener = (message: AgentSuggestedNote) => void | Promise<void>
 
-/** An intent: what Keyring is about to send, written before the send. One per agent and type. */
+/** An intent: what OpenVTI Keyring is about to send, written before the send. One per agent and type. */
 interface ControlIntent extends Record<string, unknown> {
   agentId: string
   type: EnvelopeType
@@ -345,7 +345,7 @@ interface ControlIntent extends Record<string, unknown> {
   grantDigest?: string
   /** For a room offer: the room, so each room's offer is its own intent (fb-P1b). */
   roomId?: string
-  /** For Keyring's credential-removed line: `credential-removed|<memoryId>|<item key>`, one intent per item (K23-d). */
+  /** For OpenVTI Keyring's credential-removed line: `credential-removed|<memoryId>|<item key>`, one intent per item (K23-d). */
   lineKey?: string
   writtenAt: string
   sentAt?: string
@@ -376,7 +376,7 @@ const canonicalOf = (value: unknown): string =>
 /**
  * The room offer for `record`'s agent and `room` (fb-P1b): the room, its host and tier, the handle to mention, and the
  * agent's memories (informational, §3.6 step 5), and since 1.1 the room's name as the room shows it to its members
- * (`room.name`, the name Keyring holds for the room; WO-67, A1). A room whose name Keyring does not know (absent, empty
+ * (`room.name`, the name OpenVTI Keyring holds for the room; WO-67, A1). A room whose name OpenVTI Keyring does not know (absent, empty
  * or only white space) gives no `roomName` key: never an empty string. So does a name the plugin could not name the
  * room by in its mention report: `roomName` is sent only when it is a name by the report's `names` rule
  * ({@link isDrawableName}), and then unchanged, never trimmed or altered.
@@ -400,7 +400,7 @@ export function buildRoomOffer(
  * `offer` with its `roomName`, unchanged, only when it is a name by the mention report's `names` rule
  * ({@link isDrawableName}). Any other (absent, empty, only white space, white space at either end, a line or direction
  * control, more than 200 code points) drops the key, the same as an unknown name: the plugin names the room in its
- * mention report by this value, and Keyring would refuse every such report as `room`.
+ * mention report by this value, and OpenVTI Keyring would refuse every such report as `room`.
  */
 function withKnownRoomName(offer: RoomOffer): RoomOffer {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -483,7 +483,7 @@ export class AgentControl {
       return this.emit({ result: 'noRecord', chatDid: inbound.chatDid })
     }
     if (record.keyChanged) {
-      // Reconcile moved `agentDid` to a key Keyring did not witness. Until the person decides (Revoke, or reconnect),
+      // Reconcile moved `agentDid` to a key OpenVTI Keyring did not witness. Until the person decides (Revoke, or reconnect),
       // nothing from that key is acted on or shown.
       return this.emit({ result: 'keyChanged', agentId: record.id })
     }
@@ -569,7 +569,7 @@ export class AgentControl {
       return { result: 'suggestNote', agentId: record.id }
     }
     if (base === BASE.hcpBinding) return this.hcpBinding(record, envelope, nowMs)
-    // The rest are the types Keyring only sends (`receiveEnvelope` refuses one it does not know, `unknownType`).
+    // The rest are the types OpenVTI Keyring only sends (`receiveEnvelope` refuses one it does not know, `unknownType`).
     return { result: 'notForKeyring', agentId: record.id, type: envelope.type }
   }
 
@@ -707,7 +707,7 @@ export class AgentControl {
     // The revoke notice is the one send that goes to an agent no longer connected. It goes only to the pairing key
     // (`keyConfirmed`): asked here, on the record this send reads. Otherwise its intent stays, and the repair drops it
     // (`notPairingKey`).
-    // The owner's message also goes once the introduction is sent (`introductionSent`); everything else, Keyring's own
+    // The owner's message also goes once the introduction is sent (`introductionSent`); everything else, OpenVTI Keyring's own
     // chat line too, waits for its answer.
     const base = envelopeBaseType(type)
     const sendable =
@@ -868,7 +868,7 @@ export class AgentControl {
   }
 
   /**
-   * Keyring's own chat line telling the agent a credential it was given is gone (7.23 K23-d, ruling 5's interim): an
+   * OpenVTI Keyring's own chat line telling the agent a credential it was given is gone (7.23 K23-d, ruling 5's interim): an
    * ordinary `keyring/chat/1.0` message carrying `text`, so the agent's side needs no change. One intent per memory
    * item (`memoryId` and `itemKey`), written before the send and resent by {@link resendPending}. After the intent and
    * before each send, the line is kept once in the agent's chat on the phone, tagged {@link KEYRING_LINE_TAG}. A second
@@ -903,7 +903,7 @@ export class AgentControl {
     )
   }
 
-  /** Keep Keyring's line in the agent's chat on the phone, once per event id. */
+  /** Keep OpenVTI Keyring's line in the agent's chat on the phone, once per event id. */
   private async keepLine(record: AgentConnection, intent: ControlIntent, kind: KeyringLineKind): Promise<void> {
     const lines = this.deps.lines ?? this.defaultLines()
     const connectionId = record.chatConnectionId ?? agentChatConnectionId(record.id)
@@ -944,7 +944,7 @@ export class AgentControl {
       existing: ControlIntent | undefined
     ) => Pick<ControlIntent, 'id' | 'payload' | 'grantDigest' | 'roomId' | 'lineKey'> | ControlSendSkipped,
     /**
-     * `roomId`: one intent per room (a room offer). `subKey`: one intent per that key (Keyring's line, per item).
+     * `roomId`: one intent per room (a room offer). `subKey`: one intent per that key (OpenVTI Keyring's line, per item).
      * `stamped`: each send is stamped by the state rule. `beforeSend`: run after the intent is written and before each
      * send of it; a throw leaves the intent unsent, for the repair.
      */
@@ -1050,7 +1050,7 @@ export class AgentControl {
         // A room offer goes again as it was intended: the same offer, so the same envelope id, stamped afresh.
         else if (base === BASE.roomOffer && intent.roomId)
           result = await this.sendRoomOffer(intent.agentId, intent.payload as RoomOffer)
-        // Keyring's line goes again as it was intended: the same document, the same event id. P1's (7.23), so only
+        // OpenVTI Keyring's line goes again as it was intended: the same document, the same event id. P1's (7.23), so only
         // with its switch on; off, the intent is left as it is for a later repair.
         else if (base === BASE.chat && intent.lineKey) {
           if (!isAgentRoomsEnabled()) continue

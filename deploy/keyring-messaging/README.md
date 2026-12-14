@@ -1,15 +1,15 @@
-# Keyring push gateway
+# OpenVTI Keyring push gateway
 
 A Docker Compose package that runs OpenVTC's
 [push wake-up gateway](https://github.com/OpenVTC/vti-push-gateway) behind
 Caddy, with automatic HTTPS. The gateway is the implementation of the
 [`binding/push/0.1`](https://trusttasks.org/binding/push/0.1) doorbell: it
-holds Keyring's Apple and Google push credentials and sends a contentless push
+holds OpenVTI Keyring's Apple and Google push credentials and sends a contentless push
 when a person's agent asks it to. The design, and why this package holds only
 the gateway, are in
 [`docs/plans/push-notifications-plan.md`](../../docs/plans/push-notifications-plan.md).
 
-Keyring's mailbox (its DIDComm mediator) is **not** in this package. It keeps
+OpenVTI Keyring's mailbox (its DIDComm mediator) is **not** in this package. It keeps
 running where it runs today. The gateway receives agents' wake-ups through the
 shared VTI DIDComm v2 mediator named in its identity file.
 
@@ -58,7 +58,7 @@ Either option works:
   a GitHub runner and uploads it as an Actions artifact. Nothing is published
   to a registry. Load it with:
   ```sh
-  gh run download <run-id> -R berkmancenter/keyring-wallet -n vti-push-gateway-image-arm64   # or -amd64
+  gh run download <run-id> -R OpenVTC/openvti-keyring -n vti-push-gateway-image-arm64   # or -amd64
   docker load -i vti-push-gateway.tar
   ```
 - **Build on the host:** `docker compose build gateway`. The Rust build needs

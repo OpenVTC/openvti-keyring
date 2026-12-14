@@ -42,7 +42,7 @@ describe('the Settings tab is called Settings (IN-1247)', () => {
   })
 
   it('control: the check finds a sentence that still says it', () => {
-    const menus = leaves({ A: { Note: "Biometric Unlock is off in Keyring's Menu." } }).filter(([, value]) =>
+    const menus = leaves({ A: { Note: "Biometric Unlock is off in OpenVTI Keyring's Menu." } }).filter(([, value]) =>
       /\bmen[uú]\b/i.test(value.replace(/\{\{menu\}\}/g, ''))
     )
     expect(menus).toHaveLength(1)

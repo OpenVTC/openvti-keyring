@@ -4,7 +4,7 @@
  * it: on an open room, its host too.
  *
  * Drawn only where a name can be sent (`useRoomNameWrite`). The editor starts empty while
- * {@link ROOM_NAME_EDITOR_STARTS_EMPTY}; else with the member's Keyring profile name.
+ * {@link ROOM_NAME_EDITOR_STARTS_EMPTY}; else with the member's OpenVTI Keyring profile name.
  *
  * The editor offers the name on the member's own community card as one tap, only where the card shows it to the
  * public (`publicCardNameOf`): read once, when the editor first opens, and not offered while it reads, when the read
@@ -27,7 +27,7 @@ import type { RoomNameWrite } from '../useRoomNameWrite'
 
 export interface RoomNameSectionProps {
   write: RoomNameWrite
-  /** The member's Keyring profile name: the editor's first words where it does not start empty. */
+  /** The member's OpenVTI Keyring profile name: the editor's first words where it does not start empty. */
   profileName?: string
 }
 

@@ -1,5 +1,5 @@
 /**
- * The HCP demo's types and task URIs (step 7.27 track C). Hand-written: Keyring has no `hcp/*` types package. The
+ * The HCP demo's types and task URIs (step 7.27 track C). Hand-written: OpenVTI Keyring has no `hcp/*` types package. The
  * `detail` shapes are those the VTA puts on the effects of the consent request it sends for an HCP grant: the V0
  * contract published in VTI `docs/05-design-notes/hcp.md` §5.1.
  *
@@ -28,7 +28,7 @@ export type HcpOperator = string | { id?: string; name?: string }
 export interface HcpClientDetail {
   /** The client VID. */
   clientId: string
-  /** The client's name as the request gives it (Keyring shows the name the person typed, never this). */
+  /** The client's name as the request gives it (OpenVTI Keyring shows the name the person typed, never this). */
   name: string
   operator: HcpOperator
   /** Not in the §5.1 contract: read only if a VTA sends it, as the grant's id known before approval. */
@@ -96,7 +96,7 @@ export type HcpApprovalView = {
    */
   warning: { key: 'ApproveStartedYourself' }
   /**
-   * "Approving gives access. It is not signing in." Keyring's own line, on every HCP consent whatever effects arrive:
+   * "Approving gives access. It is not signing in." OpenVTI Keyring's own line, on every HCP consent whatever effects arrive:
    * never an effect (the old `hcpGrantNotSignIn` kind is gone), as the VTA maintainer confirmed.
    */
   notSignIn: { key: 'ApproveNotSignIn' }
@@ -126,7 +126,7 @@ export type HcpApprovalView = {
   purposesAllowed?: { key: 'ApproveAllowsPurposes'; params: { name: string }; rows: string[] }
   /**
    * What each of `rows` says, read from its effect's `detail`, in the same order: the screen words a row from this
-   * and shows the VTA's summary only for an `asSent` row (a kind Keyring does not know, or a detail that did not read).
+   * and shows the VTA's summary only for an `asSent` row (a kind OpenVTI Keyring does not know, or a detail that did not read).
    */
   details?: HcpRowDetail[]
   /**
@@ -136,7 +136,7 @@ export type HcpApprovalView = {
   kind?: 'site'
 }
 
-/** One row's effect, read: its kind and its detail, or `asSent` when Keyring has nothing to word it from. */
+/** One row's effect, read: its kind and its detail, or `asSent` when OpenVTI Keyring has nothing to word it from. */
 export type HcpRowDetail =
   | { kind: 'client'; detail: HcpClientDetail }
   | { kind: 'category'; detail: HcpCategoryDetail }
@@ -172,7 +172,7 @@ export type HcpNoticeState =
   /** The client had relinquished the grant itself (`grant.revoked` initiated by the context client): no notice. */
   | { state: 'disconnected' }
 
-/** The record Keyring keeps of an approved HCP grant (part 3). Times are ISO-8601 instants. */
+/** The record OpenVTI Keyring keeps of an approved HCP grant (part 3). Times are ISO-8601 instants. */
 export type HcpConnection = {
   /** The client's VID. */
   id: string

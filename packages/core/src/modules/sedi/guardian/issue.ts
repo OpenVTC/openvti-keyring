@@ -1,5 +1,5 @@
 /**
- * Building what a Keyring phone ISSUES as a KERI controller: a credential registry (its TEL), an ACDC v2 credential,
+ * Building what an OpenVTI Keyring phone ISSUES as a KERI controller: a credential registry (its TEL), an ACDC v2 credential,
  * the registry updates that issue and revoke it, and the holder's proof (the ACDC followed by its blinded state
  * disclosure). Written in exactly the forms this package's own checks read (./chain.ts: verifyTel, stateOf,
  * parseProof, verifyAcdcV2), which are the K0 kit's forms (keripy 7143832; fixtures k0-utah-v2, e.g. tel-S2-social-*,

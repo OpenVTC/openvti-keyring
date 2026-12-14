@@ -96,7 +96,7 @@ describe('the invitation link, as it is shared and as it arrives', () => {
   })
 
   test.each([
-    ['keyring://messages'],
+    ['openvti://messages'],
     ['https://wallet.asml.berkmancenter.org/invite'],
     ['https://example.org/i/2b7c0f1e?_oobid=2b7c0f1e'],
     ['openid-credential-offer://?credential_offer=%7B%7D'],

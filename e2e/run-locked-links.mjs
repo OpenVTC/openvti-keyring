@@ -5,7 +5,7 @@
  * opened by the system (`xcrun simctl openurl`), as a tapped notification or a
  * link from another app would open it.
  *
- *   UDID=<sim> COMMUNITY_LINK=keyring://vti/community?d=…&n=… [LOCK_S=330] \
+ *   UDID=<sim> COMMUNITY_LINK=openvti://vti/community?d=…&n=… [LOCK_S=330] \
  *     node run-locked-links.mjs
  *
  * The phone must already be linked (run-vta-link.js with E2E_KEEP_APP=1).
@@ -13,7 +13,7 @@
  *   locked-community   home → Home button → LOCK_S in the background (past the
  *                      auto-lock) → openurl the community link → the PIN screen
  *                      shows → unlock → the Join screen
- *   locked-approvals   the same with keyring://vta/approvals → the agent home
+ *   locked-approvals   the same with openvti://vta/approvals → the agent home
  *   unlocked-community / unlocked-approvals   openurl while unlocked, on home
  *   once               after each landing: back to Contacts, 20 s, the target
  *                      did not come back; then one more lock/unlock with no link
@@ -28,7 +28,7 @@ import { makeDriver, unlockToHome } from "./lib/keyringRoles.js";
 const UDID = process.env.UDID;
 const LOCK_S = Number(process.env.LOCK_S ?? 330);
 const COMMUNITY_LINK = process.env.COMMUNITY_LINK;
-const APPROVALS_LINK = "keyring://vta/approvals";
+const APPROVALS_LINK = "openvti://vta/approvals";
 const JOIN = ["JoinAsks", "JoinWaysTitle", "JoinWays"];
 const AGENT = ["AgentDoors", "AgentDetailsToggle", "AgentActivity", "AgentApprovals"];
 const utc = () => new Date().toISOString().slice(11, 23) + "Z";
@@ -62,13 +62,13 @@ async function lockedOpen(d, url, tag) {
   // A question to the driver every 30 s, which touches nothing in the app:
   // an Appium session left without a command for minutes is closed.
   for (const until = Date.now() + LOCK_S * 1000; Date.now() < until; await sleep(Math.min(30000, Math.max(0, until - Date.now())))) {
-    await d.execute("mobile: queryAppState", { bundleId: "asml.bkc.harvard.wallet" }).catch(() => undefined);
+    await d.execute("mobile: queryAppState", { bundleId: "org.openvti.keyring" }).catch(() => undefined);
   }
   if (url) {
     log(`${tag}: openurl ${url.slice(0, 60)}`);
     openUrl(url);
   } else {
-    await d.execute("mobile: activateApp", { bundleId: "asml.bkc.harvard.wallet" });
+    await d.execute("mobile: activateApp", { bundleId: "org.openvti.keyring" });
   }
   const pin = await existsTestId(d, "EnterPIN", 20000);
   await screenshot(d, `locked-links-${tag}-pin`);

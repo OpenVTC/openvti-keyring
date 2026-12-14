@@ -1,6 +1,6 @@
 /**
  * Learning a grant's id after approval (VTI hcp.md §5.1 pre-assigns none): the one `grant.issued` event for the client
- * inside the record's issue window, never a grant Keyring already holds, and no guess when two could be ours. Every
+ * inside the record's issue window, never a grant OpenVTI Keyring already holds, and no guess when two could be ours. Every
  * read sent and every answer given validates against the vendored `hcp/audit/read/0.1` schema.
  */
 import {
@@ -73,7 +73,7 @@ describe('learnHcpGrantId', () => {
     expect(await learn([issued(A, WINDOW_END + 1)]).result).toEqual({ ok: true, notIssued: true })
   })
 
-  it('never takes a grant Keyring already holds for the client', async () => {
+  it('never takes a grant OpenVTI Keyring already holds for the client', async () => {
     const held: HcpHeldApproval[] = [{ threadId: OTHER_THREAD, grantId: GRANT, since: iso(SINCE - 60 * 60 * 1000) }]
     expect(await learn([issued(GRANT, SINCE + 2000), issued(A, SINCE + 5000)], held).result).toMatchObject({
       grantId: A,
@@ -211,7 +211,7 @@ describe('learnHcpGrantId', () => {
       expect(await learn([redacted], held).result).toEqual({ ok: true, notIssued: true })
     })
 
-    it('still never takes a grant Keyring holds for another record', async () => {
+    it('still never takes a grant OpenVTI Keyring holds for another record', async () => {
       const held: HcpHeldApproval[] = [{ threadId: OTHER_THREAD, grantId: GRANT, since: iso(SINCE - 3600 * 1000) }]
       expect(await learn([issued(GRANT, SINCE + 2000, { requestThreadId: THREAD })], held).result).toEqual({
         ok: true,

@@ -740,7 +740,7 @@ describe('a reply in an open room', () => {
     const s = setup({ served: OPEN_SERVED, listed: ALL })
     const error = await sendOpen(s, write).catch((e: unknown) => e)
     expect(error).toBeInstanceOf(RoomsRefused)
-    // Keyring's own refusal, not the host's.
+    // OpenVTI Keyring's own refusal, not the host's.
     expect(error).not.toBeInstanceOf(RoomsHostRefused)
     expect(s.tasks(ROOMS_TASK.keysAct11)).toHaveLength(0)
     expect(s.sendCompleted).not.toHaveBeenCalled()

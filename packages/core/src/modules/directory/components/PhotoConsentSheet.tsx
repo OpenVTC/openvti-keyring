@@ -8,7 +8,7 @@
  * The sheet scrolls, and Send and Not now are its last lines: at any text size they are reached only past the words,
  * and nothing can scroll the words away while the buttons stay (the sign-in consent fix, bifold #880).
  *
- * Never offers "anyone": Keyring publishes no card outside the community, so a public picture would reach nobody more
+ * Never offers "anyone": OpenVTI Keyring publishes no card outside the community, so a public picture would reach nobody more
  * and promise something it doesn't do.
  *
  * @module directory/components/PhotoConsentSheet

@@ -1,6 +1,6 @@
 # enrol-page — link a phone to a local VTA by QR (lab only)
 
-A small web page + HTTP API that lets the admin of a local VTA admit a Keyring
+A small web page + HTTP API that lets the admin of a local VTA admit an OpenVTI Keyring
 phone as its manager by QR code, with no daemon restart. It is a **lab stand-in
 for the enrolment exchange we will propose to upstream** — the kind of thing the
 VTA browser extension's Access pane and the Farm console would offer — so the
@@ -59,7 +59,7 @@ dependencies; `pnm` is replaced by a stub script).
 
 - `n`: 16 random bytes, base64url without padding. It is also the offer id.
 - `exp`: now + `OFFER_TTL`.
-- **Link** = `keyring://vta/enrol?o=` + base64url-no-pad(UTF-8 of
+- **Link** = `openvti://vta/enrol?o=` + base64url-no-pad(UTF-8 of
   `JSON.stringify(offer)`). The QR encodes exactly the link string.
 
 ### Submit (phone)

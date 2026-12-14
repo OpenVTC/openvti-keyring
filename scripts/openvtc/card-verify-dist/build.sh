@@ -40,7 +40,7 @@ digest_cv="$(node "$here/digest.mjs" "$openvtc/card-verify" "$vti")"
 digest_047="$(node "$here/digest.mjs" "$openvtc/card-verify-v047" "$vti047")"
 src="$(printf '%s\n%s\n' "$digest_cv" "$digest_047" | shasum -a 256 | cut -c1-8)"
 tag="card-verify-dist-${vti:0:9}-${vti047:0:9}-$src"
-repo="berkmancenter/keyring-wallet"
+repo="OpenVTC/openvti-keyring"
 if [ "$publish" = 1 ] && gh release view "$tag" -R "$repo" >/dev/null 2>&1; then
   echo "build.sh: release $tag already exists for these exact pins and sources; DIST.json on main should already name it. Not replacing its binaries." >&2
   exit 1

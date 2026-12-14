@@ -1,5 +1,5 @@
 #!/bin/bash
-# Member sign-in (auth/oob), end to end: a fresh Keyring, linked to the main runner, joins a community by its review way
+# Member sign-in (auth/oob), end to end: a fresh OpenVTI Keyring, linked to the main runner, joins a community by its review way
 # (the harness admin approves), then signs in to that community's member website: the driver plays the portal
 # (e2e/openvtc/signinPortal.js), the phone claims its code, types the two digits, and approves with a fingerprint
 # (e2e/run-signin-member.mjs). The community defaults to keyring-hv-lab1 (HV_C_*): keyring-test's VTC predates member
@@ -40,14 +40,14 @@ adb -s $E shell input keyevent 224 >/dev/null 2>&1; sleep 1; adb -s $E shell wm 
 adb -s $E shell input text 1234 >/dev/null 2>&1; adb -s $E shell input keyevent 66 >/dev/null 2>&1; sleep 3
 adb -s $E shell dumpsys window 2>/dev/null | grep -qE 'mDreamingLockscreen=true|isKeyguardShowing=true|mShowingLockscreen=true' && broken "the $AVD keyguard is still locked after the PIN"
 adb -s $E logcat -G 16M >/dev/null 2>&1
-# With a secure lock, Keyring's keystore asks for biometrics wherever it reads a secret ("Authenticate to retrieve
+# With a secure lock, OpenVTI Keyring's keystore asks for biometrics wherever it reads a secret ("Authenticate to retrieve
 # secret", second run 1019-1354: the link's agent creation stopped on it), not only at a sign-in's Approve. A person
 # touches the sensor each time; this answers every system biometric prompt for the whole leg with fingerprint 1, and
 # logs each touch (biometric.log). The sign-in's own proof of a biometric approval is the redeem's amr ("uv").
 SEEN=0   # handleAuthenticate lines already classified: a prompt is read only by a line new since the last one
 ( while :; do
     if adb -s $E shell dumpsys window windows 2>/dev/null | grep -qE 'BiometricPrompt|AuthContainer|biometric_scrollview'; then
-      # The prompt's window exists before it has animated in, and a touch then is dropped: "Keyring couldn't confirm
+      # The prompt's window exists before it has animated in, and a touch then is dropped: "OpenVTI Keyring couldn't confirm
       # it's you" (fourth run 1019-1407, touched 1 s after the window showed). Wait it in, touch, then lift.
       sleep 2.5
       # Which prompt is this? A screenshot of each (prompt-<time>.png) and its words: the owner confirm offers "Use PIN"

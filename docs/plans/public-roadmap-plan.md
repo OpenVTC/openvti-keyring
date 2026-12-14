@@ -1,7 +1,7 @@
 # Public Roadmap — Plan
 
 **Status:** Proposed. Decisions D1–D18 are taken (§10). **Step 1 and launch are blocked** until the product owner names the triage owner, the moderation owner and the holder of the claude.ai account that owns the Command Center (§8.1, §9).
-**Scope:** Make Keyring's work visible in public: what we are building, what testers and the community asked for, and what shipped in which release. It is delivered as one public GitHub Project over GitHub issues in `keyring-wallet` and `keyring-bifold`. Each plan in `docs/plans/` on `main` becomes an epic. Fixes and requests from the community become public issues, and the issue number is the reporter's receipt. Every card reads in plain language, with technical detail one click away.
+**Scope:** Make Keyring's work visible in public: what we are building, what testers and the community asked for, and what shipped in which release. It is delivered as one public GitHub Project over GitHub issues in `openvti-keyring` and `keyring-bifold`. Each plan in `docs/plans/` on `main` becomes an epic. Fixes and requests from the community become public issues, and the issue number is the reporter's receipt. Every card reads in plain language, with technical detail one click away.
 **Companions:**
 - [`public-roadmap-plan/2026-10-21-al.md`](./public-roadmap-plan/2026-10-21-al.md) — research findings (what the internal board and the tester-report ledger held on 2026-10-21, what GitHub offers as of October 2026, how other open-source projects run public roadmaps), the options weighed, and the first decisions.
 - [`public-roadmap-plan/2026-10-22-bam.md`](./public-roadmap-plan/2026-10-22-bam.md) — review of the plan: publication and privacy gaps, status and closure semantics, verifiable acceptance criteria. Lists the items awaiting owner confirmation and carries the point-in-time data removed from §3.
@@ -23,7 +23,7 @@ The board's items are already written in plain language and work well internally
 
 The design:
 
-- **GitHub is the source of truth for the backlog.** One public org project, *Keyring Roadmap*, shows issues from `keyring-wallet` and `keyring-bifold`. Everyone sees the same board, with a few plain statuses: Requested → Under review → Planned → In progress → Testing → Shipped, plus Not planned and Duplicate.
+- **GitHub is the source of truth for the backlog.** One public org project, *Keyring Roadmap*, shows issues from `openvti-keyring` and `keyring-bifold`. Everyone sees the same board, with a few plain statuses: Requested → Under review → Planned → In progress → Testing → Shipped, plus Not planned and Duplicate.
 - **Plans become epics.** Each plan in `docs/plans/` on `main` gets one Epic issue with a plain summary and a link to the plan. Its phases and subtasks become sub-issues, in whichever repository the code changes.
 - **Community reports become issues.** When a Signal report is accepted and the reporter has opted in, the bot creates or updates a public issue and replies to the reporter with the link. The public issue number is the reporter's receipt. The `IN-` number stays in the private ledger. When it ships, the reporter is told, as today, now with a public link.
 - **Every card has two layers.** At the top, three short plain-language parts: *What this is*, *Why it matters*, *Where it stands*. Below them, a collapsed *Technical details* section for specs, files and agent notes. Agents write both layers to a card standard (§6).
@@ -64,7 +64,7 @@ The sources the pipeline reads, and why none can be copied directly. Counts, dat
 | Agents' work queue (private file) | Technical rows with mixed id schemes | Not publishable as written: file paths, DIDs, hostnames |
 | Tester-report ledger (Signal bot, private) | `IN-` tickets. Every inbound Signal message gets one, so most are chatter or follow-ups, merged into another ticket or closed as noise | **Not publishable as written:** real display names, Signal UUIDs, verbatim private messages |
 | `docs/plans/` | Plans on `main`, with statuses in `README.md` (some stale), plus subtasks | Already public. They map to epics |
-| GitHub repos | Both public. `keyring-wallet` has default labels and no issue templates. Bifold has upstream Aries templates that still say "Aries Bifold" | Almost a blank slate |
+| GitHub repos | Both public. `openvti-keyring` has default labels and no issue templates. Bifold has upstream Aries templates that still say "Aries Bifold" | Almost a blank slate |
 | GitHub org | Issue types Task, Bug and Feature. Org issue fields Priority, Effort, Start date and Target date exist. Org project #9 "Keyring" is **private**, belongs to another maintainer and holds mostly private-repository items | Project #9 is left alone; the roadmap is a new project (D11) |
 
 Two things block a direct copy: (1) the ledger and queue carry identities and private text, and (2) an `IN-` number names a *message*, not a piece of work, so many numbers point at the same thing. The pipeline has to curate.
@@ -77,8 +77,8 @@ Two things block a direct copy: (1) the ledger and queue carry identities and pr
 
 | Thing | Home | Notes |
 |---|---|---|
-| Work items (features, bugs, tasks, epics) | GitHub issues in `keyring-wallet` and `keyring-bifold`, all on the **Keyring Roadmap** project | The source of truth for *what* and *where it stands* (D1, D2) |
-| Epics and community reports | `keyring-wallet` | Reporters and readers don't know which repository holds the code, so every entry point lives in one place |
+| Work items (features, bugs, tasks, epics) | GitHub issues in `openvti-keyring` and `keyring-bifold`, all on the **Keyring Roadmap** project | The source of truth for *what* and *where it stands* (D1, D2) |
+| Epics and community reports | `openvti-keyring` | Reporters and readers don't know which repository holds the code, so every entry point lives in one place |
 | Implementation issues | The repository where the code changes | Bifold sub-issues sit under wallet epics. Cross-repository sub-issues are assumed to work because both repositories are in one org; Step 0 verifies it. A wallet report found to be a bifold fix gets a bifold sub-issue, so the reporter's link never moves. Issues are never transferred between repositories: one filed in the wrong place is re-created in the right one, linked, and closed as Duplicate |
 | Plans (design, rationale) | `docs/plans/` | The epic links its plan; the plan names its epic in its header |
 | Tester reports and reporter identity | Signal bot ledger (private) | The ledger keeps `IN-` → reporter and `IN-` → public issue number (D3). No `IN-` number appears on a public issue |
@@ -184,7 +184,7 @@ Plan / spec link, affected areas, PRs, acceptance criteria, agent notes.
 
 ## 7. What never goes public, and how that is enforced
 
-**Creating an issue in a public repository is the publication event.** Everything in `keyring-wallet` and `keyring-bifold` is public the moment it is created, whatever the project's visibility. Step 4 (go public) does not gate that; it gates the project's visibility, the pins and the announcement (§9). So the gate that matters sits in front of the first issue create in Steps 2 and 3.
+**Creating an issue in a public repository is the publication event.** Everything in `openvti-keyring` and `keyring-bifold` is public the moment it is created, whatever the project's visibility. Step 4 (go public) does not gate that; it gates the project's visibility, the pins and the announcement (§9). So the gate that matters sits in front of the first issue create in Steps 2 and 3.
 
 | Never public | Where it stays | Enforcement |
 |---|---|---|
@@ -231,19 +231,19 @@ Everything here that can create or edit public text passes through the scan (§7
 - **Credential.** The `GITHUB_TOKEN` cannot write to projects ([automating projects using Actions](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/automating-projects-using-actions): "`GITHUB_TOKEN` is scoped to the repository level and cannot access projects"). Automation runs as a **GitHub App**, a bot identity, with Projects (read/write) and Issues (write) on both repositories (D10). Its key is managed outside this document. Rotation and revocation of the App's key are owned by the triage owner role (§8.1); where the key is stored is not documented here. Its bot identity is documented in the project README and each repository's contributing file, so readers know bot comments are ours.
 - **Signal → issue (idempotent upsert):**
   1. When a report is accepted **and the reporter has said yes to a public issue**, find the issue the ledger maps the `IN-` number to. Opt-in is per report and is recorded in the ledger. A report without opt-in stays in Signal.
-  2. If there is none, create one in `keyring-wallet` from the card template; otherwise update it.
+  2. If there is none, create one in `openvti-keyring` from the card template; otherwise update it.
   3. Add it to the project (`addProjectV2ItemById` is idempotent), then set the fields in a separate call.
   4. The ledger stores `IN-` → issue number, and the bot replies to the reporter with the link. The public issue number is the receipt.
 
   For the first few weeks after launch, writes are published in **daily batches**, not in real time, so a public issue's creation time does not line up with a Signal message. The cadence is **provisional** and is reviewed after about a month (D13). Each batch writes one at a time, at least one second apart, inside GitHub's content-creation limits (["no more than 80 content-generating requests per minute"](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api), 500 an hour).
 - **Issue forms.** Both repos get two forms, *Report a problem* and *Ask for a feature*, each setting its type, `needs-triage` and `community` labels. Each form states the response aim ("we aim to respond within about a week") and carries a warning: "This page is public and its edit history is kept. Do not paste names, keys, addresses or private messages," and links the Code of Conduct and contributing guide. A `config.yml` disables blank issues and links to Signal and the security form. In `keyring-bifold`, the upstream Aries Bifold templates are replaced.
-- **Project workflows.** On the project: auto-add one workflow per repository, setting Status = Requested; the built-in *Item closed* and *Pull request merged* workflows disabled (§4.4). Step 0 verifies the org's plan allows two auto-add workflows. Auto-add does not backfill, so the existing issues in `keyring-wallet` are added by hand in Step 1.
+- **Project workflows.** On the project: auto-add one workflow per repository, setting Status = Requested; the built-in *Item closed* and *Pull request merged* workflows disabled (§4.4). Step 0 verifies the org's plan allows two auto-add workflows. Auto-add does not backfill, so the existing issues in `openvti-keyring` are added by hand in Step 1.
 - **PRs and releases:**
-  - PRs say `Refs #N` (same repository) or `Refs berkmancenter/keyring-wallet#N` (cross-repository). Never `Closes`.
+  - PRs say `Refs #N` (same repository) or `Refs OpenVTC/openvti-keyring#N` (cross-repository). Never `Closes`.
   - A workflow sets **In progress** when a linked PR opens.
   - **Conditional on the versioning-and-releases plan** (not in this repository): the release flow sets **Testing** when a tester build contains the item, and **Shipped** plus `Shipped in` plus the closing comment when the GitHub Release is published. For a bifold item, the release job finds bifold PRs between the old and new submodule pointer. Until that plan lands, the triage owner sets Testing and Shipped by hand at each release, and `Shipped in` stays blank.
 - **Plans → epics.** A small script creates the Epic for a plan from its header, and the plan header gets the issue number in the same PR. Only plans merged to `main` become epics.
-- **Staleness check.** A weekly scheduled workflow in `keyring-wallet`, as the App, **reports** to the triage owner and never closes anything ("stale bots are widely resented, and they would close real tester reports"):
+- **Staleness check.** A weekly scheduled workflow in `openvti-keyring`, as the App, **reports** to the triage owner and never closes anything ("stale bots are widely resented, and they would close real tester reports"):
   - In progress or Testing with no activity for 14 days;
   - Requested with no maintainer comment within the acknowledgement target (§8.1), and Under review with no activity for 30 days;
   - any card whose public layer is missing or stale (§6).
@@ -257,7 +257,7 @@ Everything here that can create or edit public text passes through the scan (§7
 - **Triage owner** (a named role; **who is not yet named, and Step 1 and launch wait on it**): moves cards out of Requested, approves held scan results, receives the weekly report, and sets Testing and Shipped by hand while the release automation is not in place. The role also owns rotation and revocation of the App's key (D10), including when the key may have leaked and when the role changes hands; where the key is stored is not documented here. "The coordinator" elsewhere in Keyring's processes means this role.
 - **Acknowledgement.** The public statement, in the project README and the issue forms, is "we aim to respond within about a week". Internally the triage owner tracks a tighter target of 3 working days, which the weekly check reports against and which is never published (*provisional*, D15). The response may only say the item is seen.
 - **Moderation owner** (**not yet named; Step 1 and launch wait on it**): handles community issues and comments under the Code of Conduct, reviews community-filed attachments, takes down leaks (§7.3), and may lock an issue that has stopped being useful. Locking is for conduct and for finished threads, never for disagreement.
-- **Where jobs run:** the weekly check runs as a scheduled workflow in `keyring-wallet`; the Signal sync runs where the Signal bot runs. Both run as the App.
+- **Where jobs run:** the weekly check runs as a scheduled workflow in `openvti-keyring`; the Signal sync runs where the Signal bot runs. Both run as the App.
 
 ---
 
@@ -275,7 +275,7 @@ Everything here that can create or edit public text passes through the scan (§7
 - *Done when:* the automation can add an item to a private test project and set every field, verified with one throwaway issue in a private repository and the test project, both deleted afterwards; and each verification above has a recorded result.
 
 **Step 1 — Clean the backlog** (private)
-- Export the Command Center backlog rows, the Backlog page items, open queue rows, open ledger tickets and the existing `keyring-wallet` issues into one review list.
+- Export the Command Center backlog rows, the Backlog page items, open queue rows, open ledger tickets and the existing `openvti-keyring` issues into one review list.
 - Dedupe, mark security or embargoed items, rewrite each into the card standard, and map each to an epic or "standalone", with its repository. For ledger tickets, record whether the reporter opted in.
 - Map the source states:
 
@@ -324,7 +324,7 @@ Everything here that can create or edit public text passes through the scan (§7
 | # | Question | Decision | Because |
 |---|---|---|---|
 | D1 | Source of truth for backlog work items | GitHub. The Command Center reads its backlog from it | A published page can be linked and contributed to; an artifact outside the repo cannot. Publishing the Command Center directly would mix gates, sessions and releases with the backlog and cannot be filtered per audience |
-| D2 | Repositories | `keyring-wallet` and `keyring-bifold`, on one project. Epics and community reports in the wallet; implementation issues where the code changes | Readers do not care which submodule holds the code, but code changes live in one repository or the other. Wallet-only issues would force bifold work to be tracked elsewhere |
+| D2 | Repositories | `openvti-keyring` and `keyring-bifold`, on one project. Epics and community reports in the wallet; implementation issues where the code changes | Readers do not care which submodule holds the code, but code changes live in one repository or the other. Wallet-only issues would force bifold work to be tracked elsewhere |
 | D3 | `IN-` numbers and the board | `IN-` stays in the private ledger. The public issue number is the reporter's receipt, and the bot replies with the link. Many `IN-` numbers can map to one issue. Alternative not taken: a separate public token per report | An `IN-` number plus the issue's creation time and the report's text lets someone who knows when a person wrote to the bot link them to the report. The issue number carries the same function with no cross-reference |
 | D4 | Which Signal reports reach the board | Only accepted bugs and requests, and only with the reporter's per-report opt-in | One `IN-` per message means most are chatter or follow-ups; one issue per number fills the board with noise and duplicates |
 | D5 | Status names | Requested · Under review · Planned · In progress · Testing · Shipped · Not planned · Duplicate | Not planned and Duplicate are Status values, not only close reasons, so views and automation key on one field (D12) |

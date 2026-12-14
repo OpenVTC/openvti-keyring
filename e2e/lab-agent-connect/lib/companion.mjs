@@ -99,7 +99,7 @@ export function runCompanion(run) {
         "- **Lab VTA and mediator:** not started (a farm target).",
       ]
     : [
-        "- **Target:** local, Keyring's local lab.",
+        "- **Target:** local, OpenVTI Keyring's local lab.",
         `- **Lab VTA:** vta ${p.vta.version} at ${short(p.vta.commit)}, ${p.vta.profile}, sha256 \`${p.vta.sha256.slice(0, 12)}…\`; DID \`${run.lab?.vtaDid ?? "(not started)"}\`.`,
         `- **Lab mediator:** v${p.mediator.version} at ${short(p.mediator.commit)}, ${p.mediator.profile}, ${p.mediator.mode} mode, sha256 \`${p.mediator.sha256.slice(0, 12)}…\`.`,
       ];

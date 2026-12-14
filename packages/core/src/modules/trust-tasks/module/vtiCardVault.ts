@@ -8,7 +8,7 @@
  * on every connect it pushes each membership card it holds into its VTA's
  * credential vault (`vault/credentials/receive/0.1`), and a new install gets
  * them back by querying the vault by purpose and fetching each
- * (openvtc-core credential_sync.rs:84-161, rebuild.rs:311-354). Keyring does
+ * (openvtc-core credential_sync.rs:84-161, rebuild.rs:311-354). OpenVTI Keyring does
  * the same, a bit further: membership, role and vetter-grant cards, each
  * checked first (vtiDeliveredCheck), and each filed under the persona's own
  * context (`contextId`) rather than whichever context the caller happens to

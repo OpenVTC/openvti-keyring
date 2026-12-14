@@ -2,7 +2,7 @@
 # Generate the fixtures bifold's approvalsPolicy.ts is tested against: what the
 # VTI SDK's own `synthesize_rego` produces for each case, at the VTI commit
 # pinned in PINS.json. The VTA byte-compares the Rego module a client writes
-# with the one it derives itself, so Keyring's TypeScript port must match the
+# with the one it derives itself, so OpenVTI Keyring's TypeScript port must match the
 # SDK exactly. Re-run this at every VTI bump and commit the result in bifold.
 #
 #   scripts/openvtc/gen-approvals-fixtures.sh [path/to/bifold]
@@ -37,7 +37,7 @@ git -C "$VTI" cat-file -e "$PIN^{commit}" 2>/dev/null || git -C "$VTI" fetch -q 
 git -C "$VTI" worktree add -q --detach "$WORK/vti" "$PIN"
 mkdir -p "$WORK/vti/vta-sdk/examples"
 cat > "$WORK/vti/vta-sdk/examples/approvals_fixtures.rs" <<'RS'
-// Throwaway: written by Keyring's gen-approvals-fixtures.sh, never committed upstream.
+// Throwaway: written by OpenVTI Keyring's gen-approvals-fixtures.sh, never committed upstream.
 use std::io::Read;
 use vta_sdk::approvals::{synthesize_rego, ApprovalRule};
 

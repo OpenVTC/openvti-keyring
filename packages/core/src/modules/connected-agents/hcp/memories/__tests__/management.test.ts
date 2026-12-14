@@ -6,7 +6,7 @@
  * This is C13's T15 (companion 2026-12-01-bam-1.md §5): without an access token, each of the three answers
  * `needsToken` and sends nothing. T16 (the list, Delete memory with its intent record, and edit) is parked: VTI main
  * (`280ad920c`, #2963) serves the three tasks to a Context Client only and issues no Management Client token (H0), so
- * Keyring's path is always `needsToken`; T16 is built once the token question and plan §11 Q9 are answered.
+ * OpenVTI Keyring's path is always `needsToken`; T16 is built once the token question and plan §11 Q9 are answered.
  */
 import { HcpOffError, type HcpVtaPort } from '../../vtaPort'
 import {

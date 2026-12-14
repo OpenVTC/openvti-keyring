@@ -3,7 +3,7 @@
  * built for it (ota-publish.yml, ota-deploy.mjs).
  *
  *   node scripts/ota/check-fingerprint.mjs recorded --build <N> --platform <ios|android>
- *       prints the hash staging.yaml recorded in build N's tag (staging-v*-N),
+ *       prints the hash the store-build workflow (removed from this repository) recorded in build N's tag (staging-v*-N),
  *       or exits 1 when the build recorded none
  *   node scripts/ota/check-fingerprint.mjs verify --platform <p> --expected <hash> [--recorded <fingerprint.json>]
  *       checks this checkout's app/fingerprint.json against it; exit 1, naming

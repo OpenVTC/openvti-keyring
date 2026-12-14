@@ -69,7 +69,7 @@ const addAlphaToColor = (color: string, opacity: number): string => {
   )}, ${opacity})`
 }
 
-// KeyRing Brand Colors (gradient palette: #2E4953 → #622C62 → #6E121D)
+// OpenVTI Keyring Brand Colors (gradient palette: #2E4953 → #622C62 → #6E121D)
 // Primary Palette
 const BRAND_PURPLE = '#622C62' // Primary brand color (gradient purple)
 const HARVARD_BLUE = '#4D7A8B' // Secondary brand color
@@ -920,7 +920,7 @@ export const Assets: IAssets = {
     credentialCard: CredentialCard as React.FC,
     walletExport: WalletExportIcon as React.FC,
     walletImport: WalletImportIcon as React.FC,
-    // Keyring's own picture, drawn from the theme (bifold's was another wallet's artwork).
+    // OpenVTI Keyring's own picture, drawn from the theme (bifold's was another wallet's artwork).
     pushNotificationImg: NotificationsIllustration,
   },
 }

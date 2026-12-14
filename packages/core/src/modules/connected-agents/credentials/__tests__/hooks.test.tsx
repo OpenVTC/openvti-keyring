@@ -590,7 +590,7 @@ describe("memoryCredentialState (frame 46's line for one record)", () => {
   if (!parsed.ok) throw new Error('fixture')
   const marker = envelopeText(markRevoked(parsed.envelope, '2026-11-26T00:00:00Z', 'revoked'))
 
-  it('an item that is not what Keyring wrote is changed (control: the same value is valid)', () => {
+  it('an item that is not what OpenVTI Keyring wrote is changed (control: the same value is valid)', () => {
     expect(memoryCredentialState(record, { value: live.replace('Ada', 'Eve') }, FIXTURE_NOW)).toBe('changed')
     expect(memoryCredentialState(record, undefined, FIXTURE_NOW)).toBe('changed')
     // control:

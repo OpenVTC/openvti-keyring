@@ -369,7 +369,7 @@ describe('receiveChatProblemReport', () => {
   })
 
   describe('a refused photo', () => {
-    const FALLBACK = '📷 Photo — update Keyring to see it'
+    const FALLBACK = '📷 Photo — update OpenVTI Keyring to see it'
     const sentPhoto = (caption?: string) => {
       const record = sentEvent('conn-1', 'message')
       record.content = caption ? { format: 'text/plain', text: caption } : undefined

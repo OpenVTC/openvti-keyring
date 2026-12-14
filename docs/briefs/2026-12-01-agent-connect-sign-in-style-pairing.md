@@ -66,7 +66,7 @@ their own VTA and become its owner for the gate (plan D24). Under D63 the number
 8. **Hosts with no terminal.** How do `/pair`, `serve --no-channel` and the headless `daemon` (`pair --notice-file`)
    show or take the number?
 
-## What Keyring builds once the spec is set
+## What OpenVTI Keyring builds once the spec is set
 
 - **The scan.** The existing scanner (`packages/core/src/modules/connected-agents/screens/ConnectScanView.tsx`) reads
   the new code.

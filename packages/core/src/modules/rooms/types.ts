@@ -38,7 +38,7 @@ export type RoomsOperation =
  * their own guess:
  * - `ok`: available.
  * - `sample`: available, on fixture data; show the "Sample data" banner.
- * - `clientNotBuilt`: the person's agent serves it, but Keyring has not built it yet ("Coming soon").
+ * - `clientNotBuilt`: the person's agent serves it, but OpenVTI Keyring has not built it yet ("Coming soon").
  * - `notBuiltUpstream`: nothing anywhere serves it, e.g. group chat ("Not available yet").
  * - `agentDoesNotServe`: this person's agent is too old to serve it ("Your agent needs an update").
  * - `adminOnly`: only a community's administrators may do it.
@@ -54,7 +54,7 @@ export type RoomsOperation =
  *   was asked of it; trying again does not help (IN-517).
  * - `keysNotHeld`: the identity is on the phone but its keys are not yet: the agent hands them over when it next
  *   connects, and trying again then helps.
- * - `tierNotYet`: served, but Keyring does not yet do it in a room of this tier, e.g. writing in an `attributed`
+ * - `tierNotYet`: served, but OpenVTI Keyring does not yet do it in a room of this tier, e.g. writing in an `attributed`
  *   room, whose records are sealed ("not available yet in this kind of room").
  */
 export type RoomsReason =
@@ -479,7 +479,7 @@ export class RoomsPreviewExpired extends Error {
 /**
  * A community or the person's agent refused the operation, in its own terms. `code` is the refusal's code
  * without its task prefix (`vtc/rooms/offers/accept:alreadyAccepted` → `alreadyAccepted`), plus a few of
- * Keyring's own for a step that went wrong between them (`welcomeMissing`, `joinFailed`). Screens word the
+ * OpenVTI Keyring's own for a step that went wrong between them (`welcomeMissing`, `joinFailed`). Screens word the
  * codes they know and show a generic line for any other. `retryable`: the same request again may succeed.
  * A transport failure (no answer) is not a refusal and arrives as a plain `Error`.
  */
@@ -497,7 +497,7 @@ export class RoomsRefused extends Error {
   }
 }
 
-/** A refusal from the room's host itself, as opposed to one from the member's agent or from Keyring. */
+/** A refusal from the room's host itself, as opposed to one from the member's agent or from OpenVTI Keyring. */
 export class RoomsHostRefused extends RoomsRefused {}
 
 /**

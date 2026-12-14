@@ -343,7 +343,7 @@ describe('useAgentIdentity: loading', () => {
 
 /**
  * `verified` (§3.16, fb-P1f): only from `verifyDelegationRecord`'s `ok` on the author's profile record, read through
- * the rooms port's optional `memberDelegation`, with the shared VDC vectors and Keyring's real proof check; and only
+ * the rooms port's optional `memberDelegation`, with the shared VDC vectors and OpenVTI Keyring's real proof check; and only
  * with a name for the owner, the way the rooms screens name a member.
  */
 describe('useAgentIdentity: a verified delegation', () => {

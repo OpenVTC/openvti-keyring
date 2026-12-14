@@ -293,14 +293,14 @@ export const UNSERVED_LISTING_MS = 30 * 60 * 1000
 
 /**
  * The custody tasks that pick the member they act as (vta-service `room_member.rs`, MEMBER_EXT): browse, read, open,
- * file-key, backfill, chain, commit, profile read and seal, at any version (Keyring sends no profile write). Not `read-marker`, `key-package`, `welcome`,
+ * file-key, backfill, chain, commit, profile read and seal, at any version (OpenVTI Keyring sends no profile write). Not `read-marker`, `key-package`, `welcome`,
  * `list`, `watch` or `act` (which names its member as the document's issuer).
  */
 /** A read of a room's records: what the open room's screen waits for (roomInView). */
 const ROOM_READ_TASK = /\/rooms\/keys\/(browse|read)\/\d/
 const CUSTODY_TASK = /\/rooms\/keys\/((browse|read|open|file-key|backfill|chain|commit|seal)|profile\/read)\/\d/
 
-/** Keyring's and the agent's extension namespace on rooms tasks. */
+/** OpenVTI Keyring's and the agent's extension namespace on rooms tasks. */
 const ROOMS_EXT = 'org.openvtc.rooms'
 
 /** A member the agent takes: a DID, never a DID URL. */
@@ -476,7 +476,7 @@ const listedKey = (roomId: string, key: string) => `${roomId}\n${key}`
  */
 export const MAX_OPENED_RECORDS = 500
 
-/** The record members the room-profile log line names: those Keyring writes, and the name record's. */
+/** The record members the room-profile log line names: those OpenVTI Keyring writes, and the name record's. */
 const LOGGED_RECORD_MEMBERS: readonly string[] = [...GOVERNED_BODY_MEMBERS, MEMBER_PROFILE_KIND]
 
 /** The member's own name record in a room: what a new version of it starts from. */
@@ -833,7 +833,7 @@ export class AgentRoomsService implements RoomsService {
     // as `detailsNotLoaded`, and the other communities' rooms are unaffected. Why it did not answer is logged.
     // One skipped because a step keeps the session as another identity is not unreachable: it is read again when the
     // session is free (`onReadable`), and meanwhile its rooms show from custody too. One that answers it has no such
-    // task was reached, and is too old for rooms; `unsupportedVersion` is not read so, as Keyring may be the one behind.
+    // task was reached, and is too old for rooms; `unsupportedVersion` is not read so, as OpenVTI Keyring may be the one behind.
     const unreachable: string[] = []
     /** Those that did not answer in time, or at all: not one that refused, is held back, or is asked in another way. */
     const silent = new Set<string>()
@@ -1599,7 +1599,7 @@ export class AgentRoomsService implements RoomsService {
    * and `editedAt` on a change, each only where the room's profile lists it. On a sealed room it carries no `body`; on
    * an open one `body` is empty, as the spec says.
    *
-   * `again`: the same name sent again by Keyring on its own (see {@link keepNameCurrent}), with the members its last
+   * `again`: the same name sent again by OpenVTI Keyring on its own (see {@link keepNameCurrent}), with the members its last
    * version had and no new `editedAt`.
    */
   private async writeName(roomId: string, name: string, again?: OwnName): Promise<{ key: string; version: number }> {
@@ -2760,7 +2760,7 @@ export class AgentRoomsService implements RoomsService {
   // Later phases. Each reports its status, so a screen never reaches these while they are not built.
   private notYet(operation: RoomsOperation): Promise<never> {
     return this.require(operation).then(() => {
-      throw new RoomsUnavailable(operation, 'clientNotBuilt', 'not built in this version of Keyring')
+      throw new RoomsUnavailable(operation, 'clientNotBuilt', 'not built in this version of OpenVTI Keyring')
     })
   }
 
@@ -2926,7 +2926,7 @@ export class AgentRoomsService implements RoomsService {
     // and listing nothing, or the agent not sealing. Governed members by name (the spec's words), any others counted.
     const said = (how: string, read: RecordFeatures): RecordFeatures => {
       const features: RecordFeatures = hostTakesNone ? { ...read, hostTakesNone: true } : read
-      // The members Keyring writes, and a member's name record (`memberProfile`), each by name; the rest counted. So a
+      // The members OpenVTI Keyring writes, and a member's name record (`memberProfile`), each by name; the rest counted. So a
       // tester's log says which rooms let members give themselves a name.
       const named = features.listed.filter((m) => LOGGED_RECORD_MEMBERS.includes(m))
       const others = features.listed.length - named.length

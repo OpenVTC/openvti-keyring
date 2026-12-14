@@ -54,7 +54,7 @@ const inviter: TspSessionIdentity = {
 const scannerKeys = { senderSigningKey: sk.scannerSign, receiverEncryptionKey: pk.inviterEnc }
 
 test("upstream's XRFI is read by the inviter, our XRFA is adopted, and the propose after it opens as the scanner's", async () => {
-  // The scanner greets, routed back to itself through the relay, as Keyring's own scanner does.
+  // The scanner greets, routed back to itself through the relay, as OpenVTI Keyring's own scanner does.
   let state = v1Transition('none', 'sendInvite')
   const invite = await v1PackInvite(SCANNER, INVITER, scannerKeys, { route: [RELAY, SCANNER] })
 

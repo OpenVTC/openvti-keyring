@@ -1,4 +1,4 @@
-# Keyring short invitation links (deploy/keyring-links). No dependencies: Node's
+# OpenVTI Keyring short invitation links (deploy/keyring-links). No dependencies: Node's
 # own http and crypto, and one file per link on a mounted volume.
 FROM node:20.19-bookworm-slim
 

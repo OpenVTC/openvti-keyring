@@ -1,7 +1,7 @@
 // Minimal typings for the (untyped) Digital Credentials Consortium packages
 // used by the eddsa-rdfc-2022 Data Integrity suite. Mirrors the declarations
 // in @bifold/core declarations.d.ts; shapes verified against the installed
-// sources in the Level 0/1 spikes (keyring-wallet docs/spikes/).
+// sources in the Level 0/1 spikes (openvti-keyring docs/spikes/).
 declare module '@digitalcredentials/data-integrity' {
   export interface DataIntegritySigner {
     sign(options: { data: Uint8Array | Uint8Array[] }): Promise<Uint8Array>

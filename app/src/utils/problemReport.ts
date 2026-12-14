@@ -80,7 +80,7 @@ export const buildProblemReport = (
   const chain = errorChain(input.error)
   const shownLines = maxLogLines !== undefined ? logLines.slice(-maxLogLines) : logLines
   const sections = [
-    `Keyring problem report ${input.referenceCode}`,
+    `OpenVTI Keyring problem report ${input.referenceCode}`,
     `${env.app} ${env.version} (${env.build})${env.update ? ` · update ${env.update}` : ''} · ${env.system} · ${
       env.device
     } · ${env.time}`,
@@ -97,7 +97,7 @@ export const buildProblemReport = (
 }
 
 const reportSubject = (input: ProblemReportInput, env: ReportEnvironment) =>
-  `Keyring problem ${input.referenceCode} — ${env.version} (${env.build})`
+  `OpenVTI Keyring problem ${input.referenceCode} — ${env.version} (${env.build})`
 
 const emailReport = async (to: string, input: ProblemReportInput, env: ReportEnvironment) => {
   const body = buildProblemReport(input, env, getRecentLogLines(), EMAIL_LOG_LINES)

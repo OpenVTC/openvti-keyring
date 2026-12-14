@@ -56,7 +56,7 @@ const createdEntry = (subjectId = SUBJECT) => ({
       assertedBy: { id: subjectId, assurance: 'authenticated' },
       assertedAt: '2026-11-27T10:30:00.000Z',
       source: 'person-input',
-      submittedByClient: { id: MANAGER, name: 'Keyring', operator: { id: MANAGER, name: 'The person' } },
+      submittedByClient: { id: MANAGER, name: 'OpenVTI Keyring', operator: { id: MANAGER, name: 'The person' } },
       authorizedUnder: 'management',
       recordedByProvider: 'did:web:vta.example',
       recordedAt: '2026-11-27T10:30:01.000Z',

@@ -128,8 +128,8 @@ export const NEEDS = {
   personas: "a lab VTA with two personas, so the form asks which one",
   p1Lab: "the P1 lab (P1_GIVEN) and WALK_P1=1: a P1 route, not run in the P0 walk",
   settingAllowed:
-    "a room whose agents setting Keyring reads as allowed: its communitySetting port answers \"not stated\" for every room today (rooms-setup.sh, fixture deviation 2), so \"Add an agent\" and \"Add my agent\" are off in every room",
-  otherMember: "a second member's agent posting in the room (the lab's second Keyring and agent host B)",
+    "a room whose agents setting OpenVTI Keyring reads as allowed: its communitySetting port answers \"not stated\" for every room today (rooms-setup.sh, fixture deviation 2), so \"Add an agent\" and \"Add my agent\" are off in every room",
+  otherMember: "a second member's agent posting in the room (the lab's second OpenVTI Keyring and agent host B)",
   pluginReport: "the plugin's mention report (RM4, keyring/agent/mention-report/1.0), which no plugin sends yet",
   secondAgent: "a second agent of the owner in the room, connected with no memory (AgentRoomRow has no label, so the walk cannot pick it from the first)",
 };
@@ -169,7 +169,7 @@ export const REACH = {
   list: { needs: "agent" },
   "list-states": { needs: "twoAgents" },
   details: { needs: "agent" },
-  "details-drift": { needs: "failure", note: "the agent's entry changed outside Keyring" },
+  "details-drift": { needs: "failure", note: "the agent's entry changed outside OpenVTI Keyring" },
   "details-key-changed": { needs: "agent", note: "the agent moved to another key" },
   "details-expired": { needs: "agent", note: "and 4 hours" },
   "change-memories-widen": { needs: "agent" },

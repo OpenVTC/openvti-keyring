@@ -179,13 +179,13 @@ export async function requestBiometricConfirmationWithUI(
   const logger = agent.config.logger
 
   try {
-    // A phone with no Face ID or fingerprint set up confirms with the Keyring PIN too: the step
+    // A phone with no Face ID or fingerprint set up confirms with the OpenVTI Keyring PIN too: the step
     // always confirms, it never goes ahead unasked.
     const biometricsOnPhone = await isBiometricsActive()
 
-    // Keyring's own setting, not the phone's: with Biometric Unlock off the app
+    // OpenVTI Keyring's own setting, not the phone's: with Biometric Unlock off the app
     // has removed the key Face ID or a fingerprint would open, so the sheet asks
-    // for the Keyring PIN. An unread setting tries biometrics, and the sheet
+    // for the OpenVTI Keyring PIN. An unread setting tries biometrics, and the sheet
     // offers the PIN if the key is not there (IN-452).
     let useBiometry: boolean | undefined
     try {
@@ -194,9 +194,10 @@ export async function requestBiometricConfirmationWithUI(
       useBiometry = undefined
     }
     const authMode = !biometricsOnPhone ? 'keyringPinNoBiometrics' : useBiometry === false ? 'keyringPin' : 'biometric'
-    if (authMode === 'keyringPin') logger.info(`${LOG_PREFIX} confirm with the Keyring PIN: Biometric Unlock is off`)
+    if (authMode === 'keyringPin')
+      logger.info(`${LOG_PREFIX} confirm with the OpenVTI Keyring PIN: Biometric Unlock is off`)
     if (authMode === 'keyringPinNoBiometrics') {
-      logger.info(`${LOG_PREFIX} confirm with the Keyring PIN: no biometrics set up on the phone`)
+      logger.info(`${LOG_PREFIX} confirm with the OpenVTI Keyring PIN: no biometrics set up on the phone`)
     }
 
     const response: BiometricConfirmationResponse = await requestBiometricConfirmationUI(
@@ -228,7 +229,7 @@ export async function requestBiometricConfirmationWithUI(
  *
  * - The phone can ask for its lock: the sheet's confirm closes it, then the lock is asked. Only its confirmation is a
  *   success. A cancel says nothing; a failed check is told, and the action does not go ahead.
- * - The phone cannot ask for its lock (`deviceCanOwn` false): the sheet asks for the Keyring PIN, typed and checked
+ * - The phone cannot ask for its lock (`deviceCanOwn` false): the sheet asks for the OpenVTI Keyring PIN, typed and checked
  *   there, as it does on a phone with no biometrics.
  */
 export async function requestOwnerConfirmationWithUI(
@@ -240,7 +241,8 @@ export async function requestOwnerConfirmationWithUI(
   const logger = agent.config.logger
   try {
     const phoneCanAsk = await deviceCanOwn()
-    if (!phoneCanAsk) logger.info(`${LOG_PREFIX} confirm with the Keyring PIN: the phone cannot ask for its lock here`)
+    if (!phoneCanAsk)
+      logger.info(`${LOG_PREFIX} confirm with the OpenVTI Keyring PIN: the phone cannot ask for its lock here`)
     const response: BiometricConfirmationResponse = await requestBiometricConfirmationUI(
       counterpartyName,
       connectionId,

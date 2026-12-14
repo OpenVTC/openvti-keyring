@@ -79,7 +79,7 @@ test('a card written to the card standard is clean', () => {
     '<details>',
     '<summary>Technical details</summary>',
     '',
-    'Plan: https://github.com/berkmancenter/keyring-wallet/blob/main/docs/plans/rich-messaging-plan.md',
+    'Plan: https://github.com/OpenVTC/openvti-keyring/blob/main/docs/plans/rich-messaging-plan.md',
     'Refs berkmancenter/keyring-wallet#561, keyring-bifold#600. Shipped in 0.2.1. Seen on an Android phone, recently.',
     '</details>',
   ].join('\n');

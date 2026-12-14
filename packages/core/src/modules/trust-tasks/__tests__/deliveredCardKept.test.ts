@@ -1,6 +1,6 @@
 /**
  * A card a community delivers is kept only once it holds up (sync release,
- * as openvtc checks every issued credential since #380). Before, Keyring kept
+ * as openvtc checks every issued credential since #380). Before, OpenVTI Keyring kept
  * a membership, a role or a vetter grant on the strength of its sender alone.
  */
 import { DeviceEventEmitter } from 'react-native'

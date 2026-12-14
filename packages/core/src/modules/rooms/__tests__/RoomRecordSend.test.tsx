@@ -186,7 +186,7 @@ describe('with sending off, the room is as before', () => {
     expect(s.sendRecord).not.toHaveBeenCalled()
   })
 
-  test('on, but a room Keyring does not write these to: Copy only, and no profile read', async () => {
+  test('on, but a room OpenVTI Keyring does not write these to: Copy only, and no profile read', async () => {
     const s = service([post('m1', 'Hi all')], { tier: 'private' })
     const tree = open(s)
     await longPress(tree, 'm1')
@@ -217,7 +217,7 @@ describe('with sending on', () => {
       },
     ],
   ])(
-    "%s whose profile couldn't be read says Keyring couldn't check, not that they aren't on",
+    "%s whose profile couldn't be read says OpenVTI Keyring couldn't check, not that they aren't on",
     async (name, tier, seam) => {
       const s = service([post('m1', 'Hi all')], { ...seam, tier })
       if (name.includes('failed outright')) s.recordFeaturesIn.mockRejectedValue(new Error('timed out'))
@@ -597,7 +597,7 @@ describe('with sending on', () => {
     expect(tree.queryByTestId(id('RoomComposerReplying'))).toBeNull()
   })
 
-  test("Reply to the owner's own agent names it by its Keyring name, not the room's words (T6GD-RSA4)", async () => {
+  test("Reply to the owner's own agent names it by its OpenVTI Keyring name, not the room's words (T6GD-RSA4)", async () => {
     const s = service([post('m1', 'Thursday?')])
     mockService = s
     mockParams = { roomId: ROOM }
@@ -817,7 +817,7 @@ describe('an open room', () => {
       false,
     ],
     [
-      "CONTROL: Keyring's own refusal, in an open room: the usual line",
+      "CONTROL: OpenVTI Keyring's own refusal, in an open room: the usual line",
       'open',
       new RoomsRefused('write', 'tierNotYet', false),
       false,

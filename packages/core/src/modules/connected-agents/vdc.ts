@@ -36,7 +36,7 @@ export const VDC_MAX_VALIDITY_MS = 7 * 24 * 60 * 60 * 1000
 /** A grant is re-issued once this little of it remains (§3.4). */
 export const VDC_REISSUE_WITHIN_MS = 48 * 60 * 60 * 1000
 
-/** The Keyring-defined scope strings (§3.4), opaque and compared for exact equality. */
+/** The OpenVTI Keyring-defined scope strings (§3.4), opaque and compared for exact equality. */
 export const AGENT_VDC_SCOPE = {
   chat: 'keyring.agent.chat',
   memory: 'keyring.agent.memory',
@@ -84,7 +84,7 @@ export function vdcScopeFor(options: { memory: boolean; roomAdded: boolean }): s
 
 /**
  * The grant's scope for a record (backlog 3, fb-P1c): memory when it is bound to a memory, room-present once it has
- * been added to a room. Every grant Keyring issues for a record takes its scope from here.
+ * been added to a room. Every grant OpenVTI Keyring issues for a record takes its scope from here.
  */
 export function vdcScopeOf(record: Pick<AgentConnection, 'memoryContexts' | 'rooms'>): string[] {
   return vdcScopeFor({ memory: record.memoryContexts.length > 0, roomAdded: (record.rooms?.length ?? 0) > 0 })
@@ -281,7 +281,7 @@ export async function issueVdc(unsigned: UnsignedVdc, signer: VdcSigner): Promis
   return signed
 }
 
-/** The task that signs a document as a DID whose key the VTA holds (step 0.1(f)). Keyring knows one version of it. */
+/** The task that signs a document as a DID whose key the VTA holds (step 0.1(f)). OpenVTI Keyring knows one version of it. */
 export const KEYS_SIGN_DOCUMENT_TASK = 'https://trusttasks.org/spec/keys/sign-document/0.1'
 
 /** What {@link vtaVdcSigner} needs of the VTA client: `VtaClient.task`. */

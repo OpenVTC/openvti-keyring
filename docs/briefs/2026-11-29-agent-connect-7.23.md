@@ -288,7 +288,7 @@ export type GiveOutcome =
 
 ---
 
-# Section A: Keyring core logic (K23-0 to K23-f)
+# Section A: OpenVTI Keyring core logic (K23-0 to K23-f)
 
 ## Files these parts write
 

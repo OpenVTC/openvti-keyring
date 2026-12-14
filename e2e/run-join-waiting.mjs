@@ -18,7 +18,7 @@
  *   cards-kept-on-agent      (f) the runner agent's vault holds both cards C issued this identity, within 90 s
  *                                (pnm cred-vault query: purpose membership; type AuthorityCredential for the role)
  *   member-vmc-sent          (g) TRACKED: C's member row records the identity's reciprocal membership credential
- *                                (members/vmc/1.0); Keyring does not send it yet (lane ac)
+ *                                (members/vmc/1.0); OpenVTI Keyring does not send it yet (lane ac)
  * (f) needs RUNNER_VTA (the runner's pnm slug) and PNM_BIN. Prints `CARD_IDS <membership id> <role id>` for the leg.
  * The new-install recovery of both cards is run-cards-back.mjs (row cards-back-new-install), after this driver.
  * Always, before approving: choose-how-to-join (#326): C's screen offers "Choose how to join" → Join.
@@ -250,7 +250,7 @@ async function approvedFlow(d, me) {
       decided = undefined;
     }
   }
-  // (b) On its own first: Keyring is told, or finds out at its next read. Then once by Check now.
+  // (b) On its own first: OpenVTI Keyring is told, or finds out at its next read. Then once by Check now.
   await rows.row("join-approved-card", async () => {
     const t0 = Date.now();
     let status = "";
@@ -362,7 +362,7 @@ async function approvedFlow(d, me) {
           : `${me} is not on C's members list`,
       };
     },
-    { tracked: "Keyring does not send the reciprocal member VMC yet; lane ac's work pending" }
+    { tracked: "OpenVTI Keyring does not send the reciprocal member VMC yet; lane ac's work pending" }
   );
   if (!req) return;
   if (is238) await doneFlow(d);

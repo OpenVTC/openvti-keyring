@@ -1,4 +1,4 @@
-# M3: Keyring's own Affinidi mediator as the phones' wallet mailbox — subtask plan
+# M3: OpenVTI Keyring's own Affinidi mediator as the phones' wallet mailbox — subtask plan
 
 *Parent: the mediator migration plan, `docs/plans/mediator-migration-plan.md` on branch
 `docs/mediator-migration-plan` at `8a75531b` (not yet on `main`); this document owns its M3 row and the M3a/M3b

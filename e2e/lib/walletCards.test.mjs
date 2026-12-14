@@ -38,8 +38,8 @@ test("escaped characters in a name still match", () => {
 });
 
 test("the selector matches either build's card name id, by the community's name", () => {
-  const s = walletCardSelector('Keyring "Lab"');
+  const s = walletCardSelector('OpenVTI Keyring "Lab"');
   // One backslash before the dot: UiAutomator reads the id as a regular expression.
   assert.ok(s.includes('resourceIdMatches("com\\.ariesbifold:id/(CommunityPassTitle|CredentialName)")'), s);
-  assert.ok(s.includes('textContains("Keyring \\"Lab\\"")'), s);
+  assert.ok(s.includes('textContains("OpenVTI Keyring \\"Lab\\"")'), s);
 });

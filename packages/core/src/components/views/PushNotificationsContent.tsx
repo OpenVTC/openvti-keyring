@@ -11,7 +11,7 @@ export const SHORT_SCREEN_PT = 700
 const PushNotificationsContent: React.FC = () => {
   const { t } = useTranslation()
   const { TextTheme, Assets, ColorPalette } = useTheme()
-  // A bullet with no words is left out: Keyring's notifications carry one
+  // A bullet with no words is left out: OpenVTI Keyring's notifications carry one
   // kind of thing, said in the body, not a list.
   const list = [
     t('PushNotifications.BulletOne'),

@@ -6,7 +6,7 @@ import { vrcFlowStore } from './witnessStatusStore'
 /**
  * A remote VRC step that arrives late waits for both people (IN-448, 277.7).
  *
- * Pickup only runs while Keyring is open, so on a remote exchange each phone
+ * Pickup only runs while OpenVTI Keyring is open, so on a remote exchange each phone
  * can find the other's message long after it was sent: the inviter picked up
  * an acceptance 49 min late and the ceremony moved on by itself, then the
  * other phone answered 62 min after that and a Face ID prompt started with

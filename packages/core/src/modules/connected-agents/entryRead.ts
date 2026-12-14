@@ -4,8 +4,8 @@
  *
  * A read says only what the listing proves. Presence is proof whatever the listing's completeness, so a match in a
  * partial listing is `listed`. An entry is `notListed` only when a complete listing returned no rows at all for an
- * agent Keyring knows by `deviceId`; without a `deviceId` an absent key proves nothing, since the agent may have
- * rotated its key and its entry sits under a subject Keyring has never seen (the same reason as `actions.ts`'s
+ * agent OpenVTI Keyring knows by `deviceId`; without a `deviceId` an absent key proves nothing, since the agent may have
+ * rotated its key and its entry sits under a subject OpenVTI Keyring has never seen (the same reason as `actions.ts`'s
  * `goneUnproven`). A row that comes back but matches neither the `deviceId` nor the subject is a contradiction: the
  * port returned it as this agent's, yet it cannot be placed (two devices sharing a key can make it echo another
  * device's `deviceId`). A contradiction proves nothing, so it is `unknown`, as is a partial listing with no match or a

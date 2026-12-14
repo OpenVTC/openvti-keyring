@@ -1,8 +1,8 @@
 {
-  "name": "keyring-wallet-mobile-app",
+  "name": "openvti-keyring-mobile-app",
   "version": "0.2.0",
   "private": true,
-  "description": "Keyring Wallet to hold Verifiable Credentials",
+  "description": "OpenVTI Keyring Wallet to hold Verifiable Credentials",
   "main": "index.js",
   "license": "Apache-2.0",
   "engines": {
@@ -14,13 +14,13 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/berkmancenter/keyring-wallet.git"
+    "url": "git+https://github.com/OpenVTC/openvti-keyring.git"
   },
   "author": "",
   "bugs": {
-    "url": "https://github.com/berkmancenter/keyring-wallet/issues"
+    "url": "https://github.com/OpenVTC/openvti-keyring/issues"
   },
-  "homepage": "https://github.com/berkmancenter/keyring-wallet#readme",
+  "homepage": "https://github.com/OpenVTC/openvti-keyring#readme",
   "scripts": {
     "postinstall": "patch-package",
     "android": "react-native run-android --active-arch-only",

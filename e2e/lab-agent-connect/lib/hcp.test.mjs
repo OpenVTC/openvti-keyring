@@ -70,13 +70,13 @@ test("a broken hcp block is refused, naming each problem", () => {
 
 test("only a .dev app id is installed: the store app is refused by id and by APK package", () => {
   assert.match(appIdProblems(STORE_APP_ID)[0], /Play Store app/);
-  assert.match(appIdProblems("asml.bkc.harvard.wallet.pushtest")[0], /not a \.dev app id/);
-  assert.deepEqual(appIdProblems("asml.bkc.harvard.wallet.dev"), []);
+  assert.match(appIdProblems("org.openvti.keyring.pushtest")[0], /not a \.dev app id/);
+  assert.deepEqual(appIdProblems("org.openvti.keyring.dev"), []);
   assert.match(appIdProblems("")[0], /no app id/);
-  const badging = (pkg) => `package: name='${pkg}' versionCode='4' versionName='0.1.0'\napplication-label:'Keyring Dev'`;
-  assert.deepEqual(apkPackageProblems(badging("asml.bkc.harvard.wallet.dev"), "asml.bkc.harvard.wallet.dev"), []);
-  assert.match(apkPackageProblems(badging(STORE_APP_ID), "asml.bkc.harvard.wallet.dev")[0], /Play Store app's id: refused/);
-  assert.match(apkPackageProblems("", "asml.bkc.harvard.wallet.dev")[0], /could not be read/);
+  const badging = (pkg) => `package: name='${pkg}' versionCode='4' versionName='0.1.0'\napplication-label:'OpenVTI Keyring Dev'`;
+  assert.deepEqual(apkPackageProblems(badging("org.openvti.keyring.dev"), "org.openvti.keyring.dev"), []);
+  assert.match(apkPackageProblems(badging(STORE_APP_ID), "org.openvti.keyring.dev")[0], /Play Store app's id: refused/);
+  assert.match(apkPackageProblems("", "org.openvti.keyring.dev")[0], /could not be read/);
 });
 
 test("resolveHcp: off unless LAB_HCP=1; paths under the lab home unless overridden", () => {
@@ -143,7 +143,7 @@ test("the HCP plan: its steps in order, every stack.mjs call on the lab's projec
     assert.equal(c.env.LAB_HCP_STATE, h.state);
   }
   assert.doesNotMatch(text, /starter|hcp:demo/);
-  for (const c of cmds.filter((c) => c.env?.E2E_APP_ID !== undefined)) assert.equal(c.env.E2E_APP_ID, "asml.bkc.harvard.wallet.dev");
+  for (const c of cmds.filter((c) => c.env?.E2E_APP_ID !== undefined)) assert.equal(c.env.E2E_APP_ID, "org.openvti.keyring.dev");
   const demo = stepCommands(plan.leg.find((st) => st.id === "hcp-demo"), ctx)[0];
   assert.equal(demo.env.HCP_VTA_DID, ctx.hcp.HCP_VTA_DID);
   assert.equal(demo.env.E2E_KEEP_STATE, "1");
@@ -280,7 +280,7 @@ function fakes(bend = {}) {
   const calls = [];
   const cli = { stderr: "", stdout: "", events: [], answersOn: null, exit: null };
   const view = () => ({ stderr: readHcpStderr(cli.stderr), stdout: readHcpStdout(cli.stdout), events: cli.events, answersOn: cli.answersOn, exit: cli.exit });
-  // The VTA holds the directive once Keyring has set it; the agent sees it with its next query (A7).
+  // The VTA holds the directive once OpenVTI Keyring has set it; the agent sees it with its next query (A7).
   let directiveSet = false;
   let notices = ['Revoked. Telling "Lab HCP agent"…', 'Revoked. Telling "Lab HCP agent"…', 'Revoked. "Lab HCP agent" was told at 7:01 PM.'];
   if (bend.noTelling) notices = ['Revoked. "Lab HCP agent" was told at 7:01 PM.'];

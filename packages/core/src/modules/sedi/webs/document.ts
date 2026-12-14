@@ -82,14 +82,14 @@ export function checkDocument(
   if (!isObj(doc)) return mismatch('did.json is not a JSON object')
   const subjects = [id.did, didWebTwin(id)]
   for (const k of Object.keys(doc)) {
-    if (REFUSED_MEMBERS.includes(k)) return mismatch(`did.json carries ${k}, which Keyring does not verify yet`)
+    if (REFUSED_MEMBERS.includes(k)) return mismatch(`did.json carries ${k}, which OpenVTI Keyring does not verify yet`)
     if (!ALLOWED_MEMBERS.has(k)) return mismatch(`did.json carries an unexpected member ${k}`)
   }
   if (!sameDid(doc.id, subjects)) return mismatch(`did.json names ${String(doc.id)}, not this DID`)
   if (doc.controller !== undefined && !sameDid(doc.controller, subjects))
     return mismatch('did.json names another controller')
   if (doc.service !== undefined && !(Array.isArray(doc.service) && doc.service.length === 0))
-    return mismatch('did.json lists services, which Keyring does not verify yet')
+    return mismatch('did.json lists services, which OpenVTI Keyring does not verify yet')
 
   const methods = doc.verificationMethod
   if (!Array.isArray(methods)) return mismatch('did.json has no verificationMethod list')

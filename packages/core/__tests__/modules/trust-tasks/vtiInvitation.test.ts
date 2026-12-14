@@ -7,7 +7,7 @@ import {
 // The shape VTC 0.11.58 issues (vtc-service credentials/invitation.rs): a role grant rides in
 // credentialSubject.scopes as "role:<name>", and an invitation issued without a role has a subject of { id } only.
 // A parser that closed the subject's shape would refuse every role invitation a community sends, as openvtc 0.5.0
-// (dtg-credentials 0.13, deny_unknown_fields) does: these pin that Keyring reads both.
+// (dtg-credentials 0.13, deny_unknown_fields) does: these pin that OpenVTI Keyring reads both.
 const COMMUNITY = 'did:webvh:QmCommunity:dids.example:hv-lab-vtc'
 const PERSONA = 'did:webvh:QmPersona:dids.example:punch-boss'
 
@@ -41,7 +41,7 @@ describe('vtiInvitation: the role a community grants rides in credentialSubject.
     expect(inv.validUntil).toBe('2026-11-15T22:58:13Z')
   })
 
-  it('a role invitation survives the keyring://vti/invitation link', () => {
+  it('a role invitation survives the openvti://vti/invitation link', () => {
     const credential = vic({ id: PERSONA, scopes: ['role:vetter'] })
     const inv = parseVtiInvitationLink(buildVtiInvitationLink(credential))
     expect(inv.role).toBe('vetter')

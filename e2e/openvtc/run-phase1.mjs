@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Phase 1 of the openvtc interop harness (docs/plans/openvtc-interop-harness-plan.md):
-// the real openvtc TUI as vetter, a Keyring build as applicant, every step
+// the real openvtc TUI as vetter, an OpenVTI Keyring build as applicant, every step
 // asserted on both sides and at the community.
 //
 //   node e2e/openvtc/run-phase1.mjs --label A|B --expect red|green \
@@ -9,8 +9,8 @@
 //     --fixture-dir ~/vti-stack/openvtc-harness --profile harness-vetter-ed13d29
 //
 // Writes runs/<run-id>/steps.jsonl (both sides' records) and report.json.
-// Expect "red" for a Keyring build without keyring-bifold#116: the statement
-// is signed and sent by openvtc, and Keyring does not accept it. "green" runs
+// Expect "red" for an OpenVTI Keyring build without keyring-bifold#116: the statement
+// is signed and sent by openvtc, and OpenVTI Keyring does not accept it. "green" runs
 // through to a member in the community's own list.
 
 import { execFileSync } from 'node:child_process';
@@ -58,7 +58,7 @@ const { values: a } = parseArgs({
     // Resume an application an earlier attempt left at the ticket step.
     'allow-in-progress': { type: 'boolean', default: false },
     // A red build must fail at this step, not anywhere: the maintainers' report is a
-    // statement signed and sent by openvtc that Keyring does not accept.
+    // statement signed and sent by openvtc that OpenVTI Keyring does not accept.
     'expect-fail-at': { type: 'string', default: 'awaitStatement' },
   },
 });
@@ -90,12 +90,12 @@ const apkSha = createHash('sha256')
   .digest('hex')
   .slice(0, 12);
 // --no-install: the build was installed, onboarded and linked beforehand (the
-// Keyring side's own tooling); the run only checks it is the build named.
+// OpenVTI Keyring side's own tooling); the run only checks it is the build named.
 if (!a['no-install']) {
   if (a.platform === 'ios') throw new Error('iOS runs need --no-install: the simulator is prepared beforehand');
   // Never on a person's own phone with the production id (prodGuard.js).
-  assertResetAllowed({ platform: 'android', udid: a.udid, bundleId: 'asml.bkc.harvard.wallet', action: 'uninstall' });
-  execFileSync('adb', ['-s', a.udid, 'uninstall', 'asml.bkc.harvard.wallet'], { stdio: 'ignore' });
+  assertResetAllowed({ platform: 'android', udid: a.udid, bundleId: 'org.openvti.keyring', action: 'uninstall' });
+  execFileSync('adb', ['-s', a.udid, 'uninstall', 'org.openvti.keyring'], { stdio: 'ignore' });
   execFileSync('adb', ['-s', a.udid, 'install', '-r', a.apk], { stdio: 'inherit' });
 }
 report.apkSha = apkSha;
@@ -147,7 +147,7 @@ try {
   const tuiCode = await tuiRoles.openSession(tui);
   const keyringCode = (await applicant.readMatchCode(d, {}, opts)).value;
   report.matchCode = { tui: tuiCode, keyring: keyringCode };
-  if (tuiCode !== keyringCode) throw new Error(`match codes differ: TUI ${tuiCode}, Keyring ${keyringCode}`);
+  if (tuiCode !== keyringCode) throw new Error(`match codes differ: TUI ${tuiCode}, OpenVTI Keyring ${keyringCode}`);
   await applicant.confirmMatch(d, { match: true }, opts);
   const { cardSentMs } = (await applicant.sendCard(d, opts)).value ?? {};
   await tuiRoles.awaitCard(tui);
@@ -156,7 +156,7 @@ try {
   const outcome = (await applicant.apply(d, {}, opts)).value;
   report.keyringOutcome = outcome;
   report.communityHasMember = communityListsMember();
-  if (!report.communityHasMember) throw new Error(`Keyring says "${outcome}", but the community lists no new member`);
+  if (!report.communityHasMember) throw new Error(`OpenVTI Keyring says "${outcome}", but the community lists no new member`);
 } catch (e) {
   failure = e;
   report.failedAt = e.record ? `${e.record.role}.${e.record.step}` : e.message.split('\n')[0];

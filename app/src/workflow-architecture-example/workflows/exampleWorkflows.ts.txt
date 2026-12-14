@@ -15,7 +15,7 @@ import { WorkflowDefinition, WorkflowContext } from '../types/workflow'
  */
 export const onboardingWorkflow: WorkflowDefinition = {
   id: 'onboarding',
-  name: 'Welcome to KeyRing',
+  name: 'Welcome to OpenVTI Keyring',
   description: 'Get started with your digital wallet',
   skippable: false,
   pausable: false,

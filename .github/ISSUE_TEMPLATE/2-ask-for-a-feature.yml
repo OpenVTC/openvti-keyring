@@ -1,5 +1,5 @@
 name: Ask for a feature
-description: Something you'd like Keyring to do, or do differently.
+description: Something you'd like OpenVTI Keyring to do, or do differently.
 type: Feature
 labels: [needs-triage, community]
 body:
@@ -10,11 +10,11 @@ body:
 
         **This page is public and its edit history is kept.** Do not paste names, keys, addresses or private messages.
 
-        Before you file, check the [roadmap's open requests](https://github.com/berkmancenter/keyring-wallet/issues?q=is%3Aissue+is%3Aopen+label%3Acommunity+sort%3Areactions-%2B1-desc): someone may have asked already.
+        Before you file, check the [roadmap's open requests](https://github.com/OpenVTC/openvti-keyring/issues?q=is%3Aissue+is%3Aopen+label%3Acommunity+sort%3Areactions-%2B1-desc): someone may have asked already.
   - type: textarea
     id: want
     attributes:
-      label: What would you like Keyring to do?
+      label: What would you like OpenVTI Keyring to do?
     validations:
       required: true
   - type: textarea
@@ -32,4 +32,4 @@ body:
   - type: markdown
     attributes:
       value: |
-        By filing, you agree to follow our [Code of Conduct](https://github.com/berkmancenter/keyring-wallet/blob/main/CODE_OF_CONDUCT.md) and [contributing guide](https://github.com/berkmancenter/keyring-wallet/blob/main/CONTRIBUTING.md).
+        By filing, you agree to follow our [Code of Conduct](https://github.com/OpenVTC/openvti-keyring/blob/main/CODE_OF_CONDUCT.md) and [contributing guide](https://github.com/OpenVTC/openvti-keyring/blob/main/CONTRIBUTING.md).

@@ -117,7 +117,7 @@ function setup(linked: string | null = LINKED) {
   const { introduction } = answeredIntroduction(keyring.did)
   const record = agentRecord({ id: theAgent.did, agentDid: theAgent.did, introduction } as never)
 
-  /** The agent's own signed envelope to Keyring's chat identity, as its session delivers it. */
+  /** The agent's own signed envelope to OpenVTI Keyring's chat identity, as its session delivers it. */
   const fromAgent = async (
     type: (typeof ENVELOPE_TYPE)[keyof typeof ENVELOPE_TYPE],
     payload: Record<string, unknown>

@@ -785,7 +785,7 @@ describe("the community's answer to the grant", () => {
 
   // Report 26JE-SQ6R: a community on VTI b345ebd1 or later (2026-10-11) signs
   // this answer as its attestation, for assertionMethod, like steps 1 and 2.
-  // The browser was signed in; Keyring said the answer couldn't be checked.
+  // The browser was signed in; OpenVTI Keyring said the answer couldn't be checked.
   it("is taken when signed as the community's attestation (assertionMethod), as VTI now signs it", async () => {
     const { deps, proved: p } = await provedWith((req) =>
       signWithKey(

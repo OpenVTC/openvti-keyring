@@ -26,7 +26,7 @@ jest.mock('../../src/contexts/activity', () => ({
 }))
 
 const INVITE = 'https://example.org/invite?oob=eyJAdHlwZSI6Im91dC1vZi1iYW5kIn0'
-const OTHER = 'keyring://vta/enrol?offer=abc'
+const OTHER = 'openvti://vta/enrol?offer=abc'
 
 let hookListener: UrlListener | undefined
 let initialUrl: string | null = null

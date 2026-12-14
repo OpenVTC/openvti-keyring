@@ -218,7 +218,7 @@ async function memberEverywhere(d) {
     await screenshot(d, "vetting-10-community-member");
   }
   // After a relaunch: My Agent, Join and "I was invited" still say member.
-  const appId = "asml.bkc.harvard.wallet";
+  const appId = "org.openvti.keyring";
   await d.terminateApp(appId).catch(() => undefined);
   await sleep(2000);
   await d.activateApp(appId);
@@ -248,7 +248,7 @@ async function memberEverywhere(d) {
 /** Relaunch the vetter's app and come back to the desk: its step must be the same. */
 async function relaunchKeepsDesk(d) {
   const before = await roles.stepIdOf(d, "vetter");
-  const appId = "asml.bkc.harvard.wallet";
+  const appId = "org.openvti.keyring";
   await d.terminateApp(appId).catch(() => undefined);
   await sleep(2000);
   await d.activateApp(appId);
@@ -380,8 +380,8 @@ try {
   await Promise.all([unlockToHome(applicant), unlockToHome(vetter)]);
 
   // The ordinary ceremony runs through lib/keyringRoles.js: the same one-step
-  // drivers the openvtc interop harness calls (keyring-wallet#150), so a green
-  // Keyring↔Keyring run keeps proving them. Each step asserts the page's step
+  // drivers the openvtc interop harness calls (openvti-keyring#150), so a green
+  // OpenVTI Keyring↔OpenVTI Keyring run keeps proving them. Each step asserts the page's step
   // testID and its words, and appends a record to the step log. The refusal
   // modes below still stage their admin actions inline; E2E_LEGACY_CEREMONY=1
   // runs the ordinary ceremony that way too, for comparison.
@@ -486,7 +486,7 @@ try {
       if (!screen) {
         // The vetting screen may not ask again by itself: where the person stands is on Join.
         const did = process.env.KEYRING_COMMUNITY_DID;
-        await roles.openLinkViaOs(applicant, `keyring://vti/community?d=${encodeURIComponent(did)}&n=${encodeURIComponent(process.env.KEYRING_COMMUNITY_NAME || "community")}`);
+        await roles.openLinkViaOs(applicant, `openvti://vti/community?d=${encodeURIComponent(did)}&n=${encodeURIComponent(process.env.KEYRING_COMMUNITY_NAME || "community")}`);
         for (const until = Date.now() + 90000; Date.now() < until && !screen; await sleep(4000)) {
           if (await existsTestId(applicant, "JoinCheckAgain", 1000)) await tapTestIdByCoordinates(applicant, "JoinCheckAgain").catch(() => undefined);
           const standing = await roles.textOf(applicant, "JoinStandingText").catch(() => "");
@@ -670,7 +670,7 @@ try {
     const communityDid = process.env.KEYRING_COMMUNITY_DID;
     if (!communityDid) throw new Error("APPLICANT_DOOR=link needs KEYRING_COMMUNITY_DID");
     const name = process.env.KEYRING_COMMUNITY_NAME || "keyring-test";
-    await pasteLinkFromHome(applicant, `keyring://vti/community?d=${encodeURIComponent(communityDid)}&n=${encodeURIComponent(name)}`);
+    await pasteLinkFromHome(applicant, `openvti://vti/community?d=${encodeURIComponent(communityDid)}&n=${encodeURIComponent(name)}`);
     // A community with one way in shows what it asks (JoinAsks); one with
     // several shows its ways in (JoinWays). Start is the same button.
     let card = "";

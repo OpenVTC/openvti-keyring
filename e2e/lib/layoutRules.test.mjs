@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { checkLayout, counted, layoutLines, parsePageSource, readAllow, rootWindow } from './layoutRules.js';
 
 const IOS = `<?xml version="1.0" encoding="UTF-8"?><AppiumAUT>
-<XCUIElementTypeApplication type="XCUIElementTypeApplication" name="Keyring" x="0" y="0" width="390" height="844" visible="true" enabled="true">
+<XCUIElementTypeApplication type="XCUIElementTypeApplication" name="OpenVTI Keyring" x="0" y="0" width="390" height="844" visible="true" enabled="true">
   <XCUIElementTypeNavigationBar type="XCUIElementTypeNavigationBar" x="0" y="47" width="390" height="44" visible="true">
     <XCUIElementTypeStaticText type="XCUIElementTypeStaticText" name="Your agent" x="120" y="58" width="110" height="22" visible="true"/>
   </XCUIElementTypeNavigationBar>
@@ -61,7 +61,7 @@ test('a centred title and a clean screen give no findings; lines name the screen
   assert.deepEqual(layoutLines('welcome-1', [{ rule: 'tap-size', element: 'Button "Back"', detail: '30×30 pt' }]), ['LAYOUT welcome-1 tap-size Button "Back" — 30×30 pt']);
 });
 
-const ios = (inner) => `<?xml version="1.0"?><AppiumAUT><XCUIElementTypeApplication type="XCUIElementTypeApplication" name="Keyring" x="0" y="0" width="390" height="844" visible="true" enabled="true">${inner}</XCUIElementTypeApplication></AppiumAUT>`;
+const ios = (inner) => `<?xml version="1.0"?><AppiumAUT><XCUIElementTypeApplication type="XCUIElementTypeApplication" name="OpenVTI Keyring" x="0" y="0" width="390" height="844" visible="true" enabled="true">${inner}</XCUIElementTypeApplication></AppiumAUT>`;
 const btn = (n, x, y, w = 80, h = 48) => `<XCUIElementTypeButton type="XCUIElementTypeButton" name="${n}" x="${x}" y="${y}" width="${w}" height="${h}" visible="true" enabled="true"/>`;
 
 test('calibration: the window defaults to the root element frame', () => {
@@ -102,7 +102,7 @@ test('calibration: only the app window is judged; iOS keyboard keys live in a la
   // The shape of a real smoke dump (link-failure, 10-11): window 0 the app, window 1 hidden, window 2 the keyboard host
   // whose Emoji and dictation keys are plain Buttons, not under a Keyboard element.
   const key = (n, x) => `<XCUIElementTypeButton type="XCUIElementTypeButton" name="${n}" x="${x}" y="805" width="69" height="70" visible="true" enabled="true" traits="KeyboardKey, Button"/>`;
-  const xml = `<?xml version="1.0"?><AppiumAUT><XCUIElementTypeApplication type="XCUIElementTypeApplication" name="Keyring" x="0" y="0" width="402" height="874" visible="true" enabled="true">
+  const xml = `<?xml version="1.0"?><AppiumAUT><XCUIElementTypeApplication type="XCUIElementTypeApplication" name="OpenVTI Keyring" x="0" y="0" width="402" height="874" visible="true" enabled="true">
     <XCUIElementTypeWindow type="XCUIElementTypeWindow" x="0" y="0" width="402" height="874" visible="true" enabled="true">${btn('Continue', 20, 700, 362, 48)}${btn('Edge', 370, 400, 60)}</XCUIElementTypeWindow>
     <XCUIElementTypeWindow type="XCUIElementTypeWindow" x="0" y="0" width="402" height="874" visible="false" enabled="true"/>
     <XCUIElementTypeWindow type="XCUIElementTypeWindow" x="0" y="0" width="402" height="874" visible="true" enabled="true"><XCUIElementTypeOther type="XCUIElementTypeOther" x="0" y="560" width="402" height="314" visible="true">${key('Emoji', 8)}${key('dictation', 325)}${key('dictation', 325)}${btn('Stray', 380, 300, 60)}</XCUIElementTypeOther></XCUIElementTypeWindow>

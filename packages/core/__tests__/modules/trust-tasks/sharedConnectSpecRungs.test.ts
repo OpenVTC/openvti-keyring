@@ -1,10 +1,10 @@
 /**
  * @jest-environment node
  *
- * The shared-connect rungs (keyring-wallet #853, WP13's in-process half): Keyring's real scanner path —
+ * The shared-connect rungs (keyring-wallet #853, WP13's in-process half): OpenVTI Keyring's real scanner path —
  * startSharedConnect, the encounter DID, SharedConnectSession and the TSP carriage, on a real Askar agent —
  * against an independent INVITER written from trust-tasks #1034 and dtgwg-vti-spec#86, which imports nothing
- * from Keyring: its own did:peer, its own eddsa-jcs-2022, the registry's schemas, and upstream's TSP 1.0
+ * from OpenVTI Keyring: its own did:peer, its own eddsa-jcs-2022, the registry's schemas, and upstream's TSP 1.0
  * library with its relationship gate (src/modules/trust-tasks/__tests__/fixtures/shared-connect/inviter.ts).
  * The relay is a fake that hands frames across in process; nothing touches a network.
  *
@@ -72,12 +72,12 @@ type Run = {
   session?: SharedConnectSession
   /** Settle everything in flight: frames both ways until nothing is left to deliver. */
   pump: () => Promise<void>
-  /** Deliver a frame to Keyring as if it came from the relay. */
+  /** Deliver a frame to OpenVTI Keyring as if it came from the relay. */
   deliver: (bytes: Uint8Array) => Promise<void>
   sent: Uint8Array[]
 }
 
-describe('shared-connect rungs: Keyring as shipped vs an independent spec inviter', () => {
+describe('shared-connect rungs: OpenVTI Keyring as shipped vs an independent spec inviter', () => {
   let agent: Agent
   const storeDir = mkdtempSync(join(tmpdir(), 'shared-connect-rungs-'))
 
@@ -196,7 +196,7 @@ describe('shared-connect rungs: Keyring as shipped vs an independent spec invite
       expect((await agent.w3cCredentials.getAll()).length).toBe(before + 1)
     })
 
-    test("every frame Keyring sends is TSP 1.0 and every document passes the registry's schemas", async () => {
+    test("every frame OpenVTI Keyring sends is TSP 1.0 and every document passes the registry's schemas", async () => {
       const inviter = new Inviter(RELAY)
       const run = await connect(inviter)
       await run.pump()
@@ -204,11 +204,11 @@ describe('shared-connect rungs: Keyring as shipped vs an independent spec invite
       // envelope or payload schema is `dropped:schema:…`.
       expect(inviter.events.some((e) => e.startsWith('dropped:revision'))).toBe(false)
       expect(inviter.events.some((e) => e.startsWith('dropped:schema'))).toBe(false)
-      // An XRFI, the propose, the receipt for the inviter's issue, and Keyring's own issue.
+      // An XRFI, the propose, the receipt for the inviter's issue, and OpenVTI Keyring's own issue.
       expect(run.sent.length).toBeGreaterThanOrEqual(4)
     })
 
-    test('the VRC Keyring issues, as the inviter receives it: VC 2.0, eddsa-jcs-2022, no validUntil, about the inviter', async () => {
+    test('the VRC OpenVTI Keyring issues, as the inviter receives it: VC 2.0, eddsa-jcs-2022, no validUntil, about the inviter', async () => {
       const inviter = new Inviter(RELAY)
       const run = await connect(inviter)
       await run.pump()
@@ -227,7 +227,7 @@ describe('shared-connect rungs: Keyring as shipped vs an independent spec invite
       const inviter = new Inviter(RELAY, undefined, { wrongKeyResponse: true })
       const run = await connect(inviter)
       await run.pump()
-      // Reached the step under test: the inviter took Keyring's propose and answered it.
+      // Reached the step under test: the inviter took OpenVTI Keyring's propose and answered it.
       expect(inviter.events).toContain('propose:accepted')
       expect(outcome(run)).not.toBe('completed')
       expect(inviter.events).not.toContain('issue:stored')
@@ -252,11 +252,11 @@ describe('shared-connect rungs: Keyring as shipped vs an independent spec invite
       expect((await agent.w3cCredentials.getAll()).length).toBe(before)
     })
 
-    test('a receipt for nothing Keyring sent does not complete the exchange', async () => {
+    test('a receipt for nothing OpenVTI Keyring sent does not complete the exchange', async () => {
       const inviter = new Inviter(RELAY, undefined, { receiptWrongDigest: true })
       const run = await connect(inviter)
       await run.pump()
-      // Reached the step under test: Keyring's own VRC got to the inviter, whose receipt is the wrong one.
+      // Reached the step under test: OpenVTI Keyring's own VRC got to the inviter, whose receipt is the wrong one.
       expect(inviter.events).toContain('issue:stored')
       expect(inviter.events).toContain('receipt:matched')
       expect(outcome(run)).not.toBe('completed')
@@ -267,7 +267,7 @@ describe('shared-connect rungs: Keyring as shipped vs an independent spec invite
       const stranger = new Inviter(RELAY)
       const run = await connect(inviter)
       const myVid = (run.result as { encounter: EncounterRecord }).encounter.myVid
-      // Before the inviter's answer is delivered: a forged acceptance from a VID Keyring never met.
+      // Before the inviter's answer is delivered: a forged acceptance from a VID OpenVTI Keyring never met.
       await run.deliver(
         await stranger.strangerFrame(myVid, {
           id: 'forged-response',
@@ -293,7 +293,7 @@ describe('shared-connect rungs: Keyring as shipped vs an independent spec invite
     })
 
     test('GAP: an inviter ceremony member the registry rejects (definition without definitionDigest) is accepted', async () => {
-      // Keyring is lenient inbound: the envelope schema is not checked on what arrives (#853). Pinned so that
+      // OpenVTI Keyring is lenient inbound: the envelope schema is not checked on what arrives (#853). Pinned so that
       // tightening it shows here on purpose.
       const inviter = new Inviter(RELAY, undefined, { definitionWithoutDigest: true })
       const run = await connect(inviter)

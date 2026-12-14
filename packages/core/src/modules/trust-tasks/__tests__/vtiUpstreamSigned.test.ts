@@ -1,10 +1,10 @@
 /**
- * Proofs made by UPSTREAM code, verified by Keyring's. The card and the
+ * Proofs made by UPSTREAM code, verified by OpenVTI Keyring's. The card and the
  * statement in `fixtures/vti-upstream-signed.json` were signed by vta-sdk's own
  * `vetting::card::sign_card` and `vetting::statement::sign_statement` (wallet
  * `scripts/openvtc/card-verify sign-fixtures`, VTI a96fe02f), with fixed-seed
- * did:key keys — never by Keyring. The other direction (vta-sdk verifying what
- * Keyring signs) is the vti-conformance workflow.
+ * did:key keys — never by OpenVTI Keyring. The other direction (vta-sdk verifying what
+ * OpenVTI Keyring signs) is the vti-conformance workflow.
  */
 import { DidKey } from '@credo-ts/core'
 
@@ -32,23 +32,23 @@ const card = signed.card as Record<string, unknown>
 const statement = signed.statement as Record<string, unknown>
 
 describe('proofs upstream made', () => {
-  it("on a card: Keyring's verifier accepts it", async () => {
+  it("on a card: OpenVTI Keyring's verifier accepts it", async () => {
     await expect(verifyDocumentProof(agent as never, card, signed.applicantDid)).resolves.toBe(true)
   })
 
-  it("on a statement: Keyring's verifier accepts it", async () => {
+  it("on a statement: OpenVTI Keyring's verifier accepts it", async () => {
     await expect(verifyDocumentProof(agent as never, statement, signed.vetterDid)).resolves.toBe(true)
   })
 
-  it("the card's digest upstream computed is Keyring's", () => {
+  it("the card's digest upstream computed is OpenVTI Keyring's", () => {
     expect(cardDigestMultibase(card)).toBe(signed.cardDigest)
   })
 })
 
-describe('a statement upstream signed, delivered to a Keyring applicant', () => {
+describe('a statement upstream signed, delivered to an OpenVTI Keyring applicant', () => {
   afterEach(unpinClock)
 
-  it('is kept, its proof checked by Keyring', async () => {
+  it('is kept, its proof checked by OpenVTI Keyring', async () => {
     // Inside the statement's window (the test setup pins only Date.now(), to 2024).
     pinClock(Date.parse('2026-09-25T00:05:00Z'))
     const application = {

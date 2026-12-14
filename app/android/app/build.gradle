@@ -100,7 +100,7 @@ def jscFlavor = 'org.webkit:android-jsc:+'
 def nativeArchitectures = project.getProperties().get("reactNativeDebugArchitectures")
 
 android {
-    namespace 'asml.bkc.harvard.wallet'
+    namespace 'org.openvti.keyring'
     ndkVersion rootProject.ext.ndkVersion
     compileSdkVersion rootProject.ext.compileSdkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -113,7 +113,7 @@ android {
     // plugin; setting them here now fails ("languageVersion is final")
 
     defaultConfig {
-        applicationId "asml.bkc.harvard.wallet"
+        applicationId "org.openvti.keyring"
         // The push-test variant (scripts/push-test/build-android.sh,
         // docs/plans/push-notifications-plan.md §6): only a build run with
         // -PkeyringPushTest gets its own application ID and installs beside the
@@ -124,7 +124,7 @@ android {
             // the suffix that class does not exist (BuildConfig stays in the
             // namespace), and every Config value reads as empty: no mediator,
             // no push gateway. Name the package it is really in.
-            resValue "string", "build_config_package", "asml.bkc.harvard.wallet"
+            resValue "string", "build_config_package", "org.openvti.keyring"
         }
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
