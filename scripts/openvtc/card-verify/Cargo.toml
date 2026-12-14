@@ -1,4 +1,4 @@
-# Verify an OpenVTI Keyring Vetting Card with the VTI SDK's own verifier — the check an
+# Verify a Keyring Vetting Card with the VTI SDK's own verifier — the check an
 # openvtc vetter runs (vta-sdk `vetting::card::verify_card`). See README.md.
 [package]
 name = "card-verify"

@@ -1,5 +1,5 @@
 # card-verify for DTG Credentials v1: the VTI SDK at the 0.47 pin
-# (PINS.json "verifiable-trust-infrastructure-v047") judges what OpenVTI Keyring writes
+# (PINS.json "verifiable-trust-infrastructure-v047") judges what Keyring writes
 # in the new shape — a vetted/1 statement — as an openvtc applicant on 0.47
 # runs it (vta-sdk verify_statement + check_against_card + check_against_session).
 # A sibling of ../card-verify, which stays on the main pin; see README.md.

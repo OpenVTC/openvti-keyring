@@ -1,4 +1,4 @@
-//! card-verify-v047 — upstream judges what OpenVTI Keyring writes in DTG Credentials v1.
+//! card-verify-v047 — upstream judges what Keyring writes in DTG Credentials v1.
 //!
 //! The VTI SDK at the 0.47 pin (vta-sdk 0.58; dtg-credentials 0.12.0) runs the
 //! checks an openvtc applicant on 0.47 runs on a vetting statement:
@@ -9,7 +9,7 @@
 //! taskContext and taskDigestMultibase bind the session document).
 //!
 //! card-verify-v047 <card.json> <expect.json>
-//!   vta-sdk verify_card on an OpenVTI Keyring Vetting Card (expect.json as card-verify's).
+//!   vta-sdk verify_card on a Keyring Vetting Card (expect.json as card-verify's).
 //! card-verify-v047 verify-statement <statement.json> <card.json> <session.json> <expect.json>
 //!   the card as above, then the three statement checks.
 //!
