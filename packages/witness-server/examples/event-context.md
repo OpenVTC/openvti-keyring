@@ -43,18 +43,18 @@ At this event, we're demonstrating a novel approach to digital identity:
 
 ## Event Schedule
 
-*Draft Agenda – approx. 9:00 AM – 2:00 PM – subject to minor timing adjustments*
+_Draft Agenda – approx. 9:00 AM – 2:00 PM – subject to minor timing adjustments_
 
-| Time | Session |
-|------|---------|
-| 9:00 – 10:00 AM | Breakfast & Registration |
-| 10:00 – 10:15 AM | Welcome & Project Motivation: Professor James Mickens and Meg Marco |
-| 10:15 – 11:00 AM | Project Intro and Live Demo: Yajaira Gonzalez, Brendan Miller, Alberto Leon and Nicole Brennan |
-| 11:00 – 11:10 AM | Break & Light Refreshments |
-| 11:10 – 11:15 AM | BKC Welcome & Community Remarks: Alex Pascal |
-| 11:15 AM – 12:15 PM | The Future of Digital Identity: Panel Discussion (Moderator: Professor Jonathan Zittrain) |
-| 12:15 – 12:30 PM | Closing Remarks & Call to Action: Professor James Mickens and Meg Marco |
-| 12:30 – 2:00 PM | Lunch & Networking |
+| Time                | Session                                                                                        |
+| ------------------- | ---------------------------------------------------------------------------------------------- |
+| 9:00 – 10:00 AM     | Breakfast & Registration                                                                       |
+| 10:00 – 10:15 AM    | Welcome & Project Motivation: Professor James Mickens and Meg Marco                            |
+| 10:15 – 11:00 AM    | Project Intro and Live Demo: Yajaira Gonzalez, Brendan Miller, Alberto Leon and Nicole Brennan |
+| 11:00 – 11:10 AM    | Break & Light Refreshments                                                                     |
+| 11:10 – 11:15 AM    | BKC Welcome & Community Remarks: Alex Pascal                                                   |
+| 11:15 AM – 12:15 PM | The Future of Digital Identity: Panel Discussion (Moderator: Professor Jonathan Zittrain)      |
+| 12:15 – 12:30 PM    | Closing Remarks & Call to Action: Professor James Mickens and Meg Marco                        |
+| 12:30 – 2:00 PM     | Lunch & Networking                                                                             |
 
 ## Narrative Flow
 
@@ -140,12 +140,12 @@ As a queer woman from MENA, ex-refugee, a child of an ex-political prisoner, and
 
 ## Project and Institutional Leadership
 
-| Role | Name |
-|------|------|
-| Senior Director, ASML | [Meg Marco](https://cyber.harvard.edu/people/meg-marco) |
-| Executive Director, BKC | [Alex Pascal](https://cyber.harvard.edu/people/alex-pascal) |
-| Director & Principal Investigator, BKC Digital Identity Project | [Professor James Mickens](https://cyber.harvard.edu/people/jmickens) |
-| Co-Founder, Director and Faculty Chair, BKC | [Professor Jonathan Zittrain](https://cyber.harvard.edu/people/jzittrain) |
+| Role                                                            | Name                                                                      |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Senior Director, ASML                                           | [Meg Marco](https://cyber.harvard.edu/people/meg-marco)                   |
+| Executive Director, BKC                                         | [Alex Pascal](https://cyber.harvard.edu/people/alex-pascal)               |
+| Director & Principal Investigator, BKC Digital Identity Project | [Professor James Mickens](https://cyber.harvard.edu/people/jmickens)      |
+| Co-Founder, Director and Faculty Chair, BKC                     | [Professor Jonathan Zittrain](https://cyber.harvard.edu/people/jzittrain) |
 
 ## More Information
 

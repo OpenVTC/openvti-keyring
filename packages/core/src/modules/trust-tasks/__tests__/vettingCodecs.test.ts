@@ -142,7 +142,10 @@ describe('vetting-ticket URI', () => {
     fails(`${base}&code=K7QF-2M9I`) // I is not Crockford
     fails(`${base}&ticket=vt-1&secret=too-short`)
     fails(`other-scheme:?v=1&code=K7QF-2M9X`)
-    fails(`vetting-ticket:?v=2&community=${encodeURIComponent(community)}&vetter=${encodeURIComponent(vetter)}&code=K7QF-2M9X`, 'unsupportedVersion')
+    fails(
+      `vetting-ticket:?v=2&community=${encodeURIComponent(community)}&vetter=${encodeURIComponent(vetter)}&code=K7QF-2M9X`,
+      'unsupportedVersion'
+    )
   })
   it('ignores members a later version may add', () => {
     const uri = `vetting-ticket:?v=1&community=${encodeURIComponent(community)}&vetter=${encodeURIComponent(vetter)}&code=K7QF-2M9X&note=hi`

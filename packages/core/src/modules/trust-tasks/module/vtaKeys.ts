@@ -33,8 +33,8 @@ type Curve = 'Ed25519' | 'X25519'
 
 // Multicodec prefixes, varint-encoded, as they appear at the front of a Multikey.
 const CODEC: Record<string, { curve: Curve; secret: boolean }> = {
-  'ed01': { curve: 'Ed25519', secret: false },
-  'ec01': { curve: 'X25519', secret: false },
+  ed01: { curve: 'Ed25519', secret: false },
+  ec01: { curve: 'X25519', secret: false },
   '8026': { curve: 'Ed25519', secret: true },
   '8226': { curve: 'X25519', secret: true },
 }

@@ -62,7 +62,10 @@ export class TrustTaskMessage extends DidCommMessage {
           data: new DidCommAttachmentData({ json: options.document as never }),
         }),
       ]
-      const thid = options.threadId ?? (options.document.threadId as string | undefined) ?? (options.document.id as string | undefined)
+      const thid =
+        options.threadId ??
+        (options.document.threadId as string | undefined) ??
+        (options.document.id as string | undefined)
       if (thid && isTransportRepresentable(thid)) {
         this.setThread({ threadId: thid })
       }

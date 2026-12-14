@@ -31,7 +31,10 @@ async function makeAgent(name: string): Promise<Agent> {
     modules: {
       askar: new AskarModule({
         askar,
-        store: { id: `credo-tsp-adapter-${name}-${Date.now()}-${Math.random().toString(36).slice(2)}`, key: `test-key-${name}` },
+        store: {
+          id: `credo-tsp-adapter-${name}-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          key: `test-key-${name}`,
+        },
       }),
     },
   })
@@ -130,7 +133,10 @@ describe('credo-tsp-adapter: key agreement with a key held outside the wallet st
         askar: new AskarModule({
           askar,
           enableKms: false,
-          store: { id: `credo-tsp-adapter-holder-${Date.now()}-${Math.random().toString(36).slice(2)}`, key: 'test-key' },
+          store: {
+            id: `credo-tsp-adapter-holder-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+            key: 'test-key',
+          },
         }),
         kms: new Kms.KeyManagementModule({
           backends: [new AskarKeyManagementService(), holder as unknown as Kms.KeyManagementService],

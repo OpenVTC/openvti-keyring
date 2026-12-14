@@ -206,7 +206,7 @@ describe('PasteUrl Screen', () => {
     )
 
   test('Paste with an empty clipboard says there is nothing to paste, instead of doing nothing', async () => {
-    (Clipboard.getString as jest.Mock).mockResolvedValueOnce('')
+    ;(Clipboard.getString as jest.Mock).mockResolvedValueOnce('')
     const tree = renderScreen()
     await act(async () => {
       fireEvent.press(tree.getByTestId(testIdWithKey('PasteFromClipboard')))
@@ -215,7 +215,7 @@ describe('PasteUrl Screen', () => {
   })
 
   test('Paste fills the box and says what it read', async () => {
-    (Clipboard.getString as jest.Mock).mockResolvedValueOnce('openvti://vti/invite?x=1')
+    ;(Clipboard.getString as jest.Mock).mockResolvedValueOnce('openvti://vti/invite?x=1')
     const tree = renderScreen()
     await act(async () => {
       fireEvent.press(tree.getByTestId(testIdWithKey('PasteFromClipboard')))

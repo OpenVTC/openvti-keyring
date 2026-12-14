@@ -4,9 +4,5 @@
  * TrustTaskMessage lives there); re-exported here so this module's own
  * import paths stay stable.
  */
-export {
-  TSP_ENVELOPE_ATTACHMENT_ID,
-  TSP_ENVELOPE_MESSAGE_TYPE,
-  TspEnvelopeMessage,
-} from '@bifold/trust-tasks'
+export { TSP_ENVELOPE_ATTACHMENT_ID, TSP_ENVELOPE_MESSAGE_TYPE, TspEnvelopeMessage } from '@bifold/trust-tasks'
 export type { TspEnvelopeMessageOptions } from '@bifold/trust-tasks'
