@@ -2,7 +2,7 @@
 /* eslint-disable no-console */
 /**
  * Writes the over-the-air loader's settings into the native files, the same
- * way in every job that needs them: the store build (staging.yaml) and the
+ * way in every job that needs them: the store build (the store-build workflow (removed from this repository)) and the
  * publish (ota-publish.yml). Nothing here is committed; each job writes it
  * into its own checkout.
  *

@@ -111,17 +111,17 @@ tests still run on a docs-only change.
 | Push gateway image (`push-gateway-image.yml`) · Gateway tests with patches, Gateway image, Mediator image | PR into `main` touching `deploy/keyring-messaging/**`; manual | Builds the push-gateway image, runs its first-run checks, uploads it as an artifact (nothing pushed to a registry) | none |
 | Dependency cache (`deps-cache.yml`) | Push to `main` changing `yarn.lock`; PR touching its own file; weekly (Mon 06:17 UTC); manual | Saves the yarn cache Code Quality restores | none |
 | Roadmap card status (`roadmap-pr-status.yml`) | `pull_request_target` (opened, reopened, ready_for_review, edited), non-draft | Moves the PR's roadmap cards | `ROADMAP_TOKEN` |
-| Staging - Internal Testing Build & Deploy (`staging.yaml`) | Push to `staging`; manual (`audience`, `platform`) | `yarn test --passWithNoTests`, then signed store builds to TestFlight and Google Play, a staging tag, a Slack notice | Apple signing and App Store Connect keys, Play keystore and API credentials, `MEDIATOR_URL`, `MEDIATOR_V2_URL`, `SLACK_WEBHOOK_URL`; env `internal` |
 | deploy-to-dev-server (`staging-witness.yaml`) | PR into `staging`; manual (`branch`) | Builds and deploys the witness to the dev server over SSH | `SSH_KEY`; env `development` |
 | OTA release (`ota-publish.yml`) · tier, approve, publish | Manual (`action`, `channel`, `dry_run` default true, …) | Publishes, promotes or withdraws an OTA bundle; device-test actions | `HOT_UPDATER_AUTH_TOKEN`, `OTA_SIGNING_KEY_PEM`, `OTA_TEST_SIGNING_KEY_PEM` |
 | Post-release smoke (`post-release.yml`) · smoke, brake | After "OTA release" completes (`workflow_run`); also "OTA publish (ring 0)", the name older release and hotfix branches still give it | Rebuilds the released commit, runs Gate smoke on it, lists changed screens; Brake withdraws the release on a red smoke | `HOT_UPDATER_AUTH_TOKEN`; env `ota` |
 | Brake watchdog (`brake-watchdog.yml`) | After Post-release smoke completes, unless it succeeded or was skipped | Withdraws a smoke-red release whose Brake job never ran | `HOT_UPDATER_AUTH_TOKEN`; env `ota` |
-| Promote Android build (`promote-android.yml`) | Manual (`dry_run` default true, `version_code`, `rollout`) | Promotes a Play build from internal to open testing (beta) | `GOOGLE_API_CREDENTIALS_BASE64` |
 | OTA fingerprint (diagnostic) (`ota-fingerprint.yml`) | Manual | Computes the native fingerprint as store builds and the OTA publisher do, fails unless they agree | none |
 
-Shared composite actions live in `.github/workflows/actions/` (`setup-node`,
-`create-ios-sig-creds`, `export-ios-archive`, `ship-to-itunes`); there is no
-`.github/actions/` directory.
+Shared composite actions live in `.github/workflows/actions/` (`setup-node`); there
+is no `.github/actions/` directory. The store-build workflow (`staging.yaml`, the
+TestFlight and Play upload), the Android promotion workflow (`promote-android.yml`)
+and their composite actions (`create-ios-sig-creds`, `export-ios-archive`,
+`ship-to-itunes`) were removed from this repository.
 
 Observations:
 
@@ -196,11 +196,9 @@ successful run in that window.
 | wallet | Gate (CI runners) | — (**unverified**; the file says it is not usable until the CI identity is approved) |
 | wallet | Dependency cache | 0.3 min |
 | wallet | Roadmap card status | 0.2 min |
-| wallet | Staging - Internal Testing Build & Deploy | 61.7 min (73.8) |
 | wallet | OTA release | 22.1 min (33.5) |
 | wallet | Post-release smoke | 17.2 min (74.9) |
 | wallet | Brake watchdog | — (skipped when post-release is green) |
-| wallet | Promote Android build | 0.6 min (dry run) |
 | wallet | Plan structure | — (new) |
 | wallet | pnm for CI runners, Short invitation links, Push gateway image, deploy-to-dev-server, OTA fingerprint | — |
 | bifold | Code Quality (whole workflow) | 5.0 min (9.0) |

@@ -71,7 +71,7 @@ test("wallet: anything unrecognised is native (doubt → full build)", () => {
 });
 
 test("wallet: tests, docs, e2e and CI are not in the app", () => {
-  for (const p of ["e2e/run-own-agent.js", "docs/plans/x.md", ".github/workflows/staging.yaml", "app/src/utils/problemReport.test.ts", "app/__mocks__/expo-sharing.ts", "README.md"]) {
+  for (const p of ["e2e/run-own-agent.js", "docs/plans/x.md", ".github/workflows/test-builds.yml", "app/src/utils/problemReport.test.ts", "app/__mocks__/expo-sharing.ts", "README.md"]) {
     assert.equal(w(p), "none", p);
   }
 });

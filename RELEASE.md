@@ -11,8 +11,8 @@ What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 |---|---|---|
 | Carries | Everything, native code included | The app's JavaScript only |
 | Named | By build number, e.g. `276` | By build and update, e.g. `276.3` |
-| Built by | [`staging.yaml`](.github/workflows/staging.yaml) | [`ota-publish.yml`](.github/workflows/ota-publish.yml) |
-| Reaches | TestFlight, then Play internal testing; [`promote-android.yml`](.github/workflows/promote-android.yml) moves it to open testing | Testers on that store build |
+| Built by | Not in this repository: the store-build workflow was removed | [`ota-publish.yml`](.github/workflows/ota-publish.yml) |
+| Reaches | TestFlight, then Play internal testing, then open testing (the promotion workflow was removed from this repository too) | Testers on that store build |
 
 [`scripts/release/tier.mjs`](scripts/release/tier.mjs) decides which a change
 needs, from the files it touches. Native code, dependencies, build settings and
@@ -26,9 +26,13 @@ can go over the air.
    build must be in the new one. `scripts/ota/ota-carried-check.sh` checks this.
 3. **Gate.** Run the full release gate on the exact build that will ship
    ([`docs/RELEASE_GATE.md`](docs/RELEASE_GATE.md)).
-4. **Build.** The staging workflow builds both platforms, uploads them, and tags
-   the commit `staging-v<version>-<build>`.
-5. **Promote.** On Android, a maintainer promotes the build to open testing.
+4. **Build.** This repository no longer builds or uploads store builds: the
+   store-build workflow (it built both platforms, uploaded them and tagged the
+   commit `staging-v<version>-<build>`) was removed. Build and upload from
+   wherever the store pipeline now lives, and tag the commit the same way if the
+   OTA publisher is to find it.
+5. **Promote.** The Android promotion to open testing was a workflow here too and
+   was removed with it; do it in Play Console or from the new pipeline.
 
 ## An over-the-air update
 

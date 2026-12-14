@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* eslint-disable no-console */
 /**
- * Checks that a built store binary refuses over-the-air bundles older than itself, for staging.yaml after each
+ * Checks that a built store binary refuses over-the-air bundles older than itself, for the store-build workflow (removed from this repository) after each
  * platform's build and before anything is uploaded.
  *
  *   node scripts/ota/check-min-bundle-id.mjs ios export/KeyRing.ipa <min-bundle-id>

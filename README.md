@@ -399,8 +399,8 @@ build that will ship. See [`docs/RELEASE_GATE.md`](docs/RELEASE_GATE.md) and
 ## Releases
 
 - **Store builds.** Testers get numbered builds through TestFlight (iOS) and
-  Google Play open testing (Android). There is no public store listing. Each one is built by GitHub Actions from a tagged commit
-  (`staging-v0.2.0-<build>`).
+  Google Play open testing (Android). There is no public store listing. This repository no longer has a store-build workflow
+  (it was removed); builds are made and uploaded outside it.
 - **Over-the-air updates.** Between store builds, a change that touches only the
   app's JavaScript can reach testers as a signed update, for example "276.3".
   [`scripts/release/tier.mjs`](scripts/release/tier.mjs) decides from the files a

@@ -12,10 +12,10 @@ Usage:
 
 `promote.js` moves the build already on a track (internal testing by default)
 to another (open testing, `beta` in the API) without uploading it again. It
-refuses a build that isn't on the source track. Run it through the
-**Promote Android build** workflow (Actions tab → Run workflow → **Use workflow
-from: staging**). It refuses any other branch, since the Play key belongs to the
-`internal` environment, which only staging may use:
+refuses a build that isn't on the source track. The
+**Promote Android build** workflow that ran it was removed from this repository, so
+run it from your own pipeline or a shell with the Play key. What it did, and what
+the script still does:
 
 - Leave **dry run** ticked first: it prints both tracks, the plan and the
   notes, and commits nothing.
