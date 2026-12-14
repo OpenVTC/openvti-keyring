@@ -90,16 +90,19 @@ const About: React.FC = () => {
         </Text>
 
         <Text style={styles.body}>
-          Built with React Native for iOS and Android, OpenVTI Keyring is Apache 2.0 licensed open source software developed at
-          the{' '}
+          Built with React Native for iOS and Android, OpenVTI Keyring is Apache 2.0 licensed open source software. It is
+          a fork of the{' '}
+          {/* origin:start */}
+          <Text style={styles.link} onPress={() => openLink('https://github.com/berkmancenter/keyring-wallet')}>
+            original project
+          </Text>
+          {/* origin:end */}
+          , which began at the{' '}
           <Text style={styles.link} onPress={() => openLink('https://asml.cyber.harvard.edu/')}>
             Applied Social Media Lab
           </Text>{' '}
-          at Harvard&apos;s Berkman Klein Center. It extends the{' '}
-          <Text
-            style={styles.link}
-            onPress={() => openLink('https://github.com/openwallet-foundation/bifold-wallet')}
-          >
+          at Harvard&apos;s Berkman Klein Center, and we are grateful for that work. It extends the{' '}
+          <Text style={styles.link} onPress={() => openLink('https://github.com/openwallet-foundation/bifold-wallet')}>
             Bifold Wallet
           </Text>{' '}
           from the{' '}
@@ -117,21 +120,8 @@ const About: React.FC = () => {
 
         <Text style={styles.bullet}>
           {'\u2022 '}
-          <Text
-            style={styles.link}
-            onPress={() => openLink('https://github.com/OpenVTC/openvti-keyring')}
-          >
-            OpenVTI Keyring Wallet
-          </Text>
-        </Text>
-
-        <Text style={styles.bullet}>
-          {'\u2022 '}
-          <Text
-            style={styles.link}
-            onPress={() => openLink('https://github.com/berkmancenter/keyring-bifold')}
-          >
-            OpenVTI Keyring Bifold
+          <Text style={styles.link} onPress={() => openLink('https://github.com/OpenVTC/openvti-keyring')}>
+            OpenVTI Keyring (wallet and framework)
           </Text>
         </Text>
 

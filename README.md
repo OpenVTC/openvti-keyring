@@ -453,6 +453,17 @@ We welcome issues and pull requests. Please read
 - **Framework changes** are ordinary pull requests here, under `packages/…`;
   the `keyring-bifold` repository is read-only history.
 
+<!-- origin:start -->
+## Origin
+
+This project is a fork of Keyring (`keyring-wallet`, https://github.com/berkmancenter/keyring-wallet),
+which itself builds on the OpenWallet Foundation's Bifold wallet framework. It has been
+re-branded as OpenVTI Keyring; the original logo is not used here, and the upstream licenses
+and attributions are kept as they were. Wire message types, the `deploy/keyring-*`
+directories and other internal identifiers keep the original's names on purpose, so the app
+keeps interoperating with it.
+<!-- origin:end -->
+
 ## License
 
 Apache 2.0. See [LICENSE](LICENSE).
@@ -461,6 +472,16 @@ Apache 2.0. See [LICENSE](LICENSE).
 
 OpenVTI Keyring builds on open-source work from others:
 
+<!-- origin:start -->
+- [**Keyring**](https://github.com/berkmancenter/keyring-wallet)
+  (`keyring-wallet`): the wallet this project was forked from, and the name it
+  went by before it became OpenVTI Keyring. Keyring began at the
+  [**Applied Social Media Lab**](https://asml.cyber.harvard.edu/advanced-digital-identity/)
+  (ASML) at Harvard's Berkman Klein Center, which started the project and wrote
+  the original repository. We are grateful for that work.
+- [**Applied Technology Lab**](https://www.appliedtechnologylab.org/projects#keyring),
+  also at Harvard, which contributed to Keyring and its development.
+<!-- origin:end -->
 - [**Bifold Wallet**](https://github.com/openwallet-foundation/bifold-wallet), from
   the [OpenWallet Foundation](https://openwallet.foundation/): the wallet
   framework OpenVTI Keyring forks.
@@ -488,11 +509,3 @@ Contributors are listed in [CONTRIBUTORS.md](CONTRIBUTORS.md) and
 - [Applied Social Media Lab](https://asml.cyber.harvard.edu/)
 - [Advanced Digital Identity Project](https://asml.cyber.harvard.edu/advanced-digital-identity/)
 - [keyring-bifold](https://github.com/berkmancenter/keyring-bifold), the framework fork
-
-<!-- origin:start -->
-## Origin
-
-OpenVTI Keyring is a fork of [Keyring](https://github.com/berkmancenter/keyring-wallet), developed at the Applied Social Media Lab, Berkman Klein Center for Internet & Society, Harvard University. Keyring was itself forked from [BC Wallet Mobile](https://github.com/bcgov/bc-wallet-mobile) and [Bifold](https://github.com/openwallet-foundation/bifold-wallet). Their licences and credits are kept (see LICENSE, NOTICE and CONTRIBUTORS.md).
-
-Identifiers inherited from the original keep their original names on purpose, so the app keeps interoperating with it: wire message types such as `keyring/chat/1.0`, the `deploy/keyring-*` directories, and signed fixtures.
-<!-- origin:end -->
