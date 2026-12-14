@@ -93,7 +93,7 @@ profiles that registers:
 
 | `ACTIVE_DEMO_PROFILE`                          | Result                                            |
 | ---------------------------------------------- | ------------------------------------------------- |
-| unset (the default, what ships)                | no demo profiles: a plain OpenVTI Keyring build           |
+| unset (the default, what ships)                | no demo profiles: a plain OpenVTI Keyring build   |
 | `none`                                         | the same as unset                                 |
 | a profile's `id` (`trading-card`, `approver`)  | only that one                                     |
 | `all`                                          | every installed profile, all at once (a demo day) |

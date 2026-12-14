@@ -679,12 +679,15 @@ describe("the room offer against the plugin's room-offer-1.2 vector (plugin #122
       .filter((c) => c.from === 'owner')
       .filter(keyringCanGive)
       .map((c) => [c.name, c] as const)
-  )('with a listing OpenVTI Keyring can give, sent as given, the plugin keeps what the vector says: %s', async (_name, c) => {
-    const { payload } = await keyringSends(c.recordMembers)
-    if (c.recordMembers === undefined) expect(payload).not.toHaveProperty('recordMembers')
-    else expect(payload.recordMembers).toEqual(c.recordMembers)
-    expect(pluginKeepsListing(payload, 'owner')).toEqual(c.expect.recordMembers)
-  })
+  )(
+    'with a listing OpenVTI Keyring can give, sent as given, the plugin keeps what the vector says: %s',
+    async (_name, c) => {
+      const { payload } = await keyringSends(c.recordMembers)
+      if (c.recordMembers === undefined) expect(payload).not.toHaveProperty('recordMembers')
+      else expect(payload.recordMembers).toEqual(c.recordMembers)
+      expect(pluginKeepsListing(payload, 'owner')).toEqual(c.expect.recordMembers)
+    }
+  )
 
   it("a malformed listing that is not a list of strings never reaches the offer: OpenVTI Keyring's reader keeps strings only", () => {
     const notStrings = ROOM_OFFER_12.cases.filter((c) => c.from === 'owner' && !keyringCanGive(c))

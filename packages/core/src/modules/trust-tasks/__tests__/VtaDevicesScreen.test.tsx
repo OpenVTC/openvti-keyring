@@ -181,7 +181,9 @@ describe('your devices', () => {
   })
 
   test('every admin gets a plain name: its label, the browser plugin, or the kind of key', () => {
-    expect(deviceNameKey({ did: OLD, label: 'OpenVTI Keyring — Ada’s iPhone' })).toEqual({ label: 'OpenVTI Keyring — Ada’s iPhone' })
+    expect(deviceNameKey({ did: OLD, label: 'OpenVTI Keyring — Ada’s iPhone' })).toEqual({
+      label: 'OpenVTI Keyring — Ada’s iPhone',
+    })
     expect(deviceNameKey({ did: 'did:key:z6Mk1', label: 'browser-plugin onboarding' }).key).toBe(
       'Devices.BrowserPlugin'
     )

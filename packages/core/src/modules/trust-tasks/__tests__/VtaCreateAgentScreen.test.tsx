@@ -337,7 +337,9 @@ describe('the owner code is handed out only after Face ID', () => {
     showingKey()
     const copy = jest.spyOn(Clipboard, 'setString')
     const tree = show()
-    expect(tree.getByTestId(id('AgentCreateSuggestedLabelValue'))).toHaveTextContent(/^OpenVTI Keyring — Devices\.DefaultName/)
+    expect(tree.getByTestId(id('AgentCreateSuggestedLabelValue'))).toHaveTextContent(
+      /^OpenVTI Keyring — Devices\.DefaultName/
+    )
     expect(tree.getByTestId(id('AgentCreateSuggestedLabelHint'))).toHaveTextContent('VtaLink.SuggestedLabelHint')
     await act(async () => {
       fireEvent.press(tree.getByTestId(id('AgentCreateSuggestedLabelCopy')))

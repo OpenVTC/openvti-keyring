@@ -229,7 +229,10 @@ export async function uploadFile(
   if (begun.alreadyCommitted) return { file, blobRef: blobRefOf(blob) }
   try {
     if (begun.mode !== 'proxied')
-      throw new UploadRefusal('directNotBuilt', `the host offered a ${begun.mode} transfer, which OpenVTI Keyring does not do`)
+      throw new UploadRefusal(
+        'directNotBuilt',
+        `the host offered a ${begun.mode} transfer, which OpenVTI Keyring does not do`
+      )
     // 5: the chunks the host already holds count as sent.
     const missing = new Set(begun.missing)
     let sent = chunks.reduce((n, c, i) => (missing.has(i) ? n : n + c.length), 0)

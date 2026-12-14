@@ -24,7 +24,10 @@ describe('a problem report says what the person saw', () => {
   beforeEach(() => (offerProblemReport as jest.Mock).mockClear())
 
   it("carries the screen's words when the screen said something other than the error's description", () => {
-    reportProblem(failure, "OpenVTI Keyring couldn't reach its message service. Your wallet and everything in it are fine.")
+    reportProblem(
+      failure,
+      "OpenVTI Keyring couldn't reach its message service. Your wallet and everything in it are fine."
+    )
     expect(offerProblemReport).toHaveBeenCalledWith(
       expect.objectContaining({
         title: 'Unable to complete agent initialization',

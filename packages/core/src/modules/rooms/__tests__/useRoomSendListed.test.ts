@@ -75,7 +75,11 @@ describe('a post whose write landed and whose answer did not come back', () => {
     const w = writing()
     w.answers('lost')
     const room = open(w.service)
-    for (const text of ['Testing a message from Keyrinv', 'Testing a message from OpenVTI Keyring', 'Never reached the room'])
+    for (const text of [
+      'Testing a message from Keyrinv',
+      'Testing a message from OpenVTI Keyring',
+      'Never reached the room',
+    ])
       await act(async () => void room.result.current.send(text))
     await flush()
     const byText = new Map(room.result.current.pending.map((p) => [p.text, p.localId]))

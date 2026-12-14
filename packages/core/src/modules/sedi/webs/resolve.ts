@@ -168,7 +168,8 @@ export async function resolveWebs(
   const replay = replayKel(digest, kel.bytes)
   if (!replay.ok) {
     if (replay.cesr) return refuse(replay.cesr, `keri.cesr: ${replay.reason}`)
-    if (replay.limit) return refuse('unsupportedCesr', `keri.cesr: OpenVTI Keyring can't verify this (${replay.reason})`)
+    if (replay.limit)
+      return refuse('unsupportedCesr', `keri.cesr: OpenVTI Keyring can't verify this (${replay.reason})`)
     return refuse('kelNotReplaying', `keri.cesr does not replay: ${replay.reason}`)
   }
   if (replay.state.pre !== id.aid)

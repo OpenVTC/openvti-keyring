@@ -49,7 +49,11 @@ describe('a sealed record read out of its signed body', () => {
 
   it('words and no title: a message, as before (control)', () => {
     const record = opened(sealed({ body: 'Message written in OpenVTI Keyring' }))
-    expect([record.title, record.body, record.notShown]).toEqual([undefined, 'Message written in OpenVTI Keyring', undefined])
+    expect([record.title, record.body, record.notShown]).toEqual([
+      undefined,
+      'Message written in OpenVTI Keyring',
+      undefined,
+    ])
   })
 
   it.each([

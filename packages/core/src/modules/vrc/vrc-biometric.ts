@@ -194,7 +194,8 @@ export async function requestBiometricConfirmationWithUI(
       useBiometry = undefined
     }
     const authMode = !biometricsOnPhone ? 'keyringPinNoBiometrics' : useBiometry === false ? 'keyringPin' : 'biometric'
-    if (authMode === 'keyringPin') logger.info(`${LOG_PREFIX} confirm with the OpenVTI Keyring PIN: Biometric Unlock is off`)
+    if (authMode === 'keyringPin')
+      logger.info(`${LOG_PREFIX} confirm with the OpenVTI Keyring PIN: Biometric Unlock is off`)
     if (authMode === 'keyringPinNoBiometrics') {
       logger.info(`${LOG_PREFIX} confirm with the OpenVTI Keyring PIN: no biometrics set up on the phone`)
     }
@@ -240,7 +241,8 @@ export async function requestOwnerConfirmationWithUI(
   const logger = agent.config.logger
   try {
     const phoneCanAsk = await deviceCanOwn()
-    if (!phoneCanAsk) logger.info(`${LOG_PREFIX} confirm with the OpenVTI Keyring PIN: the phone cannot ask for its lock here`)
+    if (!phoneCanAsk)
+      logger.info(`${LOG_PREFIX} confirm with the OpenVTI Keyring PIN: the phone cannot ask for its lock here`)
     const response: BiometricConfirmationResponse = await requestBiometricConfirmationUI(
       counterpartyName,
       connectionId,
