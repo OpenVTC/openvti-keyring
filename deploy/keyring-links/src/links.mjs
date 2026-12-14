@@ -9,7 +9,7 @@ export const newId = () => randomBytes(16).toString('base64url')
 
 export const ID_RE = /^[A-Za-z0-9_-]{22}$/
 
-/** Out-of-band invitation types a Keyring invitation can carry (`@type` for v1, `type` for v2). */
+/** Out-of-band invitation types an OpenVTI Keyring invitation can carry (`@type` for v1, `type` for v2). */
 export const V1_TYPES = new Set([
   'https://didcomm.org/out-of-band/1.0/invitation',
   'https://didcomm.org/out-of-band/1.1/invitation',

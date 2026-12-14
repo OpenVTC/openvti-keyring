@@ -1,5 +1,5 @@
 /**
- * The memories list, edit and delete on HCP (step 7.29, C10, T16) as the person's Management Client: Keyring sends
+ * The memories list, edit and delete on HCP (step 7.29, C10, T16) as the person's Management Client: OpenVTI Keyring sends
  * `hcp/export`, `hcp/entries/get`, `revise` and `withdraw` to its own VTA through the same {@link HcpVtaPort} every
  * other HCP task uses, so they are signed by the manager identity as the Management Client's own request, and carry
  * NO `accessToken`. Measured live (VTI 3ae5defd, 2026-12-02), see
@@ -106,17 +106,17 @@ export const HCP_TRANSFER_PUT_CHUNK = `${SPEC}transfer/put-chunk/0.1`
 export const HCP_IMPORT_FINALIZE = `${SPEC}import/finalize/0.1`
 
 /**
- * The one purpose Keyring's own reads send with `entries/get` 0.2, which requires a well-formed purpose URI (none, or
+ * The one purpose OpenVTI Keyring's own reads send with `entries/get` 0.2, which requires a well-formed purpose URI (none, or
  * a non-URI, is `malformedRequest`). It is the registry's task-execution purpose, the one the live check used. It is
  * a constant on purpose: a purpose is never made up per call.
  *
- * Only for a VTA older than vta-service 0.92.0, which lists no `entries/get` 0.3: Keyring's own reads send 0.3 with no
- * purpose wherever it is listed (Glenn's rule). Drop it, and the 0.2 branch, once no VTA Keyring talks to is older.
+ * Only for a VTA older than vta-service 0.92.0, which lists no `entries/get` 0.3: OpenVTI Keyring's own reads send 0.3 with no
+ * purpose wherever it is listed (Glenn's rule). Drop it, and the 0.2 branch, once no VTA OpenVTI Keyring talks to is older.
  */
 export const HCP_MANAGEMENT_PURPOSE = 'https://registry.trustoverip.org/dtg/purpose/task-execution/1'
 
 /**
- * The `entries/get` versions Keyring can send, newest first: the first one the VTA lists is sent. 0.3 takes no
+ * The `entries/get` versions OpenVTI Keyring can send, newest first: the first one the VTA lists is sent. 0.3 takes no
  * purpose; 0.2 takes {@link HCP_MANAGEMENT_PURPOSE}.
  *
  * @versionCoverage hcp/entries/get
@@ -124,7 +124,7 @@ export const HCP_MANAGEMENT_PURPOSE = 'https://registry.trustoverip.org/dtg/purp
 export const HCP_ENTRIES_GET_VERSIONS: readonly string[] = [HCP_ENTRIES_GET_03, HCP_ENTRIES_GET_02]
 
 /**
- * The `entries/revise` versions Keyring can send, newest first: the first one the VTA lists is sent. 0.3 takes the
+ * The `entries/revise` versions OpenVTI Keyring can send, newest first: the first one the VTA lists is sent. 0.3 takes the
  * management purpose; 0.2 takes none.
  *
  * @versionCoverage hcp/entries/revise
@@ -132,21 +132,21 @@ export const HCP_ENTRIES_GET_VERSIONS: readonly string[] = [HCP_ENTRIES_GET_03, 
 export const HCP_ENTRIES_REVISE_VERSIONS: readonly string[] = [HCP_ENTRIES_REVISE_03, HCP_ENTRIES_REVISE_02]
 
 /**
- * The `entries/withdraw` versions Keyring can send, newest first (0.3 takes the management purpose).
+ * The `entries/withdraw` versions OpenVTI Keyring can send, newest first (0.3 takes the management purpose).
  *
  * @versionCoverage hcp/entries/withdraw
  */
 export const HCP_ENTRIES_WITHDRAW_VERSIONS: readonly string[] = [HCP_ENTRIES_WITHDRAW_03, HCP_ENTRIES_WITHDRAW_02]
 
 /**
- * The `import` versions Keyring can send, newest first. The request is the same in both.
+ * The `import` versions OpenVTI Keyring can send, newest first. The request is the same in both.
  *
  * @versionCoverage hcp/import
  */
 export const HCP_IMPORT_VERSIONS: readonly string[] = [HCP_IMPORT_02, HCP_IMPORT]
 
 /** The audit reason a withdraw carries (the schema requires one). Not shown to a person. */
-export const HCP_WITHDRAW_REASON = 'Deleted by the person in Keyring'
+export const HCP_WITHDRAW_REASON = 'Deleted by the person in OpenVTI Keyring'
 
 /** One memory, as the screens need it. `text` is absent when the entry is not a plain text (general-context) one. */
 export interface HcpMemoryEntry {
@@ -499,7 +499,7 @@ export const HCP_MAX_CHUNK_SIZE = 262144
 export const HCP_MIN_CHUNK_SIZE = 16384
 /** At most this many chunks in one transfer (the schema's `ChunkIndex` maximum is 4095). */
 export const HCP_MAX_CHUNK_COUNT = 4096
-/** The most one transfer carries, either way: what a VTA takes (64 MiB exactly is accepted) and Keyring will buffer. */
+/** The most one transfer carries, either way: what a VTA takes (64 MiB exactly is accepted) and OpenVTI Keyring will buffer. */
 export const HCP_MAX_TRANSFER_BYTES = 64 * 1024 * 1024
 /** @deprecated the old name of {@link HCP_MAX_TRANSFER_BYTES}. */
 export const HCP_MAX_EXPORT_BYTES = HCP_MAX_TRANSFER_BYTES

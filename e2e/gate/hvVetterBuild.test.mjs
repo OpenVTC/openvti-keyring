@@ -17,7 +17,7 @@ test('kk installs the build over its seated vetter, after booting it', () => {
   assert.ok(boot > 0 && install > boot);
 });
 
-test('hv installs the build over its seated Keyring vetter, after booting it and before the driver', () => {
+test('hv installs the build over its seated OpenVTI Keyring vetter, after booting it and before the driver', () => {
   const src = leg('hv');
   const boot = src.indexOf('sim_boot "$HV_VETTER_UDID"');
   const install = src.indexOf('xcrun simctl install "$HV_VETTER_UDID" "$CAND_APP"');

@@ -23,12 +23,12 @@
  *   `absent`); any other refusal,
  *   or an unreachable VTA, keeps it for the next reconcile (`kept`). `permissionDenied` is "no such grant" only for a
  *   `grantId` never seen in a `grant.issued` event (one the request pre-assigned): for a grant the log showed issued,
- *   it means Keyring is not (or no longer) recognised as Management Client, so the record is kept. The HCP flags turned off meanwhile (`off`) is not
+ *   it means OpenVTI Keyring is not (or no longer) recognised as Management Client, so the record is kept. The HCP flags turned off meanwhile (`off`) is not
  *   a failed revoke: the record is kept and the reconcile stops there.
  *
- * A record with no `grantId` learns it before the revoke, from its approval's start and excluding every grant Keyring
+ * A record with no `grantId` learns it before the revoke, from its approval's start and excluding every grant OpenVTI Keyring
  * holds for the client, and keeps it on the record before anything is sent (`./grantId.ts`). When no `grant.issued`
- * event names it yet, or Keyring cannot tell which one does, there may be no grant of ours: if the grant's
+ * event names it yet, or OpenVTI Keyring cannot tell which one does, there may be no grant of ours: if the grant's
  * `expiresAt` has passed, or (approval in flight) the consent request was denied or expired, there is nothing to
  * revoke and the record is removed (`absent`); otherwise it is kept (`kept`, `grantNotIssued` or `grantAmbiguous`).
  *
@@ -73,7 +73,7 @@ export const HCP_REVOKE_NO_SUCH_GRANT = 'permissionDenied'
 
 /**
  * Whether a refusal means there is no such grant to revoke: `notFound` always; `permissionDenied` only for a grant
- * never seen issued, since for one the log showed issued it means Keyring's issuer is not (or no longer) recognised
+ * never seen issued, since for one the log showed issued it means OpenVTI Keyring's issuer is not (or no longer) recognised
  * as Management Client (VTI hcp.md §4.4), and the grant may well be live.
  */
 const noSuchGrant = (code: string, seenIssued: boolean) =>

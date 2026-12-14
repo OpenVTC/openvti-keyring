@@ -1,10 +1,10 @@
 /**
- * The shared pairing vectors (D63; bam-4 findings 2, 3, 6, 7 and 8, bam-5 R1 to R11), read by Keyring before any
+ * The shared pairing vectors (D63; bam-4 findings 2, 3, 6, 7 and 8, bam-5 R1 to R11), read by OpenVTI Keyring before any
  * pairing code exists: `vectors/pairing.json`, `vectors/fingerprint.json` and `vectors/mediators.json`, written by
  * `scripts/agent-connect/pairing_vectors.py` and copied unchanged into the plugin's fixtures.
  *
  * This reads each case with the rules the plan states, in the plan's order, and holds every case to its recorded
- * outcome. Proofs are checked with Keyring's own `verifyDocumentProof`. The phone's pairing code, when it comes, is held
+ * outcome. Proofs are checked with OpenVTI Keyring's own `verifyDocumentProof`. The phone's pairing code, when it comes, is held
  * to these same files.
  */
 import { createHash } from 'crypto'
@@ -173,7 +173,7 @@ function agentVerdict(c: Answered): { result: string; code?: string } {
   return { result: 'proceed' }
 }
 
-describe('vectors/pairing.json, read by Keyring', () => {
+describe('vectors/pairing.json, read by OpenVTI Keyring', () => {
   it('is the version this reader knows, signed with test keys only, with the cases it was read for', () => {
     expect(pairing.version).toBe(1)
     expect(pairing.testKeysOnly).toBe(true)
@@ -281,7 +281,7 @@ function shownName(did: string): string {
   return `${text.slice(0, 5)}-${text.slice(5, 10)}`
 }
 
-describe('vectors/fingerprint.json, read by Keyring', () => {
+describe('vectors/fingerprint.json, read by OpenVTI Keyring', () => {
   it('is version 1, with a case for each way a DID is named', () => {
     expect(fingerprints.version).toBe(1)
     expect(fingerprints.cases.map((c) => c.did.split(':')[1])).toEqual(['web', 'webvh', 'key', 'peer'])
@@ -306,7 +306,7 @@ function readMediator(m: string): { outcome: 'host' | 'unknownId' | 'malformed';
   return host ? { outcome: 'host', host } : { outcome: 'unknownId' }
 }
 
-describe('vectors/mediators.json, read by Keyring', () => {
+describe('vectors/mediators.json, read by OpenVTI Keyring', () => {
   it("holds 1.0's one entry: wm, the wallet mailbox (R10)", () => {
     expect(mediators.version).toBe(1)
     expect(mediators.mediators).toEqual({ wm: 'mediator-v2.asml.berkmancenter.org' })

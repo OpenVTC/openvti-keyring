@@ -48,7 +48,7 @@ describe('Proof Exchange Integration', () => {
     // (DifPresentationExchangeService now supplies a v2 `basePresentationPayload`
     // when every wrapped credential is VC2.0-shaped LdpVc). Both patches exist
     // independently in this repo's own `.yarn/patches/`/`package.json` and in
-    // the outer `keyring-wallet` repo's, since `bifold` and the outer app are
+    // the outer `openvti-keyring` repo's, since `bifold` and the outer app are
     // separate yarn workspaces with separate dependency trees.
     it('should complete full proof exchange workflow', async () => {
       // Bob requests proof

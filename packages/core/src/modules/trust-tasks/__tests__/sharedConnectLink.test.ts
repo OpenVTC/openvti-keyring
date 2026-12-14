@@ -221,7 +221,7 @@ describe('sanitizeLabel', () => {
 describe('choosing the carriage from the inviter document', () => {
   const doc = (services: Record<string, unknown>[]) => ({ verified: true, services: services as never })
 
-  it("reads Keyring's spelling, TSPTransport with a mediator DID, and prefers it to DIDComm", () => {
+  it("reads OpenVTI Keyring's spelling, TSPTransport with a mediator DID, and prefers it to DIDComm", () => {
     const result = selectService(
       doc([
         { id: '#didcomm', type: 'DIDCommMessaging', serviceEndpoint: { uri: MEDIATOR_DID, accept: ['didcomm/v2'] } },

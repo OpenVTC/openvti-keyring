@@ -25,7 +25,7 @@ export interface AgentChatMountDeps extends AgentChatCarrierDeps {
   events: AgentChatEvents
   /** The VTA linked now: only its agents' mailboxes are opened at the start, and what waited sent. Left out, none. */
   vtaDid?: string
-  /** Keyring's seen ids as receiver. Default: {@link KeyedSeenIdStore} over `agent`. */
+  /** OpenVTI Keyring's seen ids as receiver. Default: {@link KeyedSeenIdStore} over `agent`. */
   seen?: SeenIdStore
 }
 

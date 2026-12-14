@@ -1,6 +1,6 @@
 /**
  * A Guardian card from a state office, received by its link (a QR the guardian scans, or the pickup page's "Open in
- * Keyring"), checked, and kept as the card this phone sends after a yes. In this order, and refused at the first that
+ * OpenVTI Keyring"), checked, and kept as the card this phone sends after a yes. In this order, and refused at the first that
  * fails, with its own reason:
  *
  * 1. the switches (trusted approvers and state-verified approvers; each folds in the SEDI/KERI kill) and K1's root:

@@ -1,7 +1,7 @@
 /**
  * What a request card says about who asks and what for (Alberto's approval
  * loop on al-signer, 10-06): "Someone asks your agent to run
- * vta/contexts/create/1.0", and "Keyring couldn't tell what this would do".
+ * vta/contexts/create/1.0", and "OpenVTI Keyring couldn't tell what this would do".
  *
  * - The task: the common ones in plain words ("create a context"), the rest
  *   by their short name as before.
@@ -86,7 +86,7 @@ const TASK_VERBS: ReadonlyArray<[RegExp, string]> = [
 ]
 
 /**
- * The task in words ("create a context"), or undefined for one Keyring has no
+ * The task in words ("create a context"), or undefined for one OpenVTI Keyring has no
  * words for. A task with a phrase of its own says it; another is put together
  * from what it does (its path's last word) and what to (its family): a request
  * for `vta/contexts/get` read as "run vta/contexts/get/1.0" (10-06).
@@ -143,7 +143,7 @@ export function requestLine(
     ) as string
   }
   const requester = requesterName(approval.requester, context, t)
-  // A task Keyring cannot put in words is not named by its URI in the
+  // A task OpenVTI Keyring cannot put in words is not named by its URI in the
   // sentence; its technical name is under the card's toggle.
   return (
     action

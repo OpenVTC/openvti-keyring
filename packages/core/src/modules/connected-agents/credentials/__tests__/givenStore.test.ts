@@ -1,5 +1,5 @@
 /**
- * What Keyring keeps about each credential it gave (step 7.23, the brief's K23-c step 8), under
+ * What OpenVTI Keyring keeps about each credential it gave (step 7.23, the brief's K23-c step 8), under
  * `keyring/credential-given`, and the give's intent (step 2), under `keyring/credential-give`, both in the wallet's
  * keyed records. Each case has its control.
  */

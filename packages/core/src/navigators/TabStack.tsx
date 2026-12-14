@@ -242,8 +242,8 @@ const TabStack: React.FC = () => {
         return
       }
 
-      // An agent enrolment offer (keyring://vta/enrol?o=…), a community
-      // invitation (keyring://vti/invitation?c=…), a vetter's ticket
+      // An agent enrolment offer (openvti://vta/enrol?o=…), a community
+      // invitation (openvti://vti/invitation?c=…), a vetter's ticket
       // (vetting-ticket:?…) or a bare DID the phone's camera opened through
       // the `did` scheme — ours, not DIDComm OOB links. The same routing the
       // scanner and the paste screen use, and the person is told what

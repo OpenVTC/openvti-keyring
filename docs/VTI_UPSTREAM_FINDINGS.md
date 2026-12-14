@@ -32,7 +32,7 @@ from a report or an issue always lands on the right entry.
 | [VTI-06](#vti-06) | A misplaced configuration key is accepted in silence | Low | **Fixed upstream** (09-23): mediator (affinidi-tdk-rs #886, mediator 0.29.1) and VTC (VTI #1678) now warn at startup about every ignored key by its full dotted path; the VTA already did. No repro needed | A, re-checked on **C** |
 | [VTI-07](#vti-07) | The mediator resolves `functions_file` relative to the working directory | Low | **Resolved upstream** — tdk-rs #843; **verified on our stack** (era H) · **Upstream 09-22:** shipped (tdk-rs #843) — confirmed | A, re-measured on **H** |
 | [VTI-08](#vti-08) | `vta-service` overflows a worker stack creating a context | Medium | Open — workaround · **Upstream 09-22:** already fixed by vti #1526, an ancestor of our era-G build; **re-run without `RUST_MIN_STACK`** to verify | A |
-| [VTI-09](#vti-09) | VTA and VTC disagree on the DIDComm body shape | Medium | Open · **Upstream 09-22:** already fixed (vti #858, 29 Jul) — the VTA tightens to full documents after a deprecation window; Keyring already sends full, signed documents | A |
+| [VTI-09](#vti-09) | VTA and VTC disagree on the DIDComm body shape | Medium | Open · **Upstream 09-22:** already fixed (vti #858, 29 Jul) — the VTA tightens to full documents after a deprecation window; OpenVTI Keyring already sends full, signed documents | A |
 | [VTI-10](#vti-10) | A document's issuer must equal the DIDComm sender | Low | **Confirmed by upstream** — deliberate; specification gap stands · **Upstream 09-22:** declined — design intent, to be documented | A |
 | [VTI-11](#vti-11) | A fresh VTC has an empty ACL and cannot authenticate its own admin | Low | Open · **Upstream 09-22:** shipped — bootstrap runbook, vti #1627 | A |
 | [VTI-12](#vti-12) | A community's advertised transports are fixed at mint | Low | **Answered upstream** (09-23): the `dids edit` → `get-log` → `cnm did-log install` flow is the remedy, now documented in one place (VTI #1679); a community on a DID-hosting server needs only the edit. To confirm on the new pins | A |
@@ -44,18 +44,18 @@ from a report or an issue always lands on the right entry.
 | [VTI-18](#vti-18) | A self-managed DID-hosting daemon without a mediator cannot be registered by a VTA | Medium | Open · **Upstream 09-22:** shipped (webvh #206) — a self-managed daemon always advertises `WebVHHosting` | A |
 | [VTI-19](#vti-19) | The DID resolver bursts a dozen fetches per operation and trips rate-limited hosts | Low | **Resolved upstream** — `verifiable-trust-infrastructure` #1581; not yet on our stack · **Upstream 09-22:** shipped (vti #1581) — confirmed | A |
 | [VTI-20](#vti-20) | A serverless persona mint prints a log nobody serves | **Medium** (raised from Low) | Open — blocked a real run on 2026-09-19; the error names the persona, not the missing registration · **Upstream 09-22:** shipped (vti #1616) | A, re-met on **C** |
-| [VTI-21](#vti-21--no-channel-delivers-an-invitation-to-its-invitee) | No channel delivers an invitation to its invitee | Medium | **Confirmed by upstream** in source · **Upstream 09-22:** shipped — `vtc/invitations/deliver/0.1` (Trust Tasks #581, vti #1648), `message` channel; **Keyring receive/redeem to build** | A |
+| [VTI-21](#vti-21--no-channel-delivers-an-invitation-to-its-invitee) | No channel delivers an invitation to its invitee | Medium | **Confirmed by upstream** in source · **Upstream 09-22:** shipped — `vtc/invitations/deliver/0.1` (Trust Tasks #581, vti #1648), `message` channel; **OpenVTI Keyring receive/redeem to build** | A |
 | [VTI-22](#vti-22--consent-policies-are-inert-unless-configpolicyenforcement-is-on) | Consent policies are inert unless config.policy.enforcement is on | Low | Open · **Upstream 09-22:** decided — default stays off; startup warning when policies exist with enforcement off (vti #1633) | A |
 | [VTI-23](#vti-23--every-operation-a-manager-needs-requires-the-admin-role) | Every operation a manager needs requires the admin role | Medium | Open · **Upstream 09-22:** shipped (vti #1619) — persona mint needs `KeyMint` (initiator holds it); key export is its own admin-only capability; sign via `keys/sign` (Q4) | A |
 | [VTI-24](#vti-24--a-pushed-consent-request-is-queued-not-delivered-to-an-idle-approver) | A pushed consent request is queued, not delivered, to an idle approver | Medium | **Resolved upstream** — `verifiable-trust-infrastructure` #1579 (with VTI-26); **validated live on era H** with a phone approver · **Upstream 09-22:** shipped (vti #1579) — confirmed | A |
-| [VTI-25](#vti-25--on-the-eucalyptus-train-the-card-is-delivered-not-returned) | On the Eucalyptus train the card is delivered, not returned | Medium | **Resolved — ours, not upstream's** (traced 09-24): the `allow` reply has always carried the card inline; Keyring read the credential pushes that arrive *before* it as the reply, and stopped doing so in keyring-bifold 4eddfbd2 (09-17) | B |
-| [VTI-26](#vti-26--a-consent-request-is-pushed-only-to-a-didkey-approver-every-other-approver-needs-the-requester-to-relay) | A consent request is pushed only to a did:key approver; every other approver needs the requester to relay | Medium | **Resolved upstream** — `verifiable-trust-infrastructure` #1579; **validated live on era H** with a phone approver. Keyring's relay stays as the fallback #1579 itself keeps · **Upstream 09-22:** shipped (vti #1579) — confirmed | B |
+| [VTI-25](#vti-25--on-the-eucalyptus-train-the-card-is-delivered-not-returned) | On the Eucalyptus train the card is delivered, not returned | Medium | **Resolved — ours, not upstream's** (traced 09-24): the `allow` reply has always carried the card inline; OpenVTI Keyring read the credential pushes that arrive *before* it as the reply, and stopped doing so in keyring-bifold 4eddfbd2 (09-17) | B |
+| [VTI-26](#vti-26--a-consent-request-is-pushed-only-to-a-didkey-approver-every-other-approver-needs-the-requester-to-relay) | A consent request is pushed only to a did:key approver; every other approver needs the requester to relay | Medium | **Resolved upstream** — `verifiable-trust-infrastructure` #1579; **validated live on era H** with a phone approver. OpenVTI Keyring's relay stays as the fallback #1579 itself keeps · **Upstream 09-22:** shipped (vti #1579) — confirmed | B |
 | [VTI-27](#vti-27--an-authentication-or-acl-refusal-over-didcomm-is-a-problem-report-not-a-trust-task-error) | An authentication or ACL refusal over DIDComm is a problem-report, not a trust-task-error | Low | Open · **Upstream 09-22:** already fixed (vti #1567, 18 Sep) — typed trust-task-error | B |
 | [VTI-28](#vti-28--a-vta-answers-a-reply-with-an-error-and-loops-with-its-did-hosting-daemon) | A VTA answers a reply with an error, and loops with its DID-hosting daemon | **High** | **Resolved upstream** — `vti` #1567 and `affinidi-webvh-service` #202 · **Upstream 09-22:** already fixed (vti #1567, webvh #203) — confirmed | B, re-measured on **C**: gone |
 | [VTI-29](#vti-29--members-who-never-collect-their-cards-silence-the-community-the-mediators-per-sender-queue-cap) | Members who never collect their cards silence the community: the mediator's per-sender queue cap | **High** | **Fixed upstream** — `affinidi-tdk-rs` #828, and re-measured on era E at upstream's stock limits with the per-relationship gate actually live: the ceremony passes · **Upstream 09-22:** shipped (tdk-rs #828, plus #829 for the direct and TSP paths) | B |
-| [VTI-30](#vti-30--a-live-push-can-be-dropped-and-a-client-that-only-listens-never-sees-the-message) | A live push can be dropped, and a client that only listens never sees the message | Medium | **Fixed upstream** — `affinidi-tdk-rs` #830 (their KR-30); on our stack since era E. The client half — acting on an unsolicited `status` — is ours and still open · **Upstream 09-22:** shipped (tdk-rs #830) — Keyring's transport already handles the resync signal | B |
+| [VTI-30](#vti-30--a-live-push-can-be-dropped-and-a-client-that-only-listens-never-sees-the-message) | A live push can be dropped, and a client that only listens never sees the message | Medium | **Fixed upstream** — `affinidi-tdk-rs` #830 (their KR-30); on our stack since era E. The client half — acting on an unsolicited `status` — is ours and still open · **Upstream 09-22:** shipped (tdk-rs #830) — OpenVTI Keyring's transport already handles the resync signal | B |
 | [VTI-31](#vti-31--a-dropped-terminal-error-is-never-acknowledged-so-it-never-leaves-the-senders-queue) | A dropped terminal error is never acknowledged, so it never leaves the sender's queue | **High** | **Fixed upstream** — `affinidi-tdk-rs` #834, with our proposed cause corrected; on our stack since era E, residue not specifically re-measured · **Upstream 09-22:** shipped (tdk-rs #834) — re-run on a current build asked | C |
-| [VTI-32](#vti-32--an-invitation-is-too-large-for-the-channel-it-is-meant-to-travel-on) | An invitation is too large for the channel it is meant to travel on | **High** | Open · **Upstream 09-22:** shipped — `vtc/invitations/deliver/0.1` `offer` channel: a QR-sized offer redeemed by proving the invited DID's key (vti #1648); **Keyring redeem to build** | C |
+| [VTI-32](#vti-32--an-invitation-is-too-large-for-the-channel-it-is-meant-to-travel-on) | An invitation is too large for the channel it is meant to travel on | **High** | Open · **Upstream 09-22:** shipped — `vtc/invitations/deliver/0.1` `offer` channel: a QR-sized offer redeemed by proving the invited DID's key (vti #1648); **OpenVTI Keyring redeem to build** | C |
 | [VTI-33](#vti-33--a-mediator-built-without-its-tsp-feature-drops-every-tsp-frame-in-silence) | A mediator built without its `tsp` feature drops every TSP frame in silence | **High** | New · **Upstream 09-22:** shipped — `tsp` a default feature (tdk-rs #854, mediator 0.28.21; vti #1622) | G |
 | [VTI-34](#vti-34--tsp--true-is-inert-on-a-vta-built-without-the-tsp-feature-and-nothing-says-so) | `tsp = true` is inert on a VTA built without the `tsp` feature, and nothing says so | Medium | New · **Upstream 09-22:** shipped (vti #1620) — the VTA refuses to start with `tsp = true` on a build without it | G |
 | [VTI-35](#vti-35--a-vtc-cannot-advertise-the-tsp-service-it-is-able-to-serve) | A VTC cannot advertise the TSP service it is able to serve | Medium | New · **Upstream 09-22:** shipped (vti #1632) — a self-hosted community answers `did-management/did/register`; `cnm did-log install` replaces our DID-log edit | G |
@@ -65,7 +65,7 @@ from a report or an issue always lands on the right entry.
 | [VTI-39](#vti-39--a-tsp-reply-that-fails-to-send-once-is-lost) | A TSP reply that fails to send once is lost | Low | **Fixed upstream** in affinidi-tdk-rs #883 (SDK 0.26.26, 09-23): the same sealed frame is re-posted on a dropped connection, deduplicated by the mediator; 30 s per request | H |
 | [VTI-40](#vti-40--vta-browser-plugin-a-consent-approve-can-be-recorded-as-a-deny) | vta-browser-plugin: a consent Approve can be recorded as a Deny | Medium | **Fixed upstream**: our patch merged in vta-browser-plugin #272 (09-23), with a grace period and the disclosure window handled too | F |
 | [VTI-41](#vti-41--tsp-rev-3-does-not-cross-two-mediators-no-accept-comes-back-didcomm-does) | TSP Rev 3 does not cross two mediators: no accept comes back; DIDComm does | **High** | **Fixed upstream** in affinidi-tdk-rs #884 (SDK 0.26.27, 09-23) — the accept was posted to the wrong mediator. **Operator requirement remains:** the receiving mediator must admit the relayed hop (`enable_inter_mediator_relay`, or the sender in `relay_trusted_mediators`) — for the Farm, a Farm-side setting | F′ |
-| [VTI-42](#vti-42--a-community-names-withdraw01-as-the-remedy-and-its-didcomm-router-has-never-heard-of-it) | A DIDComm router that has never heard of verbs its own service dispatches (VTC and VTA) | **High** | **Resolved upstream** in VTI #1687 (09-23): the binding envelope is the intended — and now the only — DIDComm carriage for every verb, on both services; refusals of a task-typed message name the envelope and are threaded. Keyring sends it (keyring-bifold#76) | F′ |
+| [VTI-42](#vti-42--a-community-names-withdraw01-as-the-remedy-and-its-didcomm-router-has-never-heard-of-it) | A DIDComm router that has never heard of verbs its own service dispatches (VTC and VTA) | **High** | **Resolved upstream** in VTI #1687 (09-23): the binding envelope is the intended — and now the only — DIDComm carriage for every verb, on both services; refusals of a task-typed message name the envelope and are threaded. OpenVTI Keyring sends it (keyring-bifold#76) | F′ |
 | [VTI-43](#vti-43--a-tsp-reply-sent-before-the-relationship-is-accepted-never-arrives) | A TSP reply sent before the relationship is accepted never arrives | **High** | **Fixed upstream** in VTI #1675 (09-23): a relationship-control frame now completes before anything the same sender sent after it. Recurred on the Farm before the fix reached it (VTA 0.39.0) | F′ |
 | [VTI-44](#vti-44--the-mediator-reads-a-discover-features-query-only-in-its-own-spelling-and-answers-the-specs-with-nothing) | The mediator reads a Discover Features query only in its own spelling, and answers the spec's with nothing | Low | New — read in source at the deployed mediator, the last pre-move commit and the current pin; measured live on a local mediator | I |
 | [VTI-45](#vti-45--a-credential-whose-subject-is-a-persona-cannot-be-presented-the-consent-record-takes-only-a-didkey) | A credential whose subject is a persona cannot be presented: the consent record takes only a did:key | Medium | New — measured on era J with a did:key control, read in source at `bf35b6787` · **Reported upstream** as verifiable-trust-infrastructure#2896 | J |
@@ -82,7 +82,7 @@ predate this index gain a row the next time their plan touches this file.
 
 | Feature | Plan | Questions and findings |
 | --- | --- | --- |
-| A person's own AI agent in Keyring (agent connect) | `docs/plans/agent-connect-plan.md`, ledger `agent-connect-plan/vti-asks.md` | VTI-Q26 (mentions in a room), VTI-Q27 (a VTA-side pairing flow), VTI-Q28 (consumer kind on `acl/grant`), VTI-Q29 (capabilities bound to a context), VTI-Q30 (member-side withdrawal of a leaf), VTI-Q31 (an `agents` room setting), VTI-Q32 (persona-issued credentials), VTI-Q33 (an author's chain with a record), VTI-Q34 (`acl/swap-key` and revoke by `deviceId`), VTI-Q35 (how an owner approves an agent's act: the consent flow, since `stepUp` gates nothing), VTI-Q36 (three starter-mediator measurements), VTI-Q37 (a room-scoped context binding, a convenience since rev 4), VTI-Q38 (a `delegation` member on a room name record), VTI-Q39 (top-level context creation without a super-admin), VTI-Q40 (memory items in the context delete preview), VTI-Q41 (a memory quota and item lifetime), VTI-Q42 (large or binary memory values), VTI-Q43 (a bulk memory clear), VTI-Q44 (the VTA's storage protection mode readable by a client), VTI-Q45 (a private or sealed label for a context; deferred), VTI-Q46 (a stale documentation line on per-entry capability overrides), VTI-Q47 (a typed credential value type for agent memory), VTI-Q48 (`rooms/join/request`), VTI-Q49 (an agent learning who delegated its own ACL entry), VTI-Q51 (a delegate room watch or read), VTI-Q52 (a held credential's stored status), VTI-Q53 (who wrote a memory item), VTI-Q54 (the shared-memory setting and who counts as the person) |
+| A person's own AI agent in OpenVTI Keyring (agent connect) | `docs/plans/agent-connect-plan.md`, ledger `agent-connect-plan/vti-asks.md` | VTI-Q26 (mentions in a room), VTI-Q27 (a VTA-side pairing flow), VTI-Q28 (consumer kind on `acl/grant`), VTI-Q29 (capabilities bound to a context), VTI-Q30 (member-side withdrawal of a leaf), VTI-Q31 (an `agents` room setting), VTI-Q32 (persona-issued credentials), VTI-Q33 (an author's chain with a record), VTI-Q34 (`acl/swap-key` and revoke by `deviceId`), VTI-Q35 (how an owner approves an agent's act: the consent flow, since `stepUp` gates nothing), VTI-Q36 (three starter-mediator measurements), VTI-Q37 (a room-scoped context binding, a convenience since rev 4), VTI-Q38 (a `delegation` member on a room name record), VTI-Q39 (top-level context creation without a super-admin), VTI-Q40 (memory items in the context delete preview), VTI-Q41 (a memory quota and item lifetime), VTI-Q42 (large or binary memory values), VTI-Q43 (a bulk memory clear), VTI-Q44 (the VTA's storage protection mode readable by a client), VTI-Q45 (a private or sealed label for a context; deferred), VTI-Q46 (a stale documentation line on per-entry capability overrides), VTI-Q47 (a typed credential value type for agent memory), VTI-Q48 (`rooms/join/request`), VTI-Q49 (an agent learning who delegated its own ACL entry), VTI-Q51 (a delegate room watch or read), VTI-Q52 (a held credential's stored status), VTI-Q53 (who wrote a memory item), VTI-Q54 (the shared-memory setting and who counts as the person) |
 
 ## Stack under test
 
@@ -103,7 +103,7 @@ particular none are the images a VTA Farm currently offers.
 | **D** | 2026-09-20 | unchanged from C — vta 0.34.1 · vtc 0.11.58 | `b544da04` — the **#829 branch tip**, mediator 0.28.0; this is *not* upstream main, which has since merged #829 and thirteen more (#830–#842) and stands at mediator 0.28.9 | `35244b7` — daemon 0.8.3 |
 | **H** | 2026-09-21 (evening) | `a96fe02f` — upstream main; carries #1579, #1581, #1591–#1593, #1601 and the persona/face work (#1594–#1606); `affinidi-messaging-sdk` 0.26.12 from upstream's own lockfile; `vta` built `--features tsp` | `ad36f0b1` — upstream main, mediator **0.28.11** (#843, #844), `--features tsp` | `5365da7` — upstream main (#205) |
 | **G** | 2026-09-21 | `6bd52cab` as era C, **plus `affinidi-messaging-sdk` 0.26.12** (carries tdk-rs #838) in the lockfile; `vta` built **`--features tsp`**; alice and the community VTA advertise `TSPTransport` (`vta services tsp enable`), the VTC by a DID-log edit (VTI-35) | `15499952` as era E — mediator 0.28.9, rebuilt **`--features tsp`** | `35244b7` — daemon 0.8.3 |
-| **I** | 2026-11-20 | not involved | `c0a69f1e` — the last `affinidi-tdk-rs` commit before the mediator moved to its own repository (#949), 20 commits after the version Keyring deploys (`55580615`, mediator **0.33.1**), default features, built locally; its own Redis, no persistence. The code in question reads identically at `55580615`, `c0a69f1e` and the current pin `7609754e` | not involved |
+| **I** | 2026-11-20 | not involved | `c0a69f1e` — the last `affinidi-tdk-rs` commit before the mediator moved to its own repository (#949), 20 commits after the version OpenVTI Keyring deploys (`55580615`, mediator **0.33.1**), default features, built locally; its own Redis, no persistence. The code in question reads identically at `55580615`, `c0a69f1e` and the current pin `7609754e` | not involved |
 | **J** | 2026-11-28 → 11-29 | `bf35b67872` — tag VTI-Fig, what the VTA Farm runs; vta **0.87.2**, a debug build (`cargo build --locked -p vta-service`), one VTA on localhost serving its own `did:webvh`, reached over its HTTPS binding; `affinidi-messaging-sdk` 0.51.0 and `affinidi-tdk-common` 0.8.0 from its lockfile | `affinidi-messaging-mediator` `f6ed8159a` (v0.53.0), a debug build, the version the wallet's mailbox deploys; `open` configuration; access token 900 s, refresh 86400 s | not involved |
 
 **Era F′ — the Farm's VTAs upgraded, 2026-09-22.** The Farm moved its VTAs from
@@ -114,11 +114,11 @@ lab's 0.34.1. At that commit the Farm's VTAs carry #1591–#1593 (withdraw,
 alone), #1622 (TSP on by default, and setup checks that the mediator carries
 it), #1633 (the enforcement-off warning) and #1634 (`contexts/secrets` requires
 `KeyExport`). They do **not** yet carry #1632, #1642, #1646 or #1648, and #1652
-is not merged. For Keyring:
+is not merged. For OpenVTI Keyring:
 - an un-narrowed admin derives both `KeyMint` and `KeyExport`
   (`vta-service/src/operations/export.rs:69,140` at `d9a5be02`), so a phone
   linked as admin still mints its persona and borrows its keys;
-- Keyring never calls `contexts/secrets`;
+- OpenVTI Keyring never calls `contexts/secrets`;
 - `requestAlreadyOpen` and supplement are live on the Farm as on the lab.
 
 **A correction to era F, measured 2026-09-21.** "Identical to the lab" holds
@@ -307,7 +307,7 @@ they are applying for. Two refusals are declared and distinguished: a request
 that is absent or someone else's answers `notFound` (so a caller cannot probe
 for request ids), and one already decided answers `alreadyDecided`.
 
-**The client half is ours, and it is not yet written.** Keyring has no route
+**The client half is ours, and it is not yet written.** OpenVTI Keyring has no route
 that withdraws a request, so the dead end this finding describes is still a
 dead end in the wallet whatever the server now supports. What it needs: the
 task wired into the VTC client, a control on a deferred request, and the two
@@ -318,7 +318,7 @@ to close. Until then the rule of thumb above still holds for our users.
 **The second half, and the client, since.** `verifiable-trust-infrastructure`
 #1593 adds `vtc/join-requests/supplement/0.1`, which answers a deferral against
 the request already open, so an applicant no longer has to choose between
-withdrawing (losing their place) and waiting. Keyring now speaks both (bifold
+withdrawing (losing their place) and waiting. OpenVTI Keyring now speaks both (bifold
 `877d26f`): a deferred request is supplemented with every statement — the new
 presentation replaces the old one — and withdrawn from a control on the vetting
 screen, with `notFound`, `alreadyDecided` and `notAwaitingEvidence` read from
@@ -342,7 +342,7 @@ application cannot be closed, so the refusal is permanent for that identity.
 A wallet has to present this as a refusal rather than as a verdict — read
 naively it surfaces as an empty verdict, which tells a person nothing.
 
-**Client-side note.** Keyring distinguishes the two document types and shows
+**Client-side note.** OpenVTI Keyring distinguishes the two document types and shows
 the community's sentence with the framework code behind a *Details* control.
 
 **Resolved upstream** by `verifiable-trust-infrastructure` #1592: the refusal
@@ -761,7 +761,7 @@ operational request for anyone hosting a mediator that mobile clients must reach
 `POST /v1/invitations` issues an `InvitationCredential` bound to a DID and
 hands it to the *admin*. Nothing carries it to the invited DID: the operator
 copies it out of band. For a phone, that means a QR/link the admin shows
-(`keyring://vti/invitation?c=…`, our stand-in) — or, the ask: the VTC pushes
+(`openvti://vti/invitation?c=…`, our stand-in) — or, the ask: the VTC pushes
 the credential to the invitee's DID over DIDComm, which every persona already
 advertises a service for. **Measured:** vtc-service 0.11.58, 2026-09-16.
 
@@ -787,7 +787,7 @@ exempt — the earlier appearance of exemption was enforcement being off).
 `webvh/dids/create` (mint a persona) and `keys/export-secret` (borrow a
 persona's key) both call `require_admin` (`webvh.rs`, `keys.rs`). `initiator`
 carries `KeyMint` and `Sign` but is refused both with "admin role required",
-so a Keyring manager must hold `admin`. This is fine once VTI-22 is set
+so an OpenVTI Keyring manager must hold `admin`. This is fine once VTI-22 is set
 (enforcement gates admins too), but it means "least-privilege manager" is not
 achievable for the persona lifecycle in 0.28. **Measured:** 2026-09-17.
 
@@ -800,7 +800,7 @@ approver, but the VTA logs "no mediator route for consent approver — NOT
 notifying" and the request lands in the approver's mediator queue rather than
 its live socket. A client that only enables Pickup 3.0 *live* delivery never
 sees it; an explicit `delivery-request` on connect is needed to drain the
-backlog. (Keyring now sends one.) A second, sharper cause: the VTA only knows
+backlog. (OpenVTI Keyring now sends one.) A second, sharper cause: the VTA only knows
 a reply route for a DID that has **authenticated to it at least once** — a
 consent request pushed to an approver that has never spoken to the VTA is
 dropped ("no mediator route — NOT notifying"), not queued. The client
@@ -826,12 +826,12 @@ message **typed as the task itself**, not the binding envelope, whose body is
 the bare payload `{"credential_response": {"credential": …}}` (an OID4VCI
 credential response, verbatim). A client that only waits for a reply to its
 submit, or that unwraps only the binding envelope, keeps nothing and sees no
-error. Keyring now matches replies by `#response` type and gives the community
+error. OpenVTI Keyring now matches replies by `#response` type and gives the community
 session an inbox for the rest. **Measured:** vtc-service 0.11.58 (train code
 at `460e0ebb`), 2026-09-18.
 
 
-**Resolved — a Keyring defect, not an upstream change.** Traced from source on
+**Resolved — an OpenVTI Keyring defect, not an upstream change.** Traced from source on
 2026-09-24 at `verifiable-trust-infrastructure` `460e0ebb` (the train code this
 was measured on) and `a96fe02f` (the pin in `scripts/openvtc/PINS.json`), both
 read in the pinned `external/` clone:
@@ -846,10 +846,10 @@ read in the pinned `external/` clone:
   `credentials::delivery::deliver_membership_credentials` inside the submit,
   before the handler builds its reply. So the pushes leave the community
   before the `#response`.
-- Until keyring-bifold `4eddfbd2` (2026-09-17), Keyring took the first message
+- Until keyring-bifold `4eddfbd2` (2026-09-17), OpenVTI Keyring took the first message
   after a send as that send's reply. It read an `issue` message as the verdict
   and found no card in it. That is the measurement above, "role first"
-  included. Since `4eddfbd2` Keyring matches a reply by `#response` type (or a
+  included. Since `4eddfbd2` OpenVTI Keyring matches a reply by `#response` type (or a
   trust-task error), and gives the rest to the community session's inbox. It
   takes the card from `verdict.with.vmc` when present
   (`vtiJoin.membershipFromVerdict`) and from the delivery otherwise.
@@ -872,7 +872,7 @@ those the VTA logs *"no mediator route for consent approver — NOT notifying;
 the approver learns of this request only if the requester relays it (a CLI
 cannot)"*. This supersedes VTI-24's reading (it was never about a warm route):
 the refusal carries the VTA-signed `consentRequests`, each addressed to its
-approver, **so that the requester can forward them**. Keyring now does: on
+approver, **so that the requester can forward them**. OpenVTI Keyring now does: on
 `auth:consent_required` it relays each request to its recipient over the
 same mediator session, then re-submits periodically until the grant is
 consumed (the granted notice is route-gated the same way). The upstream
@@ -885,7 +885,7 @@ approver sat upstream of the TSP attempt, the DIDComm forward and the wake
 trigger alike, which is why the symptom arrived from several directions. The
 approver's `DIDCommMessaging` service is now resolved and used; a routable
 approver never falls back to the VTA's own mediator, so the relay remains the
-answer when resolution fails — Keyring keeps it for that case. The PR notes that
+answer when resolution fails — OpenVTI Keyring keeps it for that case. The PR notes that
 live validation against a phone-shaped `did:webvh` approver has not been run;
 that is a run we can offer. The Farm's VTA image (`0.34.1-89ebd895`) is that
 merge commit; the lab is not on it yet.
@@ -896,7 +896,7 @@ Android manager's `keys/export-secret` was held for consent; alice logged
 approver's own mediator as the route, the iPhone approved about three seconds
 later, and the manager collected the grant. One precondition, and it was ours:
 the approver's `did:peer` has to carry a `DIDCommMessaging` service naming its
-mediator **by DID** — what `resolve_mediator_did_with_resolver` reads. Keyring
+mediator **by DID** — what `resolve_mediator_did_with_resolver` reads. OpenVTI Keyring
 had been minting a DIDComm v1 `did-communication` service holding the socket
 URL, which #1579 correctly reads as "no route"; fixed in the client (bifold
 `1fcd7b5`). An approver minted before that fix is still unroutable and is
@@ -917,7 +917,7 @@ a `trust-task-error/0.3` document in the Trust Task envelope, with a typed
 suggests it should — reads the auth refusal as an empty success and carries
 on with nothing. **Measured:** 2026-09-18 — Alice's log says *"refusing trust
 task: DID not in ACL: did:peer:2…"* while the phone, whose manager had
-dropped out of the ACL, showed no error and waited. Keyring now treats a
+dropped out of the ACL, showed no error and waited. OpenVTI Keyring now treats a
 problem-report answer as a refusal (`VtiRefusal(code, comment)`). The upstream
 question is whether the auth gate should speak the same error document as the
 tasks it guards, so one code path covers both.
@@ -1027,11 +1027,11 @@ dropped — by design, the message stays durable in the recipient's inbox
 delivery and never polls therefore loses messages during any burst (VTI-28's
 storm produced one). **Measured:** 2026-09-18 — a vetting statement sat in
 the applicant's inbox with its socket open. Two things on the client side,
-both fixed in Keyring: this mediator's Pickup 3.0 `delivery-request` needs a
+both fixed in OpenVTI Keyring: this mediator's Pickup 3.0 `delivery-request` needs a
 `recipient_did` in the body (`MessagePickupDeliveryRequest`, affinidi-
 messaging-sdk) or it answers a problem-report; and a `delivery` carries
 each queued message as a **base64url attachment** (`Attachment::base64`),
-not `data.json`. Keyring now polls every 15 s. For upstream: the SDK's
+not `data.json`. OpenVTI Keyring now polls every 15 s. For upstream: the SDK's
 extension to the Pickup 3.0 body is undocumented, and a `status` on
 `live-delivery-change` could carry the dropped count so clients know to poll.
 
@@ -1040,7 +1040,7 @@ KR-30), and by the second route: a drop raises a per-connection resync flag and
 the writer sends a Pickup 3.0 `status` carrying the live `message_count` as
 soon as the socket moves again. One caution from the client side, since the PR
 reasons that recovery "needs no new protocol on the client side" — true of the
-protocol, and not automatically true of a client. Keyring, until we fix it,
+protocol, and not automatically true of a client. OpenVTI Keyring, until we fix it,
 drops *every* pickup-protocol frame on arrival, `status` included, because it
 only ever treats pickup as the answer to a request it made. An unsolicited
 `status` therefore reaches a listener that ignores it, and the drop stays
@@ -1051,7 +1051,7 @@ the way ours was. Ours to fix on our side.
 
 **Merged** (2026-09-19) and on our stack since era E (mediator 0.28.9). The
 client half is tracked as M1 of `docs/plans/message-protection-plan.md`; until
-it lands, Keyring's 15-second poll is what recovers a dropped push.
+it lands, OpenVTI Keyring's 15-second poll is what recovers a dropped push.
 
 ### VTI-31 — A dropped terminal error is never acknowledged, so it never leaves the sender's queue
 
@@ -1116,7 +1116,7 @@ An `InvitationCredential` issued for one persona, wrapped as the link a console
 would show, is **6,331 bytes**:
 
 ```
-keyring://vti/invitation?c=<base64url of the whole credential>
+openvti://vti/invitation?c=<base64url of the whole credential>
 ```
 
 A QR code cannot carry it. QR's byte mode tops out at **2,953 bytes** (version
@@ -1256,7 +1256,7 @@ mediator — the request that would have been relayed is gone, and that approver
 is never asked. A set of several approvers is the ordinary shape of a
 "two of three devices" rule, so this is not an edge case.
 
-Keyring now reads a bare `auth:consent_required` as held and re-submits until
+OpenVTI Keyring now reads a bare `auth:consent_required` as held and re-submits until
 the grant lands (bifold `3c9b517`); it cannot recover the relay. Possible
 upstream answers: exempt the consent challenge from the bound, or carry the
 signed requests by reference (a fetch by `correlator`) rather than inline.
@@ -1308,7 +1308,7 @@ WARN vta_service::messaging::service: failed to send TSP reply recipient=did:pee
 ```
 
 `IncompleteMessage` is a pooled connection closed under the request — the
-shape Keyring's own transport met and now retries (the stale keep-alive
+shape OpenVTI Keyring's own transport met and now retries (the stale keep-alive
 socket). The VTA does not retry, so the phone waited out its 30 s and reported
 *"the VTA did not answer"* for a task the VTA had completed, with a key
 already handed over. The DIDComm path queues through a durable outbox; the
@@ -1357,7 +1357,7 @@ Promise.resolve(chrome.runtime.sendMessage({ type: RUNTIME_CONSENT_RESULT, … }
 
 With this change the same sign-in succeeded first time. It is applied
 uncommitted in our `external/` clone, and the diff is kept for an upstream PR.
-Keyring does not ship the plugin; we met this while using upstream's client as
+OpenVTI Keyring does not ship the plugin; we met this while using upstream's client as
 the Farm's admin surface. The plugin's own guidance treats consent prompts as
 security controls, where "one silently lost prompt is a gated action that never
 got its human check". This is the inverse failure: an approval that was given,
@@ -1437,12 +1437,12 @@ a TSP relationship forms across two mediators, as DIDComm does.
   the two mediators' logs around the times above, or their `[security]` and
   `[processors.forwarding]` configuration. We have neither.
 
-**(d) What Keyring does.** keyring-bifold#66: a community whose `TSPTransport`
+**(d) What OpenVTI Keyring does.** keyring-bifold#66: a community whose `TSPTransport`
 names a different mediator than our session's is asked over DIDComm from the
 start, and that choice is remembered per community. On the Farm the first Join
 went from about 34 s to about 10.5 s. Communities on the phone's own mediator
 keep TSP, with #64's TSP→DIDComm fallback as the safety net. The rule reads the
-community's own document, so Keyring returns to TSP automatically once the
+community's own document, so OpenVTI Keyring returns to TSP automatically once the
 relay works.
 
 **Ask.** Upstream or the Farm operator: find where the accept is lost across
@@ -1493,7 +1493,7 @@ Accept first, then the task, and the answer arrives. Dispatch first and it does
 not. Same VTA, same transport, eleven seconds apart.
 
 **What it costs a person.** Every flow whose first task is deliberately sent
-before authorisation. Keyring's no-QR link is exactly that: the phone shows its
+before authorisation. OpenVTI Keyring's no-QR link is exactly that: the phone shows its
 key and signs in *before* an administrator has granted it, so that the screen
 can say "not yet" — and that refusal is the one that is lost. The person is
 left on "I've been added" with nothing to read. Granting the key first and then
@@ -1548,7 +1548,7 @@ was in this build.
 
 ### VTI-42 — A DIDComm router that has never heard of verbs its own service dispatches (a community's, and a VTA's)
 
-> **Resolved upstream, 2026-09-23**, by verifiable-trust-infrastructure#1687 (`fix(vtc)!: a Trust Task over DIDComm rides the binding envelope only`), which names this finding. Upstream took the other branch of the choice below: rather than teaching the router the missing task-typed arms, it removed all twelve, so the binding envelope is the **only** DIDComm carriage for a Trust Task and a task-typed message gets a threaded problem-report. That is a breaking change for any client that sent task-typed. Keyring's community leg moves to the envelope in keyring-bifold#76, which was measured joining the Farm test community with it. Replies are still typed as the document; binding §5's envelope-typed reply is deferred upstream, and Keyring reads both.
+> **Resolved upstream, 2026-09-23**, by verifiable-trust-infrastructure#1687 (`fix(vtc)!: a Trust Task over DIDComm rides the binding envelope only`), which names this finding. Upstream took the other branch of the choice below: rather than teaching the router the missing task-typed arms, it removed all twelve, so the binding envelope is the **only** DIDComm carriage for a Trust Task and a task-typed message gets a threaded problem-report. That is a breaking change for any client that sent task-typed. OpenVTI Keyring's community leg moves to the envelope in keyring-bifold#76, which was measured joining the Farm test community with it. Replies are still typed as the document; binding §5's envelope-typed reply is deferred upstream, and OpenVTI Keyring reads both.
 
 (a) **What happens.** An applicant with an open request is told by the community
 itself to close it with `vtc/join-requests/withdraw/0.1`. Sent as a DIDComm
@@ -1636,7 +1636,7 @@ returns the refusal the caller should get:
 
 So `whoami` — the verb every client calls first — is unreachable over
 task-typed DIDComm on a VTA, exactly as `withdraw` and `supplement` are on a
-VTC. Keyring never hit it because it sends the envelope. Recorded here rather
+VTC. OpenVTI Keyring never hit it because it sends the envelope. Recorded here rather
 than as its own number because it is one defect with one remedy: the envelope
 that upstream already intends, in both services.
 
@@ -1645,7 +1645,7 @@ that upstream already intends, in both services.
 `vtc-service/tests/didcomm_envelope_binding.rs` (upstream's own statement of the
 class, and the envelope as its remedy).
 
-(d) **What we do meanwhile.** Keyring sends Trust Tasks over DIDComm inside the
+(d) **What we do meanwhile.** OpenVTI Keyring sends Trust Tasks over DIDComm inside the
 binding envelope, which reaches the dispatcher for every verb — including on the
 cross-mediator communities where [VTI-41](#vti-41) forces us onto DIDComm — and
 surfaces a problem-report that belongs to a pending ask as a typed refusal
@@ -1688,7 +1688,7 @@ spec-conformant client cannot tell "this mediator serves none of these" from
 "this mediator did not read the question". Credo sends the specification's
 spelling.
 
-**What it costs.** Nothing to Keyring today: our only Discover Features use
+**What it costs.** Nothing to OpenVTI Keyring today: our only Discover Features use
 asks another wallet, not a mediator or an agent. It would cost a client that
 decides what a mediator or VTA supports by asking it, which is what Discover
 Features is for: an empty answer reads as "unsupported".
@@ -1791,7 +1791,7 @@ lab's fixture steps, declared:
 So the persona branch of `present_named` finds the persona's keys and then
 cannot complete.
 
-(d) **What we do meanwhile.** Keyring does not build a credential present on
+(d) **What we do meanwhile.** OpenVTI Keyring does not build a credential present on
 this path for persona-subject cards until it is fixed. Our plan for an agent's
 use of a credential had assumed `present` serves a persona subject, and that
 assumption is withdrawn. The fix we would suggest is that a consent record's data
@@ -1851,7 +1851,7 @@ mediator. On our lab, after a mediator restart we restart the VTA too. The fix w
 would suggest is that a `401` at the upgrade (or from any authenticated request)
 invalidates the pair's cached tokens and authenticates afresh before the next
 attempt. Not measured: the VTA Farm mediator's token lifetime, other TDK clients,
-and Keyring's own phone transport after the same clear.
+and OpenVTI Keyring's own phone transport after the same clear.
 
 ## Beyond VTI
 
@@ -1872,7 +1872,7 @@ the caller as `notFound`. One property above it, `serviceEndpoint` already uses
 `IsStringOrJsonObjectSingleOrArray` — the pattern exists and was not applied.
 
 **Not an OpenVTC defect**: the Farm emits a conformant document and should not
-change. Keyring patches credo-ts (a single-element array collapses to its
+change. OpenVTI Keyring patches credo-ts (a single-element array collapses to its
 string; longer arrays are left alone, since DID Core states no precedence) and
 the fix belongs upstream in credo-ts. Upstream's own browser client resolves
 `did:webvh` through `@openvtc/vti-didcomm-js` with no DID-document class model,
@@ -1937,11 +1937,11 @@ SENDERS=peer node run.mjs`. Variables: `ROUTES=A,B,C`; `ONLY=didcomm|tsp`;
 The double-forward pattern is from
 `crates/messaging/affinidi-messaging-helpers/examples/cross_mediator_forwarding.rs`.
 
-**(d) What Keyring does.** A phone on the Farm needs a `did:peer:2` naming its
-mediator by DID, which Keyring's VTI client DID already carries (bifold
+**(d) What OpenVTI Keyring does.** A phone on the Farm needs a `did:peer:2` naming its
+mediator by DID, which OpenVTI Keyring's VTI client DID already carries (bifold
 `VtiMediatorTransport.createVtiClientDid`). With that, DIDComm to a community on
 another mediator works on every sender route. TSP to `first-vtc` stays
-unproven, and Keyring falls back to DIDComm.
+unproven, and OpenVTI Keyring falls back to DIDComm.
 
 ## Standing up on the Farm (2026-09-22)
 
@@ -1962,7 +1962,7 @@ a hand-off that omits it costs the reader the same.
   and the form only checks that the field is non-empty
   (`vta-browser-plugin` `9643c57`
   `packages/extension/src/manager/panes/access.tsx`), so it works — but the hint
-  suggests otherwise and the key cannot be typed by hand. Keyring's link screen
+  suggests otherwise and the key cannot be typed by hand. OpenVTI Keyring's link screen
   offers Copy and Share for exactly this, so the instruction is "share it to your
   computer, paste it into *Grant access*". The ask to make this scannable is
   VTI-Q10.
@@ -2010,13 +2010,13 @@ VTI-40 and VTI-Q12 to VTI-Q15 postdate v1.27 and are not covered.
 **Wire changes that reach clients.**
 - **vti #1646:** a signed REST `auth/authenticate` must name the service as
   `recipient` (a missing one is `malformedRequest`, another service's is
-  `wrongRecipient`). Keyring's app makes no signed REST Trust Task calls:
+  `wrongRecipient`). OpenVTI Keyring's app makes no signed REST Trust Task calls:
   its VTA and community traffic is signed documents over TSP or DIDComm
   that already name `recipient`. The lab's `vtc-admin.mjs` sets it
   (line 140).
 - **vti #1642:** six capabilities move from `ext.org.openvtc.capabilities` to
-  `capabilities`. Keyring reads none of them.
-- **vti #1615:** `VTCRest` carries `/v1` for newly minted communities. Keyring
+  `capabilities`. OpenVTI Keyring reads none of them.
+- **vti #1615:** `VTCRest` carries `/v1` for newly minted communities. OpenVTI Keyring
   appends `/v1` itself (`vtiAgent.manifestOverRest`), which would double it.
   It falls back to DIDComm rather than failing, but it has to be fixed before a
   new community is used.
@@ -2045,7 +2045,7 @@ with fixes merged the same day. In our own words, and by their public changes:
   relayed hop (`enable_inter_mediator_relay`, or the sending mediator in
   `relay_trusted_mediators`). On the VTA Farm that is the Farm's setting to make;
   until it is, a TSP frame across the Farm's mediators is refused (now with a
-  logged 401 rather than silence), and Keyring stays on DIDComm there.
+  logged 401 rather than silence), and OpenVTI Keyring stays on DIDComm there.
 - **Pins that carry the fixes:** verifiable-trust-infrastructure `main` at or
   after `b07feb4e` (`vta-service` 0.41.0; `vtc-service` still reports 0.11.58, so
   a VTC is pinned by commit), affinidi-messaging-sdk 0.27.1, mediator ≥ 0.29.1,
@@ -2056,8 +2056,8 @@ with fixes merged the same day. In our own words, and by their public changes:
   of `auth:consent_required` details; registry publication follows
   `registryConsent`; and VTC replies to an enveloped request will later carry the
   envelope `type` — a client that correlates by thread or by the document inside
-  (as Keyring does since keyring-bifold#76) is unaffected.
-- ~~**Still owed by us:** a trace of one admission for VTI-25.~~ Done 2026-09-24, from source: the inline card was there all along, and Keyring's old reply matching read the credential pushes that precede it as the reply. See VTI-25.
+  (as OpenVTI Keyring does since keyring-bifold#76) is unaffected.
+- ~~**Still owed by us:** a trace of one admission for VTI-25.~~ Done 2026-09-24, from source: the inline card was there all along, and OpenVTI Keyring's old reply matching read the credential pushes that precede it as the reply. See VTI-25.
 
 ## Open questions and requests
 
@@ -2067,28 +2067,28 @@ carries everything. Numbered `VTI-QN`; numbers are permanent like the findings.
 | # | Ask | Why |
 | --- | --- | --- |
 | ~~VTI-Q1~~ | ~~Is `VTI-Eucalyptus-RC-0` the pin you want a client on, or main?~~ | **Withdrawn 2026-09-21.** We track upstream main, which is also what the Farm runs; the number stays reserved. |
-| VTI-Q2 | Will the reference client keep accepting a DIDComm-carried `vetting/request/0.1`, or must a peer speak TSP Rev 3? | Keyring can do either per build; the answer decides the demo's default. |
+| VTI-Q2 | Will the reference client keep accepting a DIDComm-carried `vetting/request/0.1`, or must a peer speak TSP Rev 3? | OpenVTI Keyring can do either per build; the answer decides the demo's default. |
 | VTI-Q3 | `vtc/vetting/vetters/list/0.1` skips a vetter with no published profile and a vetter with no live grant alike, so absence cannot distinguish *revoked* from *unlisted*. Is a status field, or a by-DID lookup, wanted? | An applicant checking whether its vetter is still live has to fall back to the credential's own status list; a one-line answer from the list route would make the common case cheap. |
 | VTI-Q4 | Is borrowing a persona's signing key from the VTA the expected pattern for signing a Vetting Card (D19), or should the VTA sign it? | We borrow, as the reference client does; confirming it settles our custody model. |
-| VTI-Q5 | Is a Trust Task that links an `openvtc` request to a Keyring device something you would like drafted? | Raised in conversation; we would write it if wanted. |
+| VTI-Q5 | Is a Trust Task that links an `openvtc` request to an OpenVTI Keyring device something you would like drafted? | Raised in conversation; we would write it if wanted. |
 | VTI-Q6 | Does a dry-run gate assume the applicant stores the vetter's statement in the VTA vault (`purpose: vetting`) rather than on the device? | We hold it on the device today. |
 | VTI-Q7 | Could our persona be admitted to the Farm community's (`vtc.ic3.dev`) access list — or is a Full Stack share code the intended route onto a community? | The wallet now connects to our Farm VTA; the community answers `DID not in ACL`, which is the only thing between us and a ceremony on Farm infrastructure. **09-23:** a Farm-portal matter; upstream has passed it to the Farm operators. |
 | ~~VTI-Q8~~ | ~~Will the Farm's mediator be advanced (it reports 0.26.4; VTA and VTC are current)?~~ | **Answered 2026-09-22:** `mediator.ic3.dev` reports **0.28.23**, newer than the lab's 0.28.11, and its DID advertises `TSPTransport`. See [Era F re-measured](#stack-under-test). |
 | VTI-Q9 | Is Full Stack mode (a community of one's own) coming to the staging Farm, which offers VTA Only today? | The vetting ceremony needs a community we administer — publishing criteria, granting a vetter, provoking refusals. **Answered in part 2026-09-22:** Full Stack exists and is enabled **per account** by the Farm operator — the create wizard shows Mode as a fixed *VTA Only* chip, while the portal code carries the whole `full_stack` path (`vtafarm` `693d519` `src/lib/api.ts` `SetupMode`, and the `step_vtc_setup`/`deploy_vtc` status chain). Ours was enabled on request and we now run a Full Stack (`keyring-stack`). A VTA-Only account joins someone else's stack with an **invite code**, pasted under *Customize → Share code*; manual entry of a non-Farm stack's DID host and mediator "may come later". The remaining ask is whether maintainers get Full Stack on request, and what to tell them in a hand-off. **09-23:** a Farm-portal matter; passed to the Farm operators. |
 | VTI-Q10 | Could provisioning a VTA take its admin DID from a phone — a QR the phone scans, or a provisioning API — instead of a paste into the console? | A phone cannot paste into a browser it is not running; our own stack script labels the same step "the paste a QR would replace". Useful to any headless client, and to CI. **Measured on the Farm, 2026-09-22 ([details](#question-details)):** there is still no scannable "link a client" offer; the linking is `pnm acl create` or the browser client's paste-only *Grant access* form. **Answered 2026-09-23:** yes — the enrolment ceremony will be built into the VTA as Trust Tasks (a short-lived offer shown as a QR, the phone's authcrypt submission as proof of possession, an admin-confirmed short code, the ACL entry written atomically), keeping our offer shape and code derivation where they fit. Spec draft to follow. |
 | VTI-Q11 | Should a persona minted by a TSP-capable VTA advertise `TSPTransport` in its own document? | Personas advertise only DIDComm today, so a Rev 3 client reading the document keeps the applicant ↔ vetter leg on DIDComm. |
-| VTI-Q12 | Could a community issue an **open invitation** — one not bound to a subject DID in advance (a bearer or by-reference credential, redeemed by whichever persona presents it)? | A person invited to a community has no persona yet: the admin's `invitations` route needs a `subject_did` (`vtc-service/src/routes/invitations.rs:40-44`), so today the phone must mint a community identity first and show it to the admin before being invited. `subjectLinkage` (`invitation_verify.rs:198-236`) lets a different DID redeem, but links the two at the community. An open invitation — with VTI-32's by-reference delivery — would let "I was invited to X" start from the invitation itself. Keyring's decision for now (2026-09-22) is to send the community identity; this is the ask. **Also on the Farm (2026-09-22, [details](#question-details)):** the hosted admin console's *Invitations* needs an invitee DID too, so there is no open or bearer invitation from the console either. **Answered 2026-09-23:** yes, as a community **policy** decision rather than a wire change: bearer invitations off by default; the join policy sees the invitation kind and any second factor; spec-first. |
+| VTI-Q12 | Could a community issue an **open invitation** — one not bound to a subject DID in advance (a bearer or by-reference credential, redeemed by whichever persona presents it)? | A person invited to a community has no persona yet: the admin's `invitations` route needs a `subject_did` (`vtc-service/src/routes/invitations.rs:40-44`), so today the phone must mint a community identity first and show it to the admin before being invited. `subjectLinkage` (`invitation_verify.rs:198-236`) lets a different DID redeem, but links the two at the community. An open invitation — with VTI-32's by-reference delivery — would let "I was invited to X" start from the invitation itself. OpenVTI Keyring's decision for now (2026-09-22) is to send the community identity; this is the ask. **Also on the Farm (2026-09-22, [details](#question-details)):** the hosted admin console's *Invitations* needs an invitee DID too, so there is no open or bearer invitation from the console either. **Answered 2026-09-23:** yes, as a community **policy** decision rather than a wire change: bearer invitations off by default; the join policy sees the invitation kind and any second factor; spec-first. |
 | VTI-Q13 | Which sign-in should a community administrator use in the admin console, and could the console say so? | Plain *Sign in with VTA wallet* presents the browser client's holder `did:key`; only *VTA-proxied SIOP* presents the VTA DID that the community's access list names. Nothing on the page tells an administrator which one works. [Details](#question-details). **Answered 2026-09-23:** the console's buttons now say which identity each presents (VTI #1679). **Correction to our premise:** since vta-browser-plugin #146 the first button presents the identity bound to that site, or asks; the holder key is only the fallback for older wallets. |
 | VTI-Q14 | What does `registryConsent` on `join-requests/submit` grant, and should a client ask the person for it? | It is stored on the request and shown in the console, but nothing acts on it, and the submit spec defines the field without saying what it grants. [Details](#question-details). **Answered 2026-09-23 — a real defect, fixed:** `registryConsent` was stored and never read (VTI #1682), and the registry published every member regardless (VTI #1691). Publication now follows consent. **The client must ask the person.** On the Farm (2026-09-23, `keyring-test-vtc`, VTC 0.11.58, before #1691) this cannot be seen either way: no trust registry is configured (`GET /v1/registry/records` → 503 *no trust registry is configured for this community*; `/health/diagnostics` shows `syncerEnabled: false`), so nobody is published, consenting or not. All 8 members hold `publishConsent: false`. |
 | ~~VTI-Q15~~ | ~~Does `first-vtc` serve TSP Rev 3 today, and are the Farm and storm mediators on each other's relay allowlists?~~ | **Promoted to [VTI-41](#vti-41--tsp-rev-3-does-not-cross-two-mediators-no-accept-comes-back-didcomm-does) (2026-09-22).** The community serves TSP (same-mediator control: accept in 1.15 s); an accept is never returned across two mediators; the allowlist is not the cause under defaults. |
 | VTI-Q16 | Could a community's manifest, or the VTA and mediator documents, say whether the operator of a member's VTA and of the mediator differs from the VTC's operator, so a client can tell a vetter whether hidden-mode anonymity holds for them? | The hidden-vetter design makes it a deployment rule that the vetter's VTA and the mediator are not run by the VTC's operator: a vetter's VTA can compute every tag its user produces. Nothing a client can read says which operator runs what, so a Farm hosting both a member's VTA and the community's VTC would silently void anonymity. [Details](#question-details). **09-23:** noted in upstream's hidden-vetting design; no change yet. |
-| VTI-Q17 | Could `vta/webvh/dids/create/1.0` take an idempotency key — a retry returning the first mint — or `vta/webvh/dids/list/1.0` carry the label the client sent and the minted keys' ids? | A mint whose answer is lost succeeds at the VTA and fails for the person (measured three times: on the Farm, in the lab, and on a real phone running a shipped build). The client cannot recover it: the list route's record (`vta-sdk/src/webvh.rs` `WebvhDidRecord`) carries neither the label nor the key ids it needs to borrow, so a retry is the only move and it leaves an orphan DID on the VTA and the DID host. [Details](#question-details). **Answered 2026-09-23:** the VTA already accepts a signed top-level `idempotencyKey` on `vta/webvh/dids/create/1.0` (same key within 24 h returns the first mint); to be specified. Keyring sends one per community, reused across retries (keyring-bifold#83). VTI-39's fix should make the lost answer rare. |
+| VTI-Q17 | Could `vta/webvh/dids/create/1.0` take an idempotency key — a retry returning the first mint — or `vta/webvh/dids/list/1.0` carry the label the client sent and the minted keys' ids? | A mint whose answer is lost succeeds at the VTA and fails for the person (measured three times: on the Farm, in the lab, and on a real phone running a shipped build). The client cannot recover it: the list route's record (`vta-sdk/src/webvh.rs` `WebvhDidRecord`) carries neither the label nor the key ids it needs to borrow, so a retry is the only move and it leaves an orphan DID on the VTA and the DID host. [Details](#question-details). **Answered 2026-09-23:** the VTA already accepts a signed top-level `idempotencyKey` on `vta/webvh/dids/create/1.0` (same key within 24 h returns the first mint); to be specified. OpenVTI Keyring sends one per community, reused across retries (keyring-bifold#83). VTI-39's fix should make the lost answer rare. |
 | VTI-Q18 | Could the Full Stack wizard echo the admin DID it imported, and label which component each admin key is for? | The Admin DID step accepts any `did:key` and shows nothing back. A key meant for the VTC was pasted there and became the stack VTA's admin; the mistake surfaced only when the first `pnm` call was refused ("DID not in ACL … has your admin run `vta import-did …`?"). An echo on the session page, and in the Collected DIDs card, would make the step checkable. [Details](#question-details). **09-23:** a Farm-portal matter; passed to the Farm operators. |
 | VTI-Q19 | A VTA answered *not in ACL* for three minutes to a key its ACL already held. Is there a window in which a newly created ACL entry is not yet honoured, or can a refusal be kept for a session or relationship? | Seen once on the Farm, then gone on the retry. A person who has been added is told they have not been, and nothing tells them to wait. Details: [VTI-Q19](#vti-q19-detail). |
 | VTI-Q20 | Which name should a client show for an agent: a verified agent-name shortcut, or the operator's `vta_name`? | Raised in the round-3 report as *Q19* (a different question from this doc's VTI-Q19). **Answered 2026-09-23:** trust the verified agent-name shortcut (`example.com/@name`); `vta_name` (from `config/show`, authenticated) is an operator-set label — show it beside the DID, not instead of it. |
 | VTI-Q21 | How does a member ask what the community holds for it — its membership and role credentials — after a lost push? | Raised in the round-3 report as *Q20*. **Answered 2026-09-23:** a member-side task, `vtc/members/self/credentials/0.1` (no payload, returns the member's own credentials as held), is planned — spec first. |
 | VTI-Q22 | Now that publication follows consent, how does a member withdraw (or give) their own registry consent after admission? | Only the admin verb `vtc/members/update` can set `publishConsent`; there is no member-side task short of leaving (`members/self-remove`, which tombstones the row). [Details](#question-details). |
-| VTI-Q23 | Could a client remove its own ACL entry when it stops using an agent, so unlinking leaves nothing behind? | `delete_acl` refuses the caller's own entry (409 *cannot delete your own ACL entry*) whatever its role, and no self-service verb removes one; `swap_acl` only rotates. Keyring's Unlink therefore forgets the key on the phone and says the entry stays until the agent's owner removes it. [Details](#question-details). |
+| VTI-Q23 | Could a client remove its own ACL entry when it stops using an agent, so unlinking leaves nothing behind? | `delete_acl` refuses the caller's own entry (409 *cannot delete your own ACL entry*) whatever its role, and no self-service verb removes one; `swap_acl` only rotates. OpenVTI Keyring's Unlink therefore forgets the key on the phone and says the entry stays until the agent's owner removes it. [Details](#question-details). |
 | VTI-Q24 | Could a vetter that refuses an applicant's Vetting Card tell the applicant, instead of only logging it? | openvtc's vetter logs *vetting card refused* and answers nothing, so the applicant reads "Card sent — the vetter is checking" and the vetter's screen stays on "waiting for their card". Neither side can see why. [Details](#question-details). |
 | VTI-Q25 | Can a community offer admission by invitation OR by vetting? And can an admin admit an applicant who is waiting for vetting? | A community that publishes any vetting criterion requires vetting of everyone. An invitation neither bypasses it nor can be chosen as the criterion, although the manifest lists both as if either would do. `decide` refuses a Deferred request, so an admin cannot admit that applicant either. [Details](#question-details). |
 | VTI-Q26 | Could a room record carry a registered `mentions` member (the DIDs it addresses), listable by a room profile, and could a presenter be given only the records that mention it, or a read leaf scoped to them? | A person's AI agent in a room is meant to act only when mentioned, but to see a mention it needs a read leaf, and so reads the whole room: mention-only is a client convention, not enforced. No such member or filter in `docs/02-vta/data-rooms.md` or `vti-specs-core/trust-tasks/rooms` at the pin `f7b78e29d`, nor at `origin/main` `71d524572`. Details below. |
@@ -2100,9 +2100,9 @@ carries everything. Numbered `VTI-QN`; numbers are permanent like the findings.
 | VTI-Q32 | Is there a status-hosting path for a W3C credential a persona issues (a delegation credential a person issues to their agent)? (The first part, which VTA task signs such a credential with the persona as issuer, is **answered**: see the last sentences.) | `docs/` and `vti-specs-core` carry VAC and VMC issuance and no VDC (nothing for "DelegationCredential" at the pin beyond a design-note HTML). A client falls back to a short validity re-issued while the entry is active. **Measured on 2026-11-26** on lab VTAs 0.84.0 at `97fda9813` and 0.87.0 at `4e5861d95` (debug builds on localhost over the HTTPS binding, one seeded administrator, not the VTA Farm; command `node vta-run.mjs --only f-sign-as-persona` in `tsp-reference/ref-25-agent-pairing`): `keys/sign-document/0.1`, called by the administrator with the persona's `signingKeyId` and the unsigned credential, returns it unchanged with an `eddsa-jcs-2022` proof under `assertionMethod` by the persona's `#key-0`, and the proof verifies with the key in the persona's DID document. It signs only as the DID the credential's `issuer` names, and an `application` entry is refused it. Fixture deviation: the persona's `did:webvh` was created with no `serverId`, so its log is hosted nowhere and the VTA reads it from its own store. `vta/credentials/issue/0.2` issues as the VTA's own DID, so it is not the task for this. |
 | VTI-Q33 | Could a record's author chain, or the author's delegation credential, travel with a room record, or be a registered record kind (for example a member profile)? | A record carries its author DID only, and the community's member list is administrator-only, so another member's client cannot tell an agent from a person, nor show whose agent it is. Read at `71d524572`. |
 | VTI-Q34 | Could an administrator forbid, or require approval or step-up for, `acl/swap-key` on a delegate's entry; could `acl/revoke` address an entry by `deviceId`; and could an administrator session be told when an entry's subject changes? | `acl/swap-key` is self-service and moves the whole entry, device binding included, to a new DID the caller proves control of (`vta-service/src/operations/acl.rs`: "self-service write is the rotation (`acl/swap-key`)", at the pin; the copy of every member read at `71d524572`). An agent holding its key keeps every grant under a new DID while `acl/revoke` of the old one finds nothing, and the owner's wallet learns of the swap only when it lists. A client works around it with `device/list` and `deviceId`, at the cost of a listing and a re-list. |
-| VTI-Q35 | How does an owner's wallet approve an AI agent's act? Could an owner (not only the operator) put an `application` entry's memory and room writes under `requireConsent` with the wallet in the approver set, and is the consent request pushed to the wallet, in a documented format? (Reframed 2026-11-25; first asked as "which task types does an entry's `stepUp` gate".) | The SDK sends `stepUp` (`approver`, `require`; `vta-sdk/src/client/acl.rs`) and `docs/02-vta/personal-ai-agents.md` Step 5 calls passkey step-up the guardrail. Re-read at the pin `f7b78e29d` on 2026-11-25: the entry's `stepUp` fields gate nothing at runtime, step-up is only ever self-approval (`trust_tasks/policy_gate.rs:250`, `persona.rs:3110`; `step_up.rs:1127` returns early when the recipient is the caller), and `step_up.rs:1276-1282` says someone-else-approves "is the consent flow's job (`requireConsent` + an approver set)". Re-read at `3ee07a12` on 2026-11-25: it does reach the approver. A `requireConsent` disposition raises a pending (`vta-service/src/trust_tasks/policy_gate.rs:277`, `:376`; 900 s, `:43`), the VTA signs one `task-consent/request/0.1` per approver (`consent_request.rs:58`) and, only for a newly raised pending, pushes it through its push engine (TSP > DIDComm > REST; `policy_gate.rs:700`, `step_up.rs:1048`; `deliver_by` 300 s, `consent_request.rs:31`), then rings once (`step_up.rs:1193`); with no route nothing is pushed. The approver answers with `task-consent/decision/0.2` signed for `assertionMethod` (`received.rs:196,227`; `task_consent.rs:118`). Delivery receipts and the mediator wake exist only from `3ee07a12` (not at the pin), and the wake likely needs mediator 0.52. Keyring keeps and answers such a request (`packages/core/src/modules/trust-tasks/module/vtaAgent.ts:571-590`, `3987-4019`, on `main` at `c65701c91`). **Still open:** which task types an `application` entry's memory and room writes are held under, who writes the `requireConsent` rule (policy rules are the operator's), and whether `[policy] enforcement` is on (off by default, `vta-config/src/lib.rs:211-216`). Read, not run end to end. |
+| VTI-Q35 | How does an owner's wallet approve an AI agent's act? Could an owner (not only the operator) put an `application` entry's memory and room writes under `requireConsent` with the wallet in the approver set, and is the consent request pushed to the wallet, in a documented format? (Reframed 2026-11-25; first asked as "which task types does an entry's `stepUp` gate".) | The SDK sends `stepUp` (`approver`, `require`; `vta-sdk/src/client/acl.rs`) and `docs/02-vta/personal-ai-agents.md` Step 5 calls passkey step-up the guardrail. Re-read at the pin `f7b78e29d` on 2026-11-25: the entry's `stepUp` fields gate nothing at runtime, step-up is only ever self-approval (`trust_tasks/policy_gate.rs:250`, `persona.rs:3110`; `step_up.rs:1127` returns early when the recipient is the caller), and `step_up.rs:1276-1282` says someone-else-approves "is the consent flow's job (`requireConsent` + an approver set)". Re-read at `3ee07a12` on 2026-11-25: it does reach the approver. A `requireConsent` disposition raises a pending (`vta-service/src/trust_tasks/policy_gate.rs:277`, `:376`; 900 s, `:43`), the VTA signs one `task-consent/request/0.1` per approver (`consent_request.rs:58`) and, only for a newly raised pending, pushes it through its push engine (TSP > DIDComm > REST; `policy_gate.rs:700`, `step_up.rs:1048`; `deliver_by` 300 s, `consent_request.rs:31`), then rings once (`step_up.rs:1193`); with no route nothing is pushed. The approver answers with `task-consent/decision/0.2` signed for `assertionMethod` (`received.rs:196,227`; `task_consent.rs:118`). Delivery receipts and the mediator wake exist only from `3ee07a12` (not at the pin), and the wake likely needs mediator 0.52. OpenVTI Keyring keeps and answers such a request (`packages/core/src/modules/trust-tasks/module/vtaAgent.ts:571-590`, `3987-4019`, on `main` at `c65701c91`). **Still open:** which task types an `application` entry's memory and room writes are held under, who writes the `requireConsent` rule (policy rules are the operator's), and whether `[policy] enforcement` is on (off by default, `vta-config/src/lib.rs:211-216`). Read, not run end to end. |
 | VTI-Q36 | Mediator: is there a documented self-service ACL path for a `did:key` client on a closed mediator; and could a forward to a `did:peer` whose service names another host be refused at send rather than accepted and dropped? (The third part, a documented per-sender queue cap with a `Retry-After` on its refusal, is **answered**: see the last sentence.) | **Re-measured on 2026-11-26** on the mediator the wallet mailbox is pinned to (`affinidi-messaging-mediator` v0.53.0 at `f6ed8159a`), a debug build from source on loopback with its own Redis, not on the VTA Farm; command `lab/mediator.sh up <open\|deny>` then `node run.mjs` in `tsp-reference/ref-25-agent-pairing`. With `global_acl_default = DENY_ALL`, authentication still succeeds, a send with a session is refused 403 `e.p.authorization.send`, a send with none 401, and the socket upgrade is refused (close 1006); the self-service path was not tried. On the open configuration (`external_forwarding` on), a forward to a `did:peer` whose service names another host returns 200 and is not delivered within 8 s (the run did not wait for the abandonment); with `external_forwarding` off it is delivered locally when that DID holds an account there. Belongs with the mediator's maintainers, as VTI-05 to VTI-07 do. **Answered at v0.53.0:** the queue cap is documented (`ERRORS.md`, "Queue-limit refusals (61, 62, 95) include a `Retry-After` header") and measured: 50 messages accepted, the 51st refused 503 `e.p.limits.queue.peer` with `Retry-After: 30`. The first measurement (2026-11-20, starter image `e6e2c636`, 0.48.0) saw the 50th refused with no recovery hint. |
-| VTI-Q37 | Could an ACL entry's context scope be bound to a room (an `act` that differs by the room the holder is acting in), or could a presenter leaf carry the contexts its holder may use, enforced on `vta/memory/*`? | A person who keeps several memory contexts (one for a college's room, one for a clinic's) and lets one agent into both rooms wants the agent to use only the matching context in each. Today `act` is per entry and covers each named context and its subtree (`vta-sdk/src/acl.rs`, `ActScope::covers`), and `vta/memory/*` is gated on `require_context` alone, so an entry that holds both contexts reads both from either room; the per-room choice can only be a rule the agent's software keeps. The enforced form today is one entry per distinct memory set, and since 2026-11-24 it is the design: Keyring binds an agent to a fixed set on its entry and uses another agent for another set, so this ask is a convenience, not the boundary. Read at the pin `f7b78e29d` on 2026-11-23; details below. |
+| VTI-Q37 | Could an ACL entry's context scope be bound to a room (an `act` that differs by the room the holder is acting in), or could a presenter leaf carry the contexts its holder may use, enforced on `vta/memory/*`? | A person who keeps several memory contexts (one for a college's room, one for a clinic's) and lets one agent into both rooms wants the agent to use only the matching context in each. Today `act` is per entry and covers each named context and its subtree (`vta-sdk/src/acl.rs`, `ActScope::covers`), and `vta/memory/*` is gated on `require_context` alone, so an entry that holds both contexts reads both from either room; the per-room choice can only be a rule the agent's software keeps. The enforced form today is one entry per distinct memory set, and since 2026-11-24 it is the design: OpenVTI Keyring binds an agent to a fixed set on its entry and uses another agent for another set, so this ask is a convenience, not the boundary. Read at the pin `f7b78e29d` on 2026-11-23; details below. |
 | VTI-Q38 | Could `rooms/_shared` register a `delegation` member on the `memberProfile` record (the author's DTG delegation credential and its acceptance), so a room's profile can list it and any member can verify whose agent an author is? | A member's AI agent posts in a room as a presenter under its own DID. Another member who taps it sees a DID and, at most, the name the agent gave itself, which is "a claim, not a verified one" (`data-rooms.md`, "Names"). The record members a profile may list are a registered set, and none can carry the delegation; the leaf chain that records who equipped the presenter is checked by the host and not shown to members. So a client can show whose agent an author is only for its own agents, from local records. Read at the pin `f7b78e29d` on 2026-11-23. |
 | VTI-Q39 | Could a session that is not an unrestricted administrator create **top-level** contexts, for example a `context-create` entry allowed to create roots under a reserved prefix, and could a scoped administrator rename the display `name` of a context it created? | A person's wallet creates one context per memory an AI agent is given. A root context needs unrestricted act authority (VTI-CTX-020), the `context-create` capability reaches sub-contexts only, and `vta/contexts/update` is super-admin only, so a wallet that is not a super-admin cannot make a memory at the root or rename one. The workaround is a parent made once by a super-admin. Read at `4e5861d95` on 2026-11-24; details below. |
 | VTI-Q40 | Could `vta/contexts/preview-delete` and the `delete` refusal count **memory items** with what a context holds? | `delete_context` purges a context's memory (`purge_context_rows`), but the preview and the not-empty refusal count sub-contexts, keys, DIDs, ACL entries and templates only, so a context holding only memory deletes without `force` and the person is shown no loss. A client has to count items itself. Read at `4e5861d95` on 2026-11-24. |
@@ -2115,7 +2115,7 @@ carries everything. Numbered `VTI-QN`; numbers are permanent like the findings.
 | VTI-Q47 | Could `vta/memory/*` carry a **typed credential value** beside text (typed verification, status awareness, a larger cap or a reference), so attestable data can be held in an agent's memory and shared? | A memory value is UTF-8 text of at most 64 KiB and no blob type was found; a wallet gives an agent a credential as a JSON text envelope written by the wallet from a consented, selective presentation (`vault/credentials/present/0.1`). Read at `4e5861d95` on 2026-11-24 (`operations/app_state.rs:94,558-575`, `vta-vault/src/present.rs:1-40`). |
 | VTI-Q48 | Could a room have a **join request** (`rooms/join/request/0.1`) that a person's wallet can send after scanning a code? | Admission is push-shaped and `data-rooms-joining.md:11-25,122-131` is a proposal that recommends waiting; a wallet works around it with its own join message and the VIC flow. Read at `4e5861d95` on 2026-11-24. |
 | VTI-Q49 | Could an agent learn **who delegated its own ACL entry** (`delegatedBy`), or the resolved granter (`delegatedBy`, else `createdBy`), served to the entry itself, for example in `auth/whoami`? | A person's wallet introduces its chat identity to their AI agent in a document signed by the administrator who granted the agent's entry, and the agent accepts it only from that key (agent-connect plan D51, recorded in #1188). An agent can learn the entry's `createdBy`: its own `acl/swap-key/0.1` answer at pairing returns the entry with it (`vta-service/src/trust_tasks/acl.rs:627-636`, `vta-sdk/src/protocols/acl_management/entry.rs:340`). It cannot learn `delegatedBy`, which names the granter when the entry was written on someone's behalf. `auth/whoami/0.1` answers `session`, `roles`, `scopes` and `capabilities` (`auth.rs:755-758`); `acl/show/0.3` needs an administrator or an initiator (`operations/acl_v0_3.rs:677`, `require_manage`); and the swap answer's entry has no `delegatedBy`. A lab works around it by declaring the granter by hand. Read at `vta-service-v0.84.0` (`97fda9813`), `vta-service-v0.87.2` (`6e0ea69ab`, the same 0.87.2 that VTI-Fig `bf35b6787` releases) and `origin/main` (`0a749f27f`) on 2026-11-29. |
-| VTI-Q50 | Could a memory reserve a **key prefix only an administrator may write** (for example `credential/`), so an item a person's wallet writes there cannot be rewritten by the agent that reads it? | **Candidate ask, from agent connect step 7.23 (ruling 6).** An agent holding `memory-write` on a memory may write any key in it: `vta/memory/put` admits a write by the caller's capability and context alone and never looks at the key (`vta-service/src/trust_tasks/memory.rs`, `admit`: `caller_has_capability(…, MemoryWrite)` and `require_context(context_id)`). A wallet that gives an agent a credential writes it under `credential/<id>` in the agent's memory, so the agent can overwrite it with any text. A full presentation would no longer verify after an edit, but the claims-only form a wallet writes when the presentation is over 64 KiB carries no signature. Keyring keeps a digest of what it wrote and shows a changed item, and never overwrites one it did not write (step 7.23's K23-c and K23-d); it cannot stop the write. Read at VTI-Fig `bf35b6787` on 2026-11-29; not measured on the lab. Numbered after main's VTI-Q49 (main goes on at VTI-Q51), so the two registers merge without a clash. |
+| VTI-Q50 | Could a memory reserve a **key prefix only an administrator may write** (for example `credential/`), so an item a person's wallet writes there cannot be rewritten by the agent that reads it? | **Candidate ask, from agent connect step 7.23 (ruling 6).** An agent holding `memory-write` on a memory may write any key in it: `vta/memory/put` admits a write by the caller's capability and context alone and never looks at the key (`vta-service/src/trust_tasks/memory.rs`, `admit`: `caller_has_capability(…, MemoryWrite)` and `require_context(context_id)`). A wallet that gives an agent a credential writes it under `credential/<id>` in the agent's memory, so the agent can overwrite it with any text. A full presentation would no longer verify after an edit, but the claims-only form a wallet writes when the presentation is over 64 KiB carries no signature. OpenVTI Keyring keeps a digest of what it wrote and shows a changed item, and never overwrites one it did not write (step 7.23's K23-c and K23-d); it cannot stop the write. Read at VTI-Fig `bf35b6787` on 2026-11-29; not measured on the lab. Numbered after main's VTI-Q49 (main goes on at VTI-Q51), so the two registers merge without a clash. |
 | VTI-Q51 | Could a **delegate watch or read a room it is present in**: `rooms/keys/watch` for a delegate holding `roomPresent`, or `rooms/keys/read` and `rooms/keys/browse` with `roomPresent`? | A person's AI agent, a delegate holding `rooms/keys/present`, has to notice when its owner mentions it in a room. In VTI's task table `rooms/keys/watch/0.1` is "refused to a delegate" and `0.2` is "as 0.1", and `rooms/keys/browse` and `rooms/keys/read` need the `roomOpen` capability (`docs/02-vta/data-rooms.md:2506-2507,2514-2515`), so neither a watch nor a VTA-mediated read is open to it. A wallet works around it: the agent lists the room's records from the host itself, polling each room at a fixed interval (agent-connect plan D53, recorded in #1212), so a mention is seen up to one interval late. Read at `origin/main` (`0a749f27f`) on 2026-11-29. |
 | VTI-Q52 | Could a holder client **read the stored status of a credential it already knows by id**: `vault/credentials/get` (a 0.3) also returning the stored `status` (and `lifecycle`), or a small `vault/credentials/status` task, without changing what search surfaces? | A wallet hands a credential from the VTA's vault to one of the person's agents, and wants to show that credential's state later (valid, expired or revoked). `vault/credentials/query/0.1` excludes a revoked or expired credential after the filter match, even when the caller asks for `status = revoked` (`vta-vault/src/query.rs:337-343`, `is_excluded_status` at `:402`, §14 invariant 5). That is the documented behaviour, and it is right for the present path. Its schema's `CredentialStatus` still lists `revoked` and `expired`, but a credential in either state is never returned. `vault/credentials/get/0.2` answers `format` with `credential` or `credentialBase64`, and `ext`; the response allows no other member, so it carries no status (`vti-specs-core/trust-tasks/vault/credentials/get/0.2.bundle.json`). The VTA does know the answer: the holder-side status refresh resolves the issuer's status list and stores `CredentialStatus` on the stored envelope (`vta-vault/src/status.rs:1-13`). A wallet works around it by reading the issuer's status list on the phone. Read at VTI-Fig `bf35b6787` (vta-service 0.87.2) on 2026-11-30. **Asked upstream** as VTI #2937 (2026-11-30). |
 | VTI-Q53 | Could the VTA **record who wrote each memory item**, and return the writer's DID on `vta/memory/list` and `get` as a read-only member, in new task versions? | A wallet shows a person who saved each memory and lets them adopt an agent's item as their own, so it can be shared over HCP; and HCP's one-store design (VTI #3027, `docs/05-design-notes/hcp-memory-one-store.md` at `bd7d6dff8` on `main`) needs the writer to tell a person-declared item from a model-inferred one. A `vta/memory/list/0.3` item carries `contextId`, `key`, `version`, `deleted`, `updatedAt` and the value, and no writer (`vta-service/src/trust_tasks/memory.rs:239-256` at `97fda9813`). Every write before the writer is recorded stays without one for good, so the record is wanted early. Read at `97fda9813`; not measured on the lab. **Asked upstream** on #3027 (2026-12-05); VTI answered that the record lands first and the read-only writer needs new task versions. Ledger AC-41. |
@@ -2175,8 +2175,8 @@ identical apart from the stored flag.
 `vtc-service/src/join/orchestrate.rs:277`;
 `trust-tasks/join-requests/submit/1.0/spec.md:18,40` names the field with no
 semantics. In `openvtc`, `openvtc-core/src/join.rs:248` hard-codes `false`, and
-so does Keyring (bifold `modules/trust-tasks/module/vtiAgent.ts:717`).
-(d) Keyring sends `false` and does not ask. Once upstream defines the effect,
+so does OpenVTI Keyring (bifold `modules/trust-tasks/module/vtiAgent.ts:717`).
+(d) OpenVTI Keyring sends `false` and does not ask. Once upstream defines the effect,
 the "Get vetted" apply step gains a plain opt-in.
 
 **VTI-Q16 — operator separation for hidden vetting.**
@@ -2194,11 +2194,11 @@ upstream yet. What can be observed today is that neither a VTA's document, a
 mediator's, nor a VTC's manifest carries an operator identity. Checked at VTI
 `187ad9cd`; to be re-checked at `3dcbfe98`.
 (c) openvtc `docs/design/vetting-process.md` §14.2 (V2: "k-of-n proofs over
-hidden vetters"). A Keyring plan covering this is forthcoming.
+hidden vetters"). An OpenVTI Keyring plan covering this is forthcoming.
 (d) Meanwhile: the Farm currently satisfies the rule (it hosts VTAs and a
 mediator, while `first-vtc` runs on another operator's stack). Our
 single-host lab never does, so no demo on it may call vetters anonymous
-from the community. Keyring will show a warning on the community screen
+from the community. OpenVTI Keyring will show a warning on the community screen
 once a source field exists. Related to VTI-Q6: in hidden mode an
 attestation is stored and verified in the applicant's VTA, so for that
 mode the answer to Q6 is "the VTA's vault, not the device".
@@ -2218,7 +2218,7 @@ This is a precondition, not a refusal, and no error is shown. (b) VTC 0.11.58
 - `vtc-service/src/routes/invitations.rs:44` declares `subject_did: String`
   (required), `:105` requires it to be a DID, and `:112-118` refuses a current
   member (`409 … is already a current member`).
-(d) Keyring sends the community identity to the admin first.
+(d) OpenVTI Keyring sends the community identity to the admin first.
 
 **VTI-Q10 on the Farm.** (a) The Farm has no scannable "link a client" offer.
 A person links a device with `pnm acl create`, or with the browser client's
@@ -2264,7 +2264,7 @@ delay the answer; then call `vta/webvh/dids/list/1.0` and try to identify the
 DID just minted. For reference, `pnm`'s own mints answer in 4–5 s over both TSP
 and DIDComm.
 (c) `vta-sdk/src/webvh.rs`, `WebvhDidRecord`.
-(d) Keyring retries the mint, which works, and leaves the orphan DID in place.
+(d) OpenVTI Keyring retries the mint, which works, and leaves the orphan DID in place.
 
 **VTI-Q18 — the Full Stack wizard does not say which admin DID it imported.**
 (a) The wizard's Admin DID step accepts any `did:key` and gives no echo of what
@@ -2283,7 +2283,7 @@ key actually landed.
 hand-off):* `pnm setup continue` **rotates** the wizard's temporary admin
 `did:key` onto a long-lived one, so an operator who checks the ACL for the key
 they pasted finds a different super admin, created by it. This is the same
-temp-then-rotate model Keyring uses when a phone links a VTA.
+temp-then-rotate model OpenVTI Keyring uses when a phone links a VTA.
 
 
 
@@ -2323,7 +2323,7 @@ admin gate"); `vtc-service/src/registry/mod.rs:10-18` names the only two
 sources of the flag (the applicant's submit, or an admin `members/update`);
 `docs/03-vtc/trust-registry.md` "Consent can change after admission". The only
 member-side exit is `trust-tasks/members/self-remove/1.0`.
-(d) Keyring is adding an opt-in to its apply step, off by default. Its copy has to
+(d) OpenVTI Keyring is adding an opt-in to its apply step, off by default. Its copy has to
 say that only a community admin can remove the listing later, and a
 self-service switch in the member's settings waits on this.
 
@@ -2348,7 +2348,7 @@ delete your own ACL entry")`. Present since the initial import (`22f94080`,
 2026-02-26), so the Farm's VTA 0.39.0 behaves the same. `swap_acl` just below it
 is the self-service rotation. Plugin: `packages/extension/src/offscreen.ts`
 `doForgetHolderRecord` (local only).
-(d) Keyring's "Unlink this agent" (keyring-bifold `feat/unlink-agent`) is local
+(d) OpenVTI Keyring's "Unlink this agent" (keyring-bifold `feat/unlink-agent`) is local
 only. It closes the session, forgets the stored link and the phone's manager
 key, and tells the person that the agent may still list this phone until its
 admin removes it, and that the entry can't be used because the phone has
@@ -2360,9 +2360,9 @@ drop the sentence.
 that does not verify, an expired or over-long card, a card for a replaced
 session), it logs a warning and does nothing else. The applicant gets no
 answer, and the vetter's desk shows no change. On 2026-09-24 a run looked
-exactly like that: an openvtc vetter and a Keyring 219 applicant,
+exactly like that: an openvtc vetter and an OpenVTI Keyring 219 applicant,
 five cards sent, the desk stuck on "waiting for their card", and the vetter
-reopening the session to try again. The cause was Keyring's
+reopening the session to try again. The cause was OpenVTI Keyring's
 (keyring-bifold#108: the card's identity commitment hashed an extra member).
 But nothing either person could see pointed to it, and it took reading both
 codebases to find. Expected: a refusal the applicant receives, a
@@ -2378,7 +2378,7 @@ handler. `Err(e) => { warn!(%sender, error = %e, "vetting card refused");
 Handled::default() }`: no notice, no reply. The check itself is VTI's
 `verify_card` (`vta-sdk/src/vetting/card.rs`, at `a96fe02f`). The other
 refusals in the same file follow the same pattern.
-(d) Keyring's applicant can only show what it hears. With a refusal it would
+(d) OpenVTI Keyring's applicant can only show what it hears. With a refusal it would
 say "The vetter couldn't accept your card" and offer to send it again or
 start over, instead of "the vetter is checking" indefinitely.
 
@@ -2416,10 +2416,10 @@ VTC 0.11.58):
   `vetting`, and `select_criterion` falls back to the first of them, so a
   digest naming a non-vetting criterion is ignored;
 - the decide route refuses anything that isn't Pending.
-(d) Keyring now says what the community decided, not "You're a member"
+(d) OpenVTI Keyring now says what the community decided, not "You're a member"
 (keyring-bifold, 220): "needs a vetter's statement", with the way into
 vetting. It no longer describes an invitation as enough on a community that
-vets. Keyring's harness checks the community's answer. The cause of Keyring
+vets. OpenVTI Keyring's harness checks the community's answer. The cause of OpenVTI Keyring
 showing "member" was ours, and it is fixed. This question is only about what a
 community can offer.
 
@@ -2539,7 +2539,7 @@ file store.
 | 1.57 | 2026-11-29 | **VTI-46 reported upstream** as affinidi-tdk-rs#1193. **VTI-45:** the identifier rule behind `keys/create` and `keys/import` cited by line (`vta-sdk/src/identifier.rs:29`, `:61`; `vta-service/src/operations/keys/records.rs:138`, `:414`), read at `bf35b6787`. |
 | 1.56 | 2026-11-29 | **VTI-45** (new): at VTI-Fig `bf35b6787` a credential whose subject is a persona cannot be presented, because the consent record `present` makes first checks its proof against a `did:key` only (`vta-vault/src/consent.rs:272`); a `did:key` subject presents, which is the control. **VTI-46** (new): after a mediator loses its sessions, a VTA retries its dead access token on every WebSocket upgrade (401) until the token is due for refresh, about 15 minutes at a 900 s lifetime, because the TDK WebSocket transport never invalidates its cached token on a 401; a restart that keeps the store is the control. **Era J** added. |
 | (feat/agent-connect) | 2026-11-26 | **VTI-Q36 re-measured and narrowed** on the mailbox's pinned mediator (v0.53.0, `f6ed8159a`; lab, loopback, debug build): the queue cap and its `Retry-After` are documented and measured (50 accepted, the 51st 503 with `Retry-After: 30`), so that part is answered; the closed-mediator and other-host parts stay open with the new measurements. No new finding: a forward that never makes an account, and a 401 for a sender with no session on a mediator that is not a relay, are documented behaviour since 0.52.0 and are recorded in `docs/plans/agent-connect-plan.md` §2.4 as ours to design for. **VTI-Q32 narrowed:** the signing half is answered on lab VTAs 0.84.0 and 0.87.0 (`keys/sign-document/0.1` signs a credential as the persona, unchanged, and the proof verifies); status hosting stays open. |
-| 1.55 | 2026-11-25 | **VTI-Q35 narrowed:** the consent request is pushed to the approver set (`task-consent/request/0.1`, through TSP, DIDComm or REST; delivery receipts and the mediator wake from `3ee07a12`) and answered with `task-consent/decision/0.2` signed for `assertionMethod`, which Keyring already does; still open are which tasks an agent's writes are held under, who writes the rule and whether enforcement is on. Read at `3ee07a12`. |
+| 1.55 | 2026-11-25 | **VTI-Q35 narrowed:** the consent request is pushed to the approver set (`task-consent/request/0.1`, through TSP, DIDComm or REST; delivery receipts and the mediator wake from `3ee07a12`) and answered with `task-consent/decision/0.2` signed for `assertionMethod`, which OpenVTI Keyring already does; still open are which tasks an agent's writes are held under, who writes the rule and whether enforcement is on. Read at `3ee07a12`. |
 | 1.54 | 2026-11-25 | **VTI-Q35 reframed:** an entry's `stepUp` fields gate nothing at runtime and step-up is only self-approval (read at the pin `f7b78e29d`), so the question is now how an owner's wallet approves an agent's act through the consent flow (`requireConsent` with the wallet in the approver set) and whether the request reaches the wallet. |
 | 1.53 | 2026-11-24 | **VTI-Q47** (new): a typed credential value for agent memory beside text; no blob type found. **VTI-Q48** (new): a room join request. Read at VTI `4e5861d95`. |
 | 1.52 | 2026-11-24 | **VTI-Q46** (new): `vta-mcp.md` §2.3 still calls per-entry capability overrides a deferred gap although they ship. A documentation correction. Read at VTI `4e5861d95`. |
@@ -2548,26 +2548,26 @@ file store.
 | 1.49 | 2026-11-24 | **VTI-Q39 to VTI-Q43** (new), from the agent-connect plan's revision 4: top-level context creation without a super-admin (Q39), memory items in the context delete preview (Q40), a memory quota and item lifetime (Q41), large or binary values (Q42), a bulk clear and what a tombstone keeps (Q43). **VTI-Q37** reframed: an agent is now bound to a fixed memory set on its own entry and another set means another agent, so a room-scoped binding is a convenience, not the boundary. Read at VTI `4e5861d95`, spec `416899c`. |
 | 1.48 | 2026-11-23 | **VTI-Q38** (new): a `delegation` member on the `memberProfile` record, the author's delegation credential and acceptance, so any member can verify whose agent an author is; today an author can say only its name about itself, and the leaf chain is not shown to members. Read at the pin `f7b78e29d`. |
 | 1.47 | 2026-11-23 | **VTI-Q37** (new): a room-scoped context binding, so an agent that holds several memory contexts uses only the matching one in each room; today `act` is per entry and `vta/memory/*` checks the context alone. Read at the pin `f7b78e29d`. **Findings by feature** (new section): an index from each feature's plan to its questions and findings, starting with agent connect (VTI-Q26 to VTI-Q37), with the rule that a plan registers each gap here in the PR of the step that meets it. |
-| 1.46 | 2026-11-22 | **VTI-Q26 to VTI-Q36** (new): eleven questions arising from the plan for a person's own AI agent in Keyring (`docs/plans/agent-connect-plan.md` and its ledger `agent-connect-plan/vti-asks.md`): a `mentions` record member and mention-scoped delivery (Q26, with details), a VTA-side pairing flow (Q27), the consumer kind on `acl/grant` (Q28), capabilities bound to a context (Q29), a member-side withdrawal of an agent's leaf (Q30), an `agents` room setting (Q31), persona-issued credentials (Q32), an author's chain with a record (Q33), control over `acl/swap-key` and revoke by `deviceId` (Q34), what `stepUp` gates (Q35), and three starter-mediator measurements recorded as a question until re-measured on a pinned image (Q36). Read at the pin `f7b78e29d` where each row says so, otherwise at `origin/main` `71d524572` on 2026-11-20. |
-| 1.45 | 2026-11-20 | **VTI-44** (new): the mediator reads a Discover Features query only as `{"feature_type": "Protocol"}`; the specification's `{"feature-type": "protocol"}` (what Credo sends) is answered with an empty `disclose`. Measured live on era I (a locally built mediator at `c0a69f1e`) and read identically in source at the deployed `55580615` and the pin `7609754e`. No effect on Keyring today. |
+| 1.46 | 2026-11-22 | **VTI-Q26 to VTI-Q36** (new): eleven questions arising from the plan for a person's own AI agent in OpenVTI Keyring (`docs/plans/agent-connect-plan.md` and its ledger `agent-connect-plan/vti-asks.md`): a `mentions` record member and mention-scoped delivery (Q26, with details), a VTA-side pairing flow (Q27), the consumer kind on `acl/grant` (Q28), capabilities bound to a context (Q29), a member-side withdrawal of an agent's leaf (Q30), an `agents` room setting (Q31), persona-issued credentials (Q32), an author's chain with a record (Q33), control over `acl/swap-key` and revoke by `deviceId` (Q34), what `stepUp` gates (Q35), and three starter-mediator measurements recorded as a question until re-measured on a pinned image (Q36). Read at the pin `f7b78e29d` where each row says so, otherwise at `origin/main` `71d524572` on 2026-11-20. |
+| 1.45 | 2026-11-20 | **VTI-44** (new): the mediator reads a Discover Features query only as `{"feature_type": "Protocol"}`; the specification's `{"feature-type": "protocol"}` (what Credo sends) is answered with an empty `disclose`. Measured live on era I (a locally built mediator at `c0a69f1e`) and read identically in source at the deployed `55580615` and the pin `7609754e`. No effect on OpenVTI Keyring today. |
 | 1.44 | 2026-09-24 | **VTI-Q25** (new): a community that publishes a vetting criterion requires vetting of everyone. An invitation does not admit on its own, and naming its criterion changes nothing; `decide` refuses a Deferred request, so an admin cannot admit that applicant either. Measured on the Farm's `keyring-test-vtc` (VTC 0.11.58); read at `a96fe02f`. |
-| 1.43 | 2026-09-24 | **VTI-Q24** (new): an openvtc vetter refuses a Vetting Card silently (a log line, no reply, no desk notice), so a failed card looks like a slow vetter to both people. Read from source at openvtc `177a218`. The card in the run that surfaced it was Keyring's fault (keyring-bifold#108). |
-| 1.42 | 2026-09-24 | **VTI-25 resolved as ours.** Traced from source at `460e0ebb` and `a96fe02f`: the `allow` reply carries the card inline on every transport, and the two `credential-exchange/issue` pushes are awaited inside the submit, so they arrive *before* the reply. Keyring took the first message after a send as the reply until keyring-bifold `4eddfbd2` (09-17). No upstream change asked; not re-measured live. |
-| 1.41 | 2026-09-24 | **VTI-Q23** (new): a client cannot remove its own ACL entry (`delete_acl` refuses `auth.did == did`, since the initial import), so unlinking a phone leaves its entry on the agent until the owner removes it. Read from source at `e2a669ab`. Keyring's Unlink forgets the key locally and says so. |
+| 1.43 | 2026-09-24 | **VTI-Q24** (new): an openvtc vetter refuses a Vetting Card silently (a log line, no reply, no desk notice), so a failed card looks like a slow vetter to both people. Read from source at openvtc `177a218`. The card in the run that surfaced it was OpenVTI Keyring's fault (keyring-bifold#108). |
+| 1.42 | 2026-09-24 | **VTI-25 resolved as ours.** Traced from source at `460e0ebb` and `a96fe02f`: the `allow` reply carries the card inline on every transport, and the two `credential-exchange/issue` pushes are awaited inside the submit, so they arrive *before* the reply. OpenVTI Keyring took the first message after a send as the reply until keyring-bifold `4eddfbd2` (09-17). No upstream change asked; not re-measured live. |
+| 1.41 | 2026-09-24 | **VTI-Q23** (new): a client cannot remove its own ACL entry (`delete_acl` refuses `auth.did == did`, since the initial import), so unlinking a phone leaves its entry on the agent until the owner removes it. Read from source at `e2a669ab`. OpenVTI Keyring's Unlink forgets the key locally and says so. |
 | 1.40 | 2026-09-23 | **VTI-Q22** (new): after #1691 publication follows a member's consent, but only the admin verb `vtc/members/update` can change it after admission; no member-side task exists short of `members/self-remove`. Read from source at `e2a669ab`. **VTI-Q14**: on the Farm's `keyring-test-vtc` (VTC 0.11.58, before #1691) no trust registry is configured, so nobody is published; all 8 members hold `publishConsent: false`. |
 | 1.39 | 2026-09-23 | **Upstream's round-3 response recorded.** Fixed upstream: VTI-37, -38, -39, -40, -41, -43 and VTI-06 (with their public changes); VTI-42 by design (envelope only). VTI-41 leaves a Farm-side mediator setting. VTI-12 answered (to confirm); VTI-25's trace still owed. Answers to VTI-Q10, Q12, Q13 (with a correction to our premise), Q14 (a real defect, fixed), Q16, Q17; Farm-portal questions Q7/Q9/Q18 passed to the Farm operators. **New VTI-Q20** (agent naming) and **VTI-Q21** (a member's own credentials), raised as Q19/Q20 in the round-3 report. New section on the pins and the Farm lag. |
-| 1.38 | 2026-09-23 | **VTI-42 resolved upstream** by verifiable-trust-infrastructure#1687: the binding envelope is now the only DIDComm carriage, and Keyring moves to it in keyring-bifold#76. **VTI-43 recurred on the Farm**: an Android first check got no answer and the retry linked; the VTA side is unobserved. **New VTI-Q19**: a Farm VTA answered *not in ACL* for three minutes to a key its ACL held, and the retry passed. |
+| 1.38 | 2026-09-23 | **VTI-42 resolved upstream** by verifiable-trust-infrastructure#1687: the binding envelope is now the only DIDComm carriage, and OpenVTI Keyring moves to it in keyring-bifold#76. **VTI-43 recurred on the Farm**: an Android first check got no answer and the retry linked; the VTA side is unobserved. **New VTI-Q19**: a Farm VTA answered *not in ACL* for three minutes to a key its ACL held, and the retry passed. |
 | 1.37 | 2026-09-23 | **VTI-Q17 gains its third occurrence, and its first outside testing**: a person joining a community on a shipped build saw "the VTA did not answer …/dids/create/1.0" at the "Who are you joining as?" step, on a real phone against their own Farm VTA. The retry worked, as it has every time. The question is no longer about something we hit while testing — the lost answer is on the ordinary first-run path, and an orphan DID is left behind each time. |
 | 1.36 | 2026-09-22 | **VTI-42 extended to `vta-service`**: a VTA answers a task-typed `auth/whoami/0.1` with "unsupported message type" and serves the identical request inside the binding envelope, returning the proper `permissionDenied` refusal. Same defect, same remedy, second service — folded in rather than numbered separately, and the finding retitled so it does not read as VTC-only. |
-| 1.35 | 2026-09-22 | **VTI-43**: a VTA's reply to a first Trust Task is dispatched before it accepts the TSP relationship that would carry it, and is never received. Measured on both sides of the wire: the refusal dispatched at `.638`, the relationship `Bidirectional` at `.966`, nothing at the phone — against the same three events in the opposite order eleven seconds later in the same log, 4 ms apart, answering 200 OK. It costs every flow whose first task is deliberately sent before authorisation, which is exactly Keyring's no-QR link ("not yet" never appears). Granting first passes on the same build and device. The drop is not localised without a wire capture. Client side: re-send the first ask when the peer's accept lands (~330 ms), and fall back to DIDComm for a VTA that never answers TSP, on a 10 s deadline measured from a 1.76 s healthy first task. |
+| 1.35 | 2026-09-22 | **VTI-43**: a VTA's reply to a first Trust Task is dispatched before it accepts the TSP relationship that would carry it, and is never received. Measured on both sides of the wire: the refusal dispatched at `.638`, the relationship `Bidirectional` at `.966`, nothing at the phone — against the same three events in the opposite order eleven seconds later in the same log, 4 ms apart, answering 200 OK. It costs every flow whose first task is deliberately sent before authorisation, which is exactly OpenVTI Keyring's no-QR link ("not yet" never appears). Granting first passes on the same build and device. The drop is not localised without a wire capture. Client side: re-send the first ask when the peer's accept lands (~330 ms), and fall back to DIDComm for a VTA that never answers TSP, on a 10 s deadline measured from a 1.76 s healthy first task. |
 | 1.34 | 2026-09-22 | **VTI-42**: a community names `vtc/join-requests/withdraw/0.1` as the way to close an open request, and answers that very task `unsupported message type` over DIDComm. The verb is implemented — sent inside the binding envelope (`https://trusttasks.org/binding/didcomm/0.1/envelope`), the same document withdraws the request and is answered, signed, in under a second. What is missing is an arm in `vtc-service/src/messaging.rs`, whose DIDComm router is a hand-written second list (upstream says so itself in `vtc-service/tests/didcomm_envelope_binding.rs`) carrying `submit`, `manifest` and `status` only. Measured on keyring-test and on our own lab community, both VTC 0.11.58, so it is not Farm-specific; `withdraw/0.2` is refused identically, so it is not a version-string mismatch. The refusal arrives as a DIDComm problem-report rather than a `trust-task-error` (VTI-27's shape again), so a client correlating by task type reads it as silence — which is how it first surfaced, as "the community did not answer" on a phone. |
 | 1.33 | 2026-09-22 | **The Farm, from a maintainer's side.** New section [Standing up on the Farm](#standing-up-on-the-farm-2026-09-22): a new VTA answers nothing until *Running*, the ACL's admin is the rotated key and not the pasted one, a phone's temporary key is a `did:peer:2` that the *Grant access* hint does not admit, and `keyring-stack`'s four components measured read-only. **VTI-Q9 answered in part** — Full Stack exists and is enabled per account; a VTA-Only account joins another stack by invite code. Two new questions: **VTI-Q17**, an idempotency key on `dids/create` or a `dids/list` that carries the label and key ids, after a mint whose answer was lost twice while the mint itself succeeded; **VTI-Q18**, an echo of the admin DID the Full Stack wizard imports. |
-| 1.32 | 2026-09-22 | **VTI-41**, promoted from VTI-Q15: TSP Rev 3 does not cross two mediators. Measured from the Farm's shared mediator to two communities on other mediators (a Farm Full Stack's, and storm's `first-vtc`): no accept in 30–90 s, whether routed via our mediator or stored straight into the community's mediator. The community's own mediator accepts in 1.15 s and answers the manifest over TSP in 0.33 s. The relay allowlist is ruled out under defaults. The cause is located to the return leg and not proven. Keyring asks such a community over DIDComm (keyring-bifold#66). |
+| 1.32 | 2026-09-22 | **VTI-41**, promoted from VTI-Q15: TSP Rev 3 does not cross two mediators. Measured from the Farm's shared mediator to two communities on other mediators (a Farm Full Stack's, and storm's `first-vtc`): no accept in 30–90 s, whether routed via our mediator or stored straight into the community's mediator. The community's own mediator accepts in 1.15 s and answers the manifest over TSP in 0.33 s. The relay allowlist is ruled out under defaults. The cause is located to the return leg and not proven. OpenVTI Keyring asks such a community over DIDComm (keyring-bifold#66). |
 | 1.31 | 2026-09-22 | **Upstream's response mapped.** Their remediation plan (basis VTI `3dcbfe98`, TDK `1eeebba1`, webvh `88fc6464`, against our v1.27) numbers the findings `KR-NN` = `VTI-NN`. Every status now carries their answer: 23 shipped, 4 already fixed (VTI-08, -09, -27, -28), 3 answered in docs, 4 declined or re-scoped (VTI-02, -10, -13, and -12 pending), and reproductions owed by us for VTI-06, VTI-12 and VTI-25. Nothing is marked verified on our stack before the pin bump. **Era F′:** the Farm's VTAs now run `0.37.1-d9a5be02`, with #1619, #1622 and #1634 and without #1642, #1646 and #1648. Phones linked as admin are unaffected. New section [Upstream's response](#upstreams-response-2026-09-22) records the owed reproductions, the client-facing wire changes (vti #1646, #1642, #1615) and the answered questions. New question **VTI-Q16**: how a client can tell whether hidden-vetting anonymity holds (operator separation between a vetter's VTA, the mediator and the VTC). |
 | 1.30 | 2026-09-22 | **The Farm, measured read-only from public endpoints (steps 1–2 of the Farm plan).** **VTI-Q8 answered**: the Farm mediator is 0.28.23, ahead of the lab. The storm mediator that `first-vtc` names reports `degraded` (stored functions restarting, as era E's lab did), and `first-vtc`'s own host serves a stale version-1 copy of its log (upstream's known mirror case). EXT-01 extends to the storm mediator. **The cross-mediator round trip works over DIDComm**: `first-vtc`'s manifest comes back storm → Farm, live, in about 1 s on all three sender routes, given a sender DID that names its mediator. Over TSP, storm stores the invite but no accept returns (**VTI-Q15**). The Farm mediator was down twice for a few minutes during the run. See [Farm cross-mediator round trip](#farm-cross-mediator-round-trip-2026-09-22). From the Phase 0 Farm run: **VTI-40**, the browser client's consent window can turn an Approve into a Deny. **VTI-Q13** asks which admin sign-in to use, **VTI-Q14** what `registryConsent` grants, and VTI-Q10 and VTI-Q12 gain Farm evidence. A [Question details](#question-details) section now carries the (a)–(d) record for questions. |
-| 1.29 | 2026-09-22 | **VTI-39** (a TSP reply that fails once is lost) added earlier; now **VTI-Q12**: an open invitation not bound to a subject DID in advance, the upstream half of Keyring's "I was invited" journey. |
-| 1.28 | 2026-09-21 | **Era H, run on devices.** Enrol, invite, the two-phone approval and the full vetting ceremony pass on upstream main. **VTI-24 and VTI-26 validated live** with a phone approver: the VTA pushed the consent request through the approver's own mediator and it was approved in about three seconds — once Keyring minted its `did:peer` with a `DIDCommMessaging` service naming the mediator by DID, a client defect found on the way. New: **VTI-37**, a consent refusal whose `details` pass the 4 KB bound at three approvers loses its challenge, digest and relayable requests. VTI-22 re-met: the lab's `up.sh` now sets alice's enforcement. Also new: **VTI-38**, a mutual cancel whose §7.3 answer is refused because the transport forgets the relationship first — found by `ref-04s`, which with `ref-04r` also closes TSP Rev 3's remaining lab items (long-form frames through the mediator; XRFI → XRFA → XRFD against upstream's state machine). |
-| 1.27 | 2026-09-21 | **Era H — the lab on upstream main** (vti `a96fe02f`, mediator 0.28.11, daemon `5365da7`). Four more resolved upstream since the report: **VTI-04** (vti #1592), **VTI-07** (tdk-rs #843, verified here), **VTI-14** (vti #1601), and **VTI-03**'s second half (vti #1593, `supplement/0.1`) — whose client half Keyring now implements. |
+| 1.29 | 2026-09-22 | **VTI-39** (a TSP reply that fails once is lost) added earlier; now **VTI-Q12**: an open invitation not bound to a subject DID in advance, the upstream half of OpenVTI Keyring's "I was invited" journey. |
+| 1.28 | 2026-09-21 | **Era H, run on devices.** Enrol, invite, the two-phone approval and the full vetting ceremony pass on upstream main. **VTI-24 and VTI-26 validated live** with a phone approver: the VTA pushed the consent request through the approver's own mediator and it was approved in about three seconds — once OpenVTI Keyring minted its `did:peer` with a `DIDCommMessaging` service naming the mediator by DID, a client defect found on the way. New: **VTI-37**, a consent refusal whose `details` pass the 4 KB bound at three approvers loses its challenge, digest and relayable requests. VTI-22 re-met: the lab's `up.sh` now sets alice's enforcement. Also new: **VTI-38**, a mutual cancel whose §7.3 answer is refused because the transport forgets the relationship first — found by `ref-04s`, which with `ref-04r` also closes TSP Rev 3's remaining lab items (long-form frames through the mediator; XRFI → XRFA → XRFD against upstream's state machine). |
+| 1.27 | 2026-09-21 | **Era H — the lab on upstream main** (vti `a96fe02f`, mediator 0.28.11, daemon `5365da7`). Four more resolved upstream since the report: **VTI-04** (vti #1592), **VTI-07** (tdk-rs #843, verified here), **VTI-14** (vti #1601), and **VTI-03**'s second half (vti #1593, `supplement/0.1`) — whose client half OpenVTI Keyring now implements. |
 | 1.26 | 2026-09-21 | VTI-Q1 withdrawn: we track upstream main, as the Farm does. Its number stays reserved. |
 | 1.25 | 2026-09-21 | **TSP Rev 3 on the ecosystem legs, and what it surfaced.** Era G: the lab carries SDK 0.26.12 and TSP-featured VTA and mediator builds, and the two-device vetting ceremony passes with phone ↔ VTA and phone ↔ VTC on Rev 3. New: **VTI-33** (a mediator without `tsp` drops every TSP frame silently), **VTI-34** (`tsp = true` inert without the feature), **VTI-35** (a VTC cannot publish `#tsp`), **VTI-36** (redeploy advice for a self-hosted log), and **EXT-01** (credo-ts rejects an array `service.type`, which blocked the Farm). Status corrections: **VTI-19** resolved by vti #1581, **VTI-24** and **VTI-26** by vti #1579 — both merged 09-19/20 and missed by earlier versions; VTI-30/31 fixes are on our stack since era E. **VTI-20** raised to medium after it blocked a run. **Era F corrected again:** the Farm VTA is `0.34.1-89ebd895` (#1579's merge commit) and the lab `6bd52cab` — equal version strings, different commits. Questions VTI-Q7–Q11 added. |
 | 1.2 | 2026-09-16 | VTI-17…VTI-20, all from standing a personal VTA up for a phone to manage: a force re-provision keeps a host-bound DID; a self-managed DID-hosting daemon without a mediator cannot be registered; the resolver bursts into rate limits; a serverless persona mint is not served. Also records the measurement that upstream's reference client **borrows a persona's private key** from the VTA (`keys/export-secret/0.1`) and seals locally — the VTA is a custodian, not a proxy. |
@@ -2590,7 +2590,7 @@ file store.
 | 1.10 | 2026-09-19 | Upstream reviewed the report: VTI-10 and VTI-21 confirmed in their source; VTI-13 queried (probably the narrower `minStatements: 0` refusal). Client-side gaps they found are tracked in the plan companion, not here — they are ours, not upstream's. |
 | 1.9 | 2026-09-18 | VTI-28 root cause: `sign_success_response` turns an empty 204 into a trust-task-error that is sent to the daemon; fix verified on a patched local build |
 | 1.8 | 2026-09-18 | VTI-29: the mediator's per-sender queue cap lets uncollected cards silence a community; VTI-30: dropped live pushes need a poll — `delivery-request` wants `recipient_did`, `delivery` attaches base64 |
-| 1.7 | 2026-09-18 | VTI-28: an unsolicited check-name response starts an unbounded VTA ↔ DID-daemon error ping-pong (two storms, 2,259 messages); the mediator's `delivery-request` needs `recipient_did` — Keyring now polls its queue as a backstop for a missed live push |
+| 1.7 | 2026-09-18 | VTI-28: an unsolicited check-name response starts an unbounded VTA ↔ DID-daemon error ping-pong (two storms, 2,259 messages); the mediator's `delivery-request` needs `recipient_did` — OpenVTI Keyring now polls its queue as a backstop for a missed live push |
 | 1.6 | 2026-09-18 | VTI-27: an auth/ACL refusal over DIDComm is a problem-report, not a trust-task-error; status table extended to VTI-21…27 |
 | 1.5 | 2026-09-18 | Upgraded in place to VTI-Eucalyptus-RC-0 (versions table); VTI-25: the card is delivered by credential-exchange/issue, not inline; VTI-26: consent pushes reach did:key approvers only — the requester relays for the rest |
 | 1.1 | 2026-09-16 | **Corrects VTI-01**, which 1.0 called a blocker: the first vetter can be bootstrapped on documented surfaces — invitation-only community → invited identity auto-admitted with `allow` → vetter role granted → vetting criterion added. Severity lowered to medium; the finding is now that the obvious attempt dead-ends and the working order is undocumented. Adds **Stack under test** (every component's version and upstream commit) and a note on version drift, including our own Trust Tasks lag. Adds VTI-16 (admin portal sign-in requires an outage). Test keys redacted from fixtures. |

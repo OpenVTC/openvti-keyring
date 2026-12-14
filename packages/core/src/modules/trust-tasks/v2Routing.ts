@@ -95,7 +95,7 @@ export async function acceptConfigForInvitation(
 export async function provisionV2Mediation(
   agent: Agent,
   invitationUrl: string,
-  label = 'Keyring'
+  label = 'OpenVTI Keyring'
 ): Promise<DidCommMediationRecord> {
   // RETIRED (step 1 of 3). Coordinate Mediation 2.0 has nothing to talk to on the Affinidi mediator, which the wallet
   // uses for v2 (no Coordinate Mediation by design, upstream issue #755); the wallet mailbox replaces it

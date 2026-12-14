@@ -7,7 +7,7 @@
 //
 // Env:
 //   GOOGLE_API_CREDENTIALS  path to the service account JSON (required)
-//   ANDROID_PACKAGE_NAME    e.g. asml.bkc.harvard.wallet (required)
+//   ANDROID_PACKAGE_NAME    e.g. org.openvti.keyring (required)
 //   FROM_TRACK              default "internal"
 //   TO_TRACK                default "beta" (open testing)
 //   VERSION_CODE            optional; must be a build on FROM_TRACK. Default:

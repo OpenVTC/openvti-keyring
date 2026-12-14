@@ -115,7 +115,7 @@ const ELECTIONS_READS = [
  * join manifest went out unsigned.
  *
  * The manifest's proof is only RECOMMENDED, and the spec's privacy analysis is
- * why Keyring left it off: an unproofed read discloses no applicant
+ * why OpenVTI Keyring left it off: an unproofed read discloses no applicant
  * identifier, where a proof "converts an anonymous read into an attributable
  * one" (vtc/join-requests/manifest/0.2 spec.md:26-28, :326-329). That still
  * holds for the read that is anonymous, the REST one (`manifestOverRest`),
@@ -766,7 +766,7 @@ class VtiAgentController {
    * sender, and the document's issuer). A reply goes back the same way: a
    * peer that wrote over DIDComm reads DIDComm, whatever its DID document
    * advertises. Measured 2026-09-24: an openvtc vetter opened a session over
-   * DIDComm from a persona that advertises TSPTransport; Keyring answered with
+   * DIDComm from a persona that advertises TSPTransport; OpenVTI Keyring answered with
    * TSP frames, five times, and the vetter never saw the card.
    */
   private readonly inboundCarriage = new Map<string, Carriage>()

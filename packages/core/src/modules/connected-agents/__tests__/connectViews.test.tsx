@@ -195,7 +195,7 @@ describe('ConnectScanView', () => {
     expect(tree.getByText('camera here')).toBeTruthy()
   })
 
-  it("is drawn in Keyring's standard scanner frame: the camera fills the screen behind the viewfinder mask", () => {
+  it("is drawn in OpenVTI Keyring's standard scanner frame: the camera fills the screen behind the viewfinder mask", () => {
     const tree = show(<ConnectScanView camera={<Text testID="the-camera">camera here</Text>} onLink={jest.fn()} />)
     // The pairing command first (eb, 283.x: setup before any scanner), then the camera filling the rest of the screen,
     // as in components/misc/QRScanner.tsx.
@@ -239,7 +239,7 @@ describe('ConnectScanView', () => {
     expect(tree.getByTestId(id('ConnectScanPaste')).props.accessibilityLabel).toBe('ConnectedAgents.PasteLinkInstead')
   })
 
-  describe("in Keyring's own theme (brand.secondaryBackground #F5F5F5, core's is #313132)", () => {
+  describe("in OpenVTI Keyring's own theme (brand.secondaryBackground #F5F5F5, core's is #313132)", () => {
     // WCAG relative luminance and contrast ratio.
     const luminance = (hex: string) => {
       const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)

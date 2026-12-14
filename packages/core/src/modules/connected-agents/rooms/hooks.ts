@@ -26,7 +26,7 @@
  * - `RoomMentionable` also carries `agentDid`, which `useRoomSend` puts in `mentions`: the agent's current key, which
  *   is not its record id after a key swap.
  * - `useAgentIdentity` answers `verified` only when fb-P1f's `verifyDelegationRecord` answers `ok` for the author's
- *   `memberProfile` record in this room, and the owner's DID resolves to a name the way Keyring resolves any member
+ *   `memberProfile` record in this room, and the owner's DID resolves to a name the way OpenVTI Keyring resolves any member
  *   (one of this phone's personas, else the member's own name for them or the name on their directory card; never
  *   the DID). The record and the room's `recordMembers` listing are read through the rooms port's optional
  *   {@link MemberDelegationPort}, which `connectedAgentsServices` gives (backlog 6, DLG-P) over the registered rooms
@@ -39,7 +39,7 @@
  *   `title` and a handle; never one of the owner's own agents. No room's profile lists `delegation` yet (VTI-Q38), so
  *   in the app it is still empty.
  * - `useAgentIdentity` takes a third, optional argument `{ byAgent?, calledName? }`: whether the post was by an agent.
- *   Without it, and without a verified delegation, Keyring cannot tell another party's agent (`unverified`) from a
+ *   Without it, and without a verified delegation, OpenVTI Keyring cannot tell another party's agent (`unverified`) from a
  *   person (`none`).
  * - `useAgentIdentity` answers `{ kind: 'own', …, revoked: true }` for a revoked own agent (the brief's own line).
  * - `useAgentIdentity`'s `own` names the owner from the stored grant's `issuer` ({@link ownAgentOwner}, backlog 7,

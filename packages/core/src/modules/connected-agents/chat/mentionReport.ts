@@ -18,7 +18,7 @@
  *
  * Anything else is refused, with the first reason in the vector's order, and nothing is stored or drawn.
  *
- * **Drawn by Keyring, in the owner's language, never as a message from the member** ({@link mentionReportLines}): the
+ * **Drawn by OpenVTI Keyring, in the owner's language, never as a message from the member** ({@link mentionReportLines}): the
  * report is not a chat event, so it never enters the chat's events, its fold or the stop at 20, and it has no sender.
  * Its words are `ConnectedAgents.MentionedYouIn` (with a plural count form) and, when `replied` is true,
  * `ConnectedAgents.SentFixedReply`.
@@ -41,7 +41,7 @@ const REPORT_MEMBERS = ['member', 'room', 'count', 'replied'] as const
 /** The longest `member` or `room`, in characters (Unicode code points). */
 export const MENTION_REPORT_NAME_MAX = 200
 
-/** A report's payload, read: what Keyring draws. */
+/** A report's payload, read: what OpenVTI Keyring draws. */
 export interface MentionReport {
   /** The name of the member who mentioned the agent, as the room shows it. */
   member: string
@@ -87,7 +87,7 @@ export const NAME_WHITE_SPACE: readonly (readonly [number, number])[] = [
 /**
  * The characters a name may not hold anywhere: the C0, DEL and C1 controls (a line break among them), U+061C, the
  * left-to-right and right-to-left marks, the line and paragraph separators, the bidirectional embeddings, overrides
- * and isolates, and U+FEFF. All but the last could draw a line Keyring did not write, or reorder the one it did.
+ * and isolates, and U+FEFF. All but the last could draw a line OpenVTI Keyring did not write, or reorder the one it did.
  * U+FEFF (the zero-width no-break space) is white space to JavaScript's `trim()` and not to Rust's, so it is refused
  * wherever it stands and both sides read it the same. Written as code points, inclusive ranges, so no invisible
  * character sits in this file.
@@ -109,7 +109,7 @@ const inRanges = (ranges: readonly (readonly [number, number])[], ch: string) =>
 }
 
 /**
- * A `member` or `room` Keyring may draw: see the module's rule. Its length is checked before anything else is done
+ * A `member` or `room` OpenVTI Keyring may draw: see the module's rule. Its length is checked before anything else is done
  * with it: a string of more than twice {@link MENTION_REPORT_NAME_MAX} UTF-16 units has more than that many code
  * points whatever it holds, so an oversized name is refused without being read.
  */

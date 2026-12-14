@@ -1,9 +1,9 @@
 /**
  * Finding the consent request the person's VTA sends for an HCP grant (step 7.27 track C, part 2, steps 2 to 4).
  *
- * The VTA holds the CLI's `hcp/grants/request` and sends Keyring a `task-consent/request/0.1` over it, which arrives
+ * The VTA holds the CLI's `hcp/grants/request` and sends OpenVTI Keyring a `task-consent/request/0.1` over it, which arrives
  * as a {@link VtiApproval} in `vtaAgent`'s state, as every consent request does. This file reads them; it never
- * changes one. An approval that is not the one the scanned link names stays where it is, and Keyring's ordinary
+ * changes one. An approval that is not the one the scanned link names stays where it is, and OpenVTI Keyring's ordinary
  * Requests screen lists it as today.
  *
  * The match number is not read, written or logged here.
@@ -49,7 +49,7 @@ export function vtaAgentApprovalSource(): HcpApprovalSource {
 
 /**
  * The effects of an HCP grant's consent request, read (VTI hcp.md §5.1). `rows` are every effect's summary, verbatim,
- * in the order sent, a kind Keyring does not know included. The structured members are those whose `detail` read;
+ * in the order sent, a kind OpenVTI Keyring does not know included. The structured members are those whose `detail` read;
  * a known kind with a `detail` of another shape still shows its row and only loses its structure.
  */
 export interface HcpEffects {
@@ -262,7 +262,7 @@ export function readHcpEffects(approval: Pick<VtiApproval, 'effects'>): HcpEffec
 }
 
 /**
- * The thread a consent request answers: the document's `parentThreadId` (VTI hcp.md §5.2, the "VTA → Keyring"
+ * The thread a consent request answers: the document's `parentThreadId` (VTI hcp.md §5.2, the "VTA → OpenVTI Keyring"
  * boundary: the VTA always sets it to the held request's `threadId`), which `vtaAgent` keeps on the approval. Required:
  * without it nothing is matched. A `threadId` in the `hcpClient` detail, outside the contract, is never a source on its
  * own; when present it must agree.

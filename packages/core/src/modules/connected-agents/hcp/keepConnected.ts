@@ -63,7 +63,7 @@ export const hcpPersistWireStub: HcpPersistWire = async () => ({ ok: false, refu
  * Why the act did not finish: the base path's codes (`KeepConnectedResult`), those that apply to an HCP grant.
  * - `noRecord`: no record by that id.
  * - `notOffered`: the VTA does not serve the act, or the record is not a temporary, unrevoked, unexpired grant whose id
- *   Keyring knows (also when it left that state while the act was sent).
+ *   OpenVTI Keyring knows (also when it left that state while the act was sent).
  * - `notSaved`: the intent could not be written, so nothing was sent.
  * - `unreachable`: the act was sent and not answered. The intent stays, since the grant may be persistent.
  * - `notApplied`: the VTA refused the act. The record and grant are as they were; the intent is removed.

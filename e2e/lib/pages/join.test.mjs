@@ -27,8 +27,8 @@ const session = (screen) => {
 const C = "did:web:lab.example";
 
 test("communityLink: the app's link, its name only when given", () => {
-  assert.equal(communityLink(C), "keyring://vti/community?d=did%3Aweb%3Alab.example");
-  assert.equal(communityLink(C, "Keyring Lab Community"), "keyring://vti/community?d=did%3Aweb%3Alab.example&n=Keyring%20Lab%20Community");
+  assert.equal(communityLink(C), "openvti://vti/community?d=did%3Aweb%3Alab.example");
+  assert.equal(communityLink(C, "Keyring Lab Community"), "openvti://vti/community?d=did%3Aweb%3Alab.example&n=OpenVTI Keyring%20Lab%20Community");
 });
 
 test("openCommunity: the link handed over, a Join screen reached and named", async () => {

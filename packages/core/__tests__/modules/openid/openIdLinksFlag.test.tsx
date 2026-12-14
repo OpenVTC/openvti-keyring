@@ -2,7 +2,7 @@
  * OpenID links behind their Developer switch (off by default). The app now registers Credo's `openid4vc` holder, so
  * an OpenID offer or presentation request would reach a real issuer or verifier. While the switch is off, the link is
  * routed as before and the OpenID screen stops before any Credo call and shows its error, so nothing is fetched. With
- * it on, the screen asks Credo as written. Keyring's own links are routed before these and never reach them.
+ * it on, the screen asks Credo as written. OpenVTI Keyring's own links are routed before these and never reach them.
  */
 import { renderHook, waitFor } from '@testing-library/react-native'
 import React from 'react'

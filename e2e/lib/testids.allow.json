@@ -8,7 +8,7 @@
   "AgentCommunityIdentity_": "derived: CommunityCard.tsx <DidDetails testIdStem={`AgentCommunityIdentity_${key}`}> builds `${testIdStem}Toggle` and `${testIdStem}Did`",
   "AgentCreateErrorDetailsToggle": "derived: VtaCreateAgent.tsx errorLine('AgentCreateError') builds `${key}DetailsToggle`",
   "AgentCreateErrorDetail": "derived: VtaCreateAgent.tsx errorLine('AgentCreateError') builds `${key}Detail`",
-  "LearnMoreAboutTheKeyringProject": "derived: the app's OnboardingPages.tsx <Link linkText={t('Onboarding.LearnMoreLink')}> ('Learn more about the Keyring project') through Link.tsx testIdWithKey(testIdForAccessabilityLabel(linkText))",
+  "LearnMoreAboutTheKeyringProject": "derived: the app's OnboardingPages.tsx <Link linkText={t('Onboarding.LearnMoreLink')}> ('Learn more about the OpenVTI Keyring project') through Link.tsx testIdWithKey(testIdForAccessabilityLabel(linkText))",
   "ScanWhatCanI": "absence check: gateChecks.js fails the gate if the scanner hint removed in keyring-bifold#95 comes back; the id must stay unknown",
   "AgentOpenCommunities": "older-build fallback and absence check: the agent panel's 'Open your communities' door, gone since keyring-bifold 25abe4f1 (2026-09-23); run-vta-link asserts it stays gone, flows.js walks through it on an older build",
   "AgentVetOthers": "older-build fallback and absence check: the card's own 'Vet others' button, gone since keyring-bifold d9114a0d (2026-09-26, #162); run-vta-link asserts an unlinked vetter does not see it",

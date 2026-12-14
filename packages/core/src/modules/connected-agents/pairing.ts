@@ -1,12 +1,12 @@
 /**
- * The pairing machine: Keyring's side of connecting a person's own AI agent, as the approver of VTI's `auth/oob`
+ * The pairing machine: OpenVTI Keyring's side of connecting a person's own AI agent, as the approver of VTI's `auth/oob`
  * ceremony with the purpose `deviceEnrol` (docs/plans/agent-connect-plan.md §3.2, D48), and of the P0 fallback
  * (scan the agent's `did:key`, then `acl/grant`) until a VTA serves `deviceEnrol`.
  *
  * It is a state machine and nothing else. Every effect goes through what it is given: the clock, the resolver
- * (which VTAs this Keyring administers), the transport (the `auth/oob` tasks and the fallback grant, built in
+ * (which VTAs this OpenVTI Keyring administers), the transport (the `auth/oob` tasks and the fallback grant, built in
  * step 7.5), the entry reader (the VTA's own listing, never the agent's word), the spent-request store and the
- * lockout. It holds no key, logs nothing and never renders the match number: Keyring never learns it (§3.2 step 5).
+ * lockout. It holds no key, logs nothing and never renders the match number: OpenVTI Keyring never learns it (§3.2 step 5).
  *
  * What it leaves to its driver (the connect screens, step 7.7): writing the `AgentConnection` record, the
  * phone's biometric approval before {@link PairingMachine.approve}, when to call {@link PairingMachine.checkEnrolment}
@@ -81,7 +81,7 @@ export type AgentConnectChoice = {
   /** The memories the agent is bound to (exact context ids, §3.15). May be empty. */
   memoryContexts: string[]
   /**
-   * The new context Keyring created for the agent (§3.3, `act`). Since 12-05 (Alberto: each newly paired agent gets its
+   * The new context OpenVTI Keyring created for the agent (§3.3, `act`). Since 12-05 (Alberto: each newly paired agent gets its
    * own memory) it is also the agent's one memory, in {@link memoryContexts}, so the agent reads and changes it. An
    * agent paired before that holds it as a context only, read-only (`NO_MEMORY_CAPABILITIES`).
    */
@@ -96,7 +96,7 @@ export type AgentConnectChoice = {
 }
 
 /**
- * The entry Keyring asks the VTA to create (§3.3): carried as the `auth/oob` grant's `aclScope`, or, in the
+ * The entry OpenVTI Keyring asks the VTA to create (§3.3): carried as the `auth/oob` grant's `aclScope`, or, in the
  * fallback, as `acl/grant` 0.3 (the wire spelling is the transport's, step 7.5, and `VtaClient`'s, step 7.4).
  */
 export type AgentAclScope = {
@@ -160,7 +160,7 @@ export type GrantOutcome =
   | { ok: false; refused: 'outsideScope' | 'notAdministrator' | 'refused' | 'expired' | 'unreachable' }
 
 /**
- * The `auth/oob` tasks Keyring sends as the approver, and the fallback's `acl/grant`. Built in step 7.5 (against
+ * The `auth/oob` tasks OpenVTI Keyring sends as the approver, and the fallback's `acl/grant`. Built in step 7.5 (against
  * the VTA's `vti-oob-server`, and a fake in jest until VTI serves `deviceEnrol`, ledger AC-36). Times in ms.
  */
 export interface PairingTransport {
@@ -176,14 +176,14 @@ export interface PairingTransport {
   grantFallback(vtaDid: string, subject: string, scope: AgentAclScope): Promise<GrantOutcome>
 }
 
-/** Which VTAs this Keyring administers. */
+/** Which VTAs this OpenVTI Keyring administers. */
 export interface PairingResolver {
   administers(vtaDid: string): boolean
-  /** The VTA this Keyring administers and pairs on: the fallback grants there. */
+  /** The VTA this OpenVTI Keyring administers and pairs on: the fallback grants there. */
   ownVta(): string | undefined
 }
 
-/** An entry as the VTA lists it (`listAcl`, and `device/list` for its `deviceId`), in Keyring's spelling. */
+/** An entry as the VTA lists it (`listAcl`, and `device/list` for its `deviceId`), in OpenVTI Keyring's spelling. */
 export type ListedEntry = {
   subject: string
   deviceId?: string
@@ -216,8 +216,8 @@ export interface EntryReader {
 }
 
 /**
- * Request ids Keyring has used: claimed, cancelled, refused or seen expire (§7.2: a request is spent on cancel,
- * wrong number, expiry and first claim). Keyring never claims one twice.
+ * Request ids OpenVTI Keyring has used: claimed, cancelled, refused or seen expire (§7.2: a request is spent on cancel,
+ * wrong number, expiry and first claim). OpenVTI Keyring never claims one twice.
  */
 export interface SpentRequestStore {
   has(requestId: string): Promise<boolean>
@@ -270,7 +270,7 @@ export type PairingCleanup = {
   /**
    * The entry's expiry: as the grant set it (`aclScopeFor`), or, for a rotated entry, as the VTA lists it. Once it has
    * passed, the entry is gone under whichever key it holds (#1060 finding 24, 3A): `acl/swap-key` 0.1 step 6 says the
-   * entry's `expiresAt` "MUST be preserved verbatim", so a rotation Keyring never saw (after it gave up on the
+   * entry's `expiresAt` "MUST be preserved verbatim", so a rotation OpenVTI Keyring never saw (after it gave up on the
    * pairing) cannot move it. `acl/update` 0.3 step 6 refuses "an amendment whose subject is the amending party itself"
    * (`permissionDenied`), so the agent cannot amend its own entry at all, and step 5 bounds anyone else's lift of an
    * expiry by their own authority ("grants, bounded like one"). What is left is the owner's own granting side lifting
@@ -555,7 +555,7 @@ export function readEnrolmentSnapshot(value: unknown): EnrolmentSnapshot | undef
 
 /**
  * What finds a pairing's entry after its key swap, read from a kept snapshot whether the pairing is still waiting or
- * has ended (a row keeps it, marked ended, so that an entry Keyring could not name yet can be named later): the key
+ * has ended (a row keeps it, marked ended, so that an entry OpenVTI Keyring could not name yet can be named later): the key
  * the entry was made for, the VTA's stamp and the granted label. Undefined when any of them is not there.
  */
 export function readPairingStamp(value: unknown): { subject: string; stamp: GrantStamp; label: string } | undefined {
@@ -612,7 +612,7 @@ export class PairingMachine {
   }
 
   /**
-   * The entry this phone granted, after the agent moved it to a key Keyring was never told (step 10's re-list).
+   * The entry this phone granted, after the agent moved it to a key OpenVTI Keyring was never told (step 10's re-list).
    *
    * It is the entry the VTA stamped as this grant's: the same `createdBy` and `createdAt` as the grant's own answer
    * (both whole strings, both kept by `acl/swap-key`), under the label the grant set, and not under `K_t`, which
@@ -723,7 +723,7 @@ export class PairingMachine {
       })
     }
 
-    // Step 3: never claim a code for a VTA this Keyring does not administer (no lockout count).
+    // Step 3: never claim a code for a VTA this OpenVTI Keyring does not administer (no lockout count).
     if (!this.deps.resolver.administers(link.vtaDid)) return this.fail('foreign-vta')
     // The request is spent from the first claim sent, whatever comes back.
     await this.spend(link.requestId, exp)
@@ -734,7 +734,7 @@ export class PairingMachine {
       if (claim.refused === 'unsupported') return this.fail('unsupported')
       return this.fail('vta-unreachable')
     }
-    // Step 4: the VTA named at the claim must be the one scanned, and one this Keyring administers.
+    // Step 4: the VTA named at the claim must be the one scanned, and one this OpenVTI Keyring administers.
     if (claim.vtaDid !== link.vtaDid || !this.deps.resolver.administers(claim.vtaDid)) {
       await this.deps.transport.decline(link.vtaDid, link.requestId).catch(() => undefined)
       return this.fail('foreign-vta')
@@ -791,7 +791,7 @@ export class PairingMachine {
 
   /**
    * Steps 6 and 7: the owner approved, after the phone's user verification (the driver's). The VTA, or in the
-   * fallback Keyring as its administrator, creates the entry of §3.3.
+   * fallback OpenVTI Keyring as its administrator, creates the entry of §3.3.
    */
   public async approve(): Promise<PairingState> {
     const s = this.current
@@ -860,7 +860,7 @@ export class PairingMachine {
         ? { vtaDid: s.vtaDid, subject: s.subject, ...(deviceId ? { deviceId } : {}), expiresAt: s.scope.expiresAt }
         : undefined
     if (!s.subject) {
-      // TODO(§11 Q7(c), step 7.5): how Keyring learns the subject in the auth/oob path if neither prove nor grant names it.
+      // TODO(§11 Q7(c), step 7.5): how OpenVTI Keyring learns the subject in the auth/oob path if neither prove nor grant names it.
       return overdue ? this.set({ phase: 'notFinished' }) : s
     }
     const read = await this.deps.entries.find({ subject: s.subject, deviceId: s.deviceId })
@@ -874,8 +874,8 @@ export class PairingMachine {
     const limits = { ...s.scope, contexts: s.grantedContexts }
     let entry = read.entry
     if (!entry) {
-      // Nothing under `K_t`, and no device Keyring knows the id of: the agent swapped its key before a poll saw its
-      // device, as step 9 has it (it rotates at once, then registers). The entry is under a key Keyring was never
+      // Nothing under `K_t`, and no device OpenVTI Keyring knows the id of: the agent swapped its key before a poll saw its
+      // device, as step 9 has it (it rotates at once, then registers). The entry is under a key OpenVTI Keyring was never
       // told, so it is looked for among all of them (step 10's re-list; §11 Q7, decided 2026-11-30).
       const moved = await this.movedEntry(s, limits, personaKeyId)
       if (moved.is === 'changed') {

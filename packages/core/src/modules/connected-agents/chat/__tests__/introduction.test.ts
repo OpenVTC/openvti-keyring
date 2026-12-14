@@ -1,6 +1,6 @@
 /**
- * The introduction (§11 Q7, option 3): Keyring's first document to an agent, signed by the entry's granter. These
- * cases sign with a real Ed25519 did:key and verify with Keyring's own proof check, and are cross-checked against the
+ * The introduction (§11 Q7, option 3): OpenVTI Keyring's first document to an agent, signed by the entry's granter. These
+ * cases sign with a real Ed25519 did:key and verify with OpenVTI Keyring's own proof check, and are cross-checked against the
  * independently generated vectors (`vectors/introduction.json`, version 1): every valid case accepted, every refusal
  * refused for the reason the file names, its two-defect cases pinning the order.
  */
@@ -184,7 +184,7 @@ describe('a granter this phone holds no key for (the VTA itself, on an entry it 
   })
 })
 
-describe('checkIntroduction: the receiver rules of the shared vectors, as Keyring reads them', () => {
+describe('checkIntroduction: the receiver rules of the shared vectors, as OpenVTI Keyring reads them', () => {
   const receiver = (over: Partial<IntroductionReceiver> = {}): IntroductionReceiver => ({
     did: agentDid,
     granter: granter.did,
@@ -241,7 +241,7 @@ describe('checkIntroduction: the receiver rules of the shared vectors, as Keyrin
   })
 })
 
-describe('the shared vectors (vectors/introduction.json), read by Keyring', () => {
+describe('the shared vectors (vectors/introduction.json), read by OpenVTI Keyring', () => {
   interface Case {
     name: string
     receiver: IntroductionReceiver
@@ -298,7 +298,7 @@ describe('the shared vectors (vectors/introduction.json), read by Keyring', () =
     expect(fixed).toBe(8)
   })
 
-  it("Keyring builds the first valid case's document, member for member, before it is signed", () => {
+  it("OpenVTI Keyring builds the first valid case's document, member for member, before it is signed", () => {
     const [first] = vectors.valid
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { proof: _proof, ...unsigned } = first.document

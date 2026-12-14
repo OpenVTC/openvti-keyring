@@ -199,7 +199,7 @@ describe("the community's card while one waits", () => {
     expect(tree.queryByTestId(testIdWithKey(CardStatusNoticeIds.notice))).toBeNull()
   })
 
-  it("says Keyring couldn't check the card, and Try again tries at once", async () => {
+  it("says OpenVTI Keyring couldn't check the card, and Try again tries at once", async () => {
     const retry = jest.fn(async () => {
       throw new VtiCardStatusUnreadable('TypeError: Network request failed', 'test-vtc.storm.ws')
     })
@@ -210,7 +210,7 @@ describe("the community's card while one waits", () => {
     )
     // In plain words, never of proofs or status lists' addresses.
     expect(en.Community.CardStatusUnchecked).toBe(
-      "Keyring couldn't check this card's status, so it isn't kept yet. Keyring keeps trying."
+      "OpenVTI Keyring couldn't check this card's status, so it isn't kept yet. OpenVTI Keyring keeps trying."
     )
     await act(async () => {
       fireEvent.press(tree.getByTestId(testIdWithKey(CardStatusNoticeIds.tryAgain)))

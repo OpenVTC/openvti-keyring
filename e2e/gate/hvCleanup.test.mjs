@@ -1,6 +1,6 @@
 // node --test e2e/gate/hvCleanup.test.mjs
 // The hv leg's cleanup ends what its Appium started (the iOS vetter's WebDriverAgent) by PID, and shuts the vetter
-// simulator down by UDID on the Keyring-vetter path only: never a pattern kill, never a delete or an erase.
+// simulator down by UDID on the OpenVTI Keyring-vetter path only: never a pattern kill, never a delete or an erase.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';

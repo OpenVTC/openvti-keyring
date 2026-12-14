@@ -4,7 +4,7 @@
  * (step 2), then the grant, approved on the phone with Face ID, and respond.
  *
  * Ported from the reference rungs that ran them against VTI main 03a3562f
- * (keyring-wallet `tsp-reference/ref-23-oob-identify`, 10/10, and
+ * (openvti-keyring `tsp-reference/ref-23-oob-identify`, 10/10, and
  * `ref-24-oob-grant`, 15/15) and the findings beside them
  * (`docs/spikes/20261011-oob-sign-in-findings.md`, ref-23, ref-24, G1, G2,
  * G9–G11):
@@ -64,10 +64,10 @@ export const EXT_UV_CONSENT = 'org.openvtc.uv-consent'
 export const DID_SELF_ISSUED = 'did-self-issued'
 
 /**
- * The label the sign-in entries Keyring makes carry, `Keyring sign-in · <community DID>` ({@link ensureSignInVaultEntry}):
- * how a sign-in tells Keyring's own entries from ones made elsewhere (the browser plugin).
+ * The label the sign-in entries OpenVTI Keyring makes carry, `OpenVTI Keyring sign-in · <community DID>` ({@link ensureSignInVaultEntry}):
+ * how a sign-in tells OpenVTI Keyring's own entries from ones made elsewhere (the browser plugin).
  */
-export const KEYRING_SIGN_IN_LABEL = 'Keyring sign-in'
+export const KEYRING_SIGN_IN_LABEL = 'OpenVTI Keyring sign-in'
 
 /**
  * How long the session the grant opens may last at most: the grant's notAfter. The VTC ends the session at the

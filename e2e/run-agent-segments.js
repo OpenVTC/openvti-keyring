@@ -143,7 +143,7 @@ async function segment(driver, key) {
 await ensureAppium();
 const driver = await makeDriver({ platform, udid, keepState: true });
 try {
-  await driver.activateApp("asml.bkc.harvard.wallet");
+  await driver.activateApp("org.openvti.keyring");
   // A relaunched app opens on its PIN screen, but only once its JS has booted:
   // unlockIfLocked's check is instant, and on a cold start it ran before the
   // PIN screen mounted (225 gate, iOS sim) — so wait for either the PIN screen

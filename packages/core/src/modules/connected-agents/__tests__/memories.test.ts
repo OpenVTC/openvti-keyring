@@ -119,7 +119,7 @@ describe('isUnrestrictedAdministrator (§3.15, step 0.1(p))', () => {
 describe('pickerMemories (§3.15, §6)', () => {
   const contexts = [
     { id: 'vta', name: 'Default' },
-    { id: 'keyring', name: 'Keyring personas' },
+    { id: 'keyring', name: 'OpenVTI Keyring personas' },
     { id: 'keyring/child', name: 'Under the persona context' },
     { id: 'keyring-agent-abcdefghij', name: 'Notes helper' },
     { id: 'keyring-memory-hea1thcar', name: 'Healthcare' },
@@ -145,7 +145,7 @@ describe('pickerMemories (§3.15, §6)', () => {
 describe('listedMemories: "Your memories" lists every memory, never by its id (§3.19, step 7.31 part 1)', () => {
   const contexts = [
     { id: 'vta', name: 'Default' },
-    { id: 'keyring', name: 'Keyring personas' },
+    { id: 'keyring', name: 'OpenVTI Keyring personas' },
     { id: 'keyring/child', name: 'Under the persona context' },
     { id: 'keyring-agent-abcdefghij', name: 'Notes helper' },
     { id: 'keyring-agent-unnamedxx' },

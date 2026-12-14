@@ -5,7 +5,7 @@
 #
 # MEDIATOR_CORS_ALLOW_ORIGIN (one exact origin, set on every boot): React Native's WebSocket sends an Origin, the
 # target's own https origin, and the mediator refuses any Origin not in [security] cors_allow_origin (403, "Origin not
-# permitted by CORS policy"). Without it Keyring's socket never opens and the link never completes.
+# permitted by CORS policy"). Without it OpenVTI Keyring's socket never opens and the link never completes.
 set -eu
 
 : "${MEDIATOR_HOST:?}" "${MEDIATOR_CORS_ALLOW_ORIGIN:?}"

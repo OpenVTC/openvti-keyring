@@ -133,7 +133,7 @@ async function cards(driver) {
 await ensureAppium();
 const driver = await makeDriver({ platform, udid, keepState: true });
 try {
-  await driver.activateApp("asml.bkc.harvard.wallet");
+  await driver.activateApp("org.openvti.keyring");
   // Wait for the PIN screen or the tab bar before deciding (a cold start mounts the PIN screen late).
   for (let waited = 0; waited < 120000; waited += 2000) {
     if ((await existsTestId(driver, "EnterPIN", 1000)) || (await existsTestId(driver, "MyAgent", 1000))) break;

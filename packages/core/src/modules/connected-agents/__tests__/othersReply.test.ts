@@ -1,6 +1,6 @@
 /**
- * Keyring's side of 7.15 (backlog 3, fb-P1g): the fixed reply to another person (plan §3.13), checked against the
- * shared vector file `vectors/others-reply.json`, so Keyring's preview (`ConnectedAgents.OthersReply`, one per locale
+ * OpenVTI Keyring's side of 7.15 (backlog 3, fb-P1g): the fixed reply to another person (plan §3.13), checked against the
+ * shared vector file `vectors/others-reply.json`, so OpenVTI Keyring's preview (`ConnectedAgents.OthersReply`, one per locale
  * file) and the plugin's `src/connect/others/messages.json` cannot drift (§8.1). The plugin's test is the other side's.
  *
  * The vector is §3.13's table, verbatim; its `source` says the English is the plan's and fr and pt-br are reviewed
@@ -56,7 +56,7 @@ function planTable(): Partial<Record<Locale, string>> {
 }
 
 describe('the fixed reply to another person, against vectors/others-reply.json (§3.13)', () => {
-  it('is the version this reader knows, with exactly the three locales Keyring is localized in', () => {
+  it('is the version this reader knows, with exactly the three locales OpenVTI Keyring is localized in', () => {
     expect(vector.version).toBe(1)
     expect(Object.keys(vector).sort()).toEqual(['description', 'en', 'fr', 'pt-br', 'source', 'version'])
     expect(Object.keys(vector.source).sort()).toEqual([...LOCALES].sort())

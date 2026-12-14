@@ -38,7 +38,7 @@
 #          which only administrators see;
 #        - as a plain line in the room's description, which members read in the
 #          room's profile.
-#      Keyring reads none of these. Its port (connected-agents services.ts,
+#      OpenVTI Keyring reads none of these. Its port (connected-agents services.ts,
 #      `communitySetting`) answers "not stated" for every room today. So in the
 #      app every room reads "not stated" until that port reads a source.
 #

@@ -1,13 +1,13 @@
 /**
- * The introduction: Keyring's first document to an agent (§11 Q7, decided 2026-11-28 by Alberto: option 3).
+ * The introduction: OpenVTI Keyring's first document to an agent (§11 Q7, decided 2026-11-28 by Alberto: option 3).
  *
- * The agent cannot learn Keyring's chat identity from its own ACL entry, so Keyring tells it, in a document signed by
+ * The agent cannot learn OpenVTI Keyring's chat identity from its own ACL entry, so OpenVTI Keyring tells it, in a document signed by
  * the administrator key that granted the agent's entry: the entry's granter (acl-entry 0.3 `delegatedBy`, else
  * `createdBy`). The agent checks the issuer against that granter, then checks the chat and the VDC against what the
  * introduction named. It introduces three things and pins one:
- * - `chatDid`: Keyring's chat identity for this agent (`K_c`), the issuer of every later chat and control envelope;
+ * - `chatDid`: OpenVTI Keyring's chat identity for this agent (`K_c`), the issuer of every later chat and control envelope;
  * - `ownerPersonaDid`: the persona the agent acts for;
- * - `mediatorDid`: Keyring's mediator, where `chatDid` is reached;
+ * - `mediatorDid`: OpenVTI Keyring's mediator, where `chatDid` is reached;
  * - `vtaDid`: the VTA the entry is on, so an introduction for another VTA is refused.
  *
  * Its shape is the shared vectors' (`vectors/introduction.json`, version 1, generated independently by
@@ -183,7 +183,7 @@ export type IntroductionCheck =
 const PAYLOAD_MEMBERS = ['chatDid', 'ownerPersonaDid', 'mediatorDid', 'vtaDid'] as const
 
 /**
- * The receiver's rules, as the shared vectors state them (`vectors/introduction.json`, `rules`): Keyring's reading of
+ * The receiver's rules, as the shared vectors state them (`vectors/introduction.json`, `rules`): OpenVTI Keyring's reading of
  * the file, so the file is a check on this side too and not only a description. The plugin, which receives
  * introductions, applies the same rules. In the vectors' order, envelope.ts's: the shape; then the proof first, a
  * valid `assertionMethod` proof by the document's own issuer, since nothing in a document is believed until its proof

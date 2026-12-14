@@ -64,7 +64,7 @@ describe('which refusals no retry passes', () => {
     expect(permanentRefusal(new RoomsUnavailable('write', 'detailsNotLoaded', 'no host'))).toBeUndefined()
   })
 
-  test("the room's host refusing it says so; the agent or Keyring refusing it does not (control)", () => {
+  test("the room's host refusing it says so; the agent or OpenVTI Keyring refusing it does not (control)", () => {
     expect(permanentRefusal(new RoomsHostRefused('write', 'forbidden', false))).toEqual({
       code: 'forbidden',
       twoAuthorities: false,

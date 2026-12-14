@@ -18,9 +18,9 @@ import { ThemedText } from '../../../components/texts/ThemedText'
 import { useTheme } from '../../../contexts/theme'
 import { testIdWithKey } from '../../../utils/testable'
 
-/** The label suggested for this phone's access entry: "Keyring — <device name>". */
+/** The label suggested for this phone's access entry: "OpenVTI Keyring — <device name>". */
 export const suggestedAccessLabel = (deviceName: string): string =>
-  deviceName.trim() ? `Keyring — ${deviceName.trim()}` : 'Keyring'
+  deviceName.trim() ? `OpenVTI Keyring — ${deviceName.trim()}` : 'OpenVTI Keyring'
 
 export interface SuggestedAccessLabelProps {
   /** The device name this phone will go by: the one its name field later starts with. */

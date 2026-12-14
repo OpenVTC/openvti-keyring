@@ -3,7 +3,7 @@
  * 
  * This file shows how to implement the enhanced onboarding system
  * using the workflow architecture while maintaining compatibility
- * with the existing KeyRing Mobile onboarding system.
+ * with the existing OpenVTI Keyring Mobile onboarding system.
  */
 
 import React, { useEffect } from 'react'
@@ -22,7 +22,7 @@ import { WorkflowDefinition, WorkflowContext } from '../types/workflow'
  */
 export const createEnhancedOnboardingWorkflow = (config: any): WorkflowDefinition => {
   return WorkflowBuilder
-    .create('enhanced-onboarding', 'Welcome to KeyRing')
+    .create('enhanced-onboarding', 'Welcome to OpenVTI Keyring')
     .description('Complete setup of your digital wallet')
     .skippable(false)
     .pausable(false)

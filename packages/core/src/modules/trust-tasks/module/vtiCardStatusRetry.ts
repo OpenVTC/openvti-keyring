@@ -10,7 +10,7 @@
  * deliveries, each dropped 11 ms after it came, "Network request failed").
  *
  * Now the delivery is held here: tried again on a growing interval, said on
- * the community's card ("Keyring couldn't check this card's status"), and tried
+ * the community's card ("OpenVTI Keyring couldn't check this card's status"), and tried
  * at once from that card's Try again. Held in memory only: after a restart the
  * community delivers the card again, as it did before, and it is held again.
  *

@@ -1,5 +1,5 @@
 /**
- * The memory-access approval screen's rows in Keyring's words, made from each effect's detail (VTI hcp.md §5.1), not
+ * The memory-access approval screen's rows in OpenVTI Keyring's words, made from each effect's detail (VTI hcp.md §5.1), not
  * the VTA's summaries: the operator line only when an operator is configured, and "1 hour" / "2 hours" for durations.
  * The request's effects are those a live VTA sent (the C6 replay's), the operator not configured.
  */
@@ -116,7 +116,7 @@ const drawn = (effects: Record<string, unknown>[], withFormat = true) => {
 const rowsOf = (effects: Record<string, unknown>[], withFormat = true) => drawn(effects, withFormat).folded
 
 describe('the memory-access approval screen’s rows', () => {
-  it('are in Keyring’s words, from each effect’s detail: three main lines, and the rest under Details', () => {
+  it('are in OpenVTI Keyring’s words, from each effect’s detail: three main lines, and the rest under Details', () => {
     expect(drawn(liveEffects())).toEqual({
       main: [
         [en('ApproveSiteWants', { site: 'Notes helper', description: 'Carry out a task you asked the agent to do' })],
@@ -166,14 +166,14 @@ describe('the memory-access approval screen’s rows', () => {
     expect(rowsOf(liveEffects({ maxUseSeconds: seconds }))[1]).toEqual([words])
   })
 
-  // control: what Keyring cannot word from a detail stays the VTA's summary, never dropped.
-  it('control: keep the summary of a kind Keyring does not know, and of a detail that does not read', () => {
+  // control: what OpenVTI Keyring cannot word from a detail stays the VTA's summary, never dropped.
+  it('control: keep the summary of a kind OpenVTI Keyring does not know, and of a detail that does not read', () => {
     const effects: Record<string, unknown>[] = [
       ...liveEffects(),
       { kind: 'hcpSomethingNew', summary: 'Something new.', detail: { x: 1 } },
     ]
     effects[5] = { ...effects[5], detail: { followsDirectives: 'yes' } }
-    // Both stay on the main screen, never folded away: Keyring could not word them.
+    // Both stay on the main screen, never folded away: OpenVTI Keyring could not word them.
     const { rows, folded } = drawn(effects)
     expect(rows).toEqual([['The agent does not say it follows your directives.'], ['Something new.']])
     expect(folded).toHaveLength(2)
@@ -187,7 +187,7 @@ describe('the memory-access approval screen’s rows', () => {
     expect(rows).toEqual([])
   })
 
-  // control: a term Keyring cannot say as a length (an end already past) keeps the summary as sent, as before.
+  // control: a term OpenVTI Keyring cannot say as a length (an end already past) keeps the summary as sent, as before.
   it('control: keep the term summary when the end is not ahead', () => {
     const effects = liveEffects()
     effects[4] = {

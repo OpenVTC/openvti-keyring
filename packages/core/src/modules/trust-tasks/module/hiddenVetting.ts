@@ -12,7 +12,7 @@
  * **The proof is built by the user's VTA, not by this phone** (the parent plan's
  * D4, and `keyring_implementation_subtask.md` §0): the agent derives a
  * per-application PCS key, holds it, verifies each attestation and builds the
- * proof. This module is Keyring's part — which steps are dispatched in what
+ * proof. This module is OpenVTI Keyring's part — which steps are dispatched in what
  * order, the small record that lets a half-finished application be found again,
  * and what a screen may honestly say about progress.
  *

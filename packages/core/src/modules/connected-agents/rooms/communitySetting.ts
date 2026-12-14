@@ -2,7 +2,7 @@
  * Whether a community says agents are welcome in a room (plan §3.8; backlog 3, Section A ruling 7).
  *
  * **Interim (ruling 7, option a):** the setting is a room-record member `agents`. No community sets one today, and no
- * listing Keyring reads carries it, so every room reads `notStated`, which counts as no (the plan's rule): the add is
+ * listing OpenVTI Keyring reads carries it, so every room reads `notStated`, which counts as no (the plan's rule): the add is
  * refused in every room until a community says yes. A room no community hosts reads `notStated` too (fb-P1c, decided:
  * no field marks a room as the person's own, and a room with no `communityDid` is often a custody-only community room).
  *

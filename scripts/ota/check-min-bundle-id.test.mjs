@@ -56,11 +56,11 @@ const check = (...args) => spawnSync(process.execPath, [script, ...args], { enco
 
 test('the app Info.plist is the bundle root one, not a framework or extension plist', () => {
   const entries = [
-    'Payload/KeyRing.app/Frameworks/hermes.framework/Info.plist',
-    'Payload/KeyRing.app/PlugIns/Share.appex/Info.plist',
-    'Payload/KeyRing.app/Info.plist',
+    'Payload/OpenVTIKeyring.app/Frameworks/hermes.framework/Info.plist',
+    'Payload/OpenVTIKeyring.app/PlugIns/Share.appex/Info.plist',
+    'Payload/OpenVTIKeyring.app/Info.plist',
   ]
-  assert.equal(appInfoPlistEntry(entries), 'Payload/KeyRing.app/Info.plist')
+  assert.equal(appInfoPlistEntry(entries), 'Payload/OpenVTIKeyring.app/Info.plist')
   assert.equal(appInfoPlistEntry(entries.slice(0, 2)), undefined)
 })
 
@@ -113,7 +113,7 @@ test('ios: the app plist timestamp must give the build id', { skip: !(has('zip')
   const check = checkWith(fakeLoader(dir))
   try {
     const stamped = plist(`\t<key>HOT_UPDATER_BUILD_TIMESTAMP</key>\n\t<string>${STAMP}</string>\n`)
-    const xmlIpa = zipOf(dir, 'xml.ipa', { 'Payload/KeyRing.app/Info.plist': stamped })
+    const xmlIpa = zipOf(dir, 'xml.ipa', { 'Payload/OpenVTIKeyring.app/Info.plist': stamped })
     const ok = check('ios', xmlIpa, ID)
     assert.equal(ok.status, 0, ok.stderr)
     assert.match(ok.stdout, new RegExp(`HOT_UPDATER_BUILD_TIMESTAMP ${STAMP} = ${ID}`))
@@ -122,8 +122,8 @@ test('ios: the app plist timestamp must give the build id', { skip: !(has('zip')
     writeFileSync(path.join(dir, 'Info.plist'), stamped)
     assert.equal(spawnSync('plutil', ['-convert', 'binary1', path.join(dir, 'Info.plist')]).status, 0)
     const binIpa = path.join(dir, 'bin.ipa')
-    mkdirSync(path.join(dir, 'bin', 'Payload', 'KeyRing.app'), { recursive: true })
-    spawnSync('cp', [path.join(dir, 'Info.plist'), path.join(dir, 'bin', 'Payload', 'KeyRing.app', 'Info.plist')])
+    mkdirSync(path.join(dir, 'bin', 'Payload', 'OpenVTIKeyring.app'), { recursive: true })
+    spawnSync('cp', [path.join(dir, 'Info.plist'), path.join(dir, 'bin', 'Payload', 'OpenVTIKeyring.app', 'Info.plist')])
     assert.equal(spawnSync('zip', ['-qr', binIpa, '.'], { cwd: path.join(dir, 'bin') }).status, 0)
     assert.equal(check('ios', binIpa, ID).status, 0)
 
@@ -131,7 +131,7 @@ test('ios: the app plist timestamp must give the build id', { skip: !(has('zip')
     assert.equal(other.status, 1)
     assert.match(other.stderr, /gives .* not /)
 
-    const missing = check('ios', zipOf(dir, 'missing.ipa', { 'Payload/KeyRing.app/Info.plist': plist('') }), ID)
+    const missing = check('ios', zipOf(dir, 'missing.ipa', { 'Payload/OpenVTIKeyring.app/Info.plist': plist('') }), ID)
     assert.equal(missing.status, 1)
     assert.match(missing.stderr, /no HOT_UPDATER_BUILD_TIMESTAMP/)
   } finally {

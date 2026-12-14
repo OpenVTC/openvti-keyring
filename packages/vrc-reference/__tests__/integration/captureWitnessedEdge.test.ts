@@ -244,7 +244,7 @@ describe('Capture: Witnessed Edge (rebuilt capture tool)', () => {
     if (process.env.CAPTURE_OUTPUT) {
       const captured = {
         description:
-          'A REAL witnessed Keyring edge, recaptured by the rebuilt capture tool ' +
+          'A REAL witnessed OpenVTI Keyring edge, recaptured by the rebuilt capture tool ' +
           '(bifold/packages/vrc-reference/__tests__/integration/captureWitnessedEdge.test.ts). ' +
           'Same shape as the original 2026-08-26 capture that ' +
           'tsp-reference/ref-07-dtg-edge-semantics/fixtures/edge-witnessed-captured.json freezes — ' +

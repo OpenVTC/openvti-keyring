@@ -6,8 +6,8 @@ name: Gate smoke (CI runners)
 # slides through Appium; the rows that need a Farm runner print SKIP. The leg is e2e/gate/legs/smoke-ci.sh;
 # the helpers under e2e/gate/ci/ pick the simulator, mark the clock and write the report.
 #
-#   gh workflow run gate-smoke.yml -R berkmancenter/keyring-wallet --ref <branch> -f run-id=<test-builds run>
-#   gh workflow run gate-smoke.yml -R berkmancenter/keyring-wallet --ref <branch> -f wallet-sha=<sha> -f platform=ios
+#   gh workflow run gate-smoke.yml -R OpenVTC/openvti-keyring --ref <branch> -f run-id=<test-builds run>
+#   gh workflow run gate-smoke.yml -R OpenVTC/openvti-keyring --ref <branch> -f wallet-sha=<sha> -f platform=ios
 #
 # With no run id and no sha it takes the newest green push build of main. It also runs by itself after every
 # green push test build of main (not after a dispatched push-on build), and on a pull request that changes the smoke's own files (a workflow_dispatch of a
@@ -256,7 +256,7 @@ jobs:
           e2e/gate/ci/mark.sh leg
           export WDA_DERIVED_DATA="$HOME/Library/Developer/Xcode/keyring-wda"
           rc=0
-          bash e2e/gate/legs/smoke-ci.sh ios "$RUNNER_TEMP/build/KeyRing.app" "$UDID" "$SIM_NAME" "$SIM_VERSION" > "$LEG_DIR/leg.log" 2>&1 || rc=$?
+          bash e2e/gate/legs/smoke-ci.sh ios "$RUNNER_TEMP/build/OpenVTIKeyring.app" "$UDID" "$SIM_NAME" "$SIM_VERSION" > "$LEG_DIR/leg.log" 2>&1 || rc=$?
           cat "$LEG_DIR/leg.log"
           echo "leg rc=$rc"
 

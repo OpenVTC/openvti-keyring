@@ -1,4 +1,4 @@
-# Keyring over-the-air update server (deploy/keyring-ota). Node 20 on Debian
+# OpenVTI Keyring over-the-air update server (deploy/keyring-ota). Node 20 on Debian
 # slim: better-sqlite3 installs its prebuilt Linux binary, so no compiler.
 FROM node:20.19-bookworm-slim
 

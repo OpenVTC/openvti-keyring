@@ -1,4 +1,4 @@
-# Keyring's wallet mailbox: the Affinidi messaging mediator phones sign in to,
+# OpenVTI Keyring's wallet mailbox: the Affinidi messaging mediator phones sign in to,
 # with its Redis and Caddy (automatic HTTPS). A separate stack from
 # ../docker-compose.yml (the push gateway and its closed mediator), meant for
 # its own host. See README.md.

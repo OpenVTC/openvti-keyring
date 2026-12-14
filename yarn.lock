@@ -18670,9 +18670,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"keyring-wallet-mobile-app@workspace:app":
+"openvti-keyring-mobile-app@workspace:app":
   version: 0.0.0-use.local
-  resolution: "keyring-wallet-mobile-app@workspace:app"
+  resolution: "openvti-keyring-mobile-app@workspace:app"
   dependencies:
     "@animo-id/expo-secure-environment": "npm:0.1.5"
     "@babel/core": "npm:~7.28.6"
@@ -18848,9 +18848,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"keyring-wallet@workspace:.":
+"openvti-keyring@workspace:.":
   version: 0.0.0-use.local
-  resolution: "keyring-wallet@workspace:."
+  resolution: "openvti-keyring@workspace:."
   dependencies:
     "@commitlint/cli": "npm:~19.8.1"
     "@eslint/js": "npm:~8.57.1"

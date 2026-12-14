@@ -2,7 +2,7 @@
  * Signing in to a community's website from a scanned code (Trust Task
  * `auth/oob`, trigger-link sign-in): one screen, in steps.
  *
- *  1. Confirm — the community named from Keyring's own records, its host,
+ *  1. Confirm — the community named from OpenVTI Keyring's own records, its host,
  *     Continue and Cancel. Nothing is sent before Continue; a community this
  *     phone has not joined is said so, and nothing else is offered. A
  *     community where several identities hold a membership (on this phone or
@@ -803,7 +803,7 @@ export const SignInFlow: React.FC<SignInFlowProps> = ({ link, steps, now = nowSe
         </ThemedText>
         {/* 0.2 (IN-280): the browser's key may also sign these documents as the person, for this session, without
             asking the phone each time. The grant binds what the person was shown, so this stays with the buttons,
-            short; Details has it in full. Families Keyring has no words for are said once, as that, and never by
+            short; Details has it in full. Families OpenVTI Keyring has no words for are said once, as that, and never by
             their task names. The words are our own, so they are not escaped. */}
         {scopeWords.length ? (
           <>

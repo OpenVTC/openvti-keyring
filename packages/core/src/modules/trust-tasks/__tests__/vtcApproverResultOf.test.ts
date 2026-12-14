@@ -55,7 +55,7 @@ test.each([
   ['the switch off', new NotAllowed('off'), 'refusalOther', undefined],
   ['a key not usable', new ApproverKeyError('notUsable'), 'refusalOther', undefined],
   ['the agent signed something else', new IdentitySignError('notSignedAsAsked'), 'refusalOther', undefined],
-  ['an error Keyring does not know', new Error('boom'), 'refusalOther', undefined],
+  ['an error OpenVTI Keyring does not know', new Error('boom'), 'refusalOther', undefined],
   ['something thrown that is not an error', 'boom', 'refusalOther', undefined],
 ])('%s', (_name, error, words, next) => {
   expect(resultOfError(error)).toEqual(next ? { kind: 'refused', words, next } : { kind: 'refused', words })

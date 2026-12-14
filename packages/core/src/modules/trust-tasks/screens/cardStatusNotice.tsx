@@ -44,7 +44,7 @@ export function usePendingStatusCheck(communityDid: string | undefined): CardSta
   return pending
 }
 
-/** "Keyring couldn't check this card's status", with Try again; nothing when no card waits. */
+/** "OpenVTI Keyring couldn't check this card's status", with Try again; nothing when no card waits. */
 export const CardStatusNotice: React.FC<{ communityDid: string; onKept?: () => void }> = ({ communityDid, onKept }) => {
   const { t } = useTranslation()
   const pending = usePendingStatusCheck(communityDid)

@@ -139,7 +139,7 @@ export type Carriage = 'tsp' | 'didcomm'
  * ask is refused upstream, so the agent reads as "not answering". Until the
  * 1.0 codec ships, a peer that advertises TSPTransport in its document is
  * spoken to over DIDComm v2, which those services keep supporting. Wallet
- * peers (Keyring↔Keyring) are not decided here: their did:peer documents
+ * peers (OpenVTI Keyring↔OpenVTI Keyring) are not decided here: their did:peer documents
  * advertise no transports, and they reach TSP through the peer-leg setting.
  * Tests that exercise the TSP path turn it off with {@link setPreferDidcommForUpstream}.
  */

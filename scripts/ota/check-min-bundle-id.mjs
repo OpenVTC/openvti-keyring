@@ -4,7 +4,7 @@
  * Checks that a built store binary refuses over-the-air bundles older than itself, for the store-build workflow (removed from this repository) after each
  * platform's build and before anything is uploaded.
  *
- *   node scripts/ota/check-min-bundle-id.mjs ios export/KeyRing.ipa <min-bundle-id>
+ *   node scripts/ota/check-min-bundle-id.mjs ios export/OpenVTIKeyring.ipa <min-bundle-id>
  *   node scripts/ota/check-min-bundle-id.mjs android <app-release.aab> [<app-release.apk> ...] <min-bundle-id>
  *
  * <min-bundle-id> is what native-config.mjs --build-timestamp derived for this build (OTA_MIN_BUNDLE_ID).

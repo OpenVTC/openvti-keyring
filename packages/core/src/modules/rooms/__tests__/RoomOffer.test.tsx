@@ -325,7 +325,7 @@ describe('acceptFailureText', () => {
     ['alreadyAccepted', false, 'Rooms.OfferAlreadyAccepted', true],
     ['admissionPending', true, 'Rooms.OfferAdmissionPending', false],
     ['keyHolderRefused', true, 'Rooms.OfferKeyHolderRefused', false],
-    // A Keyring fault, and a code this screen does not know: the plain "try again".
+    // An OpenVTI Keyring fault, and a code this screen does not know: the plain "try again".
     ['keyPackageInvalid', false, 'Rooms.OfferAcceptFailed', false],
     ['somethingNew', false, 'Rooms.OfferAcceptFailed', false],
   ])('%s', (code, retryable, text, final) => {

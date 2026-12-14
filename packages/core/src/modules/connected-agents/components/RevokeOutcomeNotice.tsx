@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
 /**
  * The line a revoke that did not end leaves (§6, §3.9; canvas frame 17). When the VTA answered but no full listing
  * showed the agent gone: the status "Revoke not confirmed" as a title, with `ConnectedAgents.RevokeNotConfirmedBody`
- * (""<name>" may still have access. Keyring will check again."). When nothing answered: only the line
+ * (""<name>" may still have access. OpenVTI Keyring will check again."). When nothing answered: only the line
  * `ConnectedAgents.RevokeUnreachable` ("We couldn't reach your VTA, so "<name>" is still connected."), with no title,
  * as §6 writes it; "Revoke not confirmed" names the other case, and here the agent is plainly still connected (option
  * A, agreed by relay from the plan owner). "Try again" in both. Announced by its text (an

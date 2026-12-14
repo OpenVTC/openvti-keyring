@@ -2,7 +2,7 @@
  * Telling the mediator how to ring this phone when a message waits for it
  * (peer message notifications plan §3, step 5).
  *
- * The Keyring mediator (didcomm-mediator-credo) keeps one "device token" per
+ * The OpenVTI Keyring mediator (didcomm-mediator-credo) keeps one "device token" per
  * connection, set with Aries RFC 0734 `set-device-info`, and posts it to its
  * push webhook for every message it queues while the phone is away. The
  * webhook is the push gateway, so the "token" this phone sends is its opaque

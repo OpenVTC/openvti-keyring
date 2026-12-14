@@ -1,6 +1,6 @@
 /**
- * The one way the HCP demo reaches the person's own VTA (step 7.27 track C, part 1): Keyring sends `hcp/*`
- * management tasks as its Management Client, signed by its manager identity as every Keyring task is, without
+ * The one way the HCP demo reaches the person's own VTA (step 7.27 track C, part 1): OpenVTI Keyring sends `hcp/*`
+ * management tasks as its Management Client, signed by its manager identity as every OpenVTI Keyring task is, without
  * `accessToken`. Built like `vtaPorts` in `../services.ts`.
  *
  * Nothing here logs a payload or a response.

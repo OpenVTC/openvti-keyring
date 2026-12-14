@@ -126,7 +126,7 @@ describe("approves only on the owner check's ok", () => {
 describe('a phone that cannot ask for its lock', () => {
   beforeEach(() => mockPasscodeAvailable.mockResolvedValue(false))
 
-  it('the sheet asks for the Keyring PIN (typed there), and nothing else is read', async () => {
+  it('the sheet asks for the OpenVTI Keyring PIN (typed there), and nothing else is read', async () => {
     mockWalletKeyRead.mockResolvedValue({ username: 'wallet', password: 'k' })
     expect(await ask()).toMatchObject({ success: true })
     expect(mockSheet).toHaveBeenCalledWith('Keyring Lab Community', 'join', false, 'keyringPinFallback', copy)

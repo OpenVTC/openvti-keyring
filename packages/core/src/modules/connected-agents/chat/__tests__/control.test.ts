@@ -1,6 +1,6 @@
 /**
  * The control messages and the acceptance (backlog 2, fb-C3; plan §3.4, §3.9, §7.9): each of the vectors' six types
- * goes through fb-C2's envelope, Keyring's four out and the agent's two in; the acceptance is checked with
+ * goes through fb-C2's envelope, OpenVTI Keyring's four out and the agent's two in; the acceptance is checked with
  * `verifyVdcPair` and stored only on `ok`; the revoked message and the grant write their intent before the send; and
  * the heartbeat moves the liveness state.
  */
@@ -122,7 +122,7 @@ function setup(overrides: Partial<AgentControlDeps> = {}) {
   const control = new AgentControl(deps)
   const record = agentRecord({ id: theAgent.did, agentDid: theAgent.did })
 
-  /** The agent's side: verify what Keyring sent, as the plugin does. */
+  /** The agent's side: verify what OpenVTI Keyring sent, as the plugin does. */
   const agentReads = (plaintext: AgentChatPlaintext, agentSeen = new MemorySeenIdStore()) =>
     verifyEnvelope(theAgent.agent as never, plaintext.body, {
       receiver: theAgent.did,
@@ -131,7 +131,7 @@ function setup(overrides: Partial<AgentControlDeps> = {}) {
       now: new Date(now),
     })
 
-  /** The agent sends Keyring a document of `type`, signed by `signer` (the agent's own key by default). */
+  /** The agent sends OpenVTI Keyring a document of `type`, signed by `signer` (the agent's own key by default). */
   const fromAgent = async (
     type: EnvelopeType,
     payload: Record<string, unknown>,
@@ -177,7 +177,7 @@ function setup(overrides: Partial<AgentControlDeps> = {}) {
   }
 }
 
-/** Keyring's own lines, kept in memory: what `AgentControl` keeps in the agent's chat (`deps.lines`). */
+/** OpenVTI Keyring's own lines, kept in memory: what `AgentControl` keeps in the agent's chat (`deps.lines`). */
 function fakeLines() {
   const saved: ChatEventRecord[] = []
   let fail = false
@@ -223,7 +223,7 @@ async function connectedWithGrant(t: ReturnType<typeof setup>, overrides: Partia
 
 const body = (plaintext: AgentChatPlaintext) => plaintext.body as unknown as SignedEnvelope
 
-describe("Keyring's four types round-trip through the envelope", () => {
+describe("OpenVTI Keyring's four types round-trip through the envelope", () => {
   it('settings: answersOthers and the handle, signed by chatDid to agentDid, and the agent accepts it', async () => {
     const t = setup()
     await connectedWithGrant(t, { answersOthers: true })
@@ -489,8 +489,8 @@ describe("Keyring's four types round-trip through the envelope", () => {
  * The plugin's `settings-memories.json` (plugin #117), copied unchanged into `vectors/`: what the plugin keeps of the
  * settings' `memories` and `defaultMemory`, case by case, and the slot a save goes to. Its reading is written out here
  * from the vector's own description and must give every case's `expect`, so a change of rule on the plugin's side fails
- * this file when the vector is copied again. Then each payload Keyring's sender writes is read that way: the plugin
- * keeps exactly the memories Keyring sent and the default it named, and saves go to the agent's own memory.
+ * this file when the vector is copied again. Then each payload OpenVTI Keyring's sender writes is read that way: the plugin
+ * keeps exactly the memories OpenVTI Keyring sent and the default it named, and saves go to the agent's own memory.
  */
 type SettingsMemoriesCase = {
   name: string
@@ -529,7 +529,7 @@ describe("settings against the plugin's settings-memories vector (plugin #117)",
     }
   )
 
-  /** What the plugin keeps of what Keyring sends for `memoryContexts`; the VTA binds every memory the record holds. */
+  /** What the plugin keeps of what OpenVTI Keyring sends for `memoryContexts`; the VTA binds every memory the record holds. */
   const keyringSends = async (memoryContexts: string[]) => {
     const t = setup()
     await connectedWithGrant(t, { memoryContexts })
@@ -548,7 +548,7 @@ describe("settings against the plugin's settings-memories vector (plugin #117)",
       memories: ['keyring-agent-bbbbbbbbbb', 'keyring-memory-aaaaaaaaaa'],
       defaultSlot: own,
     })
-    // Nothing Keyring sent is dropped or changed by the plugin's reading, only its order.
+    // Nothing OpenVTI Keyring sent is dropped or changed by the plugin's reading, only its order.
     expect(kept.memories).toEqual([...(payload.memories as string[])].sort())
   })
 
@@ -567,7 +567,7 @@ describe("settings against the plugin's settings-memories vector (plugin #117)",
     expect(kept).toEqual({ defaultMemory: null, memories: [], defaultSlot: SETTINGS_MEMORIES.own })
   })
 
-  it('CONTROL: Keyring never sends a form the plugin has to repair: no blank, non-string, repeated or unlisted value', async () => {
+  it('CONTROL: OpenVTI Keyring never sends a form the plugin has to repair: no blank, non-string, repeated or unlisted value', async () => {
     for (const contexts of [
       ['keyring-memory-aaaaaaaaaa', 'keyring-agent-bbbbbbbbbb'],
       ['keyring-agent-bbbbbbbbbb'],
@@ -588,9 +588,9 @@ describe("settings against the plugin's settings-memories vector (plugin #117)",
 
 /**
  * The plugin's `room-offer-1.2.json` (plugin #122), copied unchanged into `vectors/`: the listing the plugin keeps of a
- * room offer's `recordMembers`, case by case, and that it reads it only from the paired Keyring chat. Its reading is
+ * room offer's `recordMembers`, case by case, and that it reads it only from the paired OpenVTI Keyring chat. Its reading is
  * written out here from the vector's note and cases and must give every case's `expect`, so a change of rule on the
- * plugin's side fails this file when the vector is copied again. Then each offer Keyring builds (`buildRoomOffer`) and
+ * plugin's side fails this file when the vector is copied again. Then each offer OpenVTI Keyring builds (`buildRoomOffer`) and
  * sends in its envelope is read that way.
  */
 type RoomOfferCase = {
@@ -612,7 +612,7 @@ const LISTING_MAX_ENTRIES = 64
 const LISTING_ENTRY_MAX_BYTES = 64
 
 /**
- * The plugin's reading, from the vector: only the paired Keyring chat's offer is read; no `recordMembers` is no listing
+ * The plugin's reading, from the vector: only the paired OpenVTI Keyring chat's offer is read; no `recordMembers` is no listing
  * (null: the agent asks its VTA); a list of strings is trimmed, sorted and de-duplicated; anything else (not a list, more
  * than 64 entries, an entry that is not a string, empty, blank or over 64 bytes) voids the whole listing.
  */
@@ -636,7 +636,7 @@ const offerOf = (c: RoomOfferCase): Record<string, unknown> => ({
   ...('recordMembers' in c ? { recordMembers: c.recordMembers } : {}),
 })
 
-/** A case's listing is one Keyring's reader can give `buildRoomOffer`: absent, or a list of strings. */
+/** A case's listing is one OpenVTI Keyring's reader can give `buildRoomOffer`: absent, or a list of strings. */
 const keyringCanGive = (c: RoomOfferCase): c is RoomOfferCase & { recordMembers?: string[] } =>
   !('recordMembers' in c) ||
   (Array.isArray(c.recordMembers) && c.recordMembers.every((m: unknown) => typeof m === 'string'))
@@ -653,7 +653,7 @@ describe("the room offer against the plugin's room-offer-1.2 vector (plugin #122
     expect(pluginKeepsListing(offerOf(c), c.from)).toEqual(c.expect.recordMembers)
   })
 
-  /** Keyring builds the offer for the case's room and listing, sends it, and the agent reads it as the plugin does. */
+  /** OpenVTI Keyring builds the offer for the case's room and listing, sends it, and the agent reads it as the plugin does. */
   const keyringSends = async (recordMembers?: readonly string[]) => {
     const t = setup()
     const { record } = await connectedWithGrant(t)
@@ -679,14 +679,14 @@ describe("the room offer against the plugin's room-offer-1.2 vector (plugin #122
       .filter((c) => c.from === 'owner')
       .filter(keyringCanGive)
       .map((c) => [c.name, c] as const)
-  )('with a listing Keyring can give, sent as given, the plugin keeps what the vector says: %s', async (_name, c) => {
+  )('with a listing OpenVTI Keyring can give, sent as given, the plugin keeps what the vector says: %s', async (_name, c) => {
     const { payload } = await keyringSends(c.recordMembers)
     if (c.recordMembers === undefined) expect(payload).not.toHaveProperty('recordMembers')
     else expect(payload.recordMembers).toEqual(c.recordMembers)
     expect(pluginKeepsListing(payload, 'owner')).toEqual(c.expect.recordMembers)
   })
 
-  it("a malformed listing that is not a list of strings never reaches the offer: Keyring's reader keeps strings only", () => {
+  it("a malformed listing that is not a list of strings never reaches the offer: OpenVTI Keyring's reader keeps strings only", () => {
     const notStrings = ROOM_OFFER_12.cases.filter((c) => c.from === 'owner' && !keyringCanGive(c))
     // Not a list, an object, and a list with a number: the three forms buildRoomOffer's type cannot carry.
     expect(notStrings.map((c) => c.name)).toHaveLength(3)
@@ -1471,7 +1471,7 @@ describe('receiving', () => {
     expect(await t.control.receive(inbound)).toMatchObject({ result: 'chat' })
   })
 
-  it('a type Keyring only sends is notForKeyring, and acts on nothing', async () => {
+  it('a type OpenVTI Keyring only sends is notForKeyring, and acts on nothing', async () => {
     const t = setup()
     await connectedWithGrant(t)
     const before = await t.store.get(t.record.id)
@@ -1602,11 +1602,11 @@ describe('settings with an intent (fb-P1e)', () => {
   })
 })
 
-describe("Keyring's credential-removed line (7.23 K23-d, ruling 5's interim)", () => {
+describe("OpenVTI Keyring's credential-removed line (7.23 K23-d, ruling 5's interim)", () => {
   const ITEM = { memoryId: 'keyring-memory-educat1on', itemKey: 'credential/urn%3Auuid%3Adegree' }
   const OTHER_ITEM = { memoryId: 'keyring-memory-educat1on', itemKey: 'credential/urn%3Auuid%3Amember' }
   const TEXT =
-    'Keyring: "Degree" was revoked, so it has been removed from the memory "Education". Stop using what it said.'
+    'OpenVTI Keyring: "Degree" was revoked, so it has been removed from the memory "Education". Stop using what it said.'
   const lineKey = (item: typeof ITEM) => `credential-removed|${item.memoryId}|${item.itemKey}`
   // P1's (7.23): the repair resends the line only with the switch on; on here, off in the case that says so.
   beforeEach(() => {
@@ -1731,7 +1731,7 @@ describe("Keyring's credential-removed line (7.23 K23-d, ruling 5's interim)", (
     })
   })
 
-  it("keeps the line in the agent chat on the phone once, tagged as Keyring's", async () => {
+  it("keeps the line in the agent chat on the phone once, tagged as OpenVTI Keyring's", async () => {
     const t = await lineSetup()
     await t.control.sendCredentialRemoved(t.record.id, TEXT, ITEM)
     expect(t.saved).toHaveLength(1)
@@ -1825,7 +1825,7 @@ describe("Keyring's credential-removed line (7.23 K23-d, ruling 5's interim)", (
 describe("sends go only to the agent's confirmed key", () => {
   const OFFER = { roomId: 'did:webvh:QmRoom:rooms.example', hostDid: 'did:webvh:QmHost:h.example', tier: 'open' }
   const REMOVED = { memoryId: 'keyring-memory-educat1on', itemKey: 'credential/urn%3Auuid%3Adegree' }
-  // Keyring's own line is P1's (7.23): kept in the chat (a lines store) and resent only with the switch on.
+  // OpenVTI Keyring's own line is P1's (7.23): kept in the chat (a lines store) and resent only with the switch on.
   const lined = () => setup({ lines: fakeLines().lines })
   beforeEach(() => {
     setAgentConnectEnabled(true)
@@ -1847,7 +1847,7 @@ describe("sends go only to the agent's confirmed key", () => {
     ['a room offer', (t, id) => t.control.sendRoomOffer(id, OFFER), ENVELOPE_TYPE.roomOffer, OFFER.roomId],
     ['the grant', (t, id) => t.control.sendVdcGrant(id), ENVELOPE_TYPE.vdcGrant, undefined],
     [
-      "Keyring's credential-removed line",
+      "OpenVTI Keyring's credential-removed line",
       (t, id) => t.control.sendCredentialRemoved(id, 'A credential was removed from a memory.', REMOVED),
       ENVELOPE_TYPE.chat,
       `credential-removed|${REMOVED.memoryId}|${REMOVED.itemKey}`,

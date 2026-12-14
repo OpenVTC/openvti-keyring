@@ -1,8 +1,8 @@
 /**
- * IN-452: with Biometric Unlock off in Keyring the app has removed its
+ * IN-452: with Biometric Unlock off in OpenVTI Keyring the app has removed its
  * biometric copy of the wallet key, so a confirm by Face ID or a fingerprint
  * found nothing, showed no prompt and closed. The sheet now asks for the
- * Keyring PIN, and says plainly when it cannot.
+ * OpenVTI Keyring PIN, and says plainly when it cannot.
  */
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import React from 'react'
@@ -76,17 +76,17 @@ async function enterPin(tree: ReturnType<typeof render>) {
   })
 }
 
-describe('the confirm sheet with Biometric Unlock off in Keyring', () => {
+describe('the confirm sheet with Biometric Unlock off in OpenVTI Keyring', () => {
   beforeEach(() => jest.clearAllMocks())
 
-  it('says Biometric Unlock is off and offers the Keyring PIN, not Face ID', () => {
+  it('says Biometric Unlock is off and offers the OpenVTI Keyring PIN, not Face ID', () => {
     const { tree } = sheet({ authMode: 'keyringPin' })
     expect(tree.getByText('Biometry.ConfirmPinNote')).toBeTruthy()
     expect(tree.getByText('Biometry.ConfirmWithKeyringPIN')).toBeTruthy()
     expect(tree.queryByText('Biometry.ConfirmWithBiometrics')).toBeNull()
   })
 
-  it('a right Keyring PIN confirms, and the biometric key is never tried', async () => {
+  it('a right OpenVTI Keyring PIN confirms, and the biometric key is never tried', async () => {
     const { tree, auth, onConfirm, onError } = sheet({ authMode: 'keyringPin' })
     await confirmPress(tree)
     expect(loadWalletKey).not.toHaveBeenCalled()
@@ -96,7 +96,7 @@ describe('the confirm sheet with Biometric Unlock off in Keyring', () => {
     expect(onError).not.toHaveBeenCalled()
   })
 
-  it('a wrong Keyring PIN does not confirm, and the PIN entry stays', async () => {
+  it('a wrong OpenVTI Keyring PIN does not confirm, and the PIN entry stays', async () => {
     const { tree, onConfirm } = sheet({ authMode: 'keyringPin', pinRight: false })
     await confirmPress(tree)
     await enterPin(tree)
@@ -133,7 +133,7 @@ describe('the confirm sheet with Biometric Unlock off in Keyring', () => {
 describe('the confirm sheet on a phone with no biometrics set up', () => {
   beforeEach(() => jest.clearAllMocks())
 
-  it('says what the phone lacks, not that a setting is off, and the Keyring PIN confirms', async () => {
+  it('says what the phone lacks, not that a setting is off, and the OpenVTI Keyring PIN confirms', async () => {
     const { tree, onConfirm } = sheet({ authMode: 'keyringPinNoBiometrics' })
     expect(tree.getByText('Biometry.ConfirmPinNoBiometricsNote')).toBeTruthy()
     expect(tree.queryByText('Biometry.ConfirmPinNote')).toBeNull()
@@ -174,7 +174,7 @@ describe('the confirm sheet at a large text size', () => {
 describe('the confirm sheet when the biometric key is not there', () => {
   beforeEach(() => jest.clearAllMocks())
 
-  it('does not close: it says so and offers the Keyring PIN, which confirms', async () => {
+  it('does not close: it says so and offers the OpenVTI Keyring PIN, which confirms', async () => {
     ;(loadWalletKey as jest.Mock).mockResolvedValue(false)
     const { tree, onConfirm, onError } = sheet({ authMode: 'biometric' })
     await confirmPress(tree)
@@ -211,7 +211,7 @@ describe('the confirm sheet when the biometric key is not there', () => {
 })
 
 // requestOwnerConfirmationWithUI (vrc-biometric): an approval asks for the phone's lock after this sheet, or, on a phone
-// that cannot ask for it, the Keyring PIN here. The sheet reads nothing from the keychain for either.
+// that cannot ask for it, the OpenVTI Keyring PIN here. The sheet reads nothing from the keychain for either.
 describe("the confirm sheet before the phone's lock", () => {
   beforeEach(() => jest.clearAllMocks())
 
@@ -223,7 +223,7 @@ describe("the confirm sheet before the phone's lock", () => {
     expect(loadWalletKey).not.toHaveBeenCalled()
   })
 
-  it('a phone that cannot ask for its lock: the Keyring PIN, in words that name no switch', async () => {
+  it('a phone that cannot ask for its lock: the OpenVTI Keyring PIN, in words that name no switch', async () => {
     const { tree, auth, onConfirm } = sheet({ authMode: 'keyringPinFallback' })
     expect(tree.getByText('Biometry.ConfirmPinAfterMissingKey')).toBeTruthy()
     expect(tree.queryByText('Biometry.ConfirmPinNote')).toBeNull()

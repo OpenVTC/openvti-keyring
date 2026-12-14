@@ -12,7 +12,7 @@ import { FILES } from './apply-app-identity.mjs'
 import { main } from './ci-apply.mjs'
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
-const OWN_ID = 'asml.bkc.harvard.wallet'
+const OWN_ID = 'org.openvti.keyring'
 const NEW_ID = 'org.example.downstream'
 
 const b64 = (text) => Buffer.from(text).toString('base64')

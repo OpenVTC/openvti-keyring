@@ -136,7 +136,7 @@ describe('HcpApproveView', () => {
       expect(tree.queryAllByTestId(id('HcpApproveRow'))).toHaveLength(0)
     })
 
-    /** The worded view with its purpose detail replaced (`undefined`: a purpose Keyring has no detail for). */
+    /** The worded view with its purpose detail replaced (`undefined`: a purpose OpenVTI Keyring has no detail for). */
     const withPurpose = (detail: HcpRowDetail) => ({
       ...HCP_APPROVAL_VIEW_WORDED,
       details: (HCP_APPROVAL_VIEW_WORDED.details ?? []).map((d) => (d.kind === 'purpose' ? detail : d)),
@@ -491,7 +491,7 @@ describe('HcpApproveView', () => {
   })
 
   it('draws the not-signing-in line on every consent, whatever rows arrive (none included)', () => {
-    for (const rows of [[], ['A kind Keyring does not know.'], HCP_APPROVAL_VIEW.rows]) {
+    for (const rows of [[], ['A kind OpenVTI Keyring does not know.'], HCP_APPROVAL_VIEW.rows]) {
       const { tree } = approve({ view: { ...HCP_APPROVAL_VIEW, rows } })
       openDetails(tree)
       expect(textsOf(tree.getByTestId(id('HcpApproveNotSignIn')))).toEqual([en('ApproveNotSignIn')])

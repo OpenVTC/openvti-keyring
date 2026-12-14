@@ -214,7 +214,7 @@ describe('a revoked credential (ruling 4: the marker; ruling 5: the line)', () =
 
   it('the line is the words of §6, naming the credential and the memory', () => {
     expect(REVOKED_LINE).toBe(
-      'Keyring: "Member" was revoked, so it has been removed from the memory "Education". Stop using what it said.'
+      'OpenVTI Keyring: "Member" was revoked, so it has been removed from the memory "Education". Stop using what it said.'
     )
     // control: an expired credential has its own (PROPOSED) line.
     expect(removedLineText('Member', 'Education', 'expired')).toContain('has expired')
@@ -284,7 +284,7 @@ describe('re-running (not atomic, §3.15)', () => {
 })
 
 describe('a changed item (ruling 6)', () => {
-  it('a value that is not what Keyring wrote is changed, and is not overwritten', async () => {
+  it('a value that is not what OpenVTI Keyring wrote is changed, and is not overwritten', async () => {
     const t = setup({ item: 'the agent rewrote this' })
     const outcome = await reconcileGivenCredentials(t.ports)
     expect(outcome.changed).toEqual([`${AGENT.id}|${EDUCATION}|${CREDENTIAL}`])

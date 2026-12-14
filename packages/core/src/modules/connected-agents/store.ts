@@ -120,7 +120,7 @@ export class KeyedLockoutStore implements LockoutStore {
 }
 
 /**
- * The request ids Keyring has used (§7.2: never claim one twice). An id is kept until a day after its `until`, long
+ * The request ids OpenVTI Keyring has used (§7.2: never claim one twice). An id is kept until a day after its `until`, long
  * after the VTA itself would refuse it, then dropped on the next `add`.
  */
 export class KeyedSpentRequestStore implements SpentRequestStore {

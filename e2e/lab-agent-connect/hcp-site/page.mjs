@@ -32,7 +32,7 @@ function body(s) {
 <input id="vta" name="vta" type="text" required autocomplete="off" spellcheck="false" placeholder="did:webvh:…" style="width:100%;font-family:monospace">
 <p class="note">It starts with did:webvh:. Copy it from your VTA host's page (on the Farm, your agent's page). The site uses it for this visit only and keeps nothing.</p>
 <button type="submit">Connect</button></form>`;
-      const intro = `<p>This test site asks your VTA for permission to read your <b>general preferences</b>. You approve on your phone in Keyring.</p>`;
+      const intro = `<p>This test site asks your VTA for permission to read your <b>general preferences</b>. You approve on your phone in OpenVTI Keyring.</p>`;
       const error = s.error ? `<p class="error">${esc(s.error)}</p>` : "";
       if (!s.oneScan) return `${intro}\n${error}\n${paste}`;
       return `${intro}
@@ -47,10 +47,10 @@ ${paste}
     case "starting":
       return `<p>${s.mode === "one-scan" ? "Making your code…" : "Asking your VTA…"} the code appears here in a few seconds.</p>`;
     case "asking":
-      return `<h2>Scan with Keyring</h2>
-<p>In Keyring: <b>AI agents → Memory access → Connect an agent</b>, then scan this code (or paste the link below).</p>
+      return `<h2>Scan with OpenVTI Keyring</h2>
+<p>In OpenVTI Keyring: <b>AI agents → Memory access → Connect an agent</b>, then scan this code (or paste the link below).</p>
 ${s.qr ? `<div class="qr">${qrSvg(s.qr, 5)}</div>` : `<p>(The code's picture is not ready yet.)</p>`}
-<p>Keyring asks whether to connect this site to your VTA. <b>Yes</b> gives this site your VTA's address (the one your phone is linked to), and nothing else; then you name the agent and type a number. <b>No</b> tells the site no.</p>
+<p>OpenVTI Keyring asks whether to connect this site to your VTA. <b>Yes</b> gives this site your VTA's address (the one your phone is linked to), and nothing else; then you name the agent and type a number. <b>No</b> tells the site no.</p>
 <details><summary>Link (to paste instead of scanning)</summary><textarea readonly rows="4">${esc(s.link)}</textarea></details>
 <p>Waiting for your phone…</p>`;
     case "waiting":
@@ -59,8 +59,8 @@ ${s.qr ? `<div class="qr">${qrSvg(s.qr, 5)}</div>` : `<p>(The code's picture is 
 <p>Your phone named your VTA. On your phone, name the agent, then type this number:</p>
 <p class="number">${esc(s.matchNumber ?? "····")}</p>
 <p>Waiting for approval on your phone…</p>`;
-      return `<h2>Scan with Keyring</h2>
-<p>In Keyring: <b>AI agents → Memory access → Connect an agent</b>, then scan this code (or paste the link below).</p>
+      return `<h2>Scan with OpenVTI Keyring</h2>
+<p>In OpenVTI Keyring: <b>AI agents → Memory access → Connect an agent</b>, then scan this code (or paste the link below).</p>
 ${s.qr ? `<div class="qr">${qrSvg(s.qr, 5)}</div>` : `<p>(The code's picture is not ready yet.)</p>`}
 <p>Then type this number on your phone:</p>
 <p class="number">${esc(s.matchNumber ?? "····")}</p>
@@ -84,7 +84,7 @@ ${s.reads ? `<p class="note">Read ${s.reads === 1 ? "once" : `${s.reads} times`}
 <ul>${rows || "<li><i>Reading…</i></li>"}</ul>
 <p class="note">Read again asks the same questions once more and shows the new answers in place of these.</p>
 <form method="post" action="/read-again"><button type="submit">Read again</button></form>
-<p class="note">To end access: in Keyring, open this site's row under AI agents → Memory access and tap Revoke.</p>`;
+<p class="note">To end access: in OpenVTI Keyring, open this site's row under AI agents → Memory access and tap Revoke.</p>`;
     }
     case "ended": {
       const refused = s.refused.map((r) => `<li><b>${esc(r.question)}</b>: not asked. ${esc(r.why)}</li>`).join("");

@@ -1,6 +1,6 @@
 /**
  * The give flow (7.23 brief, part K23-c): the checks before anything is sent, the intent first, `act` read before and
- * after, the present, the envelope, the put that never overwrites what Keyring did not write, the local record, and
+ * after, the present, the envelope, the put that never overwrites what OpenVTI Keyring did not write, the local record, and
  * the brief's mapping. Each case has its control.
  *
  * The fake `present` keys its answer on the credential's subject, as the lab measured (K23-0's (t)): a subject that is
@@ -667,7 +667,7 @@ describe('an unreachable put, and the retry (the brief\'s "Decided here")', () =
     expect(t.intents.map.size).toBe(0)
   })
 
-  it("a put that landed and lost its answer is Keyring's own on the retry, overwritten, never keyTaken", async () => {
+  it("a put that landed and lost its answer is OpenVTI Keyring's own on the retry, overwritten, never keyTaken", async () => {
     const t = setup()
     t.memory.failPut(() => new Error('answer lost'), true)
     expect(await giveCredential(t.ports, input())).toEqual({ result: 'unreachable' })
@@ -686,7 +686,7 @@ describe('an unreachable put, and the retry (the brief\'s "Decided here")', () =
   })
 })
 
-describe('the put never overwrites what Keyring did not write (step 6, ruling 6)', () => {
+describe('the put never overwrites what OpenVTI Keyring did not write (step 6, ruling 6)', () => {
   const key = credentialItemKey('urn:uuid:degree-did-key')
 
   it('an item the agent wrote under the key is keyTaken, and left as it was', async () => {
@@ -705,7 +705,7 @@ describe('the put never overwrites what Keyring did not write (step 6, ruling 6)
     expect('expectedVersion' in t.memory.puts[0]).toBe(false)
   })
 
-  it("control: Keyring's own item (its digest is the local record's) is a re-give, at the item's version", async () => {
+  it("control: OpenVTI Keyring's own item (its digest is the local record's) is a re-give, at the item's version", async () => {
     const t = setup()
     await giveCredential(t.ports, input())
     const first = itemOf(t)!
@@ -742,7 +742,7 @@ describe('the put never overwrites what Keyring did not write (step 6, ruling 6)
   it('an item that changes between the read and the write (versionConflict) is keyTaken', async () => {
     const t = setup()
     await giveCredential(t.ports, input())
-    // The re-give reads Keyring's own item; the agent writes the key before the put lands.
+    // The re-give reads OpenVTI Keyring's own item; the agent writes the key before the put lands.
     const get = t.ports.memory.get
     t.ports.memory.get = async (item) => {
       const read = await get(item)

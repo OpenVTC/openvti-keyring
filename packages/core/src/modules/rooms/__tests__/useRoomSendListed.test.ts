@@ -58,7 +58,7 @@ describe('a post whose write landed and whose answer did not come back', () => {
     const w = writing()
     w.answers('lost')
     const room = open(w.service)
-    await act(async () => void room.result.current.send('Testing a message from Keyring'))
+    await act(async () => void room.result.current.send('Testing a message from OpenVTI Keyring'))
     await flush()
     const [post] = room.result.current.pending
     expect(post.state).toBe('failed')
@@ -75,7 +75,7 @@ describe('a post whose write landed and whose answer did not come back', () => {
     const w = writing()
     w.answers('lost')
     const room = open(w.service)
-    for (const text of ['Testing a message from Keyrinv', 'Testing a message from Keyring', 'Never reached the room'])
+    for (const text of ['Testing a message from Keyrinv', 'Testing a message from OpenVTI Keyring', 'Never reached the room'])
       await act(async () => void room.result.current.send(text))
     await flush()
     const byText = new Map(room.result.current.pending.map((p) => [p.text, p.localId]))
@@ -83,7 +83,7 @@ describe('a post whose write landed and whose answer did not come back', () => {
       room.result.current.settle(
         new Set([
           keyFor(byText.get('Testing a message from Keyrinv')!),
-          keyFor(byText.get('Testing a message from Keyring')!),
+          keyFor(byText.get('Testing a message from OpenVTI Keyring')!),
         ])
       )
     )
@@ -95,7 +95,7 @@ describe('a post whose write landed and whose answer did not come back', () => {
     const w = writing({ postKeys: false })
     w.answers('lost')
     const room = open(w.service)
-    await act(async () => void room.result.current.send('Testing a message from Keyring'))
+    await act(async () => void room.result.current.send('Testing a message from OpenVTI Keyring'))
     await flush()
     const [post] = room.result.current.pending
     expect(listedKeyOf(post)).toBeUndefined()
@@ -113,7 +113,7 @@ describe('a post the room lists while its write is still out', () => {
     w.answers('held')
     // Off screen, where a failure would be said in a notice.
     const room = open(w.service, false)
-    await act(async () => void room.result.current.send('Testing a message from Keyring'))
+    await act(async () => void room.result.current.send('Testing a message from OpenVTI Keyring'))
     await flush()
     const [post] = room.result.current.pending
     expect(post.state).toBe('sending')
@@ -132,7 +132,7 @@ describe('a post the room lists while its write is still out', () => {
     const w = writing()
     w.answers('held')
     const room = open(w.service)
-    await act(async () => void room.result.current.send('Testing a message from Keyring'))
+    await act(async () => void room.result.current.send('Testing a message from OpenVTI Keyring'))
     await flush()
     const [post] = room.result.current.pending
     await act(async () => room.result.current.settle(new Set([keyFor(post.localId)])))
@@ -149,7 +149,7 @@ describe('the room is read again after a failure that was not a refusal', () => 
     const refresh = jest.fn()
     const room = renderHook(() => useRoomSend(w.service, 'room:first', refresh, { onScreen: true }))
     w.answers('lost')
-    await act(async () => void room.result.current.send('Testing a message from Keyring'))
+    await act(async () => void room.result.current.send('Testing a message from OpenVTI Keyring'))
     await flush()
     expect(refresh).toHaveBeenCalledTimes(1)
     w.service.confirmWrite.mockRejectedValueOnce(new RoomsRefused('write', 'forbidden', false, 'refused'))

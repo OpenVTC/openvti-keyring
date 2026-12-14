@@ -280,7 +280,7 @@ the rooms that exist, with `complete: false`.
    - as a tag (`agents-allowed`, `agents-notallowed`, `agents-notstated`), which only administrators see;
    - as a plain line in the room's description, which members read in the room's profile.
 
-   Keyring reads none of these. Its port (`connected-agents/services.ts`, `communitySetting`) answers "not stated"
+   OpenVTI Keyring reads none of these. Its port (`connected-agents/services.ts`, `communitySetting`) answers "not stated"
    for every room today. So in the app every room reads "not stated" until that port reads a source.
 
 **Not done here:** offering members a place in the rooms (`cnm rooms members add`), and their acceptance. These

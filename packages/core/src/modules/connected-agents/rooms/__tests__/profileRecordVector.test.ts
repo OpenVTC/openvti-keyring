@@ -1,8 +1,8 @@
 /**
- * The plugin's own profile record (`vectors/profile-record.json`, RM6; plan step 7.15, §3.16), read by Keyring's
+ * The plugin's own profile record (`vectors/profile-record.json`, RM6; plan step 7.15, §3.16), read by OpenVTI Keyring's
  * {@link verifyDelegationRecord}. The vector is produced on the plugin's side (albertoleon7794/vta-agent-memory,
  * `tests/fixtures/agent-connect/profile-record.json`) from `vectors/vdc.json`'s pair, and carried here unchanged by
- * the rolling plugin pin: the record the plugin writes is the record Keyring reads.
+ * the rolling plugin pin: the record the plugin writes is the record OpenVTI Keyring reads.
  */
 import { createHash } from 'crypto'
 import { readFileSync } from 'fs'
@@ -49,7 +49,7 @@ const check = (c: Case, verify: VdcProofVerifier = realVerify) =>
   })
 
 describe('the plugin profile record vector (vectors/profile-record.json), read by verifyDelegationRecord', () => {
-  it("is built from the vdc.json Keyring holds, and carries that file's pair", () => {
+  it("is built from the vdc.json OpenVTI Keyring holds, and carries that file's pair", () => {
     const vdc = read('vdc.json')
     expect(vector.source['vdc.json']).toBe(blob(vdc))
     const { grant, acceptance } = JSON.parse(vdc.toString('utf8')) as Record<string, unknown>

@@ -239,10 +239,10 @@ describe('posting to a room', () => {
       throw new Error('timed out waiting for the agent')
     })
     const tree = show(PLANNING)
-    await type(tree, 'Testing a message from Keyring')
+    await type(tree, 'Testing a message from OpenVTI Keyring')
     await send(tree)
     // No pull and no wait for the next poll: a failure that was not a refusal reads the room once more.
-    await waitFor(() => expect(tree.getAllByText('Testing a message from Keyring')).toHaveLength(1))
+    await waitFor(() => expect(tree.getAllByText('Testing a message from OpenVTI Keyring')).toHaveLength(1))
     expect(tree.queryByTestId(id('RoomPostNotSent'))).toBeNull()
   })
 

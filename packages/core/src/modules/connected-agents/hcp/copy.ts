@@ -128,7 +128,7 @@ export const HCP_COPY: Record<HcpCopyKey, { en: string; fr: string; ptBr: string
     ptBr: 'Só continue se você acabou de executar o comando no seu próprio terminal.',
     source: 'plan §6',
   },
-  // Keyring's own line on every HCP consent, never an effect: the base path's `ConnectedAgents.ApproveNotSignIn`.
+  // OpenVTI Keyring's own line on every HCP consent, never an effect: the base path's `ConnectedAgents.ApproveNotSignIn`.
   ApproveNotSignIn: {
     en: 'Approving gives access. It is not signing in.',
     fr: "Approuver donne un accès. Ce n'est pas une connexion à votre compte.",
@@ -297,7 +297,7 @@ export const HCP_COPY: Record<HcpCopyKey, { en: string; fr: string; ptBr: string
     ptBr: 'Ocultar o ID completo',
     source: 'PROPOSED',
   },
-  // The approve rows in Keyring's words, made from each effect's detail (`screens/approveRows.ts`, `rowWords`).
+  // The approve rows in OpenVTI Keyring's words, made from each effect's detail (`screens/approveRows.ts`, `rowWords`).
   // The operator line is left out when the VTA has no operator configured.
   ApproveRunBy: {
     en: 'Run by {{operator}}.',
@@ -374,16 +374,16 @@ export const HCP_COPY: Record<HcpCopyKey, { en: string; fr: string; ptBr: string
   },
   // Added at review: V0 approves a temporary grant only, so a request to stay connected is declined.
   ApproveNotTemporary: {
-    en: '"{{name}}" asks to stay connected. Keyring can\'t approve that yet, so it was declined.',
-    fr: "« {{name}} » demande à rester connecté. Keyring ne peut pas encore l'approuver, la demande a donc été refusée.",
-    ptBr: '"{{name}}" pede para ficar conectado. O Keyring ainda não pode aprovar isso, então o pedido foi recusado.',
+    en: '"{{name}}" asks to stay connected. OpenVTI Keyring can\'t approve that yet, so it was declined.',
+    fr: "« {{name}} » demande à rester connecté. OpenVTI Keyring ne peut pas encore l'approuver, la demande a donc été refusée.",
+    ptBr: '"{{name}}" pede para ficar conectado. O OpenVTI Keyring ainda não pode aprovar isso, então o pedido foi recusado.',
     source: 'PROPOSED',
   },
   // Added at review: the grant would end in the past, or more than 24 hours ahead (HCP 6.1.3), so it was declined.
   ApproveBadTerm: {
-    en: '"{{name}}" asked for access ending at a time Keyring can\'t approve, so it was declined.',
-    fr: '« {{name}} » a demandé un accès qui se termine à une heure que Keyring ne peut pas approuver, la demande a donc été refusée.',
-    ptBr: '"{{name}}" pediu um acesso que termina num horário que o Keyring não pode aprovar, então o pedido foi recusado.',
+    en: '"{{name}}" asked for access ending at a time OpenVTI Keyring can\'t approve, so it was declined.',
+    fr: '« {{name}} » a demandé un accès qui se termine à une heure que OpenVTI Keyring ne peut pas approuver, la demande a donc été refusée.',
+    ptBr: '"{{name}}" pediu um acesso que termina num horário que o OpenVTI Keyring não pode aprovar, então o pedido foi recusado.',
     source: 'PROPOSED',
   },
   RevokeTitle: {
@@ -426,9 +426,9 @@ export const HCP_COPY: Record<HcpCopyKey, { en: string; fr: string; ptBr: string
     source: 'PROPOSED',
   },
   RemoveNoticeBody: {
-    en: "Keyring is still telling the agent that its access ended. If you remove it now, you won't see whether the agent was told.",
-    fr: "Keyring est encore en train de dire à l'agent que son accès a pris fin. Si vous le retirez maintenant, vous ne verrez pas si l'agent a été prévenu.",
-    ptBr: 'O Keyring ainda está avisando o agente de que o acesso dele terminou. Se você remover agora, não vai ver se o agente foi avisado.',
+    en: "OpenVTI Keyring is still telling the agent that its access ended. If you remove it now, you won't see whether the agent was told.",
+    fr: "OpenVTI Keyring est encore en train de dire à l'agent que son accès a pris fin. Si vous le retirez maintenant, vous ne verrez pas si l'agent a été prévenu.",
+    ptBr: 'O OpenVTI Keyring ainda está avisando o agente de que o acesso dele terminou. Se você remover agora, não vai ver se o agente foi avisado.',
     source: 'PROPOSED',
   },
   RemoveAnyway: {
@@ -465,12 +465,12 @@ export const HCP_COPY: Record<HcpCopyKey, { en: string; fr: string; ptBr: string
     ptBr: '"{{name}}" ainda não pegou seu acesso. Tente de novo em um minuto.',
     source: 'PROPOSED',
   },
-  // Added at review of the §5.1 alignment: nothing was sent, because Keyring cannot tell which of the client's grants
+  // Added at review of the §5.1 alignment: nothing was sent, because OpenVTI Keyring cannot tell which of the client's grants
   // is this connection's (two approvals at once). Revoking the wrong one would end the wrong access.
   RevokeGrantAmbiguous: {
-    en: 'Keyring can\'t tell yet which access of "{{name}}" to end, so nothing changed. Try again later.',
-    fr: "Keyring ne sait pas encore quel accès de « {{name}} » arrêter, donc rien n'a changé. Réessayez plus tard.",
-    ptBr: 'O Keyring ainda não sabe qual acesso de "{{name}}" encerrar, então nada mudou. Tente de novo mais tarde.',
+    en: 'OpenVTI Keyring can\'t tell yet which access of "{{name}}" to end, so nothing changed. Try again later.',
+    fr: "OpenVTI Keyring ne sait pas encore quel accès de « {{name}} » arrêter, donc rien n'a changé. Réessayez plus tard.",
+    ptBr: 'O OpenVTI Keyring ainda não sabe qual acesso de "{{name}}" encerrar, então nada mudou. Tente de novo mais tarde.',
     source: 'PROPOSED',
   },
   NewMemoryTitle: {
@@ -541,12 +541,12 @@ export const HCP_COPY: Record<HcpCopyKey, { en: string; fr: string; ptBr: string
     ptBr: 'Nada foi aprovado, então nada foi conectado. Execute o comando novamente.',
     source: 'PROPOSED',
   },
-  // The VTA approved and the grant exists; only Keyring's record failed, and the reconcile completes it. No other
+  // The VTA approved and the grant exists; only OpenVTI Keyring's record failed, and the reconcile completes it. No other
   // attempt may be offered: a second approval would create a second grant.
   ApproveNotRecorded: {
-    en: 'Your VTA approved "{{name}}". It will show as connected the next time Keyring starts.',
-    fr: 'Votre VTA a approuvé « {{name}} ». Il apparaîtra comme connecté au prochain démarrage de Keyring.',
-    ptBr: 'Seu VTA aprovou "{{name}}". Ele vai aparecer como conectado na próxima vez que o Keyring abrir.',
+    en: 'Your VTA approved "{{name}}". It will show as connected the next time OpenVTI Keyring starts.',
+    fr: 'Votre VTA a approuvé « {{name}} ». Il apparaîtra comme connecté au prochain démarrage de OpenVTI Keyring.',
+    ptBr: 'Seu VTA aprovou "{{name}}". Ele vai aparecer como conectado na próxima vez que o OpenVTI Keyring abrir.',
     source: 'PROPOSED',
   },
   // The VTA did not approve (the request settled otherwise, carried its own error, or `decide` failed). It says
@@ -557,11 +557,11 @@ export const HCP_COPY: Record<HcpCopyKey, { en: string; fr: string; ptBr: string
     ptBr: 'Seu VTA não aprovou esta conexão.',
     source: 'PROPOSED',
   },
-  // The request was approved elsewhere in Keyring (the ordinary requests list) while this flow waited: not declined.
+  // The request was approved elsewhere in OpenVTI Keyring (the ordinary requests list) while this flow waited: not declined.
   ApproveAnsweredElsewhere: {
-    en: 'This request was already answered elsewhere in Keyring.',
-    fr: 'Cette demande a déjà reçu une réponse ailleurs dans Keyring.',
-    ptBr: 'Este pedido já foi respondido em outro lugar do Keyring.',
+    en: 'This request was already answered elsewhere in OpenVTI Keyring.',
+    fr: 'Cette demande a déjà reçu une réponse ailleurs dans OpenVTI Keyring.',
+    ptBr: 'Este pedido já foi respondido em outro lugar do OpenVTI Keyring.',
     source: 'PROPOSED',
   },
   ApproveCancelled: {
@@ -573,9 +573,9 @@ export const HCP_COPY: Record<HcpCopyKey, { en: string; fr: string; ptBr: string
   // The connect's wait for the agent's request, past its time on screen (`HCP_WAIT_SHOWN_MS`), with "Try again". It
   // says only what is known: nothing has arrived yet. It is no failure, since the flow keeps waiting.
   WaitingTooLong: {
-    en: "Keyring hasn't heard from the agent yet. Check that this phone is online, then try again.",
-    fr: "Keyring n'a encore rien reçu de l'agent. Vérifiez que ce téléphone est en ligne, puis réessayez.",
-    ptBr: 'O Keyring ainda não recebeu nada do agente. Verifique se este telefone está online e tente de novo.',
+    en: "OpenVTI Keyring hasn't heard from the agent yet. Check that this phone is online, then try again.",
+    fr: "OpenVTI Keyring n'a encore rien reçu de l'agent. Vérifiez que ce téléphone est en ligne, puis réessayez.",
+    ptBr: 'O OpenVTI Keyring ainda não recebeu nada do agente. Verifique se este telefone está online e tente de novo.',
     source: 'PROPOSED',
   },
   // The simpler approve screen (12-05: "too dense on the eyes, make it simpler"). The title names the site or agent by
@@ -588,7 +588,7 @@ export const HCP_COPY: Record<HcpCopyKey, { en: string; fr: string; ptBr: string
   },
   // The three rows on the main screen, made from the effects' details (`screens/approveRows.ts`, `approveLayout`). The
   // first is the purpose description the request gives, as sent: the site's own claim, so it is said as the site's
-  // words, never as something Keyring checked.
+  // words, never as something OpenVTI Keyring checked.
   ApproveSiteWants: {
     en: '“{{site}}” says it wants: {{description}}',
     fr: '« {{site}} » dit vouloir : {{description}}',

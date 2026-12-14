@@ -360,7 +360,7 @@ counterparty:
    for the VTA-mediated path. Foreseeable if `openvtc` itself later wants to
    demonstrate always-on behavior, but not on this plan's critical path.
 
-## 9. What changes in Keyring
+## 9. What changes in OpenVTI Keyring
 
 1. **The discovery ladder (§4), client-side** — lands wherever `pnm_cnm_subtask.md`
    §3 ends up putting PNM relationship logic (the `pnm-core`-derived

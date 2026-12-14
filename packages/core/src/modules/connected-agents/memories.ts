@@ -22,7 +22,7 @@ export interface MemoryPort {
 export const MEMORY_ID_PREFIX = 'keyring-memory-'
 
 /**
- * The prefix of the empty context Keyring creates for an agent bound to no memory (§3.3's `act` row). It is the agent's,
+ * The prefix of the empty context OpenVTI Keyring creates for an agent bound to no memory (§3.3's `act` row). It is the agent's,
  * not a memory, so the picker never offers it.
  */
 export const AGENT_CONTEXT_PREFIX = 'keyring-agent-'
@@ -160,7 +160,7 @@ export type CreateAgentContextResult = { ok: true; id: string } | { ok: false; c
 
 /**
  * The agent's own context, for a connect with no memory chosen (§3.3's `act` row: "the entry's context is a new empty
- * context Keyring creates for the agent"): a top-level context `keyring-agent-<10 random base32>`, named after the
+ * context OpenVTI Keyring creates for the agent"): a top-level context `keyring-agent-<10 random base32>`, named after the
  * agent. It is no memory, so the picker never offers it (`isMemoryContext`) and no memory's name can collide with it.
  * Like a memory create (step 5), it is sent without waiting for consent: one an approval rule holds is
  * `heldForApproval`, never retried. A collision with an existing id is a redraw.
@@ -243,7 +243,7 @@ export async function createMemory(
     } catch (error) {
       if (isHeld(error)) return { ok: false, code: 'heldForApproval' }
       // A create refused because the id exists (step 0.1(p): a second create is refused) is a redraw; anything else
-      // fails. Keyring cannot tell the two apart from the refusal, so it re-lists: a now-listed id was a collision.
+      // fails. OpenVTI Keyring cannot tell the two apart from the refusal, so it re-lists: a now-listed id was a collision.
       try {
         const after = await port.listContexts()
         if (after.some((c) => c.id === id && c.name?.trim() !== name)) {

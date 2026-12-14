@@ -1,6 +1,6 @@
 # `@bifold/mediator-server`
 
-A DIDComm mediator you can run on your own machine, so Keyring boots without
+A DIDComm mediator you can run on your own machine, so OpenVTI Keyring boots without
 access to anyone else's infrastructure.
 
 ## Why this exists
@@ -75,7 +75,7 @@ is fine for development and is the reason this is not a production mediator.
 
 It is a real Credo mediator: it accepts connections, grants mediation
 automatically, queues forwarded messages, and serves them over Pickup v2 —
-which is what Keyring's agent asks for (`app/src/utils/bc-agent-modules.ts`
+which is what OpenVTI Keyring's agent asks for (`app/src/utils/bc-agent-modules.ts`
 sets `DidCommMediatorPickupStrategy.PickUpV2`).
 
 It is not a credential issuer or verifier: the credentials, proofs and
@@ -103,7 +103,7 @@ All optional except `MEDIATOR_PUBLIC_URL`, which `yarn mediator` sets for you.
 |---|---|---|
 | `MEDIATOR_PUBLIC_URL` | — (required) | The address a *phone* uses to reach the mediator. Baked into the invitation. |
 | `MEDIATOR_PORT` | `3010` | Port bound locally. |
-| `MEDIATOR_LABEL` | `Keyring Local Mediator` | Name the wallet shows for its mediator. |
+| `MEDIATOR_LABEL` | `OpenVTI Keyring Local Mediator` | Name the wallet shows for its mediator. |
 | `MEDIATOR_WALLET_ID` | `keyring-local-mediator` | Askar store id; names the sqlite file. |
 | `MEDIATOR_WALLET_KEY` | `<wallet id>-key` | Askar store key. |
 | `MEDIATOR_WALLET_PATH` | `./.wallet` | Directory holding the sqlite file. |

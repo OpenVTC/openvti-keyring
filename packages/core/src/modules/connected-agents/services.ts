@@ -444,7 +444,7 @@ export function connectedAgentsServices(
     untold: (agentId) => untold.add(agentId),
   })
   const roomIntents = new KeyedRoomAddIntentStore(agent)
-  // Ruling 7's interim: the room-record member `agents`. No listing Keyring reads carries it yet, so every room reads
+  // Ruling 7's interim: the room-record member `agents`. No listing OpenVTI Keyring reads carries it yet, so every room reads
   // `notStated` until a community sets it.
   const communitySetting: RoomAddPorts['communitySetting'] = async () => roomRecordAgentsSetting(undefined)
   // The persona store's context for the persona (as `personaForCommunity` reads it for polls).

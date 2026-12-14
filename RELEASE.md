@@ -1,6 +1,6 @@
-# Releasing Keyring
+# Releasing OpenVTI Keyring
 
-How a change reaches testers. Testers install Keyring through TestFlight (iOS)
+How a change reaches testers. Testers install OpenVTI Keyring through TestFlight (iOS)
 and Google Play open testing (Android). There is no public store listing.
 
 What changed in each release is in [CHANGELOG.md](CHANGELOG.md).

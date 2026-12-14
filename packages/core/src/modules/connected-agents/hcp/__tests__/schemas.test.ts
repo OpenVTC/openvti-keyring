@@ -54,7 +54,7 @@ const without = (value: Record<string, unknown>, member: string) => {
 }
 
 describe('the vendored hcp suite', () => {
-  it('holds the three payload schemas at the type URIs Keyring sends', () => {
+  it('holds the three payload schemas at the type URIs OpenVTI Keyring sends', () => {
     for (const [type, file] of Object.entries(HCP_PAYLOAD_FILES)) expect(readHcpSchema(file).$id).toBe(type)
   })
 

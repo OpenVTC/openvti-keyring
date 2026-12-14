@@ -2,7 +2,7 @@ import { AppEventCode } from '@/events/appEventCode'
 import { ErrorCategory, ErrorDefinition } from './errorRegistry'
 
 // Ported from bc-wallet-mobile; the Snowplow analytics tracking upstream does in
-// the constructor was dropped — Keyring reports errors to Loki via the remote
+// the constructor was dropped — OpenVTI Keyring reports errors to Loki via the remote
 // logger at the point they are surfaced (ErrorAlertProvider / reportProblem).
 
 export type ErrorIdentity = {

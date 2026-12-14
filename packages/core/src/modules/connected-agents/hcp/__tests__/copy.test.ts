@@ -61,7 +61,7 @@ const KEYS: HcpCopyKey[] = [
   'ApproveClientName',
   'ApproveShowFullId',
   'ApproveHideFullId',
-  // Added for the VTI hcp.md §5.1 contract: "not signing in" is Keyring's own line, no longer an effect.
+  // Added for the VTI hcp.md §5.1 contract: "not signing in" is OpenVTI Keyring's own line, no longer an effect.
   'ApproveNotSignIn',
   // Added with the time limit on the connect's wait: nothing has come from the agent yet, with "Try again".
   'WaitingTooLong',
@@ -75,7 +75,7 @@ const KEYS: HcpCopyKey[] = [
   // Added for the grants read from the VTA's own list: the card's line, and the name kept when the list gives none.
   'ConnectionListed',
   'UnnamedAgent',
-  // Added for the approve rows in Keyring's words, made from each effect's detail.
+  // Added for the approve rows in OpenVTI Keyring's words, made from each effect's detail.
   'ApproveRunBy',
   'ApproveCanRead',
   'ApprovePurpose',
@@ -157,7 +157,7 @@ describe('HCP_COPY', () => {
     expect(HCP_COPY.MemoryNotSaved.source).toBe('PROPOSED')
   })
 
-  // C7: companion finding 6's copy for Approve (`07-approve`, Keyring's own lines), Agent list (`10-agent-list`), New
+  // C7: companion finding 6's copy for Approve (`07-approve`, OpenVTI Keyring's own lines), Agent list (`10-agent-list`), New
   // memory (`03-new-memory`) and Revoke (`17-revoke`) and its after-states, verbatim, with each placeholder named.
   it.each([
     ['ApproveTitle', 'Connect "{{name}}"?'],

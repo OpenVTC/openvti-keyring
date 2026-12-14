@@ -5,7 +5,7 @@
  * manifest, its admin's invitations) is resolved from there. A person reaches
  * one by scanning or pasting:
  *
- *   keyring://vti/community?d=<community DID>[&n=<name to show>]
+ *   openvti://vti/community?d=<community DID>[&n=<name to show>]
  *
  * or by a link that already names it: a vetter's ticket (`community=`) or an
  * invitation (its issuer). The build's `VTI_COMMUNITY_DID` is at most a
@@ -49,13 +49,13 @@ export interface CommunityLink {
 export class CommunityLinkError extends Error {}
 
 export function isCommunityLink(text: string): boolean {
-  return text.trim().toLowerCase().startsWith(`keyring://${VTI_COMMUNITY_PATH}?`)
+  return text.trim().toLowerCase().startsWith(`openvti://${VTI_COMMUNITY_PATH}?`)
 }
 
 // Built and read by hand: React Native's URLSearchParams is only partly there.
 export function buildCommunityLink(link: CommunityLink): string {
   const name = link.name ? `&n=${encodeURIComponent(link.name)}` : ''
-  return `keyring://${VTI_COMMUNITY_PATH}?d=${encodeURIComponent(link.communityDid)}${name}`
+  return `openvti://${VTI_COMMUNITY_PATH}?d=${encodeURIComponent(link.communityDid)}${name}`
 }
 
 export function parseCommunityLink(text: string): CommunityLink {

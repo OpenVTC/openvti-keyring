@@ -1,6 +1,6 @@
 # Open issues for the OpenVTC maintainers
 
-**One list, current as of 23 September 2026.** Everything still open from Keyring's
+**One list, current as of 23 September 2026.** Everything still open from OpenVTI Keyring's
 side, in one place, so it can be read straight through or handed to an assistant to
 work from. No history, no changelog, no pull-request archaeology — for the full record
 of how each was measured, including the commands, the observed output and the upstream
@@ -35,7 +35,7 @@ path itself is fine.
 configuration, which we cannot see. We ruled out the relay allowlist under defaults (an
 empty list admits any peer).
 
-**Our workaround:** Keyring asks a community behind another mediator over DIDComm from
+**Our workaround:** OpenVTI Keyring asks a community behind another mediator over DIDComm from
 the first message. That took a join from about 34 seconds to about 10.5.
 
 ---
@@ -72,7 +72,7 @@ relationship. The client never receives it. Eleven seconds later in the same log
 three events occur in the opposite order, 4 ms apart, and the answer arrives.
 
 It costs any flow whose first task is deliberately sent before authorisation — which is
-exactly Keyring's no-QR linking path, where "I've been added" then never resolves.
+exactly OpenVTI Keyring's no-QR linking path, where "I've been added" then never resolves.
 Granting access first passes on the same build and the same device.
 
 **What we'd like:** is a VTA expected to dispatch a refusal before the relationship is

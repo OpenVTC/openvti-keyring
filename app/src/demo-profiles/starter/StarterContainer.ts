@@ -21,10 +21,10 @@ import StarterHomeHeader from './StarterHomeHeader'
  * The smallest container that actually runs — the one to copy.
  *
  * `app/container-imp.ts` is the real thing and is 421 lines, of which roughly
- * fifteen are the container mechanism and the rest is Keyring's own product:
+ * fifteen are the container mechanism and the rest is OpenVTI Keyring's own product:
  * BC Government credential-definition caches, a PersonCredential notification
  * flow, ledger configuration, help-action overrides. All of that is correct
- * for Keyring and noise for someone standing up their own use case, who has
+ * for OpenVTI Keyring and noise for someone standing up their own use case, who has
  * to read the whole file to find the handful of lines that show how to
  * override one token.
  *
@@ -38,8 +38,8 @@ import StarterHomeHeader from './StarterHomeHeader'
  *   const container = new StarterContainer(bifoldContainer).init()
  *
  * The DI mechanism itself needs nothing new: `container-api.ts`'s tokens are
- * already how Keyring overrides core, and this is the same mechanism with
- * Keyring's payload removed.
+ * already how OpenVTI Keyring overrides core, and this is the same mechanism with
+ * OpenVTI Keyring's payload removed.
  */
 export class StarterContainer implements Container {
   private _container: DependencyContainer
@@ -64,7 +64,7 @@ export class StarterContainer implements Container {
 
     // 2. Decide how credentials look. DefaultOCABundleResolver takes bundles
     //    you ship *inside the app*, so a demo needs no OCA hosting and no
-    //    network: see ocaBundles.ts. Keyring itself uses
+    //    network: see ocaBundles.ts. OpenVTI Keyring itself uses
     //    RemoteOCABundleResolver against a git-hosted tree, which is the right
     //    choice in production and an avoidable failure point in a demo.
     this._container.registerInstance(
@@ -72,7 +72,7 @@ export class StarterContainer implements Container {
       new DefaultOCABundleResolver(demoOCABundles, { brandingOverlayType: BrandingOverlayType.Branding10 })
     )
 
-    // 3. Rehydrate persisted state on boot. Keyring's version loads several
+    // 3. Rehydrate persisted state on boot. OpenVTI Keyring's version loads several
     //    app-specific slices; the pattern is this — read a key, dispatch it —
     //    at whatever length your own state needs.
     this._container.registerInstance(TOKENS.LOAD_STATE, async (dispatch: React.Dispatch<ReducerAction<unknown>>) => {

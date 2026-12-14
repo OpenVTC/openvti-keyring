@@ -194,7 +194,7 @@ describe('greeting the VTA again after an ask over TSP got no answer', () => {
 
 // VTI #1978: a VTA that finds a peer not collecting its inbox drops its replies
 // and sends it no accept for 5 min. vta-sdk's client stops after two reply
-// timeouts in a row (REPLY_TIMEOUT_BREAKER); Keyring does the same.
+// timeouts in a row (REPLY_TIMEOUT_BREAKER); OpenVTI Keyring does the same.
 describe('the breaker, when replies stop reaching this phone', () => {
   beforeEach(() => jest.useFakeTimers())
   afterEach(() => jest.useRealTimers())

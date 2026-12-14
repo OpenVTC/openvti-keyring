@@ -1,12 +1,12 @@
 // The production app on a person's own phone is never reset or uninstalled by a test run. Appium's fullReset and an
 // explicit `adb uninstall` both delete the app AND its data; the harness's default bundle id is the production one
-// (config.js APP_ID), so a device run without an E2E_APP_ID override would wipe the person's real Keyring (found by
+// (config.js APP_ID), so a device run without an E2E_APP_ID override would wipe the person's real OpenVTI Keyring (found by
 // the ZKP lane, 10-14, before the #397 device run). Emulators and simulators are the harness's own: no guard there.
 //
 // E2E_ALLOW_PROD_RESET=1 lets a run do it anyway, on purpose.
 import { execFileSync } from "node:child_process";
 
-export const PROD_BUNDLE = "asml.bkc.harvard.wallet";
+export const PROD_BUNDLE = "org.openvti.keyring";
 
 /** Whether `udid` names a physical device, not an Android emulator or an iOS simulator. */
 export function isPhysical(platform, udid, { simulators = iosSimulatorUdids } = {}) {
@@ -34,8 +34,8 @@ export function assertResetAllowed({ platform, udid, bundleId, action }, { env =
   if (!isPhysical(platform, udid, simulators ? { simulators } : undefined)) return;
   throw new Error(
     `refusing to ${action} the production app ${PROD_BUNDLE} on the physical device ${udid}: it would delete the ` +
-      `person's real Keyring and its data. Use a test build's bundle id (E2E_APP_ID=${PROD_BUNDLE}.<slug>), keep the ` +
-      `app (E2E_KEEP_APP=1 / noReset), or set E2E_ALLOW_PROD_RESET=1 if this phone's Keyring may really be wiped.`,
+      `person's real OpenVTI Keyring and its data. Use a test build's bundle id (E2E_APP_ID=${PROD_BUNDLE}.<slug>), keep the ` +
+      `app (E2E_KEEP_APP=1 / noReset), or set E2E_ALLOW_PROD_RESET=1 if this phone's OpenVTI Keyring may really be wiped.`,
   );
 }
 

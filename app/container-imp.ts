@@ -121,7 +121,7 @@ export class AppContainer implements Container {
     logger.startEventListeners()
 
     // BC Wallet's remote-attestation monitor (Traction) is deliberately not
-    // registered: Keyring doesn't consume Traction-gated credentials, and the
+    // registered: OpenVTI Keyring doesn't consume Traction-gated credentials, and the
     // credo-0.6 upgrade removed the DRPC flow it depended on. Core's default
     // (undefined) applies; restore from bcgov/bc-wallet-mobile if BC issuer
     // interop ever becomes a goal.

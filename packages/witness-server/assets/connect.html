@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Keyring – Connect to Witness</title>
+  <title>OpenVTI Keyring – Connect to Witness</title>
   <meta property="og:title" content="Connect to Witness" />
-  <meta property="og:description" content="Tap to connect to a witness server with the Keyring app." />
+  <meta property="og:description" content="Tap to connect to a witness server with the OpenVTI Keyring app." />
   <meta property="og:image" content="/logo.png" />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Connect to Witness" />
-  <meta name="twitter:description" content="Tap to connect to a witness server with the Keyring app." />
+  <meta name="twitter:description" content="Tap to connect to a witness server with the OpenVTI Keyring app." />
   <meta name="twitter:image" content="/logo.png" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -61,13 +61,13 @@
     <h1>Connect to Witness</h1>
     <p>
       This link connects you to a witness server for verified credential exchanges.
-      Install the Keyring app to proceed.
+      Install the OpenVTI Keyring app to proceed.
     </p>
     <div class="store-links">
       <a href="https://testflight.apple.com/join/UumVZn6g">
         <img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on the App Store" />
       </a>
-      <a href="https://play.google.com/store/apps/details?id=asml.bkc.harvard.wallet">
+      <a href="https://play.google.com/store/apps/details?id=org.openvti.keyring">
         <img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" />
       </a>
     </div>
@@ -81,7 +81,7 @@
       var fallback = document.getElementById('fallback');
       var link = document.getElementById('open-link');
       fallback.style.display = '';
-      link.href = 'keyring://connect' + params;
+      link.href = 'openvti://connect' + params;
     }
   </script>
 </body>

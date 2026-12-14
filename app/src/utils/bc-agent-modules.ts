@@ -58,7 +58,7 @@ interface GetBCAgentModulesOptions {
  * Constructs the modules to be used in the agent setup (credo 0.6).
  * The phone builds its agent from this list, never from @bifold/core's
  * getAgentModules (container-imp.ts registers useBCAgentSetup). It differs
- * from that one: the Keyring additions (JSON-LD credential format for VRC,
+ * from that one: the OpenVTI Keyring additions (JSON-LD credential format for VRC,
  * the VRC document loader, RelationshipDidModule, AttestationStorageModule,
  * the data-integrity suite), no X509Module of its own (Credo adds x509, with
  * no trusted certificates, and dcql as default modules), and openid4vc as a

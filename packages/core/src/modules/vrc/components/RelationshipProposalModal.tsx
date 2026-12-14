@@ -112,7 +112,7 @@ const RelationshipProposalModal: React.FC = () => {
           <ScrollView bounces={false} contentContainerStyle={styles.container}>
             {prompt.sharedConnect ? (
               // Someone scanned this phone's shared-connect code (WP9). The request carries no name, so the sheet
-              // says plainly that Keyring can't tell who this is: the same honesty as the scanner's "Is this name
+              // says plainly that OpenVTI Keyring can't tell who this is: the same honesty as the scanner's "Is this name
               // checked?". Only the address prefix is shown; nothing the other side wrote (WP12).
               <View testID={testIdWithKey('ProposalSharedConnect')}>
                 <ThemedText variant="headingThree" style={styles.title}>

@@ -4,7 +4,7 @@
 # harness is comfortable with (2026-09-22: TestFlight 206 shipped two bugs that
 # only existed without VTI_VTA_DID, which every debug run had baked in).
 #
-# What TestFlight bakes: no VTI_* value at all, since build 216 (keyring-wallet
+# What TestFlight bakes: no VTI_* value at all, since build 216 (openvti-keyring
 # #121). The tester links their own agent and brings their own community; no
 # agent, community, VTI mediator or persona host is built in. So every VTI_* key
 # in app/.env is dropped here, and everything else (the DIDComm mediator URLs
@@ -68,4 +68,4 @@ SIGN=()
   echo "build-testflight-sim: xcodebuild failed — see $DD.log" >&2
   exit 1
 }
-echo "$DD/Build/Products/Release-$SDK/KeyRing.app"
+echo "$DD/Build/Products/Release-$SDK/OpenVTIKeyring.app"

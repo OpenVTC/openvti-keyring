@@ -13,7 +13,7 @@
  *   + onboarding on both devices → the "DIDComm v2", "wallet mailbox" and
  *   "TSP envelope carriage" developer settings confirmed on (all on by
  *   default; a switch found off is tapped and the app restarted) → each
- *   wallet's mailbox open at Keyring's mailbox mediator, asserted on BOTH
+ *   wallet's mailbox open at OpenVTI Keyring's mailbox mediator, asserted on BOTH
  *   before anything else → both wallets accept the witness's invitation →
  *   wallet A mints an out-of-band/2.0 relationship invitation through its
  *   mailbox → wallet B pastes it → the relationship Trust Task runs as TSP

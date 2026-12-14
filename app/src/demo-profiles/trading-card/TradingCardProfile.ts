@@ -10,7 +10,7 @@ import TradingCard from './TradingCard'
 /**
  * Trading cards, as a demo profile.
  *
- * The exchange underneath is Keyring's, unchanged: two people scan each
+ * The exchange underneath is OpenVTI Keyring's, unchanged: two people scan each
  * other, the VRC protocol runs, and each ends up holding the other's R-Card —
  * with the photo, name and organisation that R-Card carries, and whatever the
  * exchange proved (hardware attestation, a witness). This profile changes one

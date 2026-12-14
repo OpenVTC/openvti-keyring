@@ -14,7 +14,7 @@ const LOCALES = ['values', 'values-fr', 'values-pt-rBR']
 
 describe('the Android wake notification channel', () => {
   const firebase = JSON.parse(fs.readFileSync(path.join(APP, 'firebase.json'), 'utf8'))
-  const app = fs.readFileSync(path.join(ANDROID, 'java', 'ca', 'bc', 'gov', 'BCWallet', 'MainApplication.kt'), 'utf8')
+  const app = fs.readFileSync(path.join(ANDROID, 'java', 'org', 'openvti', 'keyring', 'MainApplication.kt'), 'utf8')
 
   it("is Firebase's default channel, so a wake with no channel of its own uses it", () => {
     expect(firebase['react-native'].messaging_android_notification_channel_id).toBe('keyring_wake')

@@ -126,7 +126,7 @@ export type JoinLinkRead =
   | { kind: 'join'; communityDid: string; manifest?: Json }
   /** A join code past its `expires_time`. */
   | { kind: 'expired' }
-  /** A join code, from something Keyring joins nothing at (not a did:webvh or did:webs). */
+  /** A join code, from something OpenVTI Keyring joins nothing at (not a did:webvh or did:webs). */
   | { kind: 'unusable' }
   /** Read, and not a join code. */
   | { kind: 'notJoin' }

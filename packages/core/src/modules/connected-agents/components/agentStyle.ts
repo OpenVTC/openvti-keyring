@@ -7,7 +7,7 @@
  */
 
 export const AGENT_COLORS = {
-  /** Keyring's purple: links, the agent mark's outline, the selected checkbox. */
+  /** OpenVTI Keyring's purple: links, the agent mark's outline, the selected checkbox. */
   primary: '#622C62',
   /** The avatar circle behind the robot. */
   avatar: '#EFE6EF',

@@ -1,4 +1,4 @@
-# PNM and CNM in Keyring — Phased Plan
+# PNM and CNM in OpenVTI Keyring — Phased Plan
 
 **Status:** Draft for discussion. Not a commitment to implement.
 **Scope:** a new bifold package (`vti-client`, per parent §5.2) plus the RN edges it needs; no change to the VRC/witness stack except where §6 says so.
@@ -519,7 +519,7 @@ bytes** (`vta-mobile-core/src/consent.rs:79-96`). Slicing the *encoded*
 multibase string instead leaves ~17.6 bits of entropy where the operator
 believes ~35. Match the decoded-bytes behaviour, and cover it with a fixture.
 
-### 4.3 Persist-before-ack — an open upstream defect Keyring can fix
+### 4.3 Persist-before-ack — an open upstream defect OpenVTI Keyring can fix
 
 [[PLUGIN-GUIDE]] documents an open defect against its own rule R1.6:
 

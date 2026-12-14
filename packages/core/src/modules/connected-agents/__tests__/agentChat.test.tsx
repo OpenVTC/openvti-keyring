@@ -393,7 +393,7 @@ describe('AgentChatView', () => {
       }
     })
 
-    test("a line Keyring sent itself is not the person's: it carries no line, and does not take it from the message before", () => {
+    test("a line OpenVTI Keyring sent itself is not the person's: it carries no line, and does not take it from the message before", () => {
       const keyring = mine({
         id: 'k1',
         text: 'A credential was removed.',
@@ -411,7 +411,7 @@ describe('AgentChatView', () => {
         onRetry,
       })
       expect(lineOf(own)).toEqual(['ConnectedAgents.ChatSent'])
-      // And a Keyring line alone, even given a state, draws none.
+      // And an OpenVTI Keyring line alone, even given a state, draws none.
       expect(lineOf(view({ messages: [{ ...keyring, delivery: 'sent' }] }).tree)).toEqual([])
     })
 
@@ -506,7 +506,7 @@ describe('AgentChatView', () => {
   })
 
   // Review of #1384: the bubble's text is styled as the contact chat's (ChatTheme.rightText / leftText). Core's test
-  // theme is white on both sides, so Keyring's values are given here: white on the purple bubble, dark on the light.
+  // theme is white on both sides, so OpenVTI Keyring's values are given here: white on the purple bubble, dark on the light.
   test("the bubbles' words take the contact chat's text colours: mine light, the agent's dark", () => {
     const keyringLike = {
       ...bifoldTheme,
@@ -755,7 +755,7 @@ describe('AgentChatScreen', () => {
     expect(stateLines(screen().tree)).toEqual(['ConnectedAgents.ChatNotAnsweredYet ConnectedAgents.ChatWhereItAnswers'])
   })
 
-  test("a line Keyring sent itself reaches the view as Keyring's, so the person's unsent message before it keeps its link", async () => {
+  test("a line OpenVTI Keyring sent itself reaches the view as OpenVTI Keyring's, so the person's unsent message before it keeps its link", async () => {
     const sent = (mockChat.messages ?? [])[0]
     mockChat = {
       ...mockChat,

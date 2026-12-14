@@ -58,7 +58,7 @@ export function inReadLane(type: string): boolean {
  */
 export const VTA_HEARTBEAT_BESIDE = true
 /**
- * Every heartbeat version Keyring sends (vtaDevices' ladder), newest first. One added to the ladder and missed here
+ * Every heartbeat version OpenVTI Keyring sends (vtaDevices' ladder), newest first. One added to the ladder and missed here
  * would put the heartbeat back in the queue with nothing else failing, so the version guard holds this to the newest,
  * and vtaClientHeartbeatBeside.test.ts holds it to each `device/heartbeat` in AGENT_DEVICE_TASK.
  *
@@ -87,7 +87,7 @@ export function besideQueue(type: string): boolean {
 export const VTA_WATCH_BESIDE = true
 
 /**
- * Every watch version Keyring sends (roomWatches' `WATCH_TYPES`), newest first.
+ * Every watch version OpenVTI Keyring sends (roomWatches' `WATCH_TYPES`), newest first.
  *
  * @versionCoverage rooms/keys/watch
  */
@@ -116,7 +116,7 @@ export function isWatchTask(type: string): boolean {
 export const VTA_SENDS_FIRST = true
 
 /**
- * Every seal version Keyring sends (`sealType`'s ladder), newest first.
+ * Every seal version OpenVTI Keyring sends (`sealType`'s ladder), newest first.
  *
  * @versionCoverage rooms/keys/seal
  */

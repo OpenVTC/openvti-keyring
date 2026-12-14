@@ -268,7 +268,7 @@ async function up() {
 
 /**
  * The demo's context, created as the Management Client (the lab admin until manage): person-declared, no grant, no
- * token. Over DIDComm through the stack's mediator, as Keyring sends it (the binding envelope whose body is the signed
+ * token. Over DIDComm through the stack's mediator, as OpenVTI Keyring sends it (the binding envelope whose body is the signed
  * Trust Task): the VTA refuses this create over REST (403 with a session, 401 without).
  */
 async function seed() {
@@ -326,15 +326,15 @@ async function vtcUp(host) {
 }
 
 /**
- * The phone's link grant: an unrestricted admin entry for its temporary key, with no expiry. Keyring then swaps the
+ * The phone's link grant: an unrestricted admin entry for its temporary key, with no expiry. OpenVTI Keyring then swaps the
  * entry to its own DID (acl/swap-key), and the swapped entry keeps the expiry: with a 1 h grant the phone
- * stopped being an admin an hour after linking and Keyring showed "Link your VTA first" (lab run b2, 2026-11-30). The
+ * stopped being an admin an hour after linking and OpenVTI Keyring showed "Link your VTA first" (lab run b2, 2026-11-30). The
  * stack is the run's own and goes at `down`.
  */
 async function grant(did) {
   if (!/^did:[a-z0-9]+:\S+$/.test(did ?? "")) die(`grant needs the phone's temporary DID, not ${did}`);
   const { session, call } = await adminSession();
-  const a = await call(session, "acl/grant/0.3", { entry: { ...adminEntry(did), label: "Keyring (lab HCP phase)" }, reason: "lab HCP phase: link Keyring" });
+  const a = await call(session, "acl/grant/0.3", { entry: { ...adminEntry(did), label: "OpenVTI Keyring (lab HCP phase)" }, reason: "lab HCP phase: link OpenVTI Keyring" });
   if (!a.ok) die(`acl/grant refused: ${a.status} ${a.code ?? ""} ${a.message ?? ""}`);
   say(`granted admin to ${did}`);
 }

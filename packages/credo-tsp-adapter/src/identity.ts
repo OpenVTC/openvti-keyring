@@ -42,7 +42,7 @@ import { tsp } from '@bifold/trust-tasks'
 
 /**
  * A KMS backend that holds keys outside the wallet's store and lends the raw
- * Askar key for an operation the KMS API does not offer (Keyring's in-memory
+ * Askar key for an operation the KMS API does not offer (OpenVTI Keyring's in-memory
  * backend for persona key copies). Duck-typed so this package needs nothing
  * from the app.
  */
@@ -150,7 +150,7 @@ export function signingKeyFromEd25519Key(agent: Agent, signingKeyId: string, pub
 /**
  * The pair of local ports (`SigningKey` + derived `KeyAgreement`) for an
  * existing Ed25519 identity key, given its Credo KMS key id and public key —
- * the shape most Keyring callers need: an existing relationship DID's
+ * the shape most OpenVTI Keyring callers need: an existing relationship DID's
  * owning key, not a freshly minted one.
  */
 export function identityFromEd25519Key(agent: Agent, signingKeyId: string, publicKey: Uint8Array): tsp.TspIdentity {

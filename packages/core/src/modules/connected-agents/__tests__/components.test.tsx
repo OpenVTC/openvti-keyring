@@ -151,7 +151,7 @@ describe('ConnectedAgents words', () => {
     expect(settled('NoVtaTitle')).toBe(false)
     // Control that never runs out: a sentence the plan does not say is not settled, and a settled key reads true.
     expect(settled('SeeDetails')).toBe(true)
-    expect(quotedIn6('Keyring never says this sentence anywhere.')).toBe(false)
+    expect(quotedIn6('OpenVTI Keyring never says this sentence anywhere.')).toBe(false)
     expect(quotedIn6('It will be able to read and change it.')).toBe(false)
   })
 
@@ -305,9 +305,9 @@ describe('ConnectedAgents words', () => {
       'modules/rooms/components/RoomIdentitySheet.tsx -> screens/AgentIdentityBody',
       'modules/rooms/components/RoomIdentitySheet.tsx -> screens/AnswersOthersConfirmSheet',
       'modules/rooms/components/RoomMembersTab.tsx -> agentRoomsFlag',
-      // T6GD-RSA4: the Messages row's preview names the owner's own agent by its Keyring name, as the room does.
+      // T6GD-RSA4: the Messages row's preview names the owner's own agent by its OpenVTI Keyring name, as the room does.
       'modules/rooms/components/RoomMessageRow.tsx -> rooms/ownAgentNames',
-      // T6GD-RSA4: the room's member names call the owner's own agent by its Keyring name, from the phone's own
+      // T6GD-RSA4: the room's member names call the owner's own agent by its OpenVTI Keyring name, from the phone's own
       // record. Read only, no words.
       'modules/rooms/components/memberWords.tsx -> rooms/ownAgentNames',
       // 283.9 (eb): the room's persona named for the person where room info and the composer draw it, not by its label.

@@ -2,7 +2,7 @@
  * IN-259: a new persona was minted in the agent's FIRST context, whatever it
  * was. A tester's agent listed "did-git-sign" first, so a community identity
  * landed beside their git-signing key. New personas go in a context named for
- * Keyring if there is one, else the agent's default ("vta"); a persona already
+ * OpenVTI Keyring if there is one, else the agent's default ("vta"); a persona already
  * recorded stays where it is. The phone makes no context itself: contexts/create
  * is an offered task it never sends (approvalRules.test.ts holds that).
  */
@@ -38,7 +38,7 @@ describe("a new persona's context on the agent", () => {
     expect(task).not.toHaveBeenCalled()
   })
 
-  it('a context named for Keyring wins over the default', async () => {
+  it('a context named for OpenVTI Keyring wins over the default', async () => {
     const { vta, mint } = client([{ id: 'did-git-sign' }, { id: 'vta' }, { id: PERSONA_CONTEXT_ID }])
     await vta.ensurePersona({ communityDid: COMMUNITY, label: 'x' })
     expect(mint).toHaveBeenCalledWith(expect.objectContaining({ contextId: PERSONA_CONTEXT_ID }))

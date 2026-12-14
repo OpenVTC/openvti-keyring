@@ -1,5 +1,5 @@
 {
-  "about": "Agent connect step 7.13 (docs/plans/agent-connect-plan.md §3.6, §3.8, §3.10): room info's \"Agents in this room\" (frame 37), the agent picker (frame 34), the add sheet (frame 35) with what an add came to, and \"What it remembers\" (frame 36). Added to the base manifest agent-connect-screens.json; the same rules apply. Drawn in packages/core/src/modules/connected-agents/__tests__/fixtures/screenStatesRooms.tsx from the seam's types (backlog 3, Section B, Part T1). Room info mounts them behind the \"Agents in rooms (P1)\" switch (#1204, T1); the P1 walk (e2e/lib/agentConnectWalk.mjs, WALK_P1=1) routes the states the P1 lab can reach, and lists the add flow as needing a room whose agents setting Keyring reads as allowed. Frames 34 to 37 predate backlog 3's rulings 6 and 7 (11-28): they draw the one-room words and an add in an attributed room, which each state's frameOnly says.",
+  "about": "Agent connect step 7.13 (docs/plans/agent-connect-plan.md §3.6, §3.8, §3.10): room info's \"Agents in this room\" (frame 37), the agent picker (frame 34), the add sheet (frame 35) with what an add came to, and \"What it remembers\" (frame 36). Added to the base manifest agent-connect-screens.json; the same rules apply. Drawn in packages/core/src/modules/connected-agents/__tests__/fixtures/screenStatesRooms.tsx from the seam's types (backlog 3, Section B, Part T1). Room info mounts them behind the \"Agents in rooms (P1)\" switch (#1204, T1); the P1 walk (e2e/lib/agentConnectWalk.mjs, WALK_P1=1) routes the states the P1 lab can reach, and lists the add flow as needing a room whose agents setting OpenVTI Keyring reads as allowed. Frames 34 to 37 predate backlog 3's rulings 6 and 7 (11-28): they draw the one-room words and an add in an attributed room, which each state's frameOnly says.",
   "canvas": "docs/plans/agent-connect-plan/canvas/",
   "kit": "docs/plans/agent-connect-plan/mockups/",
   "states": [
@@ -20,7 +20,7 @@
       "appOnly": [
         {
           "what": "\"Belongs to <owner>\" under the agent's name",
-          "why": "the agent never uses its memories in a room (D55): plan §6 now draws the owner in place of the memory line (Keyring's room-copy brief, item 3); the frame is redrawn by the UI/UX lane"
+          "why": "the agent never uses its memories in a room (D55): plan §6 now draws the owner in place of the memory line (OpenVTI Keyring's room-copy brief, item 3); the frame is redrawn by the UI/UX lane"
         },
         {
           "what": "the muted line under each agent saying it leaves this room only by being revoked, and why",
@@ -30,7 +30,7 @@
       "frameOnly": [
         {
           "what": "the line \"Memory: Education, Healthcare\" under the agent's name",
-          "why": "dropped by plan §6 after D55 (Keyring's room-copy brief, item 3): listing the memories suggests the agent uses them in the room"
+          "why": "dropped by plan §6 after D55 (OpenVTI Keyring's room-copy brief, item 3): listing the memories suggests the agent uses them in the room"
         },
         {
           "what": "the room's header, its parts (Notes, Files, Members) and the screen title",

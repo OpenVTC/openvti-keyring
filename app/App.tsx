@@ -150,7 +150,7 @@ const App = () => {
                       {/*
                        * KeyboardProvider is required by react-native-keyboard-controller,
                        * which ScreenWrapper's keyboardActive branch reaches through
-                       * KeyboardView/KeyboardAwareScrollView. Keyring renders its own root
+                       * KeyboardView/KeyboardAwareScrollView. OpenVTI Keyring renders its own root
                        * instead of @bifold/core's App, so it must mount the provider itself —
                        * without it every keyboardActive screen (PINEnter, PINChange, ...) logged
                        * "Couldn't find real values for KeyboardContext" and ran with the

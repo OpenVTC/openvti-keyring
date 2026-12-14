@@ -16,7 +16,7 @@ import { MediatorConfig, walletFilePath } from './config'
  * anoncreds, and no network beyond its own port.
  *
  * Pickup is `QueueOnly`: a recipient's messages wait in the queue until the
- * wallet asks for them. This is what Keyring's own agent expects — it runs
+ * wallet asks for them. This is what OpenVTI Keyring's own agent expects — it runs
  * `DidCommMediatorPickupStrategy.PickUpV2` and polls (see
  * `app/src/utils/bc-agent-modules.ts`), rather than holding a live websocket.
  */

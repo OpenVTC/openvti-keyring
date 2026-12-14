@@ -43,8 +43,8 @@ export interface CardPicture {
 }
 
 /**
- * Who a member may show their picture to from Keyring: all members, or administrators only, at most what the community
- * allows for pictures. Never `public`: Keyring publishes no card outside the community.
+ * Who a member may show their picture to from OpenVTI Keyring: all members, or administrators only, at most what the community
+ * allows for pictures. Never `public`: OpenVTI Keyring publishes no card outside the community.
  */
 export type PhotoAudience = Extract<DirectoryAudience, 'members' | 'admins'>
 

@@ -1,5 +1,5 @@
 /**
- * When Keyring sends the member's acknowledgement (`vtiMemberVmc`): after an
+ * When OpenVTI Keyring sends the member's acknowledgement (`vtiMemberVmc`): after an
  * admission is kept — by the join's own verdict or by the community's
  * delivery — and when the community asks for it (`request-vmc`). Best effort:
  * the membership stands without it, so a failure is logged, never thrown.

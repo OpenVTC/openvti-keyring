@@ -1,4 +1,4 @@
-# One codebase: folding bifold into keyring-wallet
+# One codebase: folding bifold into openvti-keyring
 
 **Status:** Accepted 2026-11-20; **Phase 1 and the CI port are on `main` since 2026-11-22** (one squash commit, 7e07bb801, from the integration branch `feat/one-codebase`; companion [`2026-11-22-al.md`](single-codebase-plan/2026-11-22-al.md)). **Phase 2 is on `main` since 2026-11-25** (one squash commit, ed88e376b, tree b8c45d68f, from the integration branch `feat/one-tree` through a synced PR; companions [`2026-11-22-al.md`](single-codebase-plan/2026-11-22-al.md) §8 and [`2026-11-25-al.md`](single-codebase-plan/2026-11-25-al.md)): the framework's packages are workspaces at `packages/*`, one install, no `bifold/` directory. The first build from this tree is a store build with its own full gate (this plan's §5.3); the archive of `keyring-bifold` waits for it (this plan's §4, Phase 3).
 **Reviewers:** the product owner and a second maintainer.
@@ -14,7 +14,7 @@
 > numbered precision part below is authoritative, and if the two disagree, the
 > precision part wins and this part is the bug.
 
-Keyring is built from two Git repositories that behave like one. `keyring-wallet` holds the app: its screens, theme, release scripts and CI. `keyring-bifold` holds the framework underneath it: fifteen packages, among them the wallet core (190,000 lines), the Trust Tasks module, the witness server and two native modules. It began as a fork of OpenWallet Foundation's Bifold. (§2)
+Keyring is built from two Git repositories that behave like one. `openvti-keyring` holds the app: its screens, theme, release scripts and CI. `keyring-bifold` holds the framework underneath it: fifteen packages, among them the wallet core (190,000 lines), the Trust Tasks module, the witness server and two native modules. It began as a fork of OpenWallet Foundation's Bifold. (§2)
 
 The wallet repository does not contain the framework. It holds a **pointer** to one exact framework commit (a Git submodule), so every framework change needs a second pull request that moves the pointer. That has happened about thirty times since 2026-10-25, roughly once a day. Every release note, OTA cut and test run names two commits instead of one, and the code that keeps the two in step (install scripts, path rewrites, duplicate dependency trees, a 1 GB second `node_modules`) is some of the most fragile we have. (§2)
 
@@ -31,7 +31,7 @@ A third phase folds the framework's CI jobs and conventions into the wallet's. R
 flowchart LR
   subgraph today["Today: two repositories"]
     direction TB
-    W1["keyring-wallet<br/>app, CI, release scripts"]
+    W1["openvti-keyring<br/>app, CI, release scripts"]
     P1(("pointer to one<br/>bifold commit"))
     B1["keyring-bifold<br/>15 packages, own CI,<br/>own node_modules (1 GB)"]
     W1 --- P1
@@ -39,7 +39,7 @@ flowchart LR
   end
   subgraph after["After: one repository"]
     direction TB
-    W2["keyring-wallet<br/>app/ + packages/*<br/>one install, one CI, one PR per change"]
+    W2["openvti-keyring<br/>app/ + packages/*<br/>one install, one CI, one PR per change"]
   end
   today ==> after
 ```
@@ -89,7 +89,7 @@ This plan does not rename or rewrite any module, does not change what ships, and
 
 ## 1. Goal and non-goals
 
-**Goal.** One Git repository, `keyring-wallet`, contains everything that today lives in `keyring-wallet` and `keyring-bifold`, with the framework's history preserved, and a change to the app and its framework is one commit on one branch, reviewed in one pull request, tested by one CI run, and released by the existing release and OTA pipeline.
+**Goal.** One Git repository, `openvti-keyring`, contains everything that today lives in `openvti-keyring` and `keyring-bifold`, with the framework's history preserved, and a change to the app and its framework is one commit on one branch, reviewed in one pull request, tested by one CI run, and released by the existing release and OTA pipeline.
 
 **Non-goals.**
 - Rewriting, re-architecting or renaming any module. Phases 1 and 2 move files and wiring only. Screens, theme, navigation, the agent container, Trust Tasks, VRC, notifications and OTA keep their code unchanged (§5.4).
@@ -105,7 +105,7 @@ Measured on 2026-11-20 at wallet `main` 969963df4, bifold gitlink a5bfcf3b2 (bif
 
 ```mermaid
 flowchart TB
-  subgraph wallet["keyring-wallet (yarn workspace: app only)"]
+  subgraph wallet["openvti-keyring (yarn workspace: app only)"]
     root["root package.json<br/>resolutions: @bifold/* → portal:bifold/packages/*<br/>preinstall: ensure-bifold-ready.js<br/>postinstall: fix-portal-symlinks.js"]
     app["app/<br/>metro.config.js packageDirs + BIFOLD_SOURCE_PACKAGES<br/>tsconfig paths → ../bifold/packages/*/src<br/>jest.config.js: ~80 moduleNameMapper lines<br/>hot-updater.config.ts extraSources ../bifold/…"]
     nm1["node_modules (1.4 GB) + app/node_modules (10 GB)"]
@@ -141,7 +141,7 @@ What is *not* a cost: the code itself is sound, its tests are the contract (491 
 
 ```mermaid
 flowchart TB
-  subgraph wallet["keyring-wallet (one yarn workspace)"]
+  subgraph wallet["openvti-keyring (one yarn workspace)"]
     root["root package.json<br/>workspaces: app, packages/*<br/>one yarn.lock, one .yarn/patches<br/>no preinstall build"]
     app["app/<br/>imports @bifold/* as workspace packages<br/>metro: watchFolders = repo root<br/>jest: short moduleNameMapper"]
     subgraph pk["packages/"]
@@ -420,7 +420,7 @@ Each package's jest config, mocks and `__tests__` move with it (`git mv`). `pack
 - The wallet's old branches keep their gitlinks. Checking out `release/254` still needs `git submodule update --init`, as it does today. Nothing in this plan edits an old branch.
 - Local clones and worktrees of the old shape: after the merge to `main`, a `git pull` leaves a stale `bifold/` directory that is now a tracked folder in a modified state. The recipe is `git submodule deinit -f bifold; rm -rf .git/modules/bifold; git checkout main`, once per clone.
 - **The shared tree on this machine.** `brendan` and `dev` share the checkouts under `/srv/dev`, in group `devshare`, and every worktree of a clone shares one `.git/modules/bifold`. `rm -rf .git/modules/bifold` fails on a directory the other user created, and it removes the submodule's objects for every worktree of that clone, including worktrees of `release/253`, `release/254` and `hotfix/*`, which still need it (D5); do it only in a clone with no such worktree. Run the repair in `/srv/dev/CLAUDE.md` ("File permissions": `chgrp -R devshare`, `chmod -R g+rwX`, setgid on directories) on what the other user left first, use `umask 002`, and let each user run the recipe in the clone they own; check beforehand with `find <clone> ! -user "$(id -un)"`. No `sudo`.
-- **Tags and cross-repository references.** The 11 tags in `keyring-bifold` (among them `build-260-bifold`) and the bifold shas that old pins, gate evidence and `docs/` cite stay in the archived repository; `history/bifold` carries `main` only, not tags, and nothing rewrites those citations. Twelve of bifold's last 4,000 commits say `Refs berkmancenter/keyring-wallet#N` (for example #853); after the fold those point into the same repository, which is correct. Bifold's own `(#NNNN)` suffixes (up to #1164) were numbers in `keyring-bifold`; on GitHub, in the history on `history/bifold`, they link to this repository's issue or PR of the same number, so they are wrong links now and wrong targets once wallet numbers reach them. The fold commit message and `docs/bifold-origin/` say so once; no tooling reads those numbers.
+- **Tags and cross-repository references.** The 11 tags in `keyring-bifold` (among them `build-260-bifold`) and the bifold shas that old pins, gate evidence and `docs/` cite stay in the archived repository; `history/bifold` carries `main` only, not tags, and nothing rewrites those citations. Twelve of bifold's last 4,000 commits say `Refs OpenVTC/openvti-keyring#N` (for example #853); after the fold those point into the same repository, which is correct. Bifold's own `(#NNNN)` suffixes (up to #1164) were numbers in `keyring-bifold`; on GitHub, in the history on `history/bifold`, they link to this repository's issue or PR of the same number, so they are wrong links now and wrong targets once wallet numbers reach them. The fold commit message and `docs/bifold-origin/` say so once; no tooling reads those numbers.
 - **Clone size.** `history/bifold` adds 4,344 commits to every full clone (bifold's packs are 152 MB; the 2026-11-08 estimate of the growth was about 131 MB). CI's `actions/checkout` (depth 1) is unaffected. A clone that does not want the history uses `git clone --single-branch` or a fetch refspec that leaves out `refs/heads/history/*`.
 
 ```mermaid

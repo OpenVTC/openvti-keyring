@@ -90,7 +90,7 @@ try {
   d = await makeDriver({ platform: PLATFORM, udid: UDID, deviceName: process.env.IOS_DEVICE_NAME, keepState: true });
   await unlockToHome(d);
   const t0 = Date.now();
-  await pasteLinkFromHome(d, `keyring://vti/community?d=${encodeURIComponent(DID)}&n=${encodeURIComponent(NAME)}`);
+  await pasteLinkFromHome(d, `openvti://vti/community?d=${encodeURIComponent(DID)}&n=${encodeURIComponent(NAME)}`);
   await waitForTestId(d, "JoinWaysTitle", 90000);
   log(`"what it asks" shown after ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   const card = await readCard(d);
@@ -152,7 +152,7 @@ try {
     log(`community: request ${request.id} ${request.status}`);
     await tapTestIdByCoordinates(d, "Contacts").catch(() => undefined);
     await sleep(2000);
-    await pasteLinkFromHome(d, `keyring://vti/community?d=${encodeURIComponent(DID)}&n=${encodeURIComponent(NAME)}`);
+    await pasteLinkFromHome(d, `openvti://vti/community?d=${encodeURIComponent(DID)}&n=${encodeURIComponent(NAME)}`);
     await waitForTestId(d, "JoinWaysTitle", 90000);
     const again = await readCard(d);
     await scrollToTestId(d, "JoinWaysTitle", 6, ABOVE_BUTTONS).catch(() => undefined);

@@ -1,6 +1,6 @@
-// Keyring's side of a vetting ceremony, one step per function, for any
-// counterpart: another Keyring (run-vti-vetting.js) or an openvtc bot (the
-// interop harness, keyring-wallet#150).
+// OpenVTI Keyring's side of a vetting ceremony, one step per function, for any
+// counterpart: another OpenVTI Keyring (run-vti-vetting.js) or an openvtc bot (the
+// interop harness, openvti-keyring#150).
 //
 // The caller owns the sessions and the order. Each function does ONE step on
 // the phone it is given, asserts both the step the screen is on (its
@@ -131,7 +131,7 @@ export async function exportAppLog(d, { dir = ARTIFACTS, tag = "app-log" } = {})
   if (!udid) return { appLogSkipped: "no simulator udid for this session" };
   let container;
   try {
-    container = execFileSync("xcrun", ["simctl", "get_app_container", udid, "asml.bkc.harvard.wallet", "data"], { encoding: "utf8" }).trim();
+    container = execFileSync("xcrun", ["simctl", "get_app_container", udid, "org.openvti.keyring", "data"], { encoding: "utf8" }).trim();
   } catch {
     return { appLogSkipped: "not a simulator (no data container): a device report needs the tester's share" };
   }
@@ -398,7 +398,7 @@ export function startDeviceLog({ platform, udid, file, maxBytes = 200 * 1024 * 1
   const child =
     platform === "android"
       ? spawn("adb", ["-s", udid, "logcat", "-v", "threadtime"], { stdio: ["ignore", fd, fd] })
-      : spawn("xcrun", ["simctl", "spawn", udid, "log", "stream", "--style", "compact", "--predicate", 'process == "KeyRing"'], {
+      : spawn("xcrun", ["simctl", "spawn", udid, "log", "stream", "--style", "compact", "--predicate", 'process == "OpenVTIKeyring"'], {
           stdio: ["ignore", fd, fd],
         });
   closeSync(fd);
@@ -432,7 +432,7 @@ export function startDeviceLog({ platform, udid, file, maxBytes = 200 * 1024 * 1
 }
 
 /** The installed app's hash, for the record; a gate compares it with the build. */
-export function installedHash({ platform, udid, bundleId = "asml.bkc.harvard.wallet" }) {
+export function installedHash({ platform, udid, bundleId = "org.openvti.keyring" }) {
   if (platform === "android") {
     const p = execFileSync("adb", ["-s", udid, "shell", "pm", "path", bundleId], { encoding: "utf8" }).split("\n")[0].replace("package:", "").trim();
     const local = path.join(ARTIFACTS, `installed-${Date.now()}.apk`);
@@ -449,7 +449,7 @@ export function installedHash({ platform, udid, bundleId = "asml.bkc.harvard.wal
 
 /**
  * Hand a link to the OS, as a tap on it in a message does: Android's VIEW
- * intent, or the simulator's openurl. iOS then asks "Open in KeyRing?" the
+ * intent, or the simulator's openurl. iOS then asks "Open in OpenVTI Keyring?" the
  * first time; the answer is Open. The app decides what to do with it.
  */
 export async function openLinkViaOs(d, uri) {
@@ -568,7 +568,7 @@ export const applicant = {
       let observedAsks = "";
       if (door === "link") {
         if (!communityDid) throw new Error("door 'link' needs communityDid");
-        await pasteLinkFromHome(d, `keyring://vti/community?d=${encodeURIComponent(communityDid)}&n=${encodeURIComponent(communityName)}`);
+        await pasteLinkFromHome(d, `openvti://vti/community?d=${encodeURIComponent(communityDid)}&n=${encodeURIComponent(communityName)}`);
         // A community on join 0.2 shows the card it always did (JoinAsks); one
         // on join 0.3 shows its ways in (JoinWays). Start is the same button.
         const until03 = Date.now() + 90000;
@@ -667,7 +667,7 @@ export const applicant = {
    * "field" types it into the ticket box; "scanner-paste" pastes it on the
    * scanner's paste screen, which routes it the way a scanned QR or an opened
    * link would; "deeplink" hands it to the OS, as a tap on the link in a
-   * message does (needs the vetting-ticket: scheme registered, keyring-wallet
+   * message does (needs the vetting-ticket: scheme registered, openvti-keyring
    * PR after 223).
    */
   request(d, { ticketUri, via = "field" } = {}, opts = {}) {

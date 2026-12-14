@@ -639,7 +639,7 @@ describe('pollHcpNotice: the summary read by our grant', () => {
 /**
  * The "Telling…" rule (prep note §1): the notice read from the audit log by our grant. One test per row of its state
  * table (rows 1–13), each with its control. The fake log answers like a VTA: it filters by `eventType` and `from`, and
- * leaves the grant to Keyring.
+ * leaves the grant to OpenVTI Keyring.
  */
 describe('pollHcpNotice: the audit log by grant (the "Telling…" rule)', () => {
   const at = REVOKED_AT + 10 * SECOND

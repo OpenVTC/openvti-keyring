@@ -1,16 +1,16 @@
-// A statement from an openvtc vetter, received by a Keyring applicant (a
+// A statement from an openvtc vetter, received by an OpenVTI Keyring applicant (a
 // maintainer's run, 2026-09-25: openvtc said "Statement signed and sent", and
 // the phone stayed on "the vetter is checking"). openvtc names the card by the
 // digest the VTI SDK computed when it verified it: DTG Credentials'
 // digestMultibase, JCS of the card WITHOUT its top-level proof
 // (dtg-credentials 0.9.1 `digest_multibase_json`, lib.rs:534, called by vta-sdk
 // `vetting/mod.rs:176` `digest` from `vetting/card.rs:322`, at VTI a96fe02f).
-// Keyring hashed the card with its proof, so it refused every such statement,
+// OpenVTI Keyring hashed the card with its proof, so it refused every such statement,
 // and said nothing.
 //
 // The fixture is a real card made by the shipping sendCard and signed by a
 // did:key (cardConformance.test.ts). Its digest below was computed by the
-// upstream function, not by Keyring: `card-verify digest` (wallet
+// upstream function, not by OpenVTI Keyring: `card-verify digest` (wallet
 // scripts/openvtc/card-verify, at VTI a96fe02f). The statement is shaped as
 // openvtc sends it: a DIDComm `credential-exchange/issue/0.1` whose body is
 // `{ credential_response: { credential } }` (openvtc-core `vetting/wire.rs:177`
@@ -50,7 +50,7 @@ const SESSION = 'urn:uuid:session-openvtc'
 describe("a card's digest", () => {
   it("is the VTI SDK's: the card without its proof", () => {
     expect(cardDigestMultibase(card)).toBe(UPSTREAM_CARD_DIGEST)
-    // What Keyring named before, which no openvtc applicant or vetter accepts:
+    // What OpenVTI Keyring named before, which no openvtc applicant or vetter accepts:
     expect(digestMultibase(card)).not.toBe(UPSTREAM_CARD_DIGEST)
   })
 })
@@ -145,7 +145,7 @@ describe('a statement from an openvtc vetter', () => {
     expect(held).toHaveBeenCalledTimes(1)
   })
 
-  it('from a Keyring vetter up to 223, which named the card with its proof, is kept too', async () => {
+  it('from an OpenVTI Keyring vetter up to 223, which named the card with its proof, is kept too', async () => {
     const { vti, request, deliver } = applicant()
     await vti.sendCard(VETTER)
     await deliver(statement(digestMultibase(card)))

@@ -1,5 +1,5 @@
 //! `card-verify <card.json> <expect.json>` — run the VTI SDK's `verify_card`, the
-//! check an openvtc vetter runs, on a Vetting Card Keyring produced.
+//! check an openvtc vetter runs, on a Vetting Card OpenVTI Keyring produced.
 //!
 //! `expect.json` is what the vetter knows from its own session:
 //! `{ "audience", "publisher", "community", "challenge", "domain",
@@ -12,7 +12,7 @@
 //! Exit 0 and one `OK` line on success; exit 1 and the SDK's reason otherwise.
 //!
 //! Two more modes, for the conformance vectors (each runs upstream's own
-//! function, at the pin, on a value Keyring produced or will be checked against):
+//! function, at the pin, on a value OpenVTI Keyring produced or will be checked against):
 //!
 //! - `card-verify digest <value.json>` prints DTG Credentials' `digestMultibase`
 //!   of the value: JCS without the top-level `proof`, sha-256 multihash,
@@ -23,16 +23,16 @@
 //!   commitment (`vetting::card::identity_commitment`), the card digest
 //!   (`dtg_credentials::digest_multibase_json`), the match code
 //!   (`vetting::match_code::vetting_match_code`) and the ticket URI
-//!   (`vetting::ticket_uri::decode`, then `encode`). Keyring's tests check its
+//!   (`vetting::ticket_uri::decode`, then `encode`). OpenVTI Keyring's tests check its
 //!   own functions against that file.
 //! - `card-verify sign-fixtures` prints a card and a statement SIGNED BY
 //!   UPSTREAM CODE (vta-sdk `vetting::card::sign_card` and
 //!   `vetting::statement::sign_statement`) with fixed-seed did:key keys, and the
-//!   card's digest from `verify_card`. Keyring's tests verify these proofs and
+//!   card's digest from `verify_card`. OpenVTI Keyring's tests verify these proofs and
 //!   accept this statement with its own code.
 //! - `card-verify verify-task <task.json> <expected-signer-did> [<expected-type>]`
 //!   runs vta-sdk's `trust_task_proof::verify_trust_task_proof_with` on a Trust
-//!   Task document Keyring signed, which is what a VTA or a VTC runs on each
+//!   Task document OpenVTI Keyring signed, which is what a VTA or a VTC runs on each
 //!   task it receives; requires the proven signer to be the expected one and
 //!   the document's `issuer`, and the `type` to be the expected one; then checks
 //!   the payload against trust-tasks-rs's typed spec for that type (policy,
@@ -185,7 +185,7 @@ fn vectors(card_path: &str) -> Result<String, String> {
         }));
     }
     let doc = json!({
-        "note": "Golden vectors computed by upstream code (wallet scripts/openvtc/card-verify vectors). Keyring's tests check its own functions against these; never regenerate them with Keyring's code.",
+        "note": "Golden vectors computed by upstream code (wallet scripts/openvtc/card-verify vectors). OpenVTI Keyring's tests check its own functions against these; never regenerate them with OpenVTI Keyring's code.",
         "sources": {
             "identityCommitment": "vta-sdk vetting/card.rs identity_commitment",
             "cardDigest": "dtg-credentials digest_multibase_json (lib.rs:534), via vta-sdk vetting/mod.rs digest",
@@ -284,7 +284,7 @@ async fn sign_fixtures() -> Result<String, String> {
     .await
     .map_err(|e| format!("sign_statement: {e}"))?;
     let doc = json!({
-        "note": "Signed by upstream code (wallet scripts/openvtc/card-verify sign-fixtures: vta-sdk sign_card, sign_statement). Never re-sign with Keyring's code.",
+        "note": "Signed by upstream code (wallet scripts/openvtc/card-verify sign-fixtures: vta-sdk sign_card, sign_statement). Never re-sign with OpenVTI Keyring's code.",
         "applicantDid": applicant_did,
         "vetterDid": vetter_did,
         "community": community,
@@ -370,7 +370,7 @@ fn typed_payload_check(type_uri: &str, doc: &trust_tasks_rs::TrustTask<Value>) -
 }
 
 /// The checks a VTA or a VTC runs on a Trust Task it receives, on a document
-/// Keyring signed: the proof (vta-sdk `verify_trust_task_proof_with`), the
+/// OpenVTI Keyring signed: the proof (vta-sdk `verify_trust_task_proof_with`), the
 /// proven signer is the expected one AND the document's own `issuer` (SPEC
 /// §4.7, as vtc-service `trust_tasks/mod.rs:326-349` refuses a proof by a DID
 /// other than the issuer), the `type` when one is expected, then the payload
@@ -378,9 +378,9 @@ fn typed_payload_check(type_uri: &str, doc: &trust_tasks_rs::TrustTask<Value>) -
 /// by schema is checked against the schema alone.
 async fn check_task(doc_value: Value, expected_signer: &str, expected_type: Option<&str>) -> Result<TaskVerdict, String> {
     // With CARD_VERIFY_EXPECT_PURPOSE=1, the proof must be made for the purpose
-    // vta-sdk signs this type for (`purpose_for_document_type`): what Keyring
+    // vta-sdk signs this type for (`purpose_for_document_type`): what OpenVTI Keyring
     // is held to once it signs that way (keyring-bifold A3). Off by default,
-    // so a Keyring that still signs every document for assertionMethod passes.
+    // so an OpenVTI Keyring that still signs every document for assertionMethod passes.
     let declared_purpose = doc_value
         .get("proof")
         .and_then(|p| p.get("proofPurpose"))
@@ -564,7 +564,7 @@ async fn verify_eligibility(vp_path: &str, expect_path: &str, key: &str) -> Resu
     ))
 }
 
-/// An eligibility presentation signed by upstream code, for Keyring's checker
+/// An eligibility presentation signed by upstream code, for OpenVTI Keyring's checker
 /// to accept: a did:key community signs a CommunityRole grant for a did:key
 /// vetter (assertionMethod), and the vetter presents it with
 /// build_eligibility_vp (authentication) bound to a request id and joinDid.
@@ -616,7 +616,7 @@ async fn sign_eligibility() -> Result<String, String> {
     .await
     .map_err(|e| format!("upstream refused its own fixture: {e}"))?;
     let doc = json!({
-        "note": "Signed by upstream code (wallet scripts/openvtc/card-verify sign-eligibility: vta-sdk build_eligibility_vp; the grant a DTG v1 role VAC signed by dtg-credentials). Never re-sign with Keyring's code.",
+        "note": "Signed by upstream code (wallet scripts/openvtc/card-verify sign-eligibility: vta-sdk build_eligibility_vp; the grant a DTG v1 role VAC signed by dtg-credentials). Never re-sign with OpenVTI Keyring's code.",
         "eligibility": expect,
         "vp": vp
     });

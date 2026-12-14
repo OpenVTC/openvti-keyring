@@ -14,7 +14,7 @@ import { type HcpAddMemoryResult, HCP_MEMORY_MAX_CHARS, hcpMemoryTextValid } fro
 
 import { useHcpCopy } from './useHcpCopy'
 
-// Canvas frame 51: 16 pt sides, a 26 pt title, the field's 19 pt label, a white field with Keyring's purple edge, a
+// Canvas frame 51: 16 pt sides, a 26 pt title, the field's 19 pt label, a white field with OpenVTI Keyring's purple edge, a
 // muted 16 pt helper, and "Save" full width in a bar at the bottom.
 const styles = StyleSheet.create({
   screen: { flex: 1 },

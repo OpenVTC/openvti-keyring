@@ -1,7 +1,7 @@
 /**
  * The VDC grant and acceptance, cross-checked against the independently generated vectors (`vectors/vdc.json`,
  * version 1, `scripts/agent-connect/control_message_vectors.py --vdc`): the pair is accepted by `verifyVdcPair` with
- * Keyring's real proof check, the grant's digest is the file's, and every refusal case, checked as a pair, gives the
+ * OpenVTI Keyring's real proof check, the grant's digest is the file's, and every refusal case, checked as a pair, gives the
  * `VdcProblem` the file names. The proofs come last (`rules.order`), pinned by the two-defect case.
  */
 import { readFileSync } from 'fs'
@@ -35,7 +35,7 @@ const vectors = JSON.parse(readFileSync(join(__dirname, '..', 'vectors', 'vdc.js
   refuse: RefuseCase[]
 }
 
-/** Keyring's own check, over an agent that resolves any did:key locally: what `AgentControl` uses by default. */
+/** OpenVTI Keyring's own check, over an agent that resolves any did:key locally: what `AgentControl` uses by default. */
 const resolver = {
   dids: { resolveDidDocument: async (d: string) => DidKey.fromDid(d).didDocument },
 } as unknown as Agent
@@ -48,7 +48,7 @@ const pairOf = (c: RefuseCase) =>
 const check = (pair: { grant: unknown; acceptance: unknown }, verify: VdcProofVerifier = realVerify) =>
   verifyVdcPair({ ...pair, ownerPersonaDid: vectors.ownerPersonaDid, agentDid: vectors.agentDid, verify })
 
-describe('the shared vectors (vectors/vdc.json), read by Keyring', () => {
+describe('the shared vectors (vectors/vdc.json), read by OpenVTI Keyring', () => {
   it('is the version this reader knows, with the cases it was read for', () => {
     expect(vectors.version).toBe(1)
     // A file cut short would pass the loop below on fewer cases: the count is part of the check.
@@ -56,7 +56,7 @@ describe('the shared vectors (vectors/vdc.json), read by Keyring', () => {
     expect(vectors.rules.order).toMatch(/^shape, issuer, subject, validity, digest, then the proofs/)
   })
 
-  it("accepts the file's grant and acceptance as a pair, with Keyring's real proof check", async () => {
+  it("accepts the file's grant and acceptance as a pair, with OpenVTI Keyring's real proof check", async () => {
     expect(await check({ grant: vectors.grant, acceptance: vectors.acceptance })).toEqual({ ok: true })
   })
 

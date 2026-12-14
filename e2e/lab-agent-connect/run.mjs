@@ -82,7 +82,7 @@ const sdk =
 process.env.PATH = [join(sdk, "platform-tools"), process.env.PATH].filter(Boolean).join(delimiter);
 
 /**
- * The leg's own steps: the pairing, the chat row (a known gap until LAB_CHAT=1 and Keyring's introduction sender), the
+ * The leg's own steps: the pairing, the chat row (a known gap until LAB_CHAT=1 and OpenVTI Keyring's introduction sender), the
  * P1 hook (off until LAB_COMMUNITY is set), the walk and its run companion.
  */
 const leg = [...pairSteps(s, repo), ...chatSteps(s), ...p1Steps(s, repo), ...walkSteps(s, repo)];
@@ -204,7 +204,7 @@ const checks = {
     });
   },
   hcpApk: () => {
-    if (!h.apk) return ["LAB_APK is not set: the Keyring Dev build (.dev app id) to install on the emulator"];
+    if (!h.apk) return ["LAB_APK is not set: the OpenVTI Keyring Dev build (.dev app id) to install on the emulator"];
     if (!existsSync(h.apk)) return [`no APK at LAB_APK=${h.apk}`];
     const tools = join(sdk, "build-tools");
     const versions = existsSync(tools) ? spawnSync("ls", [tools], { encoding: "utf8" }).stdout.split("\n").filter(Boolean).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })) : [];

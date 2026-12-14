@@ -101,7 +101,7 @@ describe('the offer after a new phone links', () => {
     wentToAgent()
   })
 
-  test('only phones that registered as Keyring are offered; other admins stay on My devices', async () => {
+  test('only phones that registered as OpenVTI Keyring are offered; other admins stay on My devices', async () => {
     const oldAclPhone = device('did:peer:2.Vz6MkAclOnly000000003', {
       source: 'aclOnly',
       kind: undefined,

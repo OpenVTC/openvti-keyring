@@ -1,6 +1,6 @@
 /**
- * Sending the introduction (plan §3.2 step 13, D51): Keyring's first document to an agent, without which the agent
- * takes nothing else from Keyring into its inbox. `introduction.ts` builds, signs and checks it; this sends it.
+ * Sending the introduction (plan §3.2 step 13, D51): OpenVTI Keyring's first document to an agent, without which the agent
+ * takes nothing else from OpenVTI Keyring into its inbox. `introduction.ts` builds, signs and checks it; this sends it.
  *
  * **How it is carried** (the plugin's reading at `9cf334713`, `src/connect/owner.rs` and `introduction.rs`): the signed
  * document IS the DIDComm message's body, whole. The message's `type` is the document's `type`
@@ -16,7 +16,7 @@
  *
  * - **Only for a connected agent, under the key its pairing confirmed.** A record that draws a "Connected" row now
  *   (active and unexpired) and whose key is still its first. Never for a pairing still waited on, an unfinished,
- *   expired, revoking or revoked one. An agent whose entry moved to a key Keyring did not witness (`keyChanged`) is
+ *   expired, revoking or revoked one. An agent whose entry moved to a key OpenVTI Keyring did not witness (`keyChanged`) is
  *   neither signed for nor sent the kept document: who holds that key is not known, and the record waits for the owner.
  * - **Only as this phone's administrator DID** for that VTA. An entry granted by any other DID, also another one
  *   this phone holds, is not introduced from here (`granterNotHeld`), with nothing signed.

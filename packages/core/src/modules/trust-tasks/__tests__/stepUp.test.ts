@@ -510,7 +510,7 @@ describe('a task that needs a step-up', () => {
 
   it('sends nothing when the person could not be asked (the check failed), and says so', async () => {
     const ask = jest.fn(async () => {
-      throw new Error("Keyring couldn't confirm it's you.")
+      throw new Error("OpenVTI Keyring couldn't confirm it's you.")
     })
     const { vta, send } = client(ask)
     send.mockRejectedValueOnce(stepUpRefusal())
@@ -628,7 +628,7 @@ describe('asking the person', () => {
     expect(deviceRefusalOf(new StepUpDeclined()).reason).toBe('stepUpDeclined')
     expect(deviceRefusalOf(new OwnerNotConfirmed('failed')).reason).toBe('notConfirmed')
     expect(deviceRefusalOf(stepUpRefusal()).reason).toBe('stepUpRequired')
-    // A refusal Keyring has no words for is still a refusal, with its code (al-phone, 10-05).
+    // A refusal OpenVTI Keyring has no words for is still a refusal, with its code (al-phone, 10-05).
     expect(deviceRefusalOf(new VtiRefusal('validationFailed', 'payload member not allowed'))).toMatchObject({
       reason: 'refused',
       code: 'validationFailed',

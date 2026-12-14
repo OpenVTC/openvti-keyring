@@ -224,7 +224,7 @@ describe('sending (§3.5)', () => {
 
 describe('the self-grant asks to send AND to receive forwarded messages (run 2 on 283)', () => {
   // The agent's replies reach chatDid only if its account takes forwards (RECEIVE_FORWARDED); a mediator whose
-  // default lacks it refuses them 403 e.p.delivery.refused while Keyring's own sends go through.
+  // default lacks it refuses them 403 e.p.delivery.refused while OpenVTI Keyring's own sends go through.
   const acl = (document: Record<string, unknown>) => (document.payload as { acl: Record<string, unknown> }).acl
 
   it('asks for both rights; an answer showing both on is granted, and the send goes', async () => {

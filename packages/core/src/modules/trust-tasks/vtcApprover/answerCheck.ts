@@ -1,6 +1,6 @@
 /**
  * What the community's reply says, once it is checked. "Approved" only when the community signed a reply to the
- * very document this phone sent, saying it recorded the approval for the operation the person saw. Anything Keyring
+ * very document this phone sent, saying it recorded the approval for the operation the person saw. Anything OpenVTI Keyring
  * can't check says "may have gone through".
  *
  * What the community sends back (VTI 97fda9813): every reply is signed for `authentication` (vtc-service
@@ -26,7 +26,7 @@ export type CheckedAnswer =
   | { kind: 'declined' }
   /** The community refused the approval. `theirWords` is its reason or error message, if it gave one. */
   | { kind: 'notAccepted'; theirWords?: string }
-  /** Nothing Keyring can check: it may or may not have gone through. */
+  /** Nothing OpenVTI Keyring can check: it may or may not have gone through. */
   | { kind: 'mayHaveGone' }
 
 const MAY_HAVE_GONE: CheckedAnswer = { kind: 'mayHaveGone' }

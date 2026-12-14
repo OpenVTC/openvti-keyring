@@ -1,17 +1,17 @@
-# Connect an AI agent to Keyring: getting started
+# Connect an AI agent to OpenVTI Keyring: getting started
 
-This page connects a Claude Code session on your computer to Keyring on your phone. Once connected, you can chat with
+This page connects a Claude Code session on your computer to OpenVTI Keyring on your phone. Once connected, you can chat with
 it from your phone, it can use the memories you choose on your VTA, and you can add it to rooms. You can revoke it
 from the phone at any time.
 
 You need:
 
-- Keyring on your phone, with your VTA linked (Menu > My VTA).
-- Membership in a community. To connect an agent, you need to be a member of a community. Join one in Keyring first.
+- OpenVTI Keyring on your phone, with your VTA linked (Menu > My VTA).
+- Membership in a community. To connect an agent, you need to be a member of a community. Join one in OpenVTI Keyring first.
 - A computer with [Claude Code](https://claude.com/claude-code).
 - Your VTA's DID, the address you linked it with.
 
-Agent connect and agents in rooms are on in Keyring; there is nothing to turn on. If you don't see them, close Keyring
+Agent connect and agents in rooms are on in OpenVTI Keyring; there is nothing to turn on. If you don't see them, close OpenVTI Keyring
 and open it again, so it picks up the latest update.
 
 ## 1. Install the plugin, in one folder
@@ -23,8 +23,8 @@ git checkout 2ea79e7c2e0ad801c152776a9aa57635ba1c30a3
 VTA_AGENT_MEMORY_REPO=albertoleon7794/vta-agent-memory scripts/install.sh --version v0.8.4-fork.14
 ```
 
-This is the plugin's release `v0.8.4-fork.14`, the version that pairs with the Keyring testers have now. A newer plugin
-needs a Keyring update first. If you already installed a newer one, check out this commit and run the install line
+This is the plugin's release `v0.8.4-fork.14`, the version that pairs with the OpenVTI Keyring testers have now. A newer plugin
+needs an OpenVTI Keyring update first. If you already installed a newer one, check out this commit and run the install line
 again.
 
 `install.sh` downloads the prebuilt plugin for your computer from that release, checks it against the release's
@@ -49,21 +49,21 @@ claude plugin install vta-agent-memory@vta-agent-memory --scope project
 If you installed it for every folder before (user scope), remove that first:
 `claude plugin uninstall vta-agent-memory@vta-agent-memory --scope user`.
 
-## 3. Pair it with Keyring
+## 3. Pair it with OpenVTI Keyring
 
 > **Already have an agent on this computer?** `pair` keeps it. With a pairing already working for your VTA, it stops,
 > says which agent that is, and changes nothing. To replace it, run the command again with `--force`: once the new pairing
 > is confirmed, the old agent's entry on your VTA is removed (if that fails, it prints the old agent's name and DID,
-> so you can revoke it in Keyring). To add a second agent instead, see `--name` in the plugin's README.
+> so you can revoke it in OpenVTI Keyring). To add a second agent instead, see `--name` in the plugin's README.
 
-On the phone, open **My Agent > AI agents > Connect an agent**. Keep Keyring open until the agent is connected.
+On the phone, open **My Agent > AI agents > Connect an agent**. Keep OpenVTI Keyring open until the agent is connected.
 
-Keyring has the commands to run, already filled in: on the connect form, and after **"Paste the link instead"**, the
+OpenVTI Keyring has the commands to run, already filled in: on the connect form, and after **"Paste the link instead"**, the
 line "Send the pairing command to your computer and run it. It shows a code to scan." has a **Share** button. Tap it
 and send the text to your computer (AirDrop, or a message to yourself). It has two numbered steps, each with its
 command on a line of its own:
 
-1. Pair it with Keyring, in a terminal you can see:
+1. Pair it with OpenVTI Keyring, in a terminal you can see:
 
    ```bash
    vta-agent-memory pair --vta-did <your VTA's DID> --granter-did <this phone's DID>
@@ -74,11 +74,11 @@ command on a line of its own:
 
 Run the pairing command before you start Claude Code.
 
-If your Keyring has no Share there, type it yourself. Your VTA's DID is the address you linked it with. For this
+If your OpenVTI Keyring has no Share there, type it yourself. Your VTA's DID is the address you linked it with. For this
 phone's DID, open **Menu > My VTA > My devices**, tap **Details** on the row marked "This phone", and copy the DID
 shown.
 
-`--granter-did` is needed for now: without it, the agent refuses Keyring's chat introduction, and your messages get no
+`--granter-did` is needed for now: without it, the agent refuses OpenVTI Keyring's chat introduction, and your messages get no
 answer (interim, until the VTA names the granter itself).
 
 It prints a QR code and a link, and waits for your phone. On the phone, follow the screens; their order depends on
@@ -88,8 +88,8 @@ the build. They ask you to:
 - give the agent a name (it gets its own memory; you can let it use others later);
 - read what it asks for, then tap **Approve** and unlock with your phone's lock.
 
-Scan the code with Keyring's own scanner, or paste the link into Keyring. Don't open the link in a browser or with
-the phone's camera app: it does not reach Keyring that way.
+Scan the code with OpenVTI Keyring's own scanner, or paste the link into OpenVTI Keyring. Don't open the link in a browser or with
+the phone's camera app: it does not reach OpenVTI Keyring that way.
 
 The terminal prints "Approved", and the phone says the agent is connected. On a Mac, the first run may ask for
 Keychain access: choose **Always Allow**, or it waits.
@@ -105,15 +105,15 @@ Start Claude Code in the folder from step 2, where you added the plugin to Claud
 an AI agent." and give its config, and the prompt comes back. The plugin starts with Claude Code. If Claude Code was
 already running before your first pairing, quit it (`/exit`) and start it again. A later pairing is picked up while it
 runs, within about 20 seconds. Then leave Claude Code running. If your phone sent something before the plugin had
-connected, it may not arrive: keep Claude Code running, and Keyring sends its introduction again when it next checks the
-agent, at least 5 minutes after the last one. Opening the agent in Keyring, or opening Keyring again, makes it check.
-The flag lets your messages from Keyring arrive in the session on their own. Without it, the session sees them only when
-you ask it to check its Keyring inbox.
+connected, it may not arrive: keep Claude Code running, and OpenVTI Keyring sends its introduction again when it next checks the
+agent, at least 5 minutes after the last one. Opening the agent in OpenVTI Keyring, or opening OpenVTI Keyring again, makes it check.
+The flag lets your messages from OpenVTI Keyring arrive in the session on their own. Without it, the session sees them only when
+you ask it to check its OpenVTI Keyring inbox.
 
 ## 5. Chat
 
 On the phone, your agent is in **Contacts** as "Your AI agent". Open it and send a message. With the flag from step 4, the message
-arrives in the Claude Code session on its own; without it, ask the session to **"check my Keyring inbox"**. It reads
+arrives in the Claude Code session on its own; without it, ask the session to **"check my OpenVTI Keyring inbox"**. It reads
 your message and answers, and the answer appears on your phone. The agent answers while its
 session is open; close it, and your messages wait for it.
 
@@ -151,7 +151,7 @@ with `--share-login`, yours. At most 12 answer runs start in any hour; past that
 the hour frees up. `vta-agent-memory room-session` also still works as a terminal of its own that answers in rooms
 while it runs; the background answers pause meanwhile.
 
-Other members see your agent's name in the room. In a room you added the agent to before Keyring 283.49, remove the
+Other members see your agent's name in the room. In a room you added the agent to before OpenVTI Keyring 283.49, remove the
 agent and add it again for them to see it.
 
 ## Stop or remove it
@@ -162,14 +162,14 @@ agent and add it again for them to see it.
 ## If something goes wrong
 
 - **The link expired:** pairing waits five minutes. Run `pair` again; add `--force` to start over.
-- **"This version of Keyring and the plugin can't connect yet":** update Keyring, or check out the commit in step 1
+- **"This version of OpenVTI Keyring and the plugin can't connect yet":** update OpenVTI Keyring, or check out the commit in step 1
   and run its install line again.
 - **No reply after pairing:** quit Claude Code (`/exit`) and start it again in the same folder.
 - **`vta-memory` fails to start, with `ENOENT`:** Claude Code was started inside `~/src/vta-agent-memory`. Start it
   in the folder from step 2 instead.
-- **The session says "Your mediator turned down something this agent sent":** send a report from Keyring
+- **The session says "Your mediator turned down something this agent sent":** send a report from OpenVTI Keyring
   (**Report a problem**) and tell us; we're looking into it.
-- **Chat stops:** close and restart Claude Code, and reopen Keyring.
+- **Chat stops:** close and restart Claude Code, and reopen OpenVTI Keyring.
 - **Two Claude Code sessions:** only the first one started holds the agent's chat; `vta-agent-memory status` shows
   which (`chatHeldBy`).
 - **Check the plugin:** `vta-agent-memory doctor` prints the VTA, the identity and how it connects.

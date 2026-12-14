@@ -1,4 +1,4 @@
-# ref-03c — the noble HPKE backend inside the real Keyring app
+# ref-03c — the noble HPKE backend inside the real OpenVTI Keyring app
 
 **Question this rung answers:** ref-03b proved byte-identity on the Hermes VM
 binary with the RN Babel transform applied by hand — but does the noble HPKE

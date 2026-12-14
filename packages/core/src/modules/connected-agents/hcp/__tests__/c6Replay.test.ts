@@ -1,13 +1,13 @@
 /**
- * C6, the headless Keyring-core replay: REAL VTA output for the HCP V0 flow, run
- * through Keyring's HCP readers.
+ * C6, the headless OpenVTI Keyring-core replay: REAL VTA output for the HCP V0 flow, run
+ * through OpenVTI Keyring's HCP readers.
  *
  * Sources (see fixtures/c6-replay/README.md):
  * - VTI A9 golden transcript, VTI main 3a1abb27 (V0 complete, with #2905, and #2935's attempts and lastUseUntil on
  *   revocation.notified), vta-service/tests/it/hcp_demo.transcript.golden.txt
  *   (normalised by hcp_demo.rs; placeholders rehydrated here with the fixed values below);
  * - the 2026-11-29 lab run, openvti-starter lab driver (scripts/hcp-lab.ts) output hcp-lab-run{1,2}.json
- *   (image vta:hcp-684fc0b6 = VTI main 684fc0b6f + hcp; stand-in Management Client in Keyring's place).
+ *   (image vta:hcp-684fc0b6 = VTI main 684fc0b6f + hcp; stand-in Management Client in OpenVTI Keyring's place).
  *
  * The VTA side is replaced by a port that answers each task with the captured response's `payload` (or throws a
  * `VtiRefusal` with the captured `trust-task-error` code), exactly as VtaClient.sendTask unwraps a reply
@@ -179,7 +179,7 @@ describe('C6 replay: the consent request (A9 golden, sections 2, 14, 15)', () =>
   })
 
   it.each([0, 1, 2])(
-    'consent request %i validates against the VTI task-consent/request schema Keyring pins (97fda9813)',
+    'consent request %i validates against the VTI task-consent/request schema OpenVTI Keyring pins (97fda9813)',
     (i) => {
       const validate = consentSchema()
       const ok = validate(goldenConsent(i).payload)
@@ -308,7 +308,7 @@ describe('C6 replay: Management Client responses (A9 golden, rehydrated)', () =>
     const answer = resp('hcp/entries/create/0.1#response').payload
     expectValid(S[HCP_ENTRIES_CREATE].response, answer)
     expect(answer.entry).not.toHaveProperty('ref')
-    // VTI #2905 (contract item 10): the VTA ignores the subject.id a tokenless create sends (the golden's Keyring sent
+    // VTI #2905 (contract item 10): the VTA ignores the subject.id a tokenless create sends (the golden's OpenVTI Keyring sent
     // `urn:uuid:id-11`) and answers the person's pairwise id, in subject, assertedBy and the client's operator.
     expect(answer.entry.subject).toEqual({ id: PAIRWISE })
     expect(answer.entry.record.provenance.assertedBy.id).toBe(PAIRWISE)
@@ -347,7 +347,7 @@ describe('C6 replay: Management Client responses (A9 golden, rehydrated)', () =>
     expect(sent[1].payload.subject).toEqual({ id: ECHOED })
   })
 
-  it('audit/read names the person on their own context.created by the pairwise id, never the Keyring DID', () => {
+  it('audit/read names the person on their own context.created by the pairwise id, never the OpenVTI Keyring DID', () => {
     const created = goldenAudit().events.find((e: { eventType: string }) => e.eventType === 'context.created')
     expect(created.grantId).toBeNull()
     expect(created.participants.authorizingPrincipal).toEqual({ id: PAIRWISE })
@@ -516,7 +516,7 @@ describe.each(['run1', 'run2'])('C6 replay: lab %s (unnormalised VTA output, vta
   const notice = t.find((e) => e.notice)!
   const grantId = String(notice.doc.payload.grantId)
 
-  /** The connection Keyring would hold: approval started at the next-step reply, approved at the decision reply. */
+  /** The connection OpenVTI Keyring would hold: approval started at the next-step reply, approved at the decision reply. */
   const base = (): HcpConnection => ({
     id: agentVid,
     name: 'Lab agent',
@@ -536,7 +536,7 @@ describe.each(['run1', 'run2'])('C6 replay: lab %s (unnormalised VTA output, vta
     expect(t.some((e) => e.type.startsWith(VTA_TASK.consentRequest))).toBe(false)
   })
 
-  it('every captured Management Client response validates against Keyring’s vendored schemas', () => {
+  it('every captured Management Client response validates against OpenVTI Keyring’s vendored schemas', () => {
     for (const r of audits) expectValid(S[HCP_AUDIT_READ].response, r.doc.payload)
     for (const r of summaries) expectValid(S[HCP_DISCLOSURES_SUMMARY].response, r.doc.payload)
     expectValid(S[HCP_GRANTS_REVOKE].response, revokeResp.doc.payload)

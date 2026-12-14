@@ -99,11 +99,11 @@ diff <(crc "$BASE_APK") <(crc "$OUT/keyring-swapped.apk") > /dev/null || { echo 
 lap "apk"
 
 # Simulator .app: replace the bundle, re-sign ad hoc (what Xcode does for the simulator).
-rm -rf "$OUT/KeyRing-swapped.app" && cp -R "$BASE_APP" "$OUT/KeyRing-swapped.app"
-cp "$OUT/ios/main.jsbundle" "$OUT/KeyRing-swapped.app/main.jsbundle"
-codesign --force --sign - --preserve-metadata=identifier,entitlements "$OUT/KeyRing-swapped.app" > /dev/null 2>&1
-codesign --verify --deep --strict "$OUT/KeyRing-swapped.app"
-changed=$(diff -rq "$BASE_APP" "$OUT/KeyRing-swapped.app" | grep -v -e '/main.jsbundle ' -e '/_CodeSignature/' -e "/KeyRing and " || true)
+rm -rf "$OUT/OpenVTIKeyring-swapped.app" && cp -R "$BASE_APP" "$OUT/OpenVTIKeyring-swapped.app"
+cp "$OUT/ios/main.jsbundle" "$OUT/OpenVTIKeyring-swapped.app/main.jsbundle"
+codesign --force --sign - --preserve-metadata=identifier,entitlements "$OUT/OpenVTIKeyring-swapped.app" > /dev/null 2>&1
+codesign --verify --deep --strict "$OUT/OpenVTIKeyring-swapped.app"
+changed=$(diff -rq "$BASE_APP" "$OUT/OpenVTIKeyring-swapped.app" | grep -v -e '/main.jsbundle ' -e '/_CodeSignature/' -e "/OpenVTIKeyring and " || true)
 [ -z "$changed" ] || { echo "FAILED: files besides the bundle changed:"; echo "$changed"; exit 4; }
 lap "app"
 

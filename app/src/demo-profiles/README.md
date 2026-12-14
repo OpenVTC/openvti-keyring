@@ -7,7 +7,7 @@ editing anything shared.
 
 `starter/StarterContainer.ts` is the file to copy. It is a complete, working
 container in about 60 lines, and every registration in it is an example of a
-kind rather than something Keyring needs:
+kind rather than something OpenVTI Keyring needs:
 
 | Line                    | Shows you how to                                          |
 | ----------------------- | --------------------------------------------------------- |
@@ -17,13 +17,13 @@ kind rather than something Keyring needs:
 | `initializeVrcModule`   | turn on relationship credentials and the witness ceremony |
 
 The real container, `app/container-imp.ts`, is 421 lines. Roughly fifteen of
-them are the container mechanism; the rest is Keyring's own product — BC
+them are the container mechanism; the rest is OpenVTI Keyring's own product — BC
 Government credential-definition caches, a PersonCredential notification flow,
-ledger configuration, help-action overrides. All correct for Keyring, all
+ledger configuration, help-action overrides. All correct for OpenVTI Keyring, all
 noise if you are standing up your own use case, and you would have to read the
 whole file to find the lines that matter. That is why this exists alongside it
 rather than as a rewrite of it: `container-imp.ts` is untouched and still ships
-Keyring.
+OpenVTI Keyring.
 
 To run the app on the starter instead, change one line in `App.tsx`:
 
@@ -46,7 +46,7 @@ fully worked example design at the level of specific files and classes.
 `DefaultOCABundleResolver` takes them as plain objects keyed by credential
 definition id, schema id or template id, and resolves with no network at all.
 
-Keyring itself uses `RemoteOCABundleResolver` against a git-hosted tree, which
+OpenVTI Keyring itself uses `RemoteOCABundleResolver` against a git-hosted tree, which
 is right in production and an avoidable failure point in a demo: a public URL
 that has to stay up, and a round trip that can fail while someone is watching.
 Credentials with no bundle still render — the resolver generates one, deriving
@@ -56,7 +56,7 @@ a background colour from the credential name — so a partial set is fine.
 
 An exchanged R-Card, drawn as a collectable card — photo, name plate, and a
 rarity grade taken from what the exchange actually proved (hardware-signed,
-witnessed, both). The exchange itself is untouched: this is Keyring's VRC
+witnessed, both). The exchange itself is untouched: this is OpenVTI Keyring's VRC
 flow, with the R-Card's photo (`modules/vrc/utils/rcardPhoto.ts`) rendered
 differently.
 
@@ -93,13 +93,13 @@ profiles that registers:
 
 | `ACTIVE_DEMO_PROFILE`                          | Result                                            |
 | ---------------------------------------------- | ------------------------------------------------- |
-| unset (the default, what ships)                | no demo profiles: a plain Keyring build           |
+| unset (the default, what ships)                | no demo profiles: a plain OpenVTI Keyring build           |
 | `none`                                         | the same as unset                                 |
 | a profile's `id` (`trading-card`, `approver`)  | only that one                                     |
 | `all`                                          | every installed profile, all at once (a demo day) |
 | an id that doesn't match any installed profile | none (a typo never switches demo code on)         |
 
-Unset is what ships: Keyring itself, with none of this directory's demos active. Set a profile id (or `all`) to run a demo — see "Stripping demos from a
+Unset is what ships: OpenVTI Keyring itself, with none of this directory's demos active. Set a profile id (or `all`) to run a demo — see "Stripping demos from a
 build" below for what `none` does beyond the runtime table above.
 
 ## A worked demo: `approver/`

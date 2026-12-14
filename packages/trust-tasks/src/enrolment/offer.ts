@@ -8,7 +8,7 @@
  * proof it holds it, and both screens show the same enrolment code before the
  * admin grants. The shape is deliberately small: a QR carries it comfortably.
  *
- *   keyring://vta/enrol?o=<base64url(JSON offer)>
+ *   openvti://vta/enrol?o=<base64url(JSON offer)>
  *
  * Platform-neutral on purpose — the page and the phone must derive the same
  * code from the same inputs, byte for byte.
@@ -18,7 +18,7 @@ import { sha256 } from '@noble/hashes/sha2.js'
 
 import { matchCodeFromDigest } from '../vetting/matchCode'
 
-export const ENROLMENT_LINK_PREFIX = 'keyring://vta/enrol?o='
+export const ENROLMENT_LINK_PREFIX = 'openvti://vta/enrol?o='
 
 /** Domain separation for the code both screens show; never shared with the vetting match code. */
 const ENROLMENT_CODE_TAG = 'keyring-vta-enrol/v1'

@@ -24,11 +24,11 @@
  *   - console-push: "Send" (channel message). Nothing is opened on the phone;
  *     the invitation must arrive in the flow by itself.
  *   - console-qr: "QR offer" (channel offer), an openid-credential-offer:// link
- *     with the community's DID as issuer, scanned in Keyring (the app claims no
+ *     with the community's DID as issuer, scanned in OpenVTI Keyring (the app claims no
  *     openid-credential-offer scheme from the OS, so a person scans it in the
  *     app, as on 2026-09-25). First the state a person was stuck in that night:
  *     an ordinary OpenID offer scanned in the app ends on the OpenID flow's
- *     full-screen error, and a keyring:// link opened from outside must then
+ *     full-screen error, and a openvti:// link opened from outside must then
  *     come to the top over it. Then the console QR is scanned → Join. After
  *     the join it is scanned again: the used code must be explained in words,
  *     never a modal.
@@ -61,7 +61,7 @@ const platform = process.env.PLATFORM || "android";
 const keepState = process.env.E2E_KEEP_STATE === "1";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const INVITE = path.resolve(here, "../scripts/openvtc/local-vti-stack/invite-persona.sh");
-const ANDROID_PKG = process.env.ANDROID_PACKAGE || "asml.bkc.harvard.wallet";
+const ANDROID_PKG = process.env.ANDROID_PACKAGE || "org.openvti.keyring";
 const ANDROID_SERIAL = process.env.ANDROID_SERIAL || "emulator-5554";
 
 const textOf = async (driver, key) =>
@@ -73,7 +73,7 @@ const IOS_UDID = process.env.IOS_UDID || "";
 const INVITE_VIA = process.env.INVITE_VIA || "my-agent";
 // INVITE_OPEN=os (console-qr only): the offers are opened by the system, as the
 // phone's camera app opens a QR (simctl openurl / adb am start), instead of
-// scanned in Keyring. Needs a build that claims openid-credential-offer.
+// scanned in OpenVTI Keyring. Needs a build that claims openid-credential-offer.
 const OPEN_BY_OS = process.env.INVITE_OPEN === "os";
 // INVITE_COLD=1 (console-push only): the invitation is delivered while the app
 // is closed, as a tester's phone in a pocket, and must be there once it opens —
@@ -140,8 +140,8 @@ function communityWrite(...args) {
 const CONSOLE = INVITE_VIA.startsWith("console-")
 // The OpenID flow's full-screen error: its raw keys, as a build without its
 // words shows them, and its words ("That couldn't be opened … Back to
-// Keyring") since keyring-bifold#138.
-const OPENID_ERROR = /Error\.GenericError|FullScreenErrorModal\.PrimaryCTA|Something went wrong|couldn.t be opened|Back to Keyring/
+// OpenVTI Keyring") since keyring-bifold#138.
+const OPENID_ERROR = /Error\.GenericError|FullScreenErrorModal\.PrimaryCTA|Something went wrong|couldn.t be opened|Back to OpenVTI Keyring/
 
 /** Issue an invitation to `personaDid` and deliver it on `channel`, as the console does; returns the offer link for `offer`. */
 function consoleInvite(personaDid, channel) {
@@ -364,7 +364,7 @@ async function inviteByDoor(d) {
     // A link from outside while it is up, as the invitation link a person
     // AirDropped that night: its screen must come to the top, the error gone.
     const community = process.env.KEYRING_COMMUNITY_DID;
-    await openLink(`keyring://vti/community?d=${encodeURIComponent(community)}`);
+    await openLink(`openvti://vti/community?d=${encodeURIComponent(community)}`);
     let popped = false;
     for (const until = Date.now() + 60000; Date.now() < until && !popped; ) {
       await sleep(2000);
@@ -372,7 +372,7 @@ async function inviteByDoor(d) {
     }
     await screenshot(d, "vti-invite-console-qr-popped");
     if (!popped) throw new Error("a link opened over the OpenID error did not come to the top");
-    console.log(`[e2e] ${d.e2ePlatform}: a keyring:// link opened over the OpenID error came to the top; the error is gone`);
+    console.log(`[e2e] ${d.e2ePlatform}: a openvti:// link opened over the OpenID error came to the top; the error is gone`);
     console.log(`[e2e] console QR offer link: ${offerLink.length} chars, ${OPEN_BY_OS ? "opened by the system" : "scanned in the app"}`);
     await openOffer(d, offerLink);
   } else {

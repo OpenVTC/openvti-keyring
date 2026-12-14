@@ -1,6 +1,6 @@
 # OpenVTC interop harness
 
-**Roadmap epic:** [keyring-wallet#699](https://github.com/berkmancenter/keyring-wallet/issues/699)
+**Roadmap epic:** [openvti-keyring#699](https://github.com/berkmancenter/keyring-wallet/issues/699)
 
 Every Keyring release candidate proves that Keyring works with upstream's
 reference implementations, and not only with another copy of Keyring.
@@ -36,7 +36,7 @@ sides. On 2026-09-24 two such defects shipped to testers:
   every card (keyring-bifold#108).
 - **"You're a member" on a deferred join.** Keyring showed membership for any
   answer that was not an error. The harness read the screen, so runs passed
-  while the community had admitted no one (keyring-wallet#148).
+  while the community had admitted no one (openvti-keyring#148).
 
 A third followed on 2026-09-25: **the card digest in a vetting statement.**
 Keyring hashed the card with its proof on both sides, while the spec and the
@@ -93,7 +93,7 @@ here.
   function run on an upstream-produced fixture. Each cites the upstream
   file:line it mirrors. `scripts/openvtc/card-verify` is the upstream side: a
   small cargo binary on the pinned vta-sdk and dtg-credentials
-  (keyring-wallet#146, #162). The inventory: the card's identity commitment,
+  (openvti-keyring#146, #162). The inventory: the card's identity commitment,
   the card digest, card and statement proofs, the statement's bindings, task
   and envelope digests, JCS inputs and multibase encodings.
 - **The real openvtc TUI, driven over a pseudo-terminal.** Each step a
@@ -202,7 +202,7 @@ was a value one of them checks.
     given runner. The mediator keeps one socket per DID by design (VTI
     `vta-sdk/src/acl_setup.rs`, `a96fe02f`), so two concurrent calls on one
     slug drop one of them. Every harness pnm call goes through
-    `scripts/openvtc/pnm-locked` (keyring-wallet#154), which serializes
+    `scripts/openvtc/pnm-locked` (openvti-keyring#154), which serializes
     calls per slug across sessions; different slugs, such as the TUI's
     `farm-runner-openvtc` and a gate's runner, run in parallel. Nothing is
     asked upstream: the one-socket rule is deliberate.

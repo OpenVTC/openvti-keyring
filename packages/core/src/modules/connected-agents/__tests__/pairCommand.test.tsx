@@ -78,7 +78,7 @@ describe('pairShareText: three numbered steps', () => {
     await t.init({ lng: 'en', resources: { en: { translation: en } } })
     expect(pairShareText(COMMAND, t.t.bind(t))).toBe(
       [
-        '1. Pair it with Keyring:',
+        '1. Pair it with OpenVTI Keyring:',
         COMMAND,
         '',
         "2. When that finishes, start your agent in the folder where you added the plugin to Claude Code (not the plugin's own folder), then say hi:",
@@ -139,10 +139,10 @@ describe('PairCommandRow', () => {
     }
     expect(open.mock.calls).toEqual([[GETTING_STARTED_URL], [GETTING_STARTED_URL]])
     expect(GETTING_STARTED_URL).toBe(
-      'https://github.com/berkmancenter/keyring-wallet/blob/main/docs/AGENT_CONNECT_GETTING_STARTED.md'
+      'https://github.com/OpenVTC/openvti-keyring/blob/main/docs/AGENT_CONNECT_GETTING_STARTED.md'
     )
     expect(GETTING_STARTED_URL).toMatch(
-      /^https:\/\/github\.com\/berkmancenter\/keyring-wallet\/blob\/.+\/docs\/AGENT_CONNECT_GETTING_STARTED\.md$/
+      /^https:\/\/github\.com\/OpenVTC\/openvti-keyring\/blob\/.+\/docs\/AGENT_CONNECT_GETTING_STARTED\.md$/
     )
   })
 

@@ -168,7 +168,7 @@ export const applyDidCommSwitches = (switches: DidCommSwitches): void => {
 /**
  * Open the wallet mailbox (bifold walletMailbox.ts): one mailbox DID per phone at an Affinidi mediator, through which
  * this phone mints and answers DIDComm v2 invitations. Testers first: only with the Developer "DIDComm v2 mailbox"
- * switch on (off as shipped) and a mediator named by MAILBOX_MEDIATOR_DID, which is blank until Keyring's own
+ * switch on (off as shipped) and a mediator named by MAILBOX_MEDIATOR_DID, which is blank until OpenVTI Keyring's own
  * Affinidi mediator is deployed. Without both, nothing opens and the phone mints v1 invitations. Never throws: a
  * mediator that cannot be reached is one warning, and the phone carries on over v1.
  */

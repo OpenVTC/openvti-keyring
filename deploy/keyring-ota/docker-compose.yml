@@ -1,4 +1,4 @@
-# Keyring over-the-air update server behind Caddy with automatic HTTPS.
+# OpenVTI Keyring over-the-air update server behind Caddy with automatic HTTPS.
 #
 #   cp .env.example .env   # then fill it in
 #   docker compose config  # static check

@@ -2,7 +2,7 @@
 /**
  * The HCP test site (W9 of docs/plans/agent-connect-plan/2026-12-03-bam-2.md): a small web site with made-up data
  * that asks a person's VTA for an HCP grant through the agent's CLI, shows the QR code and the 4-digit number, shows
- * what it read once the person approves in Keyring, and shows that access ended after Revoke. Lab only.
+ * what it read once the person approves in OpenVTI Keyring, and shows that access ended after Revoke. Lab only.
  *
  *   HCP_SITE_PLUGIN=<vta-agent-memory built with hcp> HCP_SITE_HOME=<an empty folder of its own> \
  *   [HCP_SITE_MEDIATOR_DID=<the mediator for one scan>] [HCP_SITE_PORT=8787] node server.mjs
@@ -25,7 +25,7 @@ import { renderPage, SITE_NAME } from "./page.mjs";
 import { createSession, DEFAULT_QUESTIONS } from "./session.mjs";
 
 /**
- * True when `s` has the shape of a VTA's address: `did:webvh:<scid>:<host>` with an optional `:<path>`, as Keyring's
+ * True when `s` has the shape of a VTA's address: `did:webvh:<scid>:<host>` with an optional `:<path>`, as OpenVTI Keyring's
  * own address step asks for. Only the shape: whether a VTA answers there is the CLI's to find out.
  */
 export const isVtaAddress = (s) =>

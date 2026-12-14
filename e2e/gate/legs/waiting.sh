@@ -6,7 +6,7 @@
 # the Wallet must show the card (run-join-waiting.mjs, JOIN_APPROVE=1); the default "member" role must get no card of
 # its own and the membership card's details must say "Role: member" (join-approved-role-card); the runner agent's
 # vault must hold both cards (cards-kept-on-agent, pnm
-# cred-vault query); and, tracked until Keyring sends it, C must record the member's reciprocal membership credential
+# cred-vault query); and, tracked until OpenVTI Keyring sends it, C must record the member's reciprocal membership credential
 # (member-vmc-sent). Last, the app is wiped and linked to the same agent again, and "Get your cards" must bring both
 # cards back (run-cards-back.mjs, cards-back-new-install, tracked). The member is removed at the end.
 # WAITING_DECLINE=1 declines instead, the older shape.

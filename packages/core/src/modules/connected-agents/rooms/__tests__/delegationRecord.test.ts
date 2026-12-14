@@ -1,6 +1,6 @@
 /**
  * Reading an agent's delegation record (backlog 3, fb-P1f; plan §3.16): the shared VDC vectors' pair (`vectors/vdc.json`)
- * in a profile record, checked with Keyring's real proof check. A valid pair names its owner; a subject other than the
+ * in a profile record, checked with OpenVTI Keyring's real proof check. A valid pair names its owner; a subject other than the
  * author is refused, and so is an acceptance by another key; a room that does not list `delegation` is not read.
  */
 import { readFileSync } from 'fs'

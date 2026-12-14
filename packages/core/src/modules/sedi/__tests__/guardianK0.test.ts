@@ -512,7 +512,7 @@ describe('the entry points, behind the state-verified approvers switch', () => {
       return r.ok ? 'valid' : `${r.reason}: ${r.detail}`
     }
     expect(detailOf((k) => k.replace('-KAW', '-LAW'))).toMatch(
-      /^unsupportedCesr: Keyring can't verify this \(unsupported: at \d+: count code -L\)$/
+      /^unsupportedCesr: OpenVTI Keyring can't verify this \(unsupported: at \d+: count code -L\)$/
     )
     expect(detailOf((k) => k.slice(0, 40))).toMatch(
       /^malformedCesr: this can't be read \(at 0: body of \d+ bytes runs past the stream\)$/
@@ -830,7 +830,7 @@ describe('the entry points, behind the state-verified approvers switch', () => {
       expect(h.map((v) => v.split(':')[0])).toEqual(['unsupportedCesr', 'unsupportedCesr'])
       for (const v of h)
         expect(v).toBe(
-          "unsupportedCesr: Keyring can't verify this (unsupported: digest code H in a credential or TEL SAID)"
+          "unsupportedCesr: OpenVTI Keyring can't verify this (unsupported: digest code H in a credential or TEL SAID)"
         )
     }
   )
@@ -951,7 +951,7 @@ describe('the entry points, behind the state-verified approvers switch', () => {
       const refused = run(madeKel(feature as Parameters<typeof madeKel>[0]))
       expect(refused.map(verdict)).toEqual(['unsupportedCesr', 'unsupportedCesr'])
       for (const r of refused) {
-        expect((r as { detail: string }).detail).toMatch(/^Keyring can't verify this \(unsupported: sn 0 /)
+        expect((r as { detail: string }).detail).toMatch(/^OpenVTI Keyring can't verify this \(unsupported: sn 0 /)
         expect((r as { detail: string }).detail).toMatch(detail)
       }
     }

@@ -24,7 +24,7 @@ const TEMP = "did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK";
 const LINK = `https://link.trustoverip.org/t#_from=${encodeURIComponent(TEMP)}&_id=Q1x2&_exp=1796000000&_type=/vti/flow/agent-connect/0.1`;
 /** What the plugin's default `pair` prints (src/main.rs at f00e427; the same as before b787eb2db), the QR drawn as block characters. */
 const PRINTED_OLD = [
-  "Scan this with Keyring on your phone, or open the link there:",
+  "Scan this with OpenVTI Keyring on your phone, or open the link there:",
   "",
   "█▀▀▀▀▀█ ▄▀ ▄ █▀▀▀▀▀█",
   "█ ███ █ ▀█▄▀ █ ███ █",
@@ -38,7 +38,7 @@ const PRINTED_OLD = [
 ].join("\n");
 /** What the pinned `pair --d63` prints (src/main.rs and src/connect/pair_protocol/terminal.rs at f00e427) once the phone has scanned. */
 const PRINTED = [
-  "Scan this with Keyring on your phone, or open the link there:",
+  "Scan this with OpenVTI Keyring on your phone, or open the link there:",
   "",
   "█▀▀▀▀▀█ ▄▀ ▄ █▀▀▀▀▀█",
   "█ ███ █ ▀█▄▀ █ ███ █",
@@ -136,7 +136,7 @@ test("the phone goes to Approve with no number on the fallback link: recorded as
 test("the biometric window is found in dumpsys as the gate finds it, and absent otherwise", () => {
   assert.match(authWindowIn("  Window #7 Window{1a2b u0 BiometricPrompt}:\n"), /BiometricPrompt/);
   assert.match(authWindowIn("Window{9f u0 com.android.systemui/AuthContainerView}"), /AuthContainer/);
-  assert.equal(authWindowIn("Window{3 u0 asml.bkc.harvard.wallet/MainActivity}"), "");
+  assert.equal(authWindowIn("Window{3 u0 org.openvti.keyring/MainActivity}"), "");
 });
 
 test("a touch is the enrolled finger touched then lifted, on the lab's emulator only", () => {
@@ -164,7 +164,7 @@ test("the phone's link grant is ref-25's K23-0 administrator entry, for a did:ke
   assert.deepEqual(adminEntry("did:key:z6Mkabc"), {
     subject: "did:key:z6Mkabc",
     role: "admin",
-    label: "Keyring (lab leg)",
+    label: "OpenVTI Keyring (lab leg)",
     act: { scope: "all" },
     keys: { scope: "all" },
     capabilities: { scope: "ceiling" },
@@ -177,7 +177,7 @@ test("the phone's link grant is ref-25's K23-0 administrator entry, for a did:ke
 
 // ---- the pairing steps -----------------------------------------------------------------------------------------------------
 
-test("the plugin pin is the commit scripts/openvtc/PINS.json pins for Keyring's fork", () => {
+test("the plugin pin is the commit scripts/openvtc/PINS.json pins for OpenVTI Keyring's fork", () => {
   assert.deepEqual(configProblems(config()), []);
   const pins = JSON.parse(readFileSync(join(repoRoot, "scripts", "openvtc", "PINS.json"), "utf8"));
   const fork = pins.repos["vta-agent-memory-agent-connect"];
@@ -207,7 +207,7 @@ test("the phone's inputs: a Test build that exists, and both https hosts", () =>
 });
 
 test("the drivers run on the lab's emulator, Appium ports and run directory", () => {
-  const e = driverEnv(settings({ LAB_APK: "/b/app.apk", LAB_APP_ID: "asml.bkc.harvard.wallet.test" }), ctx);
+  const e = driverEnv(settings({ LAB_APK: "/b/app.apk", LAB_APP_ID: "org.openvti.keyring.test" }), ctx);
   assert.equal(e.ANDROID_UDID, "emulator-5590");
   assert.equal(e.ANDROID_SERIAL, "emulator-5590");
   assert.equal(e.ANDROID_AVD, "AgentConnect_Lab_API_33");
@@ -215,7 +215,7 @@ test("the drivers run on the lab's emulator, Appium ports and run directory", ()
   assert.equal(e.ANDROID_SYSTEM_PORT, "8290");
   assert.equal(e.E2E_RUN_DIR, "/lab/runs/1");
   assert.equal(e.ANDROID_APK, "/b/app.apk");
-  assert.equal(e.E2E_APP_ID, "asml.bkc.harvard.wallet.test");
+  assert.equal(e.E2E_APP_ID, "org.openvti.keyring.test");
 });
 
 test("the pairing steps, in order, and the pair step keeps the linked install", () => {

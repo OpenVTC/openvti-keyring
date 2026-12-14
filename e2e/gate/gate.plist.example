@@ -9,7 +9,7 @@
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>
-    <string>/ABSOLUTE/PATH/TO/keyring-wallet/e2e/gate/watch.sh</string>
+    <string>/ABSOLUTE/PATH/TO/openvti-keyring/e2e/gate/watch.sh</string>
     <string>PR_NUMBER</string>
   </array>
   <key>EnvironmentVariables</key>

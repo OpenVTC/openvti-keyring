@@ -12,7 +12,7 @@ Welcome to the Digital Identity Symposium, a gathering of researchers, practitio
 
 Digital identity is often controlled by institutions or platforms, but what if individuals could own and manage their own credentials?
 
-**The Digital Identity Symposium convenes researchers, technologists, practitioners and end-user representatives to explore this shift toward user-owned identity**. The event will feature the public launch of **Keyring** (previously known as the ASML Wallet), an open-source application that demonstrates how individuals can take control of their digital identity.
+**The Digital Identity Symposium convenes researchers, technologists, practitioners and end-user representatives to explore this shift toward user-owned identity**. The event will feature the public launch of **OpenVTI Keyring** (previously known as the ASML Wallet), an open-source application that demonstrates how individuals can take control of their digital identity.
 
 Through a live product demonstration and a forward-looking panel discussion, **the symposium will examine emerging approaches, real-world applications, and pathways to adoption for user-controlled identity systems.**
 
@@ -36,7 +36,7 @@ At this event, we're demonstrating a novel approach to digital identity:
 
 ## How to Participate
 
-1. Install the Keyring application on your mobile device
+1. Install the OpenVTI Keyring application on your mobile device
 2. Connect to the witness service by scanning the QR code
 3. Meet other participants and exchange credentials
 4. Your witnessed credentials will be automatically issued

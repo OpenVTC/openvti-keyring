@@ -6,7 +6,7 @@ import { offerProblemReport } from './problemReport'
 jest.mock('@bifold/remote-logs', () => ({ RemoteLogger: jest.fn(), lokiTransport: jest.fn() }))
 jest.mock('react-native-config', () => ({}))
 jest.mock('react-native-device-info', () => ({
-  getApplicationName: () => 'KeyRing',
+  getApplicationName: () => 'OpenVTI Keyring',
   getBuildNumber: () => '1',
   getSystemName: () => 'iOS',
   getSystemVersion: () => '26.3',
@@ -24,11 +24,11 @@ describe('a problem report says what the person saw', () => {
   beforeEach(() => (offerProblemReport as jest.Mock).mockClear())
 
   it("carries the screen's words when the screen said something other than the error's description", () => {
-    reportProblem(failure, "Keyring couldn't reach its message service. Your wallet and everything in it are fine.")
+    reportProblem(failure, "OpenVTI Keyring couldn't reach its message service. Your wallet and everything in it are fine.")
     expect(offerProblemReport).toHaveBeenCalledWith(
       expect.objectContaining({
         title: 'Unable to complete agent initialization',
-        description: "Keyring couldn't reach its message service. Your wallet and everything in it are fine.",
+        description: "OpenVTI Keyring couldn't reach its message service. Your wallet and everything in it are fine.",
         message: failure.message,
         error: failure,
       })

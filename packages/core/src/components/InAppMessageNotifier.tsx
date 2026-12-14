@@ -102,7 +102,7 @@ const cut = (text: string) => (text.length > 80 ? text.substring(0, 80) + '…' 
  * A chat message's text is shown only when it is certain not to disappear (rich-messaging-plan.md §4.6): the
  * message carries no timer and its chat, read from storage now, has none on. Otherwise, and whenever that cannot be
  * read, the toast says only "New message", so no preview outlives the message. System notifications never carry
- * text at all (KEYRING_WAKE).
+ * text at all (OPENVTI_KEYRING_WAKE).
  */
 const InAppMessageNotifier: React.FC = () => {
   const { agent } = useAgent()

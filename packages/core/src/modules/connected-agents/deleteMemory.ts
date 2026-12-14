@@ -3,7 +3,7 @@
  *
  * `vta/contexts/delete/1.2` removes the context and everything in it, the items too, and removes or narrows every ACL
  * entry that names it. Its confirmation counter and preview count sub-contexts, keys, DIDs, ACL entries and templates
- * but **not memory items** (VTI-Q40), so a context holding only items would delete without `force`. Keyring therefore
+ * but **not memory items** (VTI-Q40), so a context holding only items would delete without `force`. OpenVTI Keyring therefore
  * never relies on the VTA's counts: {@link previewDelete} counts the items itself (`countMemory`, `vta/memory/list/0.3`
  * with `includeValues: false`, every page) and names the agents whose entry's `act` names the memory, and only
  * {@link deleteMemory}, called with the owner's confirmation, sends the delete, always with `force: true`.
@@ -18,7 +18,7 @@
  * **Held, never waited on.** An approval rule on `vta/contexts/delete` can hold the call; a held call throws, and the
  * `isHeld` port classifies it, as `createMemory` does (#1060 finding 20). The phone never waits on its own approval.
  *
- * The ports are declared here; Keyring wires them into `services.ts` later.
+ * The ports are declared here; OpenVTI Keyring wires them into `services.ts` later.
  *
  * @module connected-agents/deleteMemory
  */

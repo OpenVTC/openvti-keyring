@@ -96,7 +96,7 @@ describe('the heartbeat beside the queue', () => {
     expect(besideQueue('https://trusttasks.org/spec/device/list/0.3')).toBe(false)
   })
 
-  it('holds exactly the heartbeat versions Keyring sends: one added to the ladder and missed here fails', () => {
+  it('holds exactly the heartbeat versions OpenVTI Keyring sends: one added to the ladder and missed here fails', () => {
     // A heartbeat version left out would go back into the one-at-a-time queue with nothing else failing.
     const sent = Object.values(AGENT_DEVICE_TASK).filter((type) => /\/device\/heartbeat\//.test(type))
     expect(sent.length).toBeGreaterThanOrEqual(2)

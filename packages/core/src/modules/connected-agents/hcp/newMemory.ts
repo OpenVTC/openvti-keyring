@@ -1,12 +1,12 @@
 /**
- * A new memory the person declares (step 7.27 track C, part 3, "A new memory (C3)"): Keyring sends
+ * A new memory the person declares (step 7.27 track C, part 3, "A new memory (C3)"): OpenVTI Keyring sends
  * `hcp/entries/create/0.1` to the person's own VTA as its Management Client, without `accessToken`.
  *
  * Decided by the brief: the category is `general_preferences` for every memory added in the demo (the screen has no
  * category picker); `language` is the app's current language tag.
  *
  * The subject is not the manager DID. The VTA names the person by the Management Client's pairwise `subject.id`,
- * which Keyring cannot compute: it ignores the `subject.id` a tokenless create carries, stores the canonical one and
+ * which OpenVTI Keyring cannot compute: it ignores the `subject.id` a tokenless create carries, stores the canonical one and
  * answers it in the whole `Entry` (VTI demo contract item 9). {@link addHcpMemory} reads that answer, keeps its
  * `subject.id` (`./subject.ts`) and sends it on later creates; before any answer it sends a placeholder. The manager
  * DID is still read from the VTA session, as the key the cache is kept under and the check that the phone is signed
@@ -60,7 +60,7 @@ export function hcpMemoryTextValid(text: string): boolean {
 
 export type HcpAddMemoryResult =
   /**
-   * Saved. `entry` is the answer's `entry` as given; `created` is what Keyring read of it as a whole `Entry` (absent
+   * Saved. `entry` is the answer's `entry` as given; `created` is what OpenVTI Keyring read of it as a whole `Entry` (absent
    * when the answer is not one, e.g. a `Disclosure`: the memory is still saved, but no `subject.id` is learnt).
    */
   | { ok: true; entry: unknown; created?: HcpCreatedEntry }

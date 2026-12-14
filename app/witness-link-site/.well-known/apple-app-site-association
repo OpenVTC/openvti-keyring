@@ -3,7 +3,7 @@
     "apps": [],
     "details": [
       {
-        "appIDs": ["947XHQ9DVC.asml.bkc.harvard.wallet"],
+        "appIDs": ["947XHQ9DVC.org.openvti.keyring"],
         "components": [
           {
             "/": "/connect*",

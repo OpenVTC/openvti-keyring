@@ -1,6 +1,6 @@
 /**
  * A record is read out of its JSON, never drawn as it (IN-725). A note written in a community's web room with a title
- * and no text reached Keyring as a signed `SealedRecordBody` with no `body` member, which its schema allows, and the
+ * and no text reached OpenVTI Keyring as a signed `SealedRecordBody` with no `body` member, which its schema allows, and the
  * whole of it, proof and all, was drawn as a chat bubble on the writer's own side.
  */
 import { CHAT_PROFILE } from '../../chat/chatEvent'
@@ -48,8 +48,8 @@ describe('a sealed record read out of its signed body', () => {
   })
 
   it('words and no title: a message, as before (control)', () => {
-    const record = opened(sealed({ body: 'Message written in Keyring' }))
-    expect([record.title, record.body, record.notShown]).toEqual([undefined, 'Message written in Keyring', undefined])
+    const record = opened(sealed({ body: 'Message written in OpenVTI Keyring' }))
+    expect([record.title, record.body, record.notShown]).toEqual([undefined, 'Message written in OpenVTI Keyring', undefined])
   })
 
   it.each([

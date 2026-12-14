@@ -1,6 +1,6 @@
-# Keyring wallet mailbox
+# OpenVTI Keyring wallet mailbox
 
-The Affinidi messaging mediator that Keyring phones sign in to: each phone opens
+The Affinidi messaging mediator that OpenVTI Keyring phones sign in to: each phone opens
 one wallet mailbox (a DID that signs in here over DIDComm v2, holds one live
 WebSocket, and receives every v2 contact's mail through it). This folder is its
 deploy package: the image, the mediator's configuration, Redis and Caddy.

@@ -1,4 +1,4 @@
-# Community polls in Keyring
+# Community polls in OpenVTI Keyring
 
 **Status:** proposed. Implementation starts after the room files work
 ([keyring-bifold #877](https://github.com/berkmancenter/keyring-bifold/pull/877),

@@ -99,7 +99,7 @@ describe('credo-tsp-adapter: real Askar identity + real Credo VidResolver', () =
 
 /**
  * A backend that holds keys outside the wallet's store and lends the raw key
- * (Keyring's in-memory backend for persona key copies, #10) — here a map, so
+ * (OpenVTI Keyring's in-memory backend for persona key copies, #10) — here a map, so
  * this package's test needs nothing from the app. It offers no KMS operation
  * itself; key agreement reaches it only through `withKey`.
  */

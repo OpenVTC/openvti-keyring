@@ -13,7 +13,7 @@
  * Both come through the VTC's push engine (TSP, then DIDComm, then REST, the
  * same document each time) as operational documents: signed by the community
  * under `authentication`, addressed to the persona, with no reply expected.
- * Keyring ignored both. openvtc checks and applies them
+ * OpenVTI Keyring ignored both. openvtc checks and applies them
  * (openvtc-core operational.rs `check_envelope`, messaging.rs
  * `handle_member_removal_notice`, `handle_join_submit_receipt`).
  *

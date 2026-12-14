@@ -1,5 +1,5 @@
 /**
- * The approve view: Keyring's own copy keys around the VTA's summaries (VTI hcp.md §5.1), which are kept verbatim and in order.
+ * The approve view: OpenVTI Keyring's own copy keys around the VTA's summaries (VTI hcp.md §5.1), which are kept verbatim and in order.
  */
 import { readHcpEffects, type HcpEffects } from '../approvals'
 import { hcpApproveView } from '../approveView'
@@ -85,7 +85,7 @@ describe('hcpApproveView', () => {
     expect(view.purposesAllowed).toBeUndefined()
   })
 
-  describe('"not signing in" is Keyring’s own line on every consent, never an effect', () => {
+  describe('"not signing in" is OpenVTI Keyring’s own line on every consent, never an effect', () => {
     const NOT_SIGN_IN = 'Approving gives access. It is not signing in.'
     const SIX_KINDS = ['hcpClient', 'hcpCategory', 'hcpPurpose', 'hcpUseUntil', 'hcpGrantTerm', 'hcpDirectives']
 
@@ -106,7 +106,7 @@ describe('hcpApproveView', () => {
       expect(hcpText(view.notSignIn.key, 'en')).toBe(NOT_SIGN_IN)
     })
 
-    it('shows it as Keyring’s when an older VTA still sends the retired hcpGrantNotSignIn effect', () => {
+    it('shows it as OpenVTI Keyring’s when an older VTA still sends the retired hcpGrantNotSignIn effect', () => {
       const old = { kind: 'hcpGrantNotSignIn', summary: 'Approving is not signing in.', detail: {} }
       const view = hcpApproveView('My helper', read([...hcpEffects(), old]), THREAD)
       expect(view.notSignIn).toEqual({ key: 'ApproveNotSignIn' })

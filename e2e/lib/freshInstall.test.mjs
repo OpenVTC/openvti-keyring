@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mayRemoveStaleApp, removeStaleApp } from "./freshInstall.js";
 
-const DEV = "asml.bkc.harvard.wallet.dev";
+const DEV = "org.openvti.keyring.dev";
 
 test("only an emulator's non-production app may be removed", () => {
   assert.equal(mayRemoveStaleApp({ udid: "emulator-5590", appId: DEV }), true);
-  assert.equal(mayRemoveStaleApp({ udid: "emulator-5590", appId: "asml.bkc.harvard.wallet" }), false);
+  assert.equal(mayRemoveStaleApp({ udid: "emulator-5590", appId: "org.openvti.keyring" }), false);
   assert.equal(mayRemoveStaleApp({ udid: "R5CT1234", appId: DEV }), false);
   assert.equal(mayRemoveStaleApp({ udid: undefined, appId: DEV }), false);
   assert.equal(mayRemoveStaleApp({ udid: "emulator-5590", appId: "" }), false);
@@ -27,5 +27,5 @@ test("an installed app is uninstalled; an absent one is left", () => {
 test("the dev id is not matched by a longer package name, and a refused target runs nothing", () => {
   const exec = () => `package:${DEV}.other\n`;
   assert.equal(removeStaleApp({ udid: "emulator-5590", appId: DEV }, exec), "absent");
-  assert.equal(removeStaleApp({ udid: "emulator-5590", appId: "asml.bkc.harvard.wallet" }, () => assert.fail("ran")), "skipped");
+  assert.equal(removeStaleApp({ udid: "emulator-5590", appId: "org.openvti.keyring" }, () => assert.fail("ran")), "skipped");
 });

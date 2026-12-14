@@ -29,7 +29,7 @@ const sample = render({
 
 test('a mockup records its title, theme, components, tokens and the token fingerprint', () => {
   assert.match(sample, /<title>X: a state \(x-plan §4\)<\/title>/)
-  assert.match(sample, /<desc>Keyring plan mockup, theme light\. Components: Header \(GradientHeaderBackground, HeaderTitle\); ThemedText headingThree; Button \(ButtonType\.Primary\); Button \(ButtonType\.Secondary\); Button \(ButtonType\.Tertiary\)\./)
+  assert.match(sample, /<desc>OpenVTI Keyring plan mockup, theme light\. Components: Header \(GradientHeaderBackground, HeaderTitle\); ThemedText headingThree; Button \(ButtonType\.Primary\); Button \(ButtonType\.Secondary\); Button \(ButtonType\.Tertiary\)\./)
   assert.match(sample, /Tokens: [^<]*button\.primary\.fill/)
   assert.ok(sample.includes(`<!-- ${KIT_MARK}${fingerprint()} `))
 })

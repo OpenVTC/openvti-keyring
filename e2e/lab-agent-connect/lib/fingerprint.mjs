@@ -1,7 +1,7 @@
 /**
  * The emulator's fingerprint, answered the way the e2e gate answers it (e2e/gate/legs/signin.sh's watcher and
  * e2e/run-signin-member.mjs, step 4): when the system's biometric window is up, wait for it to animate in (a touch
- * before that is dropped: "Keyring couldn't confirm it's you"), touch the enrolled finger with `adb emu finger touch`,
+ * before that is dropped: "OpenVTI Keyring couldn't confirm it's you"), touch the enrolled finger with `adb emu finger touch`,
  * then lift it with `adb emu finger remove`. Nothing in the app is changed or skipped: the prompt is the system's, and
  * the touch is the sensor's, as a person's finger would be.
  *
@@ -39,11 +39,11 @@ export function attendedOnly(serial) {
  * at `at` ([x, y] on the lab AVD's 1080x2400 screen), type the PIN, press Enter. Why: on some cold boots of the lab
  * emulator the fingerprint is accepted (BiometricService onAuthenticated, addAuthToken) yet keystore2 still says
  * "matching auth token is expired" for the owner-confirm key (BIOMETRY_ANY_OR_DEVICE_PASSCODE, 5 s): the emulator's
- * fingerprint token does not carry the IDs the key was bound to on that boot, so Keyring shows "couldn't confirm it's
+ * fingerprint token does not carry the IDs the key was bound to on that boot, so OpenVTI Keyring shows "couldn't confirm it's
  * you" (lab runs r9 and three hand runs, 2026-12-01). The PIN's gatekeeper token always matches, and the owner-confirm
  * key allows it. The prompt is a secure window, so neither screencap nor UiAutomator sees the button: `at` was read off
  * the emulator's own screenshot (`adb emu screenrecord screenshot`). Only for prompts that allow the device
- * credential (Keyring's owner confirm); on a biometric-only prompt the same spot is its Cancel.
+ * credential (OpenVTI Keyring's owner confirm); on a biometric-only prompt the same spot is its Cancel.
  */
 export const pinCommands = (serial, pin, at) => [
   ["-s", serial, "shell", "input", "tap", String(at[0]), String(at[1])],

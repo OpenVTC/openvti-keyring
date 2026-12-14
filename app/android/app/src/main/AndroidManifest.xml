@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="asml.bkc.harvard.wallet"
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.openvti.keyring"
   xmlns:tools="http://schemas.android.com/tools">
   <uses-feature android:name="android.hardware.camera" />
   <uses-feature android:name="android.hardware.camera.autofocus" />
@@ -52,24 +52,24 @@
         <category android:name="android.intent.category.DEFAULT" />
         <category android:name="android.intent.category.BROWSABLE" />
         <data android:scheme="didcomm" />
-        <data android:scheme="keyring" />
+        <data android:scheme="openvti" />
         <!-- A bare DID (did:webvh:…) from the phone's own camera: an agent's or
              a community's code, routed like a scan from the QR tab. -->
         <data android:scheme="did" />
-        <!-- A vetter's ticket (vetting-ticket:?v=1&…), as openvtc and Keyring
+        <!-- A vetter's ticket (vetting-ticket:?v=1&…), as openvtc and OpenVTI Keyring
              vetters share it: tapped in a message, it opens Get vetted with
              the ticket filled in, as a scan of its QR does. -->
         <data android:scheme="vetting-ticket" />
         <!-- A credential offer (openid-credential-offer://?credential_offer=…)
              from the phone's own camera. A community admin console's
              invitation QR is one, with the community's DID as issuer, and
-             Keyring redeems it as an invitation; any other goes to the OpenID
+             OpenVTI Keyring redeems it as an invitation; any other goes to the OpenID
              flow. Another wallet on the phone may claim this scheme too, and
              the system then asks, or chooses, which app opens it. -->
         <data android:scheme="openid-credential-offer" />
         <!-- An interaction link (web+interaction:https://…?iuv=1…, W3C VCALM):
              what a community's page offers as "open in a wallet", so the
-             phone can hand it to Keyring. Keyring acts on one that is a
+             phone can hand it to OpenVTI Keyring. OpenVTI Keyring acts on one that is a
              community's join code and opens Join; any other is answered in
              words. Another wallet may claim this scheme too, and the system
              then asks, or chooses, which app opens it. -->

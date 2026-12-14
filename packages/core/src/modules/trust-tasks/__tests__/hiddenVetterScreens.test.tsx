@@ -1,6 +1,6 @@
 /**
- * Vouching privately (Keyring↔Keyring hidden vetting, 243): a vetter's agent
- * enrols for the period, draws tokens on each tick (only while Keyring is
+ * Vouching privately (OpenVTI Keyring↔OpenVTI Keyring hidden vetting, 243): a vetter's agent
+ * enrols for the period, draws tokens on each tick (only while OpenVTI Keyring is
  * open, so the screen draws when one is due), and attests from a token after
  * a session. The vetter declares how they know the person, with no default;
  * the community learns that enough members vouched, never which.
@@ -113,7 +113,7 @@ describe('vouching privately', () => {
     expect(seam.drawTokens).toHaveBeenCalled()
   })
 
-  it('enrolled: how many people they can vouch for, the next draw, and to keep opening Keyring', async () => {
+  it('enrolled: how many people they can vouch for, the next draw, and to keep opening OpenVTI Keyring', async () => {
     const seam = fakeSeam()
     const tree = await open(seam)
     expect(tree.getByTestId(id('HiddenVetterTokens'))).toHaveTextContent(/Vetting\.Vouch\.Tokens/)

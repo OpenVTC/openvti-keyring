@@ -1,5 +1,5 @@
 /**
- * Keyring short invitation links, behind Caddy at <wallet host>/i.
+ * OpenVTI Keyring short invitation links, behind Caddy at <wallet host>/i.
  *
  *   POST /i         {"invitation": <out-of-band invitation>} → 201 {"url", "expiresAt"}
  *   GET|HEAD /i/<id>  Accept: application/json → 200 the invitation (what Credo's

@@ -3,7 +3,7 @@ import approverProfile from '@/demo-profiles/approver/ApproverProfile'
 import tradingCardProfile from '@/demo-profiles/trading-card/TradingCardProfile'
 
 describe('selectDemoProfiles', () => {
-  it('registers none when unset: a shipped build is a plain Keyring build', () => {
+  it('registers none when unset: a shipped build is a plain OpenVTI Keyring build', () => {
     expect(selectDemoProfiles(undefined)).toEqual([])
     expect(selectDemoProfiles('')).toEqual([])
   })

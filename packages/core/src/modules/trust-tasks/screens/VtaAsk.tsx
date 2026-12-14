@@ -253,7 +253,7 @@ export const VtaAskFlow: React.FC<{
             </Pressable>
             {detailsOpen ? (
               <View style={styles.card} testID={id(VtaAskIds.details)}>
-                {/* Keyring's own word on the name in the title, in a row of its own, so a name that reads like a
+                {/* OpenVTI Keyring's own word on the name in the title, in a row of its own, so a name that reads like a
                     marker ("Verified") can't pass for one. */}
                 {step.preview.label ? (
                   <View style={styles.row}>

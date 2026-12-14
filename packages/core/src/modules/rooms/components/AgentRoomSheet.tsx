@@ -68,7 +68,7 @@ export interface AgentRoomSheetProps {
 }
 
 // Canvas frame 35, drawn at 2x like the Revoke and Delete sheets: 16 pt sides, a 22 pt title beside the robot, the
-// notices boxed in amber, and two full-width 52 pt buttons, "Add to room" filled in Keyring's purple and "Not now"
+// notices boxed in amber, and two full-width 52 pt buttons, "Add to room" filled in OpenVTI Keyring's purple and "Not now"
 // outlined. The frame's members line is not drawn: nothing yet shows members that the agent is the owner's (12-05).
 const styles = StyleSheet.create({
   sheet: { gap: 16, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 16 },
@@ -201,7 +201,7 @@ const AgentRoomSheet: React.FC<AgentRoomSheetProps> = ({
           </ThemedText>
           <View style={styles.buttons}>
             {/* A repair: the read-back of `act` was not exactly the bound memories plus the persona's context
-                (PLAN:1361). It can happen when the VTA's entry was changed outside Keyring; the caller of the repair
+                (PLAN:1361). It can happen when the VTA's entry was changed outside OpenVTI Keyring; the caller of the repair
                 is `useAgentActions().restore`, from AgentDetails' "Restore", which "See details" opens. */}
             {spent === 'accessChanged'
               ? button(

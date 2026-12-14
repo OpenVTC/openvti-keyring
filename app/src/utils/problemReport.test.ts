@@ -21,7 +21,7 @@ jest.mock('expo-sharing', () => ({
 }))
 
 const env: ReportEnvironment = {
-  app: 'KeyRing',
+  app: 'OpenVTI Keyring',
   version: '0.2.0',
   build: '205',
   system: 'iOS 26.3',
@@ -81,15 +81,15 @@ describe('problem report', () => {
       env,
       ['l1', 'l2', 'l3']
     )
-    expect(report).toContain('Keyring problem report ABC-123')
-    expect(report).toContain('KeyRing 0.2.0 (205) · iOS 26.3 · iPhone 16')
+    expect(report).toContain('OpenVTI Keyring problem report ABC-123')
+    expect(report).toContain('OpenVTI Keyring 0.2.0 (205) · iOS 26.3 · iPhone 16')
     expect(report).toContain('Error chain:\n  Error: outer\n  <- TypeError: inner')
     expect(report).toContain('Recent log (3 of 3 lines, oldest first):\nl1\nl2\nl3')
   })
 
   it('names the over-the-air bundle the phone runs, when the build has OTA', () => {
     const report = buildProblemReport({ referenceCode: 'X' }, { ...env, update: '0192f3a4' }, [])
-    expect(report).toContain('KeyRing 0.2.0 (205) · update 0192f3a4 · iOS 26.3 · iPhone 16')
+    expect(report).toContain('OpenVTI Keyring 0.2.0 (205) · update 0192f3a4 · iOS 26.3 · iPhone 16')
   })
 
   it('trims the log to the newest lines when asked (email body)', () => {

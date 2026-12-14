@@ -3,7 +3,7 @@ import { checkVtaReply } from '../module/vtaReplyProof'
 // What vta-sdk's client checks on every reply (VtaClient::verify_reply, VTI
 // afcf2470 vta-sdk/src/client/mod.rs:2177-2245): an error document is exempt;
 // otherwise the proof must verify AND its proven signer must be the agent this
-// client is talking to. Keyring logs the verdict first and refuses nothing.
+// client is talking to. OpenVTI Keyring logs the verdict first and refuses nothing.
 const VTA = 'did:webvh:Qm1:vta.example'
 const agent = {} as never
 const reply = (type: string, proof?: unknown) => ({ type, threadId: 'urn:uuid:t', payload: {}, ...(proof ? { proof } : {}) })

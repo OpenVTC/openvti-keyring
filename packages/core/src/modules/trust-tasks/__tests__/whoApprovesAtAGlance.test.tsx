@@ -1,6 +1,6 @@
 /**
  * Who approves, at a glance (B, Alberto's go 11-12): each approver is a header pill and up to three labelled boxes:
- * "What Keyring checked", the demo state's own box (its name and the Demo pill, only for a root the phone's list marks
+ * "What OpenVTI Keyring checked", the demo state's own box (its name and the Demo pill, only for a root the phone's list marks
  * demo), and "Needs <name>'s yes". Plus "Check again" for a state that couldn't be reached, and a solid red Remove for
  * a revoked card. What each box says is decided by guardianEvidence (tested in guardianEvidence.test.tsx); here, which
  * box shows for which standing, and that none of it shows with the switches off.
@@ -77,7 +77,7 @@ const expectPage = (
 ) => expect(tree.getByTestId(testIdWithKey(pageIdOf(kind, personId)))).toBeTruthy()
 
 /**
- * Row E (Alberto, 11-16): an approver's state card shows one line until Details opens what Keyring checked. Rows that
+ * Row E (Alberto, 11-16): an approver's state card shows one line until Details opens what OpenVTI Keyring checked. Rows that
  * read the checks open it first; with no card, or the state-verified switch off, there is nothing to open.
  */
 const openDetails = async (tree: { queryByTestId: (testId: string) => unknown }, did: string = JORDAN) => {

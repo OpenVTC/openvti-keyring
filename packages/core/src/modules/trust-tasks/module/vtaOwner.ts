@@ -53,7 +53,7 @@ export class OwnerNotConfirmed extends Error {
         ? 'Cancelled.'
         : reason === 'unavailable'
           ? 'This phone cannot confirm it is you right now.'
-          : "Keyring couldn't confirm it's you."
+          : "OpenVTI Keyring couldn't confirm it's you."
     )
     this.name = 'OwnerNotConfirmed'
   }
@@ -90,11 +90,11 @@ export class DeviceCannotOwn extends Error {
  * - `notApproved` — the agent held the act for someone else's approval, and the
  *   question ended without a yes: they said no, or it lapsed (VtaClient's consentNotGiven refusal).
  *   Not the agent's refusal: it did what its rule says.
- * - `notServed` — Keyring did not write an approval rule: the agent's answer
+ * - `notServed` — OpenVTI Keyring did not write an approval rule: the agent's answer
  *   names no version of that task it dispatches (approvalRules NotServed).
  * - `noAnswer` — the agent said nothing in time; the act may or may not have
  *   happened, so the list is worth reading again.
- * - `unreachable` — Keyring could not sign in to the agent.
+ * - `unreachable` — OpenVTI Keyring could not sign in to the agent.
  * - `phoneClock` — the agent refused what this phone signed because the phone's
  *   date and time are outside its window (phoneClock.ts). The agent does not
  *   say which way, so neither do the words.
@@ -119,7 +119,7 @@ export type DeviceRefusalReason =
   | 'unreachable'
   | 'phoneClock'
   | 'failed'
-  /** The agent answered with a refusal Keyring has no words of its own for: said as a refusal, with its code. */
+  /** The agent answered with a refusal OpenVTI Keyring has no words of its own for: said as a refusal, with its code. */
   | 'refused'
 
 const PLAIN_WORDS: Record<DeviceRefusalReason, string> = {
@@ -133,13 +133,13 @@ const PLAIN_WORDS: Record<DeviceRefusalReason, string> = {
   accessRevoked: "Your agent doesn't accept this phone any more.",
   stepUpRequired: "Your agent asked for an extra check this phone couldn't answer.",
   stepUpDeclined: 'You declined the extra check, so your agent did not do this.',
-  notConfirmed: "Keyring couldn't confirm it's you.",
+  notConfirmed: "OpenVTI Keyring couldn't confirm it's you.",
   awaitingApproval: 'Your agent is waiting for someone else to approve this.',
   notApproved:
     "Your approver didn't approve this, so your agent didn't do it. They may have said no, or not answered in time.",
   notServed: "Your agent doesn't support asking before this, so nothing changed.",
   noAnswer: "Your agent didn't answer. Check the list before trying again.",
-  unreachable: "Keyring couldn't reach your agent. Check your connection and try again.",
+  unreachable: "OpenVTI Keyring couldn't reach your agent. Check your connection and try again.",
   phoneClock:
     "Your phone's date and time look wrong. Turn on automatic date and time in your phone's settings, then try again.",
   failed: "Your agent couldn't do that.",

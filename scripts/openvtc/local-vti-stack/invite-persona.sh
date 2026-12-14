@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The admin's half of "I was invited": issue an InvitationCredential to a DID
 # on the local community, and print the link a console would show as a QR
-# (keyring://vti/invitation?c=<base64url(credential)>).
+# (openvti://vti/invitation?c=<base64url(credential)>).
 #
 #   ./invite-persona.sh <did> [role]          role defaults to member
 #   ./invite-persona.sh --invitation-only     drop the vetting criterion (allow on invitation)
@@ -53,5 +53,5 @@ if (!Array.isArray(vc.type) || !vc.type.includes("InvitationCredential")) {
   process.exit(1);
 }
 const c = Buffer.from(JSON.stringify(vc)).toString("base64url");
-console.log(`INVITATION_LINK=keyring://vti/invitation?c=${c}`);
+console.log(`INVITATION_LINK=openvti://vti/invitation?c=${c}`);
 JS

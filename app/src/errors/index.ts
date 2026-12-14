@@ -1,5 +1,5 @@
 /**
- * Keyring Wallet Error Handling Module (ported from bc-wallet-mobile)
+ * OpenVTI Keyring Wallet Error Handling Module (ported from bc-wallet-mobile)
  *
  * This module provides a centralized error handling framework that:
  * - Uses a registry of predefined errors with technical messages

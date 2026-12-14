@@ -34,9 +34,9 @@ LEGS_BY_NAME_ONLY="signin"
 # push2 (push off, then on, with two agents) is out of the default legs until push is fully integrated (Alberto, 10-07); run it with --legs push2.
 # Legs that change a shared runner for every phone (a swap-key rule or policy): run alone, after both platforms.
 LEGS_SOLO="linkfail pnmlink"
-# The core journeys, Keyring to Keyring (Alberto 10-19: "what people will mostly use today is joining, signing in, join
+# The core journeys, OpenVTI Keyring to OpenVTI Keyring (Alberto 10-19: "what people will mostly use today is joining, signing in, join
 # by vetting (hidden and non hidden)"), and the legs that prove each. Scoped by the coordinator on 10-19 to exactly these
-# four Keyring-to-Keyring journeys for this release; the 10-14 list's Farm connect and mediator are not in it (their
+# four OpenVTI Keyring-to-OpenVTI Keyring journeys for this release; the 10-14 list's Farm connect and mediator are not in it (their
 # legs, e.g. the smoke legs' link rows, stay ordinary verdicts). A full gate (kind=gate) in which one of them did
 # not run, skipped every row, or passed only informationally is not green (run-summary.mjs coreMissing). Sign-in is
 # signin-ios alone: the Android `signin` leg runs by name only (the emulator's fingerprint HAL), so its absence is an

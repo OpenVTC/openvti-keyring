@@ -1,5 +1,5 @@
 /**
- * What the "Show a code" screen reads about one code this phone shows (Keyring as the inviter, plan WP9): the
+ * What the "Show a code" screen reads about one code this phone shows (OpenVTI Keyring as the inviter, plan WP9): the
  * contract between the inviter core and the screen, agreed with the screen's lane. Types only.
  *
  * @module trust-tasks/module/sharedConnectInviteTypes

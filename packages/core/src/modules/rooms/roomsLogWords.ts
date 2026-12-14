@@ -167,7 +167,7 @@ const LOGGED_REFUSAL_CODES = new Set([
   // instead (room_oracle.rs:188, helpers.rs:193, read, not run); that reads through LOGGED_REFUSAL_REASONS. 277.8's
   // reports hold only the message. Listed as a precaution, should an agent ever send it as a code.
   'conflict',
-  // Keyring's own, for a step that went wrong between a room's tasks.
+  // OpenVTI Keyring's own, for a step that went wrong between a room's tasks.
   'empty',
   'fileTooLarge',
   'joinFailed',

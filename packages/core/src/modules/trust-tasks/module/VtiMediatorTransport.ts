@@ -2,7 +2,7 @@
  * VtiMediatorTransport — the VTA/VTC leg: a Credo DIDComm v2 transport for an
  * Affinidi-style ("ATM") mediator, which is what every VTI agent advertises.
  *
- * Keyring's own mediator speaks Aries mediation, and `DidCommV2Carriage` rides
+ * OpenVTI Keyring's own mediator speaks Aries mediation, and `DidCommV2Carriage` rides
  * it. A VTA or a VTC does not: it publishes a `DIDCommMessaging` service whose
  * endpoints are an HTTPS base and a `wss://` socket, and a client reaches it by
  *

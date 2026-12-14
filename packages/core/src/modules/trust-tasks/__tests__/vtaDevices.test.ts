@@ -28,8 +28,8 @@ const PLUGIN = 'did:key:z6MkBrowserPlugin'
 const NOW = new Date('2026-09-28T10:00:00Z')
 
 const acl = [
-  { subject: ME, role: 'admin', label: 'Keyring', createdAt: '2026-09-28T09:00:00Z' },
-  { subject: OLD_PHONE, role: 'admin', label: 'Keyring', createdAt: '2026-06-01T09:00:00Z' },
+  { subject: ME, role: 'admin', label: 'OpenVTI Keyring', createdAt: '2026-09-28T09:00:00Z' },
+  { subject: OLD_PHONE, role: 'admin', label: 'OpenVTI Keyring', createdAt: '2026-06-01T09:00:00Z' },
   { subject: PLUGIN, role: 'admin', label: 'browser', createdAt: '2026-07-01T09:00:00Z' },
   { subject: 'did:key:z6MkCommunityApp', role: 'application', createdAt: '2026-07-02T09:00:00Z' },
 ]

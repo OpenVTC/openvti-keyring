@@ -3,7 +3,7 @@
  *   fresh install → onboarding on both devices →
  *   make sure the "DIDComm v2" and "wallet mailbox" developer settings are on
  *   (both on by default; a switch found off is tapped and the app restarted) →
- *   each wallet's mailbox is open at Keyring's mailbox mediator (log marker) →
+ *   each wallet's mailbox is open at OpenVTI Keyring's mailbox mediator (log marker) →
  *   wallet A generates an out-of-band/2.0 relationship invitation on
  *   did:peer:2 whose service is its mailbox → wallet B pastes the URL → the
  *   relationship Trust Task runs over the binding/didcomm 0.2 envelope on a

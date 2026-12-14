@@ -7,7 +7,7 @@
  * being linked by one identifier. It carries the services the chosen carriage
  * needs: `DIDCommMessaging` (as `createVtiClientDid` mints) and, for TSP, a
  * `TSPTransport` service naming the same mediator. Both name the mediator by
- * its DID, which is the form the VTA and Keyring read (companion §2.1); no
+ * its DID, which is the form the VTA and OpenVTI Keyring read (companion §2.1); no
  * single `TSP` spelling is read by every stack, so the spelling is the one
  * constant {@link ENCOUNTER_TSP_SERVICE_TYPE}.
  *
@@ -35,7 +35,7 @@ export const ENCOUNTER_LOG_PREFIX = '[TrustTasks:SharedConnect]'
 /**
  * The type the encounter DID's TSP service is written with. Assumption for
  * Alberto (plan Q3 / companion §2.1): `TSPTransport` with a mediator DID, the
- * spelling Keyring and the VTA read. The TSP reference reads `tsp` with a
+ * spelling OpenVTI Keyring and the VTA read. The TSP reference reads `tsp` with a
  * `{uri}` endpoint instead; a counterpart vector decides, and this is the one
  * place to change.
  */

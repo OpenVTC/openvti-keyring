@@ -1,7 +1,7 @@
 /**
  * The lab owner's grant for the phone, a declared lab deviation (companion 2026-11-28-al-2, finding 6, deviation 3):
  * the phone links the lab VTA by its address, shows its temporary key, and the owner's grant for that key is written
- * by ref-25's administrator, on the lab's own VTA, as `acl/grant` 0.3 with the entry ref-25's K23-0 case gives Keyring
+ * by ref-25's administrator, on the lab's own VTA, as `acl/grant` 0.3 with the entry ref-25's K23-0 case gives OpenVTI Keyring
  * (`k23-0.mjs`). A person on the Farm gets the same grant from their VTA's operator; nothing here reaches the Farm.
  *
  * `adminEntry` and `grantProblems` are pure. `grantAdmin` signs in with ref-25's own client (`vta.mjs`, `identity.mjs`,
@@ -15,11 +15,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-/** The phone's entry: an unrestricted administrator, as Keyring needs to connect an agent (§3.15's `auth/whoami` guard). */
+/** The phone's entry: an unrestricted administrator, as OpenVTI Keyring needs to connect an agent (§3.15's `auth/whoami` guard). */
 export const adminEntry = (subject) => ({
   subject,
   role: "admin",
-  label: "Keyring (lab leg)",
+  label: "OpenVTI Keyring (lab leg)",
   act: { scope: "all" },
   keys: { scope: "all" },
   capabilities: { scope: "ceiling" },

@@ -62,8 +62,8 @@ describe('the confirm step', () => {
     expect(tree.getByTestId(id(SharedConnectIds.expires)).props.children).toBeDefined()
   })
 
-  // The name is the sender's own text, so it can say "Verified". Keyring's word on it sits in a row of its
-  // own under its own label: nothing inside the name's row is Keyring's, and the marker never shares it.
+  // The name is the sender's own text, so it can say "Verified". OpenVTI Keyring's word on it sits in a row of its
+  // own under its own label: nothing inside the name's row is OpenVTI Keyring's, and the marker never shares it.
   it('puts the unverified marker in its own row, under its own label, apart from the name', async () => {
     const tree = await show(steps())
     const rowOf = (node: ReactTestInstance) => {

@@ -1,5 +1,5 @@
 /**
- * The P1 hook (part 4): the P1 rows need the local lab community, Keyring's local VTI stack
+ * The P1 hook (part 4): the P1 rows need the local lab community, OpenVTI Keyring's local VTI stack
  * (scripts/openvtc/local-vti-stack: up.sh, community-setup.sh) with the P1 lab's five rooms (rooms-setup.sh). This is
  * the step that uses them, and it is **off** until `LAB_COMMUNITY` names the community: the VTC DID of the lab
  * community, the one `$LAB_STACK_DIR/stack.env` records as `VTC_DID`. Off, every hook step is recorded as skipped,
@@ -24,7 +24,7 @@ import { join } from "node:path";
 import { farmHostsIn } from "./guards.mjs";
 
 /** Why the hook is off. */
-export const P1_OFF = "the P1 hook is off: LAB_COMMUNITY is not set (Keyring's local lab community is not online yet)";
+export const P1_OFF = "the P1 hook is off: LAB_COMMUNITY is not set (OpenVTI Keyring's local lab community is not online yet)";
 
 /** The five rooms rooms-setup.sh makes (rooms-setup.mjs, SLOTS). */
 export const ROOM_SLOTS = ["open-allowed", "attributed-allowed", "private", "open-not-allowed", "open-not-stated"];

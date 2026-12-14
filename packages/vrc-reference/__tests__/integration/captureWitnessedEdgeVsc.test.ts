@@ -422,7 +422,7 @@ describe('Capture: Witnessed Edge, vsc shape (real production builder)', () => {
     if (process.env.CAPTURE_OUTPUT) {
       const captured = {
         description:
-          'A REAL witnessed Keyring edge, vsc shape, captured by ' +
+          'A REAL witnessed OpenVTI Keyring edge, vsc shape, captured by ' +
           'bifold/packages/vrc-reference/__tests__/integration/captureWitnessedEdgeVsc.test.ts. ' +
           "Unlike edge-witnessed-captured.json (wd02 shape, this reference implementation's own " +
           'hardcoded legacy builder), every field of these VWCs was computed by the REAL production ' +

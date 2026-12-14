@@ -1,9 +1,9 @@
 /**
- * The rung's consent request, read by Keyring (backlog Section B, part 2): the `task-consent/request/0.1` payload the
+ * The rung's consent request, read by OpenVTI Keyring (backlog Section B, part 2): the `task-consent/request/0.1` payload the
  * reference rung builds for an HCP grant (`tsp-reference/ref-25-agent-pairing/hcp/consent.mjs`, recorded in
  * `fixtures/hcp-consent-request.json`) validates against VTI's own schema at `97fda9813`, arrives through
  * `keepManagerMessage` as every consent request does (which keeps the document's `parentThreadId`, the thread VTI
- * hcp.md §5.1 matches on). The rung records the six §5.1 effect kinds (VTI 0cc18df23), the same effects as Keyring's
+ * hcp.md §5.1 matches on). The rung records the six §5.1 effect kinds (VTI 0cc18df23), the same effects as OpenVTI Keyring's
  * own fixture (`fixtures/hcpApproval.ts`); its payload validates, reads, and is found for the link of the match-number
  * vectors' first case. The rung's `hcp/hcp.test.mjs` holds the other direction.
  */
@@ -37,7 +37,7 @@ function rungFixture(): { version: number; parentThreadId: string; payload: Payl
 const rungPayload = (): Payload => rungFixture().payload
 
 /**
- * VTI's `task-consent/request/0.1` schema (the bundle's `schema` member), compiled. Keyring has no `ajv-formats`, so
+ * VTI's `task-consent/request/0.1` schema (the bundle's `schema` member), compiled. OpenVTI Keyring has no `ajv-formats`, so
  * the two formats the schema names are checked here: an RFC 3339 `date-time` and an absolute `uri`.
  */
 function consentRequestSchema() {
@@ -86,7 +86,7 @@ describe("the rung's HCP consent request", () => {
     expect(validate({ ...rungPayload(), expiresAt: 'in five minutes' })).toBe(false)
   })
 
-  it('the rung records the six §5.1 kinds, the same effects as Keyring’s own fixture', () => {
+  it('the rung records the six §5.1 kinds, the same effects as OpenVTI Keyring’s own fixture', () => {
     expect(rungPayload().effects).toEqual(hcpEffects())
     expect(rungFixture().parentThreadId).toBe(first.threadId)
   })

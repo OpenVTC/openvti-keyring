@@ -24,9 +24,9 @@ jest.mock('../../../src/modules/chat/send', () => ({ setChatTimer: jest.fn(async
 
 const NAME = 'Ana/Bea'
 const ABOUT_A_WEEK =
-  "Messages sent in this chat from now on disappear after 1 week: ones you send, 1 week after you send them; ones you receive, 1 week after you first open the chat they're in. Ana/Bea's phone does the same if Ana/Bea has a current Keyring. Messages already sent keep the setting they were sent with."
+  "Messages sent in this chat from now on disappear after 1 week: ones you send, 1 week after you send them; ones you receive, 1 week after you first open the chat they're in. Ana/Bea's phone does the same if Ana/Bea has a current OpenVTI Keyring. Messages already sent keep the setting they were sent with."
 const KEPT =
-  "Once a message disappears from this phone, it can't be brought back here. It can still be kept elsewhere: in a screenshot or copy, in a phone backup made before it disappeared, or on a phone without a current Keyring. A message that hasn't been delivered yet can wait on the message server for up to 7 days."
+  "Once a message disappears from this phone, it can't be brought back here. It can still be kept elsewhere: in a screenshot or copy, in a phone backup made before it disappeared, or on a phone without a current OpenVTI Keyring. A message that hasn't been delivered yet can wait on the message server for up to 7 days."
 
 const timerSetBy = (role: 'sent' | 'received', expiresIn: number) =>
   new ChatEventRecord({
@@ -44,7 +44,7 @@ const checked = (tree: ReturnType<typeof render>, testID: string) =>
 const sheet = (onClose = jest.fn()) =>
   render(<DisappearingMessagesSheet visible connectionId="1" name={NAME} onClose={onClose} />)
 /**
- * The sheet's one read: whether their Keyring speaks chat. What it offers is asserted once that read has answered,
+ * The sheet's one read: whether their OpenVTI Keyring speaks chat. What it offers is asserted once that read has answered,
  * awaited rather than timed, so a loaded CI worker can't run a 1 s wait out first (the slow detector found five
  * that could).
  */
@@ -61,7 +61,7 @@ beforeEach(() => {
   ;(counterpartySpeaksChat as jest.Mock).mockResolvedValue(true)
 })
 
-describe('a contact whose Keyring speaks chat', () => {
+describe('a contact whose OpenVTI Keyring speaks chat', () => {
   test('off: Off is checked, and choosing a length shows what it means, word for word, before it is saved', async () => {
     const tree = sheet()
     await answered()
@@ -120,12 +120,12 @@ describe('a contact whose Keyring speaks chat', () => {
   })
 })
 
-describe('a contact whose Keyring does not speak chat', () => {
+describe('a contact whose OpenVTI Keyring does not speak chat', () => {
   test('nothing to choose: only what to ask of them', async () => {
     ;(counterpartySpeaksChat as jest.Mock).mockResolvedValue(false)
     const tree = sheet()
     await answered()
-    expect(tree.getByText('Ask Ana/Bea to update Keyring to use disappearing messages')).toBeTruthy()
+    expect(tree.getByText('Ask Ana/Bea to update OpenVTI Keyring to use disappearing messages')).toBeTruthy()
     expect(tree.queryByTestId(id('ChatDisappearingOption-0'))).toBeNull()
     expect(tree.queryByTestId(id('ChatDisappearingSave'))).toBeNull()
   })

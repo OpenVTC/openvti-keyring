@@ -12,7 +12,7 @@ import { androidCaps } from "./lib/config.js";
 import { unlockIfLocked, openMyVta } from "./lib/flows.js";
 import { printSuccess, printFailure } from "./lib/banner.js";
 
-const APP_ID = "asml.bkc.harvard.wallet";
+const APP_ID = "org.openvti.keyring";
 let d;
 try {
   await ensureAppium();

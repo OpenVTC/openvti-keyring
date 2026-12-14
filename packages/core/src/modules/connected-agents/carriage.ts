@@ -2,7 +2,7 @@
  * The pairing carriage (docs/plans/agent-connect-plan.md §3.2, §7.5): what the pairing machine (pairing.ts) sends,
  * and how it reads the VTA back.
  *
- * - The `deviceEnrol` path: Keyring as the approver of `auth/oob` at the owner's VTA. DRAFT: built on
+ * - The `deviceEnrol` path: OpenVTI Keyring as the approver of `auth/oob` at the owner's VTA. DRAFT: built on
  *   trustoverip/dtgwg-trust-tasks-tf #1386 through one seam (deviceEnrolDraft.ts), proven only against a fake service.
  *   No VTA serves `auth/oob` today.
  * - The P0 fallback: the agent's `did:key` scanned, then `acl/grant` 0.3 as the VTA's administrator (step 7.4).

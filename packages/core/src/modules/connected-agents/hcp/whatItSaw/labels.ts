@@ -92,7 +92,7 @@ const AND: Label = { en: 'and', fr: 'et', ptBr: 'e' }
 
 /**
  * Items joined by the language's list form: "a", "a and b", "a, b and c" (no serial comma, in any of the three).
- * Written by hand: `Intl.ListFormat` is not on every Hermes build Keyring ships.
+ * Written by hand: `Intl.ListFormat` is not on every Hermes build OpenVTI Keyring ships.
  */
 export function hcpListForm(items: readonly string[], lang: HcpCopyLanguage): string {
   if (items.length <= 1) return items.join('')

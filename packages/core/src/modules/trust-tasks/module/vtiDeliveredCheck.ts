@@ -8,7 +8,7 @@
  * not say it was withdrawn. That the issuer is the community that sent it is
  * `credentialRefusal`'s check, run first.
  *
- * Keyring kept a delivered membership, role or vetter grant on the strength of
+ * OpenVTI Keyring kept a delivered membership, role or vetter grant on the strength of
  * the authenticated sender alone. The sender says who delivered the card, not
  * that the card is the community's own, current and not withdrawn.
  *

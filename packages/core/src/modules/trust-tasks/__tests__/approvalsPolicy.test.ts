@@ -1,6 +1,6 @@
 /**
  * The VTA re-derives the approvals policy's Rego from its rules and refuses a
- * write that differs byte for byte, so Keyring's port must produce exactly what
+ * write that differs byte for byte, so OpenVTI Keyring's port must produce exactly what
  * the SDK's `synthesize_rego` does. The fixtures are the SDK's own output at the
  * pinned VTI commit (wallet `scripts/openvtc/gen-approvals-fixtures.sh`).
  */

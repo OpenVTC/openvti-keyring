@@ -5,11 +5,11 @@
  * (e2e/run-agent-connect-hcp.mjs). Pure apart from what those two do: the tests run it with fakes.
  *
  * The steps, in order:
- *   connect      the CLI prints a link and a match number; Keyring takes the link and asks for the number, which is typed
- *   approve      Approve with the system's biometric (the emulator's fingerprint); Keyring shows Connected; the CLI says
+ *   connect      the CLI prints a link and a match number; OpenVTI Keyring takes the link and asks for the number, which is typed
+ *   approve      Approve with the system's biometric (the emulator's fingerprint); OpenVTI Keyring shows Connected; the CLI says
  *                "Approved. Grant <id>"
  *   query        `hcp query`: a question on the CLI's stdin is answered from the seeded context
- *   answers-on   the agent's "Answers other people" row turned On, through its sheet (Keyring sends hcp/directives/set);
+ *   answers-on   the agent's "Answers other people" row turned On, through its sheet (OpenVTI Keyring sends hcp/directives/set);
  *                the next query delivers the `permit` to the agent, which keeps it for this grant (hcp-answers.json)
  *   new-memory   a new memory added for the agent, saved as something the person said: its view closes
  *   revoke       revoked on the phone; the CLI prints `"stopped":"revoked"`, acknowledges and exits 0; the details show
@@ -97,7 +97,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const HCP_STEPS = Object.freeze([
   {
     id: "connect",
-    title: "connect: the CLI prints a link and a match number; Keyring takes the link and asks for the number",
+    title: "connect: the CLI prints a link and a match number; OpenVTI Keyring takes the link and asks for the number",
     async run({ driver, cli, settings }, state) {
       await driver.prepare();
       await cli.start();
@@ -151,7 +151,7 @@ export const HCP_STEPS = Object.freeze([
     async run({ driver, cli, settings }, state) {
       await driver.openAgent(settings.agentName);
       const r = await driver.answersOn();
-      // The pinned VTA serves hcp/directives/set (VTI A7, #2956): Keyring's `permit` must be set, and the row On.
+      // The pinned VTA serves hcp/directives/set (VTI A7, #2956): OpenVTI Keyring's `permit` must be set, and the row On.
       expect(r.value === "On", `the Answers row shows "${r.value}", not On${r.outcome ? ` ("${r.outcome}")` : ""}`);
       const shot = await driver.shot("hcp-4-answers-on");
       // End to end: the VTA delivers the directive with the agent's next entries/query answer (A7), and the CLI keeps
@@ -177,7 +177,7 @@ export const HCP_STEPS = Object.freeze([
   },
   {
     id: "revoke",
-    title: 'revoke on the emulator: the CLI sees "revoked", acknowledges and exits 0; Keyring shows "Telling…", then "was told at …" on the list',
+    title: 'revoke on the emulator: the CLI sees "revoked", acknowledges and exits 0; OpenVTI Keyring shows "Telling…", then "was told at …" on the list',
     async run({ driver, cli, settings, wait = sleep, clock = Date.now }, state) {
       await driver.revoke();
       const texts = [];
@@ -241,7 +241,7 @@ export const HCP_STEPS = Object.freeze([
   },
 ]);
 
-/** Keyring's words when the VTA refuses the Answers directive (answersOn/copy.ts, AnswersRefused). */
+/** OpenVTI Keyring's words when the VTA refuses the Answers directive (answersOn/copy.ts, AnswersRefused). */
 export const ANSWERS_REFUSED = "Your VTA didn't accept this change.";
 
 /** A step that met a gap outside the phone and the driver, named: recorded as "known gap: <why>", not a failure. */

@@ -42,7 +42,7 @@
  * `unsupportedType` says only that the one asked serves no version of the task, which has two causes the refusal
  * cannot tell apart: it never had the task (it is behind, which is what the row says, as the rooms listing reads a
  * community that answers so), or it has dropped the task (it is ahead, and the row then names the wrong side).
- * Likewise the member's own agent answering `unsupportedType` is named as the one behind, when it may be Keyring
+ * Likewise the member's own agent answering `unsupportedType` is named as the one behind, when it may be OpenVTI Keyring
  * asking for a task the agent has yet to gain or has retired. There are no versions to compare, so this is a guess
  * from the code and from who refused; it is right for a host or an agent older than rooms, the case seen.
  *
@@ -50,7 +50,7 @@
  */
 import { refusalCode } from './real/wire'
 
-/** Why a row can't be read, by who has to update: the room's community, the member's agent, Keyring, or unknown. */
+/** Why a row can't be read, by who has to update: the room's community, the member's agent, OpenVTI Keyring, or unknown. */
 export type RowCannotRead = 'communityNeedsUpdate' | 'agentNeedsUpdate' | 'appNeedsUpdate' | 'cannotTell'
 
 /** A task and a version, as a specification URI names them: lower-case path segments, then `major.minor`. */

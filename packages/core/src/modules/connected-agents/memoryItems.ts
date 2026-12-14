@@ -263,7 +263,7 @@ export function addToProfileOffered(
 }
 
 /**
- * The key "Add a memory" writes (§3.19, "Keys Keyring writes"): `user/note-` and 10 random lowercase base32 characters
+ * The key "Add a memory" writes (§3.19, "Keys OpenVTI Keyring writes"): `user/note-` and 10 random lowercase base32 characters
  * from §3.15's generator ({@link randomContextSuffix}), never derived from the text, since key names are stored in
  * plaintext.
  */

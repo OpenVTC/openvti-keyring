@@ -15,7 +15,7 @@ import { phoneReachProblems } from "./guards.mjs";
 /** Why the phone's steps cannot run: no Test build to install, or no https host for the phone to reach the lab at. */
 export function phoneInputProblems(s, exists) {
   const out = [];
-  if (!s.app.apk) out.push("LAB_APK is not set: the Keyring Dev Test build (.dev app id) to install on the emulator");
+  if (!s.app.apk) out.push("LAB_APK is not set: the OpenVTI Keyring Dev Test build (.dev app id) to install on the emulator");
   else if (!exists(s.app.apk)) out.push(`no Test build at LAB_APK=${s.app.apk}`);
   return [...out, ...phoneReachProblems(s)];
 }
@@ -91,7 +91,7 @@ export function pairSteps(s, repo) {
     },
     {
       id: "plugin-checkout",
-      title: `the plugin from Keyring's fork at the pin: ${s.plugin.repository} at ${s.plugin.commit.slice(0, 9)} in ${s.plugin.src} (cloned when absent, never moved)`,
+      title: `the plugin from OpenVTI Keyring's fork at the pin: ${s.plugin.repository} at ${s.plugin.commit.slice(0, 9)} in ${s.plugin.src} (cloned when absent, never moved)`,
       phase: "leg",
       effect: "pluginCheckout",
       cmds: [

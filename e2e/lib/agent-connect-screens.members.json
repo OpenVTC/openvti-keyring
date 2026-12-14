@@ -82,7 +82,7 @@
       "marker": "AgentIdentityUnknown",
       "frame": "40-other-agent-unknown.png",
       "kit": null,
-      "noKit": "the kit draws only the owner's own agent's sheet (kit 07, frame 14); an agent Keyring can't place (§3.16) is drawn in frame 40 alone",
+      "noKit": "the kit draws only the owner's own agent's sheet (kit 07, frame 14); an agent OpenVTI Keyring can't place (§3.16) is drawn in frame 40 alone",
       "words": [
         "ConnectedAgents.CallsItself",
         "ConnectedAgents.OwnerUnknown",

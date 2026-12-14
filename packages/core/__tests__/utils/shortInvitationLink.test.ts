@@ -2,7 +2,7 @@
  * The short invitation link: the sender stores the invitation on our links
  * service (POST /i) and shares /i/<id>; the receiver's Credo fetches it back
  * (parseInvitationShortUrl, Accept: application/json). Against a fake of the
- * service's contract (keyring-wallet deploy/keyring-links/README.md), and with
+ * service's contract (openvti-keyring deploy/keyring-links/README.md), and with
  * the service down or refusing: then the long link is shared, as before.
  */
 import { DidCommOutOfBandInvitation, parseInvitationShortUrl } from '@credo-ts/didcomm'
@@ -146,7 +146,7 @@ describe('the short invitation link', () => {
     ['https://wallet.asml.berkmancenter.org/i/', false],
     ['https://wallet.asml.berkmancenter.org/i/abc', false],
     ['https://elsewhere.example/i/AAAAAAAAAAAAAAAAAAAAAA', false],
-    ['keyring://messages', false],
+    ['openvti://messages', false],
   ])('not a short invitation link: %s', (link, expected) => {
     expect(isShortInvitationLink(link)).toBe(expected)
     expect(deepLinkCarriesInvitation(link)).toBe(false)

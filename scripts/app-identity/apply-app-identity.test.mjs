@@ -15,7 +15,7 @@ import { FILES, applyPlan, main, planIdentity } from './apply-app-identity.mjs'
 const SCRIPT = fileURLToPath(new URL('./apply-app-identity.mjs', import.meta.url))
 const REPO = path.resolve(path.dirname(SCRIPT), '..', '..')
 
-const OWN_ID = 'asml.bkc.harvard.wallet'
+const OWN_ID = 'org.openvti.keyring'
 const NEW_ID = 'org.example.downstream'
 const NEW_TEAM = 'ABCDE12345'
 const HOSTS = { 'wallet.asml.berkmancenter.org': 'links.example.org', 'witness.asml.berkmancenter.org': 'witness.example.org' }
@@ -149,8 +149,8 @@ test('a full config lands on every file', (t) => {
   assert.deepEqual(fs.readdirSync(path.join(fx.root, FILES.appIcon)).sort(), ['Contents.json', 'icon.png'])
 
   const gradle = read(fx, 'buildGradle')
-  assert.match(gradle, /^ {8}applicationId "org\.example\.downstream"\n {8}resValue "string", "build_config_package", "asml\.bkc\.harvard\.wallet"$/m)
-  assert.match(gradle, /^ {4}namespace 'asml\.bkc\.harvard\.wallet'$/m, 'the namespace is source layout, not identity')
+  assert.match(gradle, /^ {8}applicationId "org\.example\.downstream"\n {8}resValue "string", "build_config_package", "org\.openvti\.keyring"$/m)
+  assert.match(gradle, /^ {4}namespace 'org\.openvti\.keyring'$/m, 'the namespace is source layout, not identity')
   assert.match(gradle, /applicationIdSuffix "\.pushtest"/, 'the push-test variant is untouched')
   assert.match(read(fx, 'strings'), /<string name="app_name">Example\\'s<\/string>/)
   assert.match(read(fx, 'googleServices'), /org\.example\.downstream/)
@@ -161,7 +161,7 @@ test('a full config lands on every file', (t) => {
   }
   assert.equal(read(fx, 'manifest').split('android:host="links.example.org"').length - 1, 2)
   assert.match(read(fx, 'manifest'), /android:host="witness\.example\.org" android:pathPrefix="\/connect"/)
-  assert.match(read(fx, 'manifest'), /^<manifest [^>]*package="asml\.bkc\.harvard\.wallet"/, 'the manifest package is the namespace')
+  assert.match(read(fx, 'manifest'), /^<manifest [^>]*package="org\.openvti\.keyring"/, 'the manifest package is the namespace')
   assert.equal(read(fx, 'entitlements').split('applinks:links.example.org').length - 1, 2)
   assert.equal(read(fx, 'entitlements').split('applinks:witness.example.org').length - 1, 2)
   assert.match(read(fx, 'constants'), /export const domain = 'https:\/\/links\.example\.org\/invite'/)
@@ -174,7 +174,7 @@ test('applying the same config twice gives the same tree', (t) => {
   const once = treeHash(fx.root)
   apply(fx, config)
   assert.deepEqual(treeHash(fx.root), once)
-  assert.equal(read(fx, 'buildGradle').split('"build_config_package", "asml.bkc.harvard.wallet"').length - 1, 2, 'ours once, the push-test one once')
+  assert.equal(read(fx, 'buildGradle').split('"build_config_package", "org.openvti.keyring"').length - 1, 2, 'ours once, the push-test one once')
 })
 
 test('one part that cannot be applied stops everything, and nothing is written', async (t) => {

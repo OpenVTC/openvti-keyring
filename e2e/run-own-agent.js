@@ -236,16 +236,16 @@ async function answerOwnerPrompt(platform, udid, ms = 20000) {
 }
 
 
-/** The phone names its own entry "Keyring — <device name>" in the background after the swap. */
+/** The phone names its own entry "OpenVTI Keyring — <device name>" in the background after the swap. */
 async function assertLabelled(did, who, ms = 30000) {
   for (const until = Date.now() + ms; Date.now() < until; await sleep(2000)) {
     const row = acl().find((e) => e.subject === did);
-    if (row?.label?.startsWith("Keyring")) {
+    if (row?.label?.startsWith("OpenVTI Keyring")) {
       console.log(`[acl] ${who}: its entry is labelled "${row.label}"`);
       return row.label;
     }
   }
-  throw new Error(`${who}: its access entry was not labelled "Keyring…" within ${ms / 1000} s (label: ${JSON.stringify(acl().find((e) => e.subject === did)?.label)})`);
+  throw new Error(`${who}: its access entry was not labelled "OpenVTI Keyring…" within ${ms / 1000} s (label: ${JSON.stringify(acl().find((e) => e.subject === did)?.label)})`);
 }
 
 /** A phone ready to start: unlocked at home with no agent, or onboarded fresh. */
@@ -604,7 +604,7 @@ try {
     };
     const thisRow = await rowWith("This phone");
     if (!thisRow) throw new Error('the device list has no "This phone" row');
-    const otherName = `Keyring — ${OWNER_PLATFORM === "ios" ? "iPhone 17 Pro" : "sdk_gphone64_arm64"}`;
+    const otherName = `OpenVTI Keyring — ${OWNER_PLATFORM === "ios" ? "iPhone 17 Pro" : "sdk_gphone64_arm64"}`;
     const otherRow = await rowWith(otherName);
     if (!otherRow) throw new Error(`the device list has no "${otherName}" row`);
     const thisRemoves = removes.filter((b) => inside(thisRow, b.r)).length;

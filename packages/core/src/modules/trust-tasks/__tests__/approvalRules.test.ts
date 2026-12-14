@@ -128,7 +128,7 @@ describe('a task agents serve in more than one version', () => {
   const deleteSwitch = (model: Parameters<typeof approvalsView>[0], served?: string[]) =>
     approvalsView(model, ME, served).offered.find((o) => o.key === 'contextsDelete')
 
-  it('one rule per version the agent dispatches; with no answer, every version Keyring knows', () => {
+  it('one rule per version the agent dispatches; with no answer, every version OpenVTI Keyring knows', () => {
     const rules = (served?: string[]) => versions(withPhoneRule(EMPTY_APPROVALS, DELETE_12, true, ME, served).rules)
     expect(rules([DELETE_12, CREATE])).toEqual([DELETE_12])
     expect(rules([DELETE_11, CREATE])).toEqual([DELETE_11])

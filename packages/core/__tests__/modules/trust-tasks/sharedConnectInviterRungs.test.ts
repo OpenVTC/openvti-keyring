@@ -1,10 +1,10 @@
 /**
  * @jest-environment node
  *
- * The shared-connect INVITER rungs (relationship-over-tsp plan WP9): Keyring as it ships when it shows a code
+ * The shared-connect INVITER rungs (relationship-over-tsp plan WP9): OpenVTI Keyring as it ships when it shows a code
  * (createSharedConnectInvite, the encounter DID, the choke point, the inverse ceremony, the consent answer through
  * respondToRelationshipProposal, on a real Askar agent) against an independent SCANNER written from trust-tasks
- * #1034 and dtgwg-vti-spec#86, which imports nothing from Keyring: its own did:peer, eddsa-jcs-2022, the registry's
+ * #1034 and dtgwg-vti-spec#86, which imports nothing from OpenVTI Keyring: its own did:peer, eddsa-jcs-2022, the registry's
  * schemas, and upstream's TSP 1.0 library with its relationship gate
  * (src/modules/trust-tasks/__tests__/fixtures/shared-connect/scanner.ts). The relay is a fake that hands frames
  * across in process; nothing touches a network.
@@ -54,21 +54,21 @@ import { removeStoreDir } from '../../helpers/storeDir'
 const RELAY = 'did:web:relay.example.org'
 const MEDIATOR = { did: RELAY, wsEndpoint: 'wss://relay.example.org/ws' } as unknown as VtiMediatorEndpoints
 
-/** One code shown by Keyring, and the in-process relay between it and any number of scanners. */
+/** One code shown by OpenVTI Keyring, and the in-process relay between it and any number of scanners. */
 type Shown = {
   inviter: SharedConnectInviter
   link: string
   key: string
-  /** Frames Keyring sent, by recipient VID. */
+  /** Frames OpenVTI Keyring sent, by recipient VID. */
   outbox: Map<string, Uint8Array[]>
-  /** Hand Keyring a frame as the relay would. */
+  /** Hand OpenVTI Keyring a frame as the relay would. */
   deliver: (bytes: Uint8Array) => Promise<void>
   /** Run a scanner against the code until nothing is left in flight between them. */
   pump: (scanner: Scanner) => Promise<void>
   relay: InviterRelay & { stopped: number }
 }
 
-describe('shared-connect inviter rungs: Keyring as shipped vs an independent spec scanner', () => {
+describe('shared-connect inviter rungs: OpenVTI Keyring as shipped vs an independent spec scanner', () => {
   let agent: Agent
   const storeDir = mkdtempSync(join(tmpdir(), 'shared-connect-inviter-rungs-'))
   const shown: Shown[] = []
@@ -108,7 +108,7 @@ describe('shared-connect inviter rungs: Keyring as shipped vs an independent spe
     removeStoreDir(storeDir)
   })
 
-  /** Keyring shows a code, on a fake relay that routes each frame by the receiver its envelope names. */
+  /** OpenVTI Keyring shows a code, on a fake relay that routes each frame by the receiver its envelope names. */
   async function show(options: { now?: () => number; ttlSeconds?: number } = {}): Promise<Shown> {
     const outbox = new Map<string, Uint8Array[]>()
     const handlers: { onTspFrame?: (b: Uint8Array) => Promise<void> } = {}
@@ -117,7 +117,7 @@ describe('shared-connect inviter rungs: Keyring as shipped vs an independent spe
       start: async () => undefined,
       stop: async () => void (relay.stopped += 1),
       sendTspFrame: async (bytes: Uint8Array) => {
-        // Every frame Keyring sends is TSP 1.0 here: upstream's 1.0 decoder throws on anything else.
+        // Every frame OpenVTI Keyring sends is TSP 1.0 here: upstream's 1.0 decoder throws on anything else.
         const to = decodeEnvelope(bytes).envelope.receiver
         outbox.set(to, [...(outbox.get(to) ?? []), bytes])
       },
@@ -199,14 +199,14 @@ describe('shared-connect inviter rungs: Keyring as shipped vs an independent spe
       expect(s.relay.stopped).toBe(1)
     })
 
-    test("every frame Keyring sends is TSP 1.0 and every document passes the registry's schemas and proof checks", async () => {
+    test("every frame OpenVTI Keyring sends is TSP 1.0 and every document passes the registry's schemas and proof checks", async () => {
       const s = await show()
       const scanner = await scanAndPropose(s)
       await answer(s, scanner, true)
       expect(scanner.events.filter((e) => e.startsWith('dropped'))).toEqual([])
     })
 
-    test('the VRC Keyring issues as the scanner receives it: VC 2.0, eddsa-jcs-2022, no validUntil, about the scanner', async () => {
+    test('the VRC OpenVTI Keyring issues as the scanner receives it: VC 2.0, eddsa-jcs-2022, no validUntil, about the scanner', async () => {
       const s = await show()
       const scanner = await scanAndPropose(s)
       await answer(s, scanner, true)
@@ -242,8 +242,8 @@ describe('shared-connect inviter rungs: Keyring as shipped vs an independent spe
     })
   })
 
-  describe('decision 3: where Keyring binds its document proofs', () => {
-    test('every document Keyring sends is signed under its encounter VID, and a scanner accepting only that key completes', async () => {
+  describe('decision 3: where OpenVTI Keyring binds its document proofs', () => {
+    test('every document OpenVTI Keyring sends is signed under its encounter VID, and a scanner accepting only that key completes', async () => {
       const s = await show()
       const scanner = await scanAndPropose(s, { strictVidProofs: true })
       await answer(s, scanner, true)
@@ -344,7 +344,7 @@ describe('shared-connect inviter rungs: Keyring as shipped vs an independent spe
   })
 
   describe('the scanner side refused', () => {
-    test('a scanner VRC whose own proof fails is refused, and Keyring stores nothing', async () => {
+    test('a scanner VRC whose own proof fails is refused, and OpenVTI Keyring stores nothing', async () => {
       const before = (await agent.w3cCredentials.getAll()).length
       const s = await show()
       const scanner = await scanAndPropose(s, { vcBadProof: true })
@@ -354,11 +354,11 @@ describe('shared-connect inviter rungs: Keyring as shipped vs an independent spe
       expect(s.inviter.state).toBe('failed')
     })
 
-    test('a receipt naming something Keyring never sent does not complete the exchange', async () => {
+    test('a receipt naming something OpenVTI Keyring never sent does not complete the exchange', async () => {
       const s = await show()
       const scanner = await scanAndPropose(s, { receiptWrongDigest: true })
       await answer(s, scanner, true)
-      // The scanner's own VRC was good, so Keyring stored it and receipted it; its receipt for ours was not ours.
+      // The scanner's own VRC was good, so OpenVTI Keyring stored it and receipted it; its receipt for ours was not ours.
       expect(scanner.events).toEqual(['xrfa:adopted', 'response:accepted', 'issue:stored', 'receipt:matched'])
       expect(s.inviter.state).toBe('connecting')
     })
@@ -373,13 +373,13 @@ describe('shared-connect inviter rungs: Keyring as shipped vs an independent spe
       expect(s.inviter.state).toBe('connecting')
     })
 
-    test('a scanner VRC about someone else is refused in words the scanner can read, and Keyring stores nothing', async () => {
+    test('a scanner VRC about someone else is refused in words the scanner can read, and OpenVTI Keyring stores nothing', async () => {
       const before = (await agent.w3cCredentials.getAll()).length
       const s = await show()
       const scanner = await scanAndPropose(s, { vcSubjectWrong: true })
       await answer(s, scanner, true)
       expect(scanner.events).toEqual(['xrfa:adopted', 'response:accepted', 'issue:stored', 'error:notAccepted'])
-      // Keyring's own VRC reached the scanner; the scanner's did not reach Keyring's store.
+      // OpenVTI Keyring's own VRC reached the scanner; the scanner's did not reach OpenVTI Keyring's store.
       expect(await agent.w3cCredentials.getAll()).toHaveLength(before)
       expect(s.inviter.state).toBe('failed')
     })

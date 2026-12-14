@@ -6,7 +6,7 @@
 // and refuses a card valid for longer than `MAX_CARD_VALIDITY` (15 minutes).
 // The expected values below were computed outside this codebase — RFC 8785
 // canonical JSON, a sha-256 multihash, base58btc — so they check the spec,
-// not Keyring's own implementation of it.
+// not OpenVTI Keyring's own implementation of it.
 
 const mockSend = jest.fn(async () => undefined)
 jest.mock('@bifold/trust-tasks', () => ({
@@ -28,7 +28,7 @@ describe('the identity commitment', () => {
     expect(identityCommitment('salt-1', [{ type: 'name.legal', value: 'Ada Lovelace' }])).toBe(expected)
     const withProvenance = [{ type: 'name.legal', value: 'Ada Lovelace', provenance: 'selfAsserted' }]
     expect(identityCommitment('salt-1', withProvenance)).toBe(expected)
-    // What Keyring used to send, and every openvtc vetter refused:
+    // What OpenVTI Keyring used to send, and every openvtc vetter refused:
     expect(expected).not.toBe('zQmcKStiHJqCyasvCR9awhvQZGS3EeZtZphgrTVoP1651fK')
   })
 
@@ -51,7 +51,7 @@ describe('the identity commitment', () => {
   })
 })
 
-describe('the card Keyring sends', () => {
+describe('the card OpenVTI Keyring sends', () => {
   const COMMUNITY = 'did:webvh:Qm:dids.example:firstperson-vtc'
   const VETTER = 'did:webvh:Qm:dids.example:brush-say'
   const JOIN = 'did:webvh:Qm:dids.example:page-myth'

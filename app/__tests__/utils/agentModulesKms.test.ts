@@ -1,7 +1,7 @@
 /**
  * Every key-management backend @bifold/core relies on is registered in the
  * app's REAL agent modules. Core registers its backends in its own default
- * modules, which Keyring doesn't use; the app builds its own. When #10 added
+ * modules, which OpenVTI Keyring doesn't use; the app builds its own. When #10 added
  * the in-memory backend to core only, unit tests passed and a device refused
  * every in-memory key ("No key management service is configured for backend
  * 'ephemeral'"). This guard reads the list from core, so a new required

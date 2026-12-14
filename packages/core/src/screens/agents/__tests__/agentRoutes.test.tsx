@@ -2361,7 +2361,7 @@ describe('the HCP routes (backlog 4 part 5)', () => {
       })
 
       // The person's own agent (Alberto's run 3, 12-06): its verified HCP binding, stored on its record, names the
-      // requester's key on this VTA. Its Keyring name, with no name step and no "unchecked" line; the number stays.
+      // requester's key on this VTA. Its OpenVTI Keyring name, with no name step and no "unchecked" line; the number stays.
       describe("from the person's own agent, by its verified binding", () => {
         const VTA = 'did:webvh:example:vta'
         const BOUND = { hcpDid: HCP_CLIENT, boundAt: '2026-11-27T09:00:00.000Z' }
@@ -3426,7 +3426,7 @@ describe('AgentDetailsScreen', () => {
       const view = details(nav)
       const row = view.getByTestId(id('AgentDetailsYourMemories'))
       // In a group of its own, not inside this agent's memories group, so it does not read as this agent's list
-      // (plan §6; Keyring's room-copy brief, item 2), with its helper under the label.
+      // (plan §6; OpenVTI Keyring's room-copy brief, item 2), with its helper under the label.
       expect(view.getByTestId(id('AgentDetailsMemories'))).not.toContainElement(row)
       expect(row).toHaveTextContent(/ConnectedAgents\.MemoriesTitle/)
       expect(row).toHaveTextContent(/ConnectedAgents\.MemoriesEntryHelper/)

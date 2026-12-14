@@ -2,7 +2,7 @@
   "name": "keyring-ota-server",
   "version": "0.1.0",
   "private": true,
-  "description": "Keyring over-the-air update server (phase 1, spike): hot-updater's server with SQLite and bundles on disk",
+  "description": "OpenVTI Keyring over-the-air update server (phase 1, spike): hot-updater's server with SQLite and bundles on disk",
   "type": "module",
   "license": "Apache-2.0",
   "engines": {

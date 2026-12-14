@@ -1,4 +1,4 @@
-# Packaging Keyring as a Reference App + SDK — Working Notes
+# Packaging OpenVTI Keyring as a Reference App + SDK — Working Notes
 
 **Status:** Exploratory notes, not a commitment to implement. Not yet reviewed against `docs/plans/CLAUDE.md`'s companion structure — this is a single working draft, to be split into a proper plan + dated companions once a direction is chosen.
 **Scope:** whether/how to repackage this repo so prospective developers can stand up small demo apps for distinct identity/credential use cases, each backed by the same underlying Keyring/Credo/VRC/Trust-Task infra.

@@ -13,7 +13,7 @@ import type { HcpAnswersChange, HcpAnswersConfirm } from '../answersOn/view'
 import { useAnswersCopy } from './useAnswersCopy'
 
 // Canvas frame 15 (the base path's turn-on sheet, which plan §6 gives the HCP row too): 16 pt sides, a 22 pt title,
-// the risk in the warning box, then two full-width 52 pt buttons, "Keep it off" filled in Keyring's purple and "Turn
+// the risk in the warning box, then two full-width 52 pt buttons, "Keep it off" filled in OpenVTI Keyring's purple and "Turn
 // on" outlined. The turn-off sheet has no frame and takes the same layout.
 const styles = StyleSheet.create({
   sheet: { gap: 16, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 16 },

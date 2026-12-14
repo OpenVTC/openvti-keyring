@@ -53,7 +53,7 @@ mkdir -p "$e2e/lib"
 # bifold submodule this script read the manifest at the pinned commit, from the index, never the submodule's working
 # tree, which could sit elsewhere). Another path is a checkout someone chose, copied as it stands.
 if [[ ! -d "$core/src" ]]; then
-  echo "not a Keyring checkout: $checkout (no packages/core/src)" >&2
+  echo "not an OpenVTI Keyring checkout: $checkout (no packages/core/src)" >&2
   exit 1
 elif [[ -f "$manifest" ]]; then
   cp "$manifest" "$e2e/lib/testids.json"

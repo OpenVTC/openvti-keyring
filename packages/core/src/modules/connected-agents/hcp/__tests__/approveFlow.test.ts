@@ -420,7 +420,7 @@ describe('createHcpApproveFlow', () => {
     expect(t.beforeApprove).not.toHaveBeenCalled()
   })
 
-  it('N5: a link whose thread Keyring already holds a record for is not approved again', async () => {
+  it('N5: a link whose thread OpenVTI Keyring already holds a record for is not approved again', async () => {
     const threadInUse = jest.fn(async (t: string) => t === LINK.threadId)
     const t = setup({ approvals: [hcpApproval()], threadInUse })
     expect(await t.flow.start({ name: 'My helper', link: LINK })).toEqual({

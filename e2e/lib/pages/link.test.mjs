@@ -145,18 +145,18 @@ test("pasteCode: the host's code lands on the confirm screen, recorded by its id
     p.hide("PasteUrlButton");
     p.show("VtaLinkConfirm", "VtaLinkButton");
   });
-  const r = await page(p).pasteCode("keyring://vti/link?o=abc");
+  const r = await page(p).pasteCode("openvti://vti/link?o=abc");
   assert.equal(r.ok, true);
   assert.equal(r.step, "pasteCode");
   assert.equal(r.role, "link");
   assert.equal(r.observed.stepId, "VtaLinkConfirm");
-  assert.ok(p.calls.includes("paste keyring://vti/link?o=abc"));
+  assert.ok(p.calls.includes("paste openvti://vti/link?o=abc"));
 });
 
 test("pasteCode: a scanner that never leaves fails by name, with a screenshot and where it sat for how long", async () => {
   const p = fakePhone();
   p.show("PasteUrlButton");
-  await assert.rejects(page(p).pasteCode("keyring://x"), (err) => {
+  await assert.rejects(page(p).pasteCode("openvti://x"), (err) => {
     assert.ok(err instanceof StepError);
     assert.match(err.message, /^link\.pasteCode: stuck at "PasteUrlButton" for 3\d s, waiting for VtaLinkConfirm$/);
     assert.equal(err.record.ok, false);

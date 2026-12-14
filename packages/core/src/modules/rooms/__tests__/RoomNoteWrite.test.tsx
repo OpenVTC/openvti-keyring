@@ -293,7 +293,7 @@ describe('where notes are written, by the room’s write status', () => {
       ...asOpen(base),
       roomCapabilities: async (roomId) => ({
         ...(await base.roomCapabilities(roomId)),
-        write: { status: 'comingSoon', reason: 'clientNotBuilt', detail: 'not built in this version of Keyring' },
+        write: { status: 'comingSoon', reason: 'clientNotBuilt', detail: 'not built in this version of OpenVTI Keyring' },
       }),
     }
     const prepare = jest.spyOn(mockService, 'prepareWrite')

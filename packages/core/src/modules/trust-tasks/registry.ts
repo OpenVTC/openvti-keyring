@@ -47,7 +47,7 @@ export type TrustTaskDocumentHandler = (
 
 /**
  * The orchestration a registration carries beyond the document-level
- * framework — the part 2026-09-01-al.md §2 calls "real Keyring behaviour with
+ * framework — the part 2026-09-01-al.md §2 calls "real OpenVTI Keyring behaviour with
  * no upstream equivalent": who proposes, whether the peer can play, version
  * gating, and idempotence. `ceremony.ts`'s existing VRC exchange has bespoke
  * versions of all four (`isDeterministicProposer`, `peerSupportsTaskType`,

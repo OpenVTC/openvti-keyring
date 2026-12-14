@@ -1,6 +1,6 @@
 # Release gate
 
-How a Keyring release is gated from 226 on. The aim is one full gate per release, run once on frozen heads, with every change before it smoke-tested in about 20 minutes. Evidence from past gates lives in [gate-evidence/](gate-evidence/).
+How an OpenVTI Keyring release is gated from 226 on. The aim is one full gate per release, run once on frozen heads, with every change before it smoke-tested in about 20 minutes. Evidence from past gates lives in [gate-evidence/](gate-evidence/).
 
 ## 0. Prove the checkers before any device run
 

@@ -120,7 +120,7 @@ describe('vetting-ticket URI', () => {
   })
   it('recognises the scheme case-insensitively and trims whitespace', () => {
     expect(isTicketUri('  VETTING-TICKET:?v=1 ')).toBe(true)
-    expect(isTicketUri('keyring://vti/invitation?c=x')).toBe(false)
+    expect(isTicketUri('openvti://vti/invitation?c=x')).toBe(false)
   })
   it('refuses what the reference reader refuses', () => {
     const base = `vetting-ticket:?v=1&community=${encodeURIComponent(community)}&vetter=${encodeURIComponent(vetter)}`

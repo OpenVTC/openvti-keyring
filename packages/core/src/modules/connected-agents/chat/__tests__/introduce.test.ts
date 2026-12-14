@@ -136,7 +136,7 @@ function setup(over: { record?: Partial<AgentConnection>; send?: () => Promise<C
     /** What is kept on the agent's record. */
     state: async () => (await store.get(record.id))?.introduction as KeptIntroduction | undefined,
     docs: () => sent.map((x) => x.plaintext.body as unknown as SignedIntroduction),
-    /** The agent sends something Keyring accepts: the control stamps the record with when. */
+    /** The agent sends something OpenVTI Keyring accepts: the control stamps the record with when. */
     heardAt: (ms: number) =>
       store.update(record.id, (r) => ({ ...r, lastReplyAt: new Date(ms).toISOString() }) as never),
   }

@@ -2,7 +2,7 @@
  * Integration Guide for Workflow Architecture
  * 
  * This file provides examples of how to integrate the workflow system
- * with the existing KeyRing Mobile architecture.
+ * with the existing OpenVTI Keyring Mobile architecture.
  */
 
 import React, { useEffect } from 'react'

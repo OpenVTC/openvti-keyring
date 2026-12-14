@@ -27,7 +27,7 @@ function page(from: number, n: number, nextCursor?: string) {
 }
 
 describe('the vendored audit/read schema', () => {
-  it('is pinned at the commit track C vendored, under the type URI Keyring sends', () => {
+  it('is pinned at the commit track C vendored, under the type URI OpenVTI Keyring sends', () => {
     expect(readWhatItSawSchema('specs/hcp/audit/read/0.1/payload.schema.json').$id).toBe(HCP_AUDIT_READ)
     expect(readFileSync(join(WHAT_IT_SAW_SUITE_DIR, 'SUITE_COMMIT.sha'), 'utf8')).toBe(
       '41f32f7f2554dc64e18b879e80fda29c231bf52f\n'
@@ -174,7 +174,7 @@ describe('readHcpAudit', () => {
   })
 
   // VTI 2026-11-30: once the VTA sets a tokenless create's subject, the log names the person by the Management
-  // Client's pairwise subject.id, not the admin DID. Nothing Keyring reads from a row depends on which.
+  // Client's pairwise subject.id, not the admin DID. Nothing OpenVTI Keyring reads from a row depends on which.
   it('reads a Management Client row the same whether its initiator is the admin DID or the pairwise subject id', async () => {
     const row = (id: string) =>
       auditEvent('context.created', at(0), {

@@ -74,7 +74,7 @@ export interface ConsumeOptions {
  * keeps no acceptance window and no duplicate record: the consequential posture's five-minute
  * window would refuse a message picked up after a longer absence. The freshness floor still
  * refuses a future-dated document and one whose validity interval is empty. Its skew is
- * Keyring's own five-minute clock allowance (the card and relationship-credential builders
+ * OpenVTI Keyring's own five-minute clock allowance (the card and relationship-credential builders
  * backdate by it), not the spec's typical 60 s, so a peer whose clock runs a few minutes fast is
  * not refused.
  */

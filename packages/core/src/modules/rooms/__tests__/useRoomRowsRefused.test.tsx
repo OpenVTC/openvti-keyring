@@ -169,7 +169,7 @@ describe('a room whose host does not serve the version the agent asks it in', ()
     expect(row('integration').lastPost?.text).toBe('the words of i1')
   })
 
-  test('where the refusal has details that say it, the row names the side: the agent, Keyring, or the community', async () => {
+  test('where the refusal has details that say it, the row names the side: the agent, OpenVTI Keyring, or the community', async () => {
     const details = (own: string, task: string, asked: string, served: string[], inner?: string) =>
       refusal(own, 'unsupported version', {
         ...(inner ? { code: inner } : {}),
@@ -177,7 +177,7 @@ describe('a room whose host does not serve the version the agent asks it in', ()
         servedVersions: served.map((v) => `${SPEC}${task}/${v}`),
       })
     const cases: [Error, string][] = [
-      // The agent's own refusal of what Keyring asked.
+      // The agent's own refusal of what OpenVTI Keyring asked.
       [details('unsupportedVersion', 'rooms/keys/browse', '0.6', ['0.4', '0.5']), 'agentNeedsUpdate'],
       [details('unsupportedVersion', 'rooms/keys/browse', '0.6', ['0.7']), 'appNeedsUpdate'],
       // A host's refusal passed on with details: no agent sends this today.

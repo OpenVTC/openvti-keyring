@@ -32,7 +32,7 @@ export interface DeviceView {
   lastSeenAt?: string
   status: DeviceStatus
   thisPhone: boolean
-  /** A Keyring phone, so "Remove this phone" rather than a plain Remove. */
+  /** An OpenVTI Keyring phone, so "Remove this phone" rather than a plain Remove. */
   phone: boolean
   /** It can use the agent for some tasks but not manage it: not an admin (IN-200b). */
   limited?: boolean

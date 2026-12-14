@@ -16,7 +16,7 @@
  *
  * Anything else is refused, and nothing is stored or drawn.
  *
- * **Drawn by Keyring, in the agent's chat** (`AgentChatView`): a card with the text, who will be able to read it, and
+ * **Drawn by OpenVTI Keyring, in the agent's chat** (`AgentChatView`): a card with the text, who will be able to read it, and
  * "Add" / "Don't add". Nothing is written before "Add"; "Add" is "Add a note"'s own save (`useHcpActions().newMemory`,
  * `hcp/entries/create`, `general_preferences`), as the bridge's sheet does (`AddToProfileSheet`). Nothing is sent back
  * to the agent either way. It is not a chat event: it never enters the chat's events, its fold or the stop at 20.
@@ -35,7 +35,7 @@ import { HCP_MEMORY_MAX_CHARS } from '../hcp/newMemory'
 /** The longest text kept, in characters (Unicode code points): the note's own limit. */
 export const SUGGEST_NOTE_TEXT_MAX = HCP_MEMORY_MAX_CHARS
 
-/** A suggestion's payload, read: what Keyring draws. */
+/** A suggestion's payload, read: what OpenVTI Keyring draws. */
 export interface SuggestedNote {
   /** The words the agent suggests, trimmed and within {@link SUGGEST_NOTE_TEXT_MAX}. */
   text: string

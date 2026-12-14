@@ -12,13 +12,13 @@
  *     the name is shown (Approve, Done) a line says it is the code's own and not checked
  *     (`ConnectedAgents.ReaderNameUnchecked`, as the reader's row says it). Renaming stays where it was.
  *   - Opened from Requests (`route.params.fromRequests`): the person did not scan anything, so nothing is asked. The
- *     person's own agent's Keyring name when its verified HCP binding names the requester's key (`ownAgentNameOf`,
+ *     person's own agent's OpenVTI Keyring name when its verified HCP binding names the requester's key (`ownAgentNameOf`,
  *     `trust-tasks/screens/ownAgentReaders.ts`, as Requests names it; never anything the request says), with no
  *     unchecked line, since the name is the person's. Else the name this phone keeps for that requester (`localReaderNames`, as Requests names it: an earlier connection made
  *     with the scan and its number, never an `unchecked` or `listed` one), else "Unnamed reader" (`ConnectedAgents.UnnamedReader`:
  *     nothing scanned, so not even "site"). A kept name is still only what was typed, so Approve and Done say it is
  *     not checked, as for the code's own. Renaming stays where it was.
- *   - Otherwise the person names it (the name is Keyring's, never the request's; companion finding 6, step 2). What was
+ *   - Otherwise the person names it (the name is OpenVTI Keyring's, never the request's; companion finding 6, step 2). What was
  *     scanned may be a site, so nothing on this path says "agent": the step reads "Name this site", and the header is
  *     "Connect" (MyAgentStack).
  * - A website: the scanned code said `_c=site`, either this link's own (`readHcpConnectLinkClaims`, a site's code scanned
@@ -249,7 +249,7 @@ const HcpConnectScreen: React.FC<HcpConnectScreenProps> = ({ navigation, route }
     [flow, link, site]
   )
 
-  // A name not asked for: the code's own, at once; or, from Requests, the person's own agent's Keyring name when its
+  // A name not asked for: the code's own, at once; or, from Requests, the person's own agent's OpenVTI Keyring name when its
   // verified HCP binding names the requester's key (`ownAgentNameOf`, the rule Requests names it by), else the one this
   // phone keeps for that requester (`localReaderNames`), else "Unnamed reader". A store that cannot be read gives the
   // next. `keptName`: a kept name was used, which is still only what was typed once; the own agent's name is the

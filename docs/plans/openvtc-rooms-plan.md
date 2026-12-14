@@ -1,4 +1,4 @@
-# Data Rooms in Keyring — Starting-Point Plan
+# Data Rooms in OpenVTI Keyring — Starting-Point Plan
 
 **Status:** Draft — a starting point, not a commitment to implement. What remains before it leaves draft is §10.
 **Subtasks:** [`rooms_member_sprint_subtask.md`](./openvtc-rooms-plan/rooms_member_sprint_subtask.md) — the member-side sprint: join by community offer, list, download, post. **It is the first chunk of work.** Keyring wants at least this much room functionality (§9 Q1, answered yes by the owner, Brendan, 2026-10-26); the sprint narrows R0–R3 for `open` and `attributed` rooms (§7), and R4, R5 and everything else stay later. [`rooms_s3_storage_subtask.md`](./openvtc-rooms-plan/rooms_s3_storage_subtask.md) — host-side S3 storage for record bodies. [`rooms_encrypted_spaces_subtask.md`](./openvtc-rooms-plan/rooms_encrypted_spaces_subtask.md) — the Encrypted Spaces merk as a backend behind a proposed `RecordStore` seam (none exists at fc157f76), and its fit for rooms' storage and sync. [`rooms_group_messaging_subtask.md`](./openvtc-rooms-plan/rooms_group_messaging_subtask.md) — group messaging and linked files as a profile on rooms.
@@ -52,7 +52,7 @@ Task URIs are `https://trusttasks.org/spec/rooms/…`, and `https://trusttasks.o
 
 **The member surface Keyring needs** is `rooms/records/{put,get,list,curate}`, `rooms/info`, `rooms/keys/{seal,open,read,browse,list,file-key,chain,backfill,key-package,welcome,commit,act}`, `rooms/blobs/*`, and `vtc/rooms/{offers/{list,accept},memberships/list}`. `rooms/keys/read` and `browse` are the VTA-side composition of present → host call → verify → open (`vta-service/src/trust_tasks/room_group.rs`); the owner and `vtc/rooms/{community,storage,limits,usage}/*` surfaces are not the wallet's (§4).
 
-### 2.2 The properties a Keyring client must preserve
+### 2.2 The properties an OpenVTI Keyring client must preserve
 
 These are the constraints, with their sources. Each is an acceptance criterion in §7.
 
@@ -86,7 +86,7 @@ Built, and relied on by this plan:
 - **Files have a task family**, `rooms/blobs/*` with `rooms/keys/file-key`, served by both hosts (§5; `docs/05-design-notes/data-rooms-files.md` §5, §12 P5/P6).
 - **A sealed record stored past the version it was sealed for still opens** on the reader's agent since VTI #2452 (`4614eabb9`, vta-service 0.75.0, 2026-11-05): `rooms/keys/read` opens a seal stored with no `version` at the record's version and then each earlier one (`vta-service/src/trust_tasks/room_read.rs` `Search::Earlier`, `operations/room_groups` `open_record_at`), and Keyring's puts send none (`wire.ts` `parseSealed`). A write that a version race cut short between its two puts therefore costs nothing on current agents. Read at source, not measured on a phone; the VTI pin watches both files (`scripts/openvtc/PINS.json`).
 
-## 3. Where rooms sit in the Keyring architecture
+## 3. Where rooms sit in the OpenVTI Keyring architecture
 
 ### 3.1 The decision (proposed)
 
@@ -109,7 +109,7 @@ Rooms are **a PNM surface**: a module beside the wallet's VTA client, calling th
 
 A wallet with no VTA, or one that cannot reach it, has no oracle and cannot lend a key. [[ROOMS-DEMO]] shows the alternative is a `did:key` minted in-process with the member half in wasm. Whether Keyring wants that mode is an open question (§9, Q2); the plan assumes **no** until answered.
 
-## 4. Roles Keyring plays
+## 4. Roles OpenVTI Keyring plays
 
 | Role | In scope | What it needs |
 |---|---|---|
@@ -151,7 +151,7 @@ Two sides, assessed separately. The rooms side is measured at fc157f76 (§2). Th
 | Docs | **Drifting**: the guide lags the code in places (§2.3) |
 | Hosting | **No Farm story**: `room-host` is a deployed binary, so every claim is local-lab only (§8) |
 
-### Keyring side — a VTA client exists; no room code
+### OpenVTI Keyring side — a VTA client exists; no room code
 
 Paths below are in `bifold/packages/core/src/modules/trust-tasks/module/` unless given in full.
 
@@ -179,7 +179,7 @@ Paths below are in `bifold/packages/core/src/modules/trust-tasks/module/` unless
 
 **Nothing upstream blocks the member sprint.** B1, B5 and (for the two-call path) B7 are resolved. What gates the Keyring side is B3, a placement decision shared with the PNM/CNM subtask, and B2 and B4, which are additive work on a VTA session that already exists. B6 and B8 gate only §6 item 1 and `private` use, and neither is on the sprint's path.
 
-## 6. Where Keyring could add something upstream does not have
+## 6. Where OpenVTI Keyring could add something upstream does not have
 
 Flagged as ideas to test, not commitments.
 

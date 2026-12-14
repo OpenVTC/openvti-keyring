@@ -25,7 +25,7 @@ export interface OnboardingStyleSheet {
   pagerNavigationButton: ViewStyle
 }
 
-// Keyring custom onboarding: card-style carousel with arrow overlays and an
+// OpenVTI Keyring custom onboarding: card-style carousel with arrow overlays and an
 // always-visible "Get Started" button (instead of upstream's Next/Back pager).
 const CARD_MARGIN = 20
 const ARROW_HIT_AREA = 64

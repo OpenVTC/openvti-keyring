@@ -89,6 +89,6 @@ describe('the deep-link log line (WP12)', () => {
 
   it('leaves any other link as it was', () => {
     expect(linkForLog('https://example.org/oob?c_i=abc')).toBe('https://example.org/oob?c_i=abc')
-    expect(linkForLog('keyring://messages')).toBe('keyring://messages')
+    expect(linkForLog('openvti://messages')).toBe('openvti://messages')
   })
 })

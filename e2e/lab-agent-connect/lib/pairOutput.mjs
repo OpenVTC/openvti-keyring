@@ -4,7 +4,7 @@
  * the argument. Written against the pinned fork's `pair` (src/main.rs, `async fn pair`, at the commit in
  * lab.config.json), whose lines are:
  *
- *     Scan this with Keyring on your phone, or open the link there:
+ *     Scan this with OpenVTI Keyring on your phone, or open the link there:
  *     <the QR code>
  *       https://link.trustoverip.org/t#_from=…&_id=…&_exp=…&_type=/vti/flow/agent-connect/0.1[&_scope=…]
  *       vta         did:webvh:…

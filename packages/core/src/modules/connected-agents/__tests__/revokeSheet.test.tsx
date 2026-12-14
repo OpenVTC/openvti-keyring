@@ -307,7 +307,7 @@ describe("the five keys' English (§6)", () => {
       '"{{name}}" will stop chatting with you and lose access to your memory. Past messages stay. You can connect it again later.'
     )
     expect(words.RevokeUnreachable).toBe('We couldn\'t reach your VTA, so "{{name}}" is still connected.')
-    expect(words.RevokeNotConfirmedBody).toBe('"{{name}}" may still have access. Keyring will check again.')
+    expect(words.RevokeNotConfirmedBody).toBe('"{{name}}" may still have access. OpenVTI Keyring will check again.')
   })
 })
 

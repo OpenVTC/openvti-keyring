@@ -1,15 +1,15 @@
 /**
- * Conformance vectors: Keyring's functions against values UPSTREAM's code
- * computed, for everything Keyring exchanges with VTI that is hashed,
- * committed or encoded. Every Keyring↔Keyring test agrees with itself; these
+ * Conformance vectors: OpenVTI Keyring's functions against values UPSTREAM's code
+ * computed, for everything OpenVTI Keyring exchanges with VTI that is hashed,
+ * committed or encoded. Every OpenVTI Keyring↔OpenVTI Keyring test agrees with itself; these
  * do not, and each of the defects they cover shipped once because only the
  * first kind existed (keyring-bifold#108, #116).
  *
  * `fixtures/vti-conformance-vectors.json` is produced by upstream code, never
- * by Keyring's: `card-verify vectors <card.json>` (wallet
+ * by OpenVTI Keyring's: `card-verify vectors <card.json>` (wallet
  * `scripts/openvtc/card-verify`, built on the pinned vta-sdk, VTI a96fe02f, and
  * dtg-credentials 0.9.1). The other direction — upstream's functions run on
- * Keyring's output — is `card-verify verify-statement` and `verify_card`
+ * OpenVTI Keyring's output — is `card-verify verify-statement` and `verify_card`
  * (`check-keyring-card.sh`). To refresh after a pin advance: regenerate the
  * file with the tool at the new pin, and read every change as a finding
  * before accepting it.

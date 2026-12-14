@@ -180,7 +180,7 @@ export const SPECIAL_VIEWS = {
 }
 
 /**
- * Community labels that are not a name by the mention report's `names` rule (`isDrawableName`), so Keyring sends no
+ * Community labels that are not a name by the mention report's `names` rule (`isDrawableName`), so OpenVTI Keyring sends no
  * `roomName` for them (room-offer 1.1, WO-67): the plugin names the room in its report by that value, and the report
  * would be refused as `room`. Written with escapes, so no invisible character sits in this file.
  */
