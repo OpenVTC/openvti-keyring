@@ -11,7 +11,9 @@
  *
  * The services it reads are the ones the VTI stack publishes today, measured
  * on the VTA Farm on 2026-09-23:
- *  - a VTA:        TSPTransport, DIDCommMessaging, **VTARest**
+ *  - a VTA:        TSPTransport, DIDCommMessaging, **VTARest**. A private VTA (vtafarm 0.25.0 and later) publishes
+ *                  no VTARest: it reads as `other` with `reachable` (it names its mediator by DID) and is linked by
+ *                  its address, not by scanning.
  *  - a community:  TSPTransport, DIDCommMessaging, **VTCRest**, **VTCStatusList**
  *  - a mediator:   TSPTransport, **DIDCommMessaging**, **Authentication**
  *  - a persona:    TSPTransport, DIDCommMessaging (reached, not linked or joined)

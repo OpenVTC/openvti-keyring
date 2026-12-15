@@ -27,8 +27,8 @@ const mockCheckHcpServed = jest.fn()
 
 jest.mock('@bifold/core', () => ({
   ...jest.requireActual('@bifold/core'),
-  agentVersion: (agent: unknown, vtaDid: string) => mockAgentVersion(agent, vtaDid),
   vtaAgent: {
+    agentVersion: (agent: unknown, vtaDid: string) => mockAgentVersion(agent, vtaDid),
     subscribe: (listener: () => void) => {
       mockVtaListeners.add(listener)
       return () => mockVtaListeners.delete(listener)
@@ -55,7 +55,7 @@ const show = async () => {
   const tree = render(
     <BasicAppContext>
       <VtaDiagnosticsRow />
-    </BasicAppContext>
+    </BasicAppContext>,
   )
   // Let the version read on mount settle.
   await act(async () => {})

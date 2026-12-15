@@ -1,12 +1,4 @@
-import {
-  administeredVtaDid,
-  agentVersion,
-  hcpServedKnown,
-  subscribeHcpServed,
-  testIdWithKey,
-  useTheme,
-  vtaAgent,
-} from '@bifold/core'
+import { administeredVtaDid, hcpServedKnown, subscribeHcpServed, testIdWithKey, useTheme, vtaAgent } from '@bifold/core'
 import { useAgent } from '@bifold/react-hooks'
 import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
@@ -36,8 +28,8 @@ export function hcpWords(kept: unknown, vtaDid: string): string {
 const administered = () => administeredVtaDid(vtaAgent.getState())
 
 /**
- * The Developer screen's "VTA" line under Diagnostics: the version of the VTA this phone administers (its
- * `/openapi.json` `info.version`, read once when the line is shown and again on "Check again"), and whether it serves
+ * The Developer screen's "VTA" line under Diagnostics: the version of the VTA this phone administers (asked of
+ * the agent over the mediator, `vta/restore/status/0.1`, read once when the line is shown and again on "Check again"), and whether it serves
  * the HCP lane, as already kept. With no VTA it says so and reads nothing.
  */
 const VtaDiagnosticsRow: React.FC = () => {
@@ -56,7 +48,8 @@ const VtaDiagnosticsRow: React.FC = () => {
     if (!current || !vtaDid) return
     const mine = ++reads.latest
     setVersion('checking')
-    agentVersion(current, vtaDid)
+    vtaAgent
+      .agentVersion(current, vtaDid)
       .then((answer) => (answer === undefined ? 'unknown' : answer))
       .catch(() => 'unknown')
       .then((shown) => {

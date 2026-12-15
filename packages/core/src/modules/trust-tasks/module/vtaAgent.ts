@@ -3425,7 +3425,21 @@ export class VtaAgentController {
   async canRotatePersonaKeys(agent: Agent): Promise<RotationSupport> {
     const vtaDid = this.agentAddress()
     if (!vtaDid) return 'unknown'
-    return rotationSupport(await agentVersion(agent, vtaDid))
+    return rotationSupport(await this.agentVersion(agent, vtaDid))
+  }
+
+  /**
+   * The agent's software version, asked of the agent over the mediator
+   * (`vta/restore/status/0.1`), never from a REST endpoint. Undefined when it
+   * cannot be reached, refuses this phone or does not say. Never throws.
+   */
+  async agentVersion(agent: Agent, vtaDid: string | undefined = this.agentAddress()): Promise<string | undefined> {
+    if (!vtaDid) return undefined
+    try {
+      return await agentVersion(await this.signedIn(agent, vtaDid))
+    } catch {
+      return undefined
+    }
   }
 
   /**

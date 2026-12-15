@@ -5,7 +5,15 @@
  * vta-service 0.43.0), since an older one renumbers them and breaks every
  * relationship that names them.
  */
-import { agentVersion, ROTATE_KEYS_TASK, rotateEachPersona, rotatePersonaKeys, rotationSupport } from '../module/vtaRotation'
+import {
+  agentVersion,
+  RESTORE_STATUS_TASK,
+  ROTATE_KEYS_TASK,
+  rotateEachPersona,
+  rotatePersonaKeys,
+  rotationSupport,
+} from '../module/vtaRotation'
+import { VtaAgentController } from '../module/vtaAgent'
 import type { VtiPersona } from '../module/VtiIdentityStore'
 
 const VTA = 'did:webvh:QmVta:agent.example'
@@ -22,35 +30,38 @@ describe('whether the agent can rotate without breaking relationships', () => {
     expect(rotationSupport(version)).toBe(answer)
   })
 
-  it("reads the version from the agent's own REST description", async () => {
-    const agent = {
-      dids: {
-        resolveDidDocument: async () => ({
-          service: [{ id: `${VTA}#vta-rest`, type: 'VTARest', serviceEndpoint: 'https://agent.example' }],
-        }),
+  it('reads the version from the agent over its own transport, with no REST read', async () => {
+    const fetchSpy = jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('no network read expected'))
+    const asked: [string, unknown][] = []
+    const port = {
+      task: async (type: string, payload: unknown) => {
+        asked.push([type, payload])
+        return { version: '0.44.0', restored: false }
       },
-    } as never
-    const urls: string[] = []
-    const fetchImpl = (async (url: string) => {
-      urls.push(url)
-      return { ok: true, json: async () => ({ info: { version: '0.44.0' } }) }
-    }) as unknown as typeof fetch
-    await expect(agentVersion(agent, VTA, fetchImpl)).resolves.toBe('0.44.0')
-    expect(urls).toEqual(['https://agent.example/openapi.json'])
+    }
+    await expect(agentVersion(port as never)).resolves.toBe('0.44.0')
+    expect(asked).toEqual([[RESTORE_STATUS_TASK, {}]])
+    expect(fetchSpy).not.toHaveBeenCalled()
+    fetchSpy.mockRestore()
   })
 
-  it('says nothing, rather than guessing, when the agent does not say', async () => {
-    const noRest = { dids: { resolveDidDocument: async () => ({ service: [] }) } } as never
-    await expect(agentVersion(noRest, VTA, (async () => ({})) as never)).resolves.toBeUndefined()
-    const down = {
-      dids: {
-        resolveDidDocument: async () => ({ service: [{ type: 'VTARest', serviceEndpoint: 'https://agent.example' }] }),
+  it('says nothing, rather than guessing, when the agent does not say or refuses', async () => {
+    const fetchSpy = jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('no network read expected'))
+    for (const answer of [undefined, {}, { version: 5 }, { version: '  ' }]) {
+      await expect(agentVersion({ task: async () => answer } as never)).resolves.toBeUndefined()
+    }
+    const refused = {
+      task: async () => {
+        throw new Error('permissionDenied')
       },
-    } as never
-    const failing = (async () => {
-      throw new Error('offline')
-    }) as unknown as typeof fetch
-    await expect(agentVersion(down, VTA, failing)).resolves.toBeUndefined()
+    }
+    await expect(agentVersion(refused as never)).resolves.toBeUndefined()
+    expect(fetchSpy).not.toHaveBeenCalled()
+    fetchSpy.mockRestore()
+  })
+
+  it('leaves rotation unknown for a private agent that does not state its version', async () => {
+    await expect(agentVersion({ task: async () => ({}) } as never).then(rotationSupport)).resolves.toBe('unknown')
   })
 })
 
@@ -143,7 +154,11 @@ describe('rotating every identity on this phone', () => {
     const result = await rotateEachPersona(
       {
         task: async () => ({}) as never,
-        borrowKey: async (id: string) => ({ keyId: `kms-${id}`, curve: 'Ed25519' as const, publicKeyMultibase: `z-new-${id}` }),
+        borrowKey: async (id: string) => ({
+          keyId: `kms-${id}`,
+          curve: 'Ed25519' as const,
+          publicKeyMultibase: `z-new-${id}`,
+        }),
       },
       { setPersona: async () => undefined },
       personas.slice(0, 2),
@@ -154,5 +169,41 @@ describe('rotating every identity on this phone', () => {
     )
     expect(checked[0].keys.sort()).toEqual(['z-new-vta-ka', 'z-new-vta-sign'])
     expect(result).toMatchObject({ rotated: ['did:webvh:Qa:x:a'], unpublished: ['did:webvh:Qb:x:b'], failed: [] })
+  })
+})
+
+describe('a private agent: no REST endpoint in its DID document', () => {
+  const privateDoc = {
+    service: [{ type: 'DIDCommMessaging', serviceEndpoint: [{ uri: 'did:webvh:QmMed:mediator.example' }] }],
+  }
+
+  it('reads the version through the signed-in client, resolves nothing and fetches nothing', async () => {
+    const fetchSpy = jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('no network read expected'))
+    const resolveDidDocument = jest.fn(async () => privateDoc)
+    const agent = { dids: { resolveDidDocument } } as never
+    const controller = new VtaAgentController()
+    jest.spyOn(controller, 'agentAddress').mockReturnValue(VTA)
+    const task = jest.fn(async () => ({ version: '0.84.0', restored: false }))
+    jest.spyOn(controller as never, 'signedIn').mockResolvedValue({ task } as never)
+
+    await expect(controller.canRotatePersonaKeys(agent)).resolves.toBe('yes')
+    expect(task).toHaveBeenCalledWith(RESTORE_STATUS_TASK, {})
+    expect(resolveDidDocument).not.toHaveBeenCalled()
+    expect(fetchSpy).not.toHaveBeenCalled()
+    fetchSpy.mockRestore()
+  })
+
+  it('is unknown, with no REST read, when the agent cannot be reached or does not say', async () => {
+    const fetchSpy = jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('no network read expected'))
+    const agent = { dids: { resolveDidDocument: async () => privateDoc } } as never
+    const controller = new VtaAgentController()
+    jest.spyOn(controller, 'agentAddress').mockReturnValue(VTA)
+    const signedIn = jest.spyOn(controller as never, 'signedIn')
+    signedIn.mockRejectedValueOnce(new Error('unreachable'))
+    await expect(controller.canRotatePersonaKeys(agent)).resolves.toBe('unknown')
+    signedIn.mockResolvedValueOnce({ task: async () => ({ restored: false }) } as never)
+    await expect(controller.canRotatePersonaKeys(agent)).resolves.toBe('unknown')
+    expect(fetchSpy).not.toHaveBeenCalled()
+    fetchSpy.mockRestore()
   })
 })
