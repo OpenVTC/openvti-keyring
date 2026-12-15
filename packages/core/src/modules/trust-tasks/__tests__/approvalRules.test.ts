@@ -277,6 +277,12 @@ describe('the phone never sends an offered task', () => {
     expect(unlisted).toEqual([])
   })
 
+  it('the version read, sent from vtaRotation.ts rather than the client, is on the list too', () => {
+    // RESTORE_STATUS_TASK lives outside VTA_TASK, so the test above cannot see it. PHONE_SENDS holds full URIs.
+    const { RESTORE_STATUS_TASK } = jest.requireActual('../module/vtaRotation') as { RESTORE_STATUS_TASK: string }
+    expect(PHONE_SENDS).toContain(RESTORE_STATUS_TASK)
+  })
+
   // A rooms read, write or watch goes to the agent too, from the rooms backend rather than the client's own list.
   const ROOMS_REAL = join(__dirname, '..', '..', 'rooms', 'real')
   // What the phone asks its own agent: `rooms/keys` and `vault`. A host's and a community's tasks (`rooms/records`,

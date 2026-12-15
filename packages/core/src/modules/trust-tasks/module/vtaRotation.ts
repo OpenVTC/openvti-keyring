@@ -39,14 +39,33 @@ export const RESTORE_STATUS_TASK = 'https://trusttasks.org/spec/vta/restore/stat
  * this phone, does not serve the task (before #1790) or answers without a
  * version gives undefined — never guessed, never thrown.
  */
-export async function agentVersion(port: Pick<RotationPort, 'task'>): Promise<string | undefined> {
+export async function agentVersion(port: VersionPort): Promise<string | undefined> {
   try {
-    const answer = await port.task<{ version?: unknown } | undefined>(RESTORE_STATUS_TASK, {})
+    // A read this phone sends about itself, so it is on PHONE_SENDS (approvalRules.ts) and never waits for consent: a
+    // rule that held it would otherwise ask the rule's approvers each time the Devices screen or the Developer row
+    // reads the version. Held, it is refused at once and reads as undefined.
+    type Answer = { version?: unknown } | undefined
+    const answer = await port.task<Answer>(RESTORE_STATUS_TASK, {}, undefined, {}, undefined, { waitForConsent: false })
     const version = answer?.version
     return typeof version === 'string' && version.trim() ? version.trim() : undefined
   } catch {
     return undefined
   }
+}
+
+/**
+ * What reading the version needs from the agent client: its task call, with the client's send options.
+ * A VtaClient satisfies it.
+ */
+export interface VersionPort {
+  task<T = unknown>(
+    type: string,
+    payload: Record<string, unknown>,
+    timeoutMs?: number,
+    documentExtras?: Record<string, unknown>,
+    onSent?: () => void,
+    sendOptions?: { waitForConsent?: boolean }
+  ): Promise<T>
 }
 
 /** What rotation needs from the agent client. A VtaClient satisfies it. */

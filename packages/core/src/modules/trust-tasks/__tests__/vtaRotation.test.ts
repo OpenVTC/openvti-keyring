@@ -32,15 +32,19 @@ describe('whether the agent can rotate without breaking relationships', () => {
 
   it('reads the version from the agent over its own transport, with no REST read', async () => {
     const fetchSpy = jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('no network read expected'))
-    const asked: [string, unknown][] = []
+    const asked: unknown[][] = []
     const port = {
-      task: async (type: string, payload: unknown) => {
-        asked.push([type, payload])
+      task: async (...args: unknown[]) => {
+        asked.push(args)
         return { version: '0.44.0', restored: false }
       },
     }
     await expect(agentVersion(port as never)).resolves.toBe('0.44.0')
-    expect(asked).toEqual([[RESTORE_STATUS_TASK, {}]])
+    expect(asked).toHaveLength(1)
+    expect(asked[0][0]).toBe(RESTORE_STATUS_TASK)
+    expect(asked[0][1]).toEqual({})
+    // A read about itself never waits for consent (approvalRules.ts PHONE_SENDS).
+    expect(asked[0][5]).toEqual({ waitForConsent: false })
     expect(fetchSpy).not.toHaveBeenCalled()
     fetchSpy.mockRestore()
   })
@@ -187,7 +191,7 @@ describe('a private agent: no REST endpoint in its DID document', () => {
     jest.spyOn(controller as never, 'signedIn').mockResolvedValue({ task } as never)
 
     await expect(controller.canRotatePersonaKeys(agent)).resolves.toBe('yes')
-    expect(task).toHaveBeenCalledWith(RESTORE_STATUS_TASK, {})
+    expect(task).toHaveBeenCalledWith(RESTORE_STATUS_TASK, {}, undefined, {}, undefined, { waitForConsent: false })
     expect(resolveDidDocument).not.toHaveBeenCalled()
     expect(fetchSpy).not.toHaveBeenCalled()
     fetchSpy.mockRestore()

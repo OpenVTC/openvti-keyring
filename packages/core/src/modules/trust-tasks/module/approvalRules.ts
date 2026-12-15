@@ -113,6 +113,8 @@ export const PHONE_SENDS: readonly string[] = [
   'vta/webvh/dids/create/1.1',
   'vta/webvh/dids/create/1.2',
   'vta/webvh/dids/rotate-keys/1.0',
+  // vtaRotation.ts RESTORE_STATUS_TASK: the agent's version, read for the lost-phone card and the Developer row.
+  'vta/restore/status/0.1',
   'vta/webvh/servers/list/1.0',
   'keys/export-secret/0.1',
   'acl/list/0.1',
