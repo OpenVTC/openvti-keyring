@@ -10,8 +10,8 @@ GATE_HOME=${GATE_HOME:-$HOME/.keyring-fleet/gate}
 GATE_ENV=${GATE_ENV:-$GATE_HOME/env/farm.env}
 EMU_SH=$REPO/scripts/emu.sh
 VTC_ADMIN=$REPO/tsp-reference/ref-20-local-vetting/vtc-admin.mjs
-BID=asml.bkc.harvard.wallet
-GH_REPO=berkmancenter/keyring-wallet
+BID=org.openvti.keyring
+GH_REPO=OpenVTC/openvti-keyring
 
 # GATE_TARGET=ci: a leg run by .github/workflows/gate-ci.yml on a GitHub-hosted runner, one leg per job. The runner
 # brings its own Android SDK and the emulator (the workflow's emulator step), pnm is the CI build (pnm-linux.yml) with
@@ -26,10 +26,10 @@ ios_log_save() {
   local when=(--last "$3")
   [[ $3 =~ ^[0-9]{9,}$ ]] && when=(--start "$(date -r "$3" '+%Y-%m-%d %H:%M:%S')")
   xcrun simctl spawn "$1" log show "${when[@]}" --style compact --info --debug \
-    --predicate 'process == "KeyRing" OR subsystem == "com.facebook.react.log"' > "$2" 2>&1
+    --predicate 'process == "OpenVTIKeyring" OR subsystem == "com.facebook.react.log"' > "$2" 2>&1
 }
 # The app's lines in a saved log: not the header `log show` prints, nor its own complaints.
-ios_log_app_lines() { local n; n=$(grep -cE ' KeyRing\[|com\.facebook\.react\.log' "$1" 2>/dev/null); echo "${n:-0}"; }
+ios_log_app_lines() { local n; n=$(grep -cE ' OpenVTIKeyring\[|com\.facebook\.react\.log' "$1" 2>/dev/null); echo "${n:-0}"; }
 # galarm <seconds> <command…>: the command in its own process group, the whole group killed past <seconds>. A plain
 # `perl -e 'alarm N; exec @ARGV'` killed only the driver: its Appium (and anything else it started) lived on, and on
 # 1013-1753 an orphaned Appium on :4762 broke the next leg.
@@ -323,7 +323,7 @@ fetch_run() {
   fi
   # The simulator app is unzipped whoever filled the directory: a build downloaded by another script (the Mac mini's
   # first gate, 10-21) was left zipped, so the gate had no app and no manifest (wallet= and bifold= empty).
-  local z; for z in "$dir"/keyring-ios-sim-*/keyring-sim.zip; do [ -f "$z" ] && (cd "$(dirname "$z")" && [ -d KeyRing.app ] || unzip -q -o keyring-sim.zip); done
+  local z; for z in "$dir"/keyring-ios-sim-*/keyring-sim.zip; do [ -f "$z" ] && (cd "$(dirname "$z")" && [ -d OpenVTIKeyring.app ] || unzip -q -o keyring-sim.zip); done
   ls "$dir"/keyring-* >/dev/null 2>&1
 }
 
@@ -358,7 +358,7 @@ use_build() {
     PUSH_ON_NOTE="$on of ${GATE_PUSH_ON_SHA:0:8} (no app change since ${sha:0:8})"
     say "push-on build $PUSH_ON_NOTE"
   fi
-  CAND_APP=$(ls -d "$dir"/off/keyring-ios-sim-*/KeyRing.app 2>/dev/null | head -1)
+  CAND_APP=$(ls -d "$dir"/off/keyring-ios-sim-*/OpenVTIKeyring.app 2>/dev/null | head -1)
   APK_OFF=$(ls "$dir"/off/keyring-android-*/*.apk 2>/dev/null | head -1)
   APK_ON=$(ls "$dir"/on/keyring-android-*/*.apk 2>/dev/null | head -1)
   APK_REAL=; [ -z "$real" ] || APK_REAL=$(ls "$dir/real-${GATE_REAL_SHA:0:8}"/keyring-android-*/*.apk 2>/dev/null | head -1)

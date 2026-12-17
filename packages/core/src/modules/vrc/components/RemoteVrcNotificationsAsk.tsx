@@ -1,7 +1,7 @@
 /**
  * Before an invitation goes out as a link: ask a person whose phone could be woken to turn notifications on (IN-448).
  *
- * A link is the remote case: the other person's steps reach a phone while Keyring is closed only through a push, and
+ * A link is the remote case: the other person's steps reach a phone while OpenVTI Keyring is closed only through a push, and
  * a phone is wakeable only when the build has push (`enablePushNotifications`), the phone is linked to an agent, and
  * notifications are allowed. So `useRemoteVrcNotificationsGate` says to ask only where turning them on actually makes
  * the phone wakeable: push in the build, an agent linked, permission not yet given. A code scanned in the room needs

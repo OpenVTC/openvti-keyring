@@ -127,7 +127,7 @@ test("credVaultQuery: a refusal throws with pnm's last line; an empty filter is 
 
 // IN-259 (persona-in-own-context, run-several-agents.mjs on B): the persona's context, read with pnm (execFileSync stubbed).
 const DIDS_GET = (ctx) => `  VTA: runner\nWebVH DID:\n  DID:             did:webvh:Qm:host:p\n  Context:         ${ctx}\n  Server:          s1\n`;
-const CONTEXTS = (...ids) => `  VTA: runner\n${JSON.stringify(ids.map((id) => ({ id, name: id === "kr-personas" ? "Keyring personas" : id.toUpperCase(), did: null })))}\n`;
+const CONTEXTS = (...ids) => `  VTA: runner\n${JSON.stringify(ids.map((id) => ({ id, name: id === "kr-personas" ? "OpenVTI Keyring personas" : id.toUpperCase(), did: null })))}\n`;
 const ACL = (rows) => `  VTA: runner\n  DID: did:key:zAdmin\n${JSON.stringify(rows)}\n`;
 // B today (read-only list, 241): the openvtc TUI fixtures' contexts first, then vta.
 const B_NOW = ["openvtc-farm3", "openvtc-farm3/harness-applicant-1", "openvtc-farm3n", "openvtc-farm3n/x", "openvtc-farm3p", "openvtc-farm3p/y", "vta"];
@@ -164,16 +164,16 @@ test("a sub-context of another app's, or any other context there before the run,
   assert.doesNotMatch(got.detail, /first context/);
   ({ got } = await check("did-git-sign", ["did-git-sign", "vta"], { with: { before: new Set(["did-git-sign", "vta"]) } }));
   assert.equal(got.ok, false);
-  assert.match(got.detail, /there before this run and neither vta nor Keyring's: another app's · the persona is in the agent's first context/);
+  assert.match(got.detail, /there before this run and neither vta nor OpenVTI Keyring's: another app's · the persona is in the agent's first context/);
 });
 
-test("vta, a Keyring context (by id or by name), and a context made during the run pass", async () => {
+test("vta, an OpenVTI Keyring context (by id or by name), and a context made during the run pass", async () => {
   let { got } = await check("vta", B_NOW);
   assert.deepEqual([got.ok, /the agent's default context vta/.test(got.detail)], [true, true]);
   ({ got } = await check("keyring", [...B_NOW, "keyring"]));
-  assert.deepEqual([got.ok, /a Keyring context/.test(got.detail)], [true, true]);
+  assert.deepEqual([got.ok, /an OpenVTI Keyring context/.test(got.detail)], [true, true]);
   ({ got } = await check("kr-personas", [...B_NOW, "kr-personas"]));
-  assert.deepEqual([got.ok, /a Keyring context/.test(got.detail)], [true, true]);
+  assert.deepEqual([got.ok, /an OpenVTI Keyring context/.test(got.detail)], [true, true]);
   ({ got } = await check("app-personas", [...B_NOW, "app-personas"]));
   assert.equal(got.ok, true);
   assert.match(got.detail, /made during this run \(not there before; 7 were\), not another app's/);

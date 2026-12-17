@@ -57,6 +57,8 @@ import { TourProvider } from './contexts/tour/tour-provider'
 import { useDeveloperMode } from './hooks/developer-mode'
 import usePreventScreenCapture from './hooks/screen-capture'
 import useBifoldAgentSetup from './hooks/useBifoldAgentSetup'
+import { setAgentConnectEnabled as setAgentConnectFlag } from './modules/connected-agents/agentConnectFlag'
+import { setAgentRoomsEnabled as setAgentRoomsFlag } from './modules/connected-agents/agentRoomsFlag'
 import { OpenIDCredentialRecordProvider } from './modules/openid/context/OpenIDCredentialRecordProvider'
 import { RefreshOrchestrator } from './modules/openid/refresh/refreshOrchestrator'
 import { DefaultScreenLayoutOptions } from './navigators/defaultLayoutOptions'
@@ -281,6 +283,16 @@ export type {
   ChatMessageIds,
 } from './modules/chat'
 export { EnforcementCheckCard, EnforcementCheckIds } from './modules/trust-tasks'
+// The agent-connect developer switches, for the app's Developer settings and its start-up apply (backlog 2, R4). In
+// every build, store builds included, and off by default (Alberto, 2026-11-30).
+export const setAgentConnectEnabled = (enabled: boolean): void => setAgentConnectFlag(enabled)
+export { setHcpEnabled } from './modules/connected-agents/hcp/hcpFlag'
+export { isD63PairingEnabled, setD63PairingEnabled } from './modules/connected-agents/d63Flag'
+export { isOpenIdLinksEnabled, OPENID_LINKS_OFF, setOpenIdLinksEnabled } from './modules/openid/openIdLinksFlag'
+export { isRoomNameWritingOn, setRoomNameWritingEnabled } from './modules/rooms/roomNameWritingSwitch'
+// P1's rooms switch, for the Developer screen's "Agents in rooms (P1)" row and the start-up apply (backlog 3, B3-Z).
+// In every build too, off by default; it reads on only while agent connect is on.
+export const setAgentRoomsEnabled = (enabled: boolean): void => setAgentRoomsFlag(enabled)
 export {
   setupTrustTasksInbound,
   setTspCarriageEnabled,
@@ -383,6 +395,11 @@ export {
   membershipFromVerdict,
   vtaAgent,
 } from './modules/trust-tasks'
+// Read-only, for the Developer screen's VTA line under Diagnostics: the administered VTA's version and whether it
+// serves the HCP lane, as already kept. Nothing here asks the VTA anything new.
+export { agentVersion } from './modules/trust-tasks/module/vtaRotation'
+export { administeredVtaDid } from './modules/connected-agents/ConnectedAgentsRoot'
+export { hcpServedKnown, subscribeHcpServed } from './modules/connected-agents/hcp/hcpServed'
 export { setStateCardEnabled, isStateCardEnabled, STATE_CARD_REMOTE_OFF } from './modules/sedi/holder/stateCardFlag'
 // The SEDI State roots' demo and test marks, for screens that show the "Demo" or "Test" label (Who approves, the
 // holder's state card).

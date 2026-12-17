@@ -11,9 +11,10 @@ import React from 'react'
 
 import * as network from '../../src/contexts/network'
 import { useChatMessagesByConnection } from '../../src/hooks/chat-messages'
+import { openChatOf } from '../../src/components/InAppMessageNotifier'
 import { sendChatText } from '../../src/modules/chat/send'
 import ContactStack from '../../src/navigators/ContactStack'
-import { Screens, Stacks } from '../../src/types/navigators'
+import { Stacks } from '../../src/types/navigators'
 import { BasicAppContext } from '../helpers/app'
 
 jest.unmock('@react-navigation/native')
@@ -102,8 +103,7 @@ const show = async () => {
   await settle()
   const nav = { navigate: (name: string, params?: object) => navRef.current.navigate(name, params) }
   const open = async (connectionId: string) => {
-    // As a message notice opens it (InAppMessageNotifier).
-    act(() => nav.navigate(Stacks.ContactStack, { screen: Screens.Chat, params: { connectionId } }))
+    act(() => openChatOf(nav, { kind: 'contact', name: connectionId, connectionId }))
     // Laid out at once, as on a phone, before the kept draft is read.
     for (const wrapper of tree.getAllByTestId('GC_WRAPPER'))
       fireEvent(wrapper, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } } })

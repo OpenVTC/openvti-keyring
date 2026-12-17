@@ -3,7 +3,7 @@ name: new-game
 description: Use when someone wants to design or build a NEW game or interactive group activity on top of Keyring — a party game, networking icebreaker, scavenger hunt, team-forming game, tournament, or any "everyone connects to a host, then does something together" idea. One skill for whatever type of game you want to make, not a per-game-type skill. Not for reskinning the existing trading-card demo (see customizing-trading-card for that). Covers the building blocks a witness already gives you, the demo-profile extension points and their single-slot collision risk, and a fully worked example design (find-your-group-example.md).
 ---
 
-# Building a new game on Keyring
+# Building a new game on OpenVTI Keyring
 
 A witness is not just a credential-issuing bystander — it is a **many-to-one
 hub with a live connection graph, a control surface for a human, and a way to

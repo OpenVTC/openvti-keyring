@@ -1,17 +1,17 @@
 /**
- * Writing DTG Credentials v1 (228): what Keyring ISSUES in the new shape, behind
+ * Writing DTG Credentials v1 (228): what OpenVTI Keyring ISSUES in the new shape, behind
  * a flag that is OFF. Reading both shapes is always on; writing flips only when
- * the communities a Keyring vetter serves have moved (upstream cut over with no
+ * the communities an OpenVTI Keyring vetter serves have moved (upstream cut over with no
  * dual acceptance: an openvtc applicant on VTI 0.47 / openvtc e165bd55 refuses
  * the old shape, and one before it refuses the new).
  *
  * The vetted/1 statement follows what an openvtc applicant requires (vta-sdk
  * 0.58 `verify_statement`, dtg-credentials 0.12.0), which is stricter than
- * Keyring's own reader:
+ * OpenVTI Keyring's own reader:
  * - `@context` exactly [VCDM 2.0, registry v1], in that order (`check_context`);
  * - `type` exactly [VerifiableCredential, DTGCredential, StatementCredential]:
  *   one concrete DTG subtype;
- * - `issuerScope` `directed` (the profile's minimum; Keyring declares no wider);
+ * - `issuerScope` `directed` (the profile's minimum; OpenVTI Keyring declares no wider);
  * - `id`, `taskContext` and `taskDigestMultibase` (all MUST, tf vetting/session
  *   0.1 as recast by #691);
  * - `credentialSubject.object.value` carries ONLY the registry vetted/1 members
@@ -24,7 +24,7 @@ import { DTG_REGISTRY_CONTEXT_V1, IDENTITY_VETTING_ENDORSEMENT_TYPE, VETTED_V1_P
 const VC_CONTEXT_V2 = 'https://www.w3.org/ns/credentials/v2'
 
 /**
- * Which shape a Keyring vetter writes:
+ * Which shape an OpenVTI Keyring vetter writes:
  * - `off`: always the endorsement shape, as before 228;
  * - `auto`: per community, the shape that community counts (`chooseStatementShape`);
  * - `force`: always vetted/1 (developer and test use only).

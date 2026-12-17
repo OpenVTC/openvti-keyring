@@ -4,7 +4,7 @@
  *
  * Canonical Node-side copy for witness-server and vrc-reference (the RN app
  * carries the same adapter in @bifold/core src/modules/vrc — keep the two in
- * sync; see keyring-wallet docs/CRYPTO_SUITE_FOLLOWUP.md).
+ * sync; see openvti-keyring docs/CRYPTO_SUITE_FOLLOWUP.md).
  *
  * Credo's W3cJsonLdCredentialService constructs registered suites as
  * `new SuiteClass({ key, LDKeyClass, proof, useNativeCanonize, date })`,

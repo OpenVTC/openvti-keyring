@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { answerConfirmSheet } from "./confirmSheet.js";
 
 // From bifold #937 on, the confirm sheet a signing act asks shows on every emulator and simulator (no biometrics
-// there), and Confirm opens a Keyring PIN entry. Before, the confirm was skipped there and this helper never saw
+// there), and Confirm opens an OpenVTI Keyring PIN entry. Before, the confirm was skipped there and this helper never saw
 // the sheet; a sheet it does not fill stalls the leg (join, invitation, vetting).
 
 /** The sheet as the app shows it: Confirm and Cancel. */
@@ -32,7 +32,7 @@ function io(screen, onTap = {}) {
   };
 }
 
-test("the sheet asks for the Keyring PIN: Confirm, the PIN typed, its Confirm, and the entry closes", async () => {
+test("the sheet asks for the OpenVTI Keyring PIN: Confirm, the PIN typed, its Confirm, and the entry closes", async () => {
   const s = io(SHEET, {
     ConfirmBiometric: (shown) => {
       shown.delete("ConfirmBiometric");
@@ -64,7 +64,7 @@ test("the biometric key not there: the first Confirm leaves the sheet up offerin
   assert.deepEqual(s.taps, ["ConfirmBiometric", "ConfirmBiometric", "ConfirmActionWithPIN"]);
 });
 
-test("only Cancel on the sheet (Keyring can't check the PIN here): the step fails in words, nothing is tapped", async () => {
+test("only Cancel on the sheet (OpenVTI Keyring can't check the PIN here): the step fails in words, nothing is tapped", async () => {
   const s = io({ CancelBiometric: {} });
   await assert.rejects(answerConfirmSheet(s, { pin: "135790" }), /offers only Cancel/);
   assert.deepEqual(s.taps, []);

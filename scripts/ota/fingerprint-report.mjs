@@ -9,7 +9,7 @@
  *
  * A phone is offered a bundle only when the bundle's fingerprint equals the one
  * its build carries. The store iOS build computes it on a macOS runner after
- * pod install (staging.yaml); the publisher computes it on Ubuntu
+ * pod install (the store-build workflow (removed from this repository)); the publisher computes it on Ubuntu
  * (ota-publish.yml). This shows whether, and where, they disagree.
  */
 import { readFileSync } from 'node:fs'

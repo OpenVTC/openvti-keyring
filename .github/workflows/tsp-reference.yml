@@ -11,21 +11,40 @@ on:
   pull_request:
     # Any base branch, as Code Quality. Deliberately no "edited": this check is not required and is path-filtered, so
     # a retarget need not re-run it; the next push does.
+    # Every file a rung's tests read, not only tsp-reference/: a change to a file a rung reads must run that rung, or
+    # its red surfaces later on whatever merge next touches tsp-reference/. ref-25's ci-paths.test.mjs fails when a
+    # rung reads a file outside tsp-reference/ that neither list below names.
     paths:
       - "tsp-reference/**"
       # A rung's tests may read a plan (ref-25's recordings test quotes the agent connect plan's tables).
       - "docs/plans/**"
+      # ref-25 hcp/hcp.test.mjs: the HCP effect kinds (types.ts) and the match-number vectors.
+      - "packages/core/src/modules/connected-agents/hcp/**"
+      # ref-25 links.test.mjs: AGENT_PURPOSES.
+      - "packages/core/src/modules/connected-agents/pairing.ts"
+      # ref-25 p1-exit: the fixed reply's shared vector.
+      - "packages/core/src/modules/connected-agents/vectors/others-reply.json"
       - ".github/workflows/tsp-reference.yml"
   push:
     branches: [main]
+    # The same list as pull_request's.
     paths:
       - "tsp-reference/**"
       - "docs/plans/**"
+      - "packages/core/src/modules/connected-agents/hcp/**"
+      - "packages/core/src/modules/connected-agents/pairing.ts"
+      - "packages/core/src/modules/connected-agents/vectors/others-reply.json"
       - ".github/workflows/tsp-reference.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# One run per pull request and workflow: a newer push cancels the run it supersedes. A merge queue entry has a ref of
+# its own (gh-readonly-queue/…), so entries never cancel each other, and a push to main is never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   offline:

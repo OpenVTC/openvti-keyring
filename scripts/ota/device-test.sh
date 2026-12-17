@@ -73,12 +73,12 @@ case "$cmd" in
     publish "device-test crash $(git rev-parse --short HEAD)" ;;
   mismatch)
     note='// device-test: a native edit, so this bundle matches no installed build'"'"'s fingerprint'
-    for f in app/ios/AriesBifold/AppDelegate.mm app/android/app/src/main/java/ca/bc/gov/BCWallet/MainApplication.kt; do
+    for f in app/ios/AriesBifold/AppDelegate.mm app/android/app/src/main/java/org/openvti/keyring/MainApplication.kt; do
       printf '\n%s\n' "$note" >> "$f"
     done
     echo "export const OTA_DEVICE_TEST_MARK = 'mismatch-$stamp'" >> app/src/ota/otaConfig.ts
     commit_change "device-test: a bundle built on a native change" app/src/ota/otaConfig.ts \
-      app/ios/AriesBifold/AppDelegate.mm app/android/app/src/main/java/ca/bc/gov/BCWallet/MainApplication.kt
+      app/ios/AriesBifold/AppDelegate.mm app/android/app/src/main/java/org/openvti/keyring/MainApplication.kt
     publish "device-test mismatch $(git rev-parse --short HEAD)" ;;
   disable)
     : "${BUNDLE_ID:?the bundle to withdraw}"

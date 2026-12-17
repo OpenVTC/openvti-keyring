@@ -188,7 +188,7 @@ export const GUARDIAN_EVIDENCE_TYPE_URI = 'https://keyring.appliedtechnologylab.
  * or rotated KELs, and refuses anything far past a real one, both before sending and on arrival.
  */
 export const GUARDIAN_EVIDENCE_MAX_BYTES = 64 * 1024
-/** Per list: a chain longer than this is not one Keyring checks. */
+/** Per list: a chain longer than this is not one OpenVTI Keyring checks. */
 const EVIDENCE_MAX_ITEMS = 16
 
 /** The card: whose agent, the DID the approver said yes as, the Guardian credential, its holder, and the chain. */

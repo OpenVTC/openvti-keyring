@@ -50,7 +50,7 @@ import path from "node:path";
 
 import { dumpSource, ensureAppium, existsTestId, screenshot, scrollToTestId, sleep, stopAppium, tapTestId, waitForTestId } from "./lib/driver.js";
 import { makeDriver, textOf, unlockToHome } from "./lib/keyringRoles.js";
-import { unlockIfLocked } from "./lib/flows.js";
+import { unlockIfLocked, openMyVta, onAiAgents } from "./lib/flows.js";
 import { listAcl, ownedBy, removeRunKeys } from "./lib/aclCleanup.js";
 import { printFailure, printSuccess } from "./lib/banner.js";
 import { buildLacks } from "./lib/buildHas.js";
@@ -95,7 +95,7 @@ function pnm(args, timeout = 120000) {
   return out;
 }
 const PIN_DEV = PLATFORM === "android" ? process.env.DEVICE_PIN || "" : "";
-const BID = process.env.E2E_APP_ID || "asml.bkc.harvard.wallet";
+const BID = process.env.E2E_APP_ID || "org.openvti.keyring";
 const OWNER_ROWS = process.env.OWNER_ROWS === "1" && Boolean(PIN_DEV);
 const rows = createRows({ label: "vta-approvals" });
 const ASKS = "317 Approve asks the owner";
@@ -133,7 +133,10 @@ async function answerOwner(d, tag) {
   await sleep(2500);
   return true;
 }
-/** Into the approval card for a held request: the banner on Your agent, or the card on Requests. */
+/**
+ * Into the approval card for a held request: the banner on Your agent, which opens Requests in the My Agent tab,
+ * or the card already on Requests.
+ */
 async function awaitCard(d, ms) {
   let card = false;
   let homeChecked = false;
@@ -143,7 +146,7 @@ async function awaitCard(d, ms) {
     if (!homeChecked && !(await existsTestId(d, "AgentRequestsRow", 300)) && !(await existsTestId(d, "AgentSegment_manage", 300))) {
       homeChecked = true;
       if (!(await existsTestId(d, "AgentApprovalCard", 300))) {
-        await tapTestId(d, "MyAgent", 5000).catch(() => undefined);
+        await openMyVta(d, 5000).catch(() => undefined);
         await scrollToTestId(d, "AgentRequestsRow", 8).catch(() => undefined);
       }
     }
@@ -174,9 +177,10 @@ function pushCapableOf(did) {
 const setsOf = (list) => JSON.stringify(Object.fromEntries(Object.entries(list.approverSets ?? {}).sort(([a], [b]) => a.localeCompare(b))));
 
 /**
- * From the Requests screen back to Your agent. Its own button shows only when nothing
- * waits, last in the list (scroll to it); else the header back, which is a plain stack
- * back to Your agent (RequestsHeaderBack when the screen was opened from a link).
+ * Back from the Requests screen. Requests is in the My Agent tab, where the tab's badge
+ * is, with AI agents under it, so Back lands on AI agents (`onAiAgents`), not on Your
+ * agent. Its own button shows only when nothing waits, last in the list (scroll to it);
+ * else the header back (RequestsHeaderBack when nothing is under the screen).
  */
 async function backFromRequests(d) {
   const own = await scrollToTestId(d, "RequestsBackToAgent", 4).catch(() => undefined);
@@ -245,7 +249,7 @@ try {
     log("device PIN set (after the link)");
     await sleep(8000);
   }
-  await tapTestId(d, "MyAgent", 15000);
+  await openMyVta(d, 15000);
   // Where the approval card shows: on the Manage segment before bifold #297; after it, in the Requests section of the
   // agent's home (VtaAgentHome → RequestsSection, always rendered since 239), which can sit below the fold. Scroll to
   // it there, and only when there is none go to Agent settings: the 1012-2223 rerun on 240 checked AgentRequestsRow
@@ -298,7 +302,7 @@ try {
     }
     const seen = record
       ? `wake posted (when=${when}) on channel ${channel} (want keyring_wake, not fcm_fallback_notification_channel)`
-      : "no wake arrived in 2 min (no Keyring notification posted)";
+      : "no wake arrived in 2 min (no OpenVTI Keyring notification posted)";
     await row("ANDROID-NOTIF-CHANNEL", channel === "keyring_wake" && importance >= 4,
       `${seen} · agent says pushCapable ${capable} · ${fcm.length} FCM line(s) in the phone's log since Home (wake-logcat.txt) · channel importance ${importance} (4 = high: heads-up) · name "${name}"`);
     // A real check again (10-14): the misses of 1014-0451/1651/2239 were the gate AVD's stale Play-services state
@@ -334,7 +338,7 @@ try {
       technical = (await existsTestId(d, "RequestTaskDid", 5000)) ? (await textOf(d, "RequestTaskDid")).trim() : "";
     }
     await row("card technical name behind the toggle", /contexts\/get/.test(technical), technical ? `"${technical}"` : "no RequestTaskToggle / RequestTaskDid", { skip: lacksCard });
-    // What it would do: the agent's own effects (ApprovalOutcome), else Keyring's words with the caution line.
+    // What it would do: the agent's own effects (ApprovalOutcome), else OpenVTI Keyring's words with the caution line.
     const outcome = await existsTestId(d, "ApprovalOutcome", 1000);
     const unknown = await existsTestId(d, "ApprovalOutcomeUnknown", 1000);
     await row("card says what it would do", outcome || (Boolean(does) && unknown), outcome ? "the agent's effects (ApprovalOutcome)" : `"${does}"${unknown ? " + ApprovalOutcomeUnknown" : " (no ApprovalOutcomeUnknown)"}`, { skip: lacksCard });
@@ -380,12 +384,17 @@ try {
   if (!/approved/i.test(decided)) throw new Error(`the phone did not show the approval as given: "${decided}"`);
   await sleep(1500);
   // Since keyring-bifold #260 the card sits on its own Requests screen, where
-  // the banner never is: go back to Your agent before checking it went away.
+  // the banner never is. Requests is in the My Agent tab, so Back lands on AI
+  // agents, whose Requests row goes once nothing waits; then Your agent, to
+  // check its banner went away too.
   if (await existsTestId(d, "Requests", 1500)) {
     await backFromRequests(d);
     await sleep(1000);
-    log("back from Requests to Your agent");
+    if (!(await onAiAgents(d))) throw new Error("Back from Requests did not land on AI agents");
+    log("back from Requests to AI agents");
+    if (await existsTestId(d, "AiAgentsRequestsRow", 1500)) throw new Error('AI agents still show the Requests row after the decision');
   }
+  await openMyVta(d, 15000);
   await scrollToTestId(d, "AgentHomeTitle", 6).catch(() => undefined);
   if (!(await existsTestId(d, "AgentHomeTitle", 5000))) throw new Error("not on Your agent: the banner check below would prove nothing");
   if (await existsTestId(d, "AgentApprovalBanner", 1500)) throw new Error('the "requests wait" banner is still shown after the decision');

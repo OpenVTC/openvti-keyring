@@ -25,6 +25,7 @@ import { defaultAutoLockTime } from '../constants'
 import { effectiveDefaultAutoLockMinutes } from '../utils/e2eClocks'
 import { AutoLockTime } from '../contexts/activity'
 import { KEEP_MESSAGES_DEFAULT, KEEP_MESSAGES_OPTIONS, KeepMessages } from '../modules/chat/retention'
+import { isAgentConnectEnabled } from '../modules/connected-agents/agentConnectFlag'
 import { DispatchAction } from '../contexts/reducers/store'
 import { useStore } from '../contexts/store'
 import { useTheme } from '../contexts/theme'
@@ -60,7 +61,18 @@ const Settings: React.FC<SettingsProps> = ({ navigation }) => {
       customAutoLockTimes,
     },
     historyEnabled,
-  ] = useServices([TOKENS.CONFIG, TOKENS.HISTORY_ENABLED])
+    appUpdate,
+  ] = useServices([TOKENS.CONFIG, TOKENS.HISTORY_ENABLED, TOKENS.UTIL_APP_UPDATE])
+  // The update installed over the store build, if any (testers' IN-1205, IN-1207): read once when the screen mounts.
+  const [updateRelease] = useState(() => {
+    try {
+      return appUpdate?.()
+    } catch {
+      return undefined
+    }
+  })
+  // Agent connect's developer switch, read once when the screen mounts (the stacks read it the same way).
+  const [agentConnect] = useState(isAgentConnectEnabled)
   const [expandedDropdown, setExpandedDropdown] = useState<'language' | 'autolock' | 'keepmessages' | null>(null)
   const keepMessages: KeepMessages = store.preferences.keepMessages ?? KEEP_MESSAGES_DEFAULT
   // The lock time in force: the person's choice, else the build's default — the
@@ -272,7 +284,7 @@ const Settings: React.FC<SettingsProps> = ({ navigation }) => {
   }
 
   // The notifications switch, only when the app supplies a push configuration
-  // (Keyring does so only in a build that names a push gateway).
+  // (OpenVTI Keyring does so only in a build that names a push gateway).
   if (enablePushNotifications) {
     settingsSections
       .find((item) => item.header.title === t('Settings.AppSettings'))
@@ -414,6 +426,20 @@ const Settings: React.FC<SettingsProps> = ({ navigation }) => {
       })
     }
   }
+
+  // "My VTA" (§7.8, frame 20): the VTA's screens, moved here from the My Agent tab, first in App Settings. Put in after
+  // every other row, so the rows placed above by position (Data retention's) keep the places they had.
+  if (agentConnect)
+    settingsSections
+      .find((item) => item.header.title === t('Settings.AppSettings'))
+      ?.data.unshift({
+        title: t('ConnectedAgents.MyVta'),
+        // The helper line (Alberto, 2026-12-02, with agent features leaving Developer options): what My VTA is for.
+        subtitle: t('Settings.MyVtaHelper'),
+        accessibilityLabel: t('ConnectedAgents.MyVta'),
+        testID: testIdWithKey('MyVtaRow'),
+        onPress: () => navigation.navigate(Screens.MyVta),
+      })
 
   const SectionHeader: React.FC<{
     icon: SettingIcon
@@ -833,7 +859,9 @@ const Settings: React.FC<SettingsProps> = ({ navigation }) => {
             >
               <View>
                 <ThemedText testID={testIdWithKey('Version')}>
-                  {`${t('Settings.Version')} ${getVersion()} ${t('Settings.Build')} (${getBuildNumber()})`}
+                  {`${t('Settings.Version')} ${getVersion()} ${t('Settings.Build')} (${getBuildNumber()})${
+                    updateRelease ? ` · ${t('Settings.Update')} ${updateRelease}` : ''
+                  }`}
                 </ThemedText>
                 <Assets.svg.logo style={{ alignSelf: 'center' }} width={150} height={75} />
               </View>

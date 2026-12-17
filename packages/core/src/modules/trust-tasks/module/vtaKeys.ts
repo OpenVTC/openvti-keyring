@@ -4,7 +4,7 @@
  * Upstream's reference client does exactly this: a persona's keys live in the
  * VTA, and a client that must sign or seal as the persona fetches the private
  * half over its authenticated session (`keys/export-secret/0.1`), uses it, and
- * treats "no VTA session" as "this persona is unavailable". Keyring does the
+ * treats "no VTA session" as "this persona is unavailable". OpenVTI Keyring does the
  * same, importing the borrowed key into its KMS so Credo's envelope service can
  * seal with it. A persona's copy goes to the in-memory backend only
  * (EphemeralKeyManagementService, #10): it is fetched again each session and
@@ -33,8 +33,8 @@ type Curve = 'Ed25519' | 'X25519'
 
 // Multicodec prefixes, varint-encoded, as they appear at the front of a Multikey.
 const CODEC: Record<string, { curve: Curve; secret: boolean }> = {
-  'ed01': { curve: 'Ed25519', secret: false },
-  'ec01': { curve: 'X25519', secret: false },
+  ed01: { curve: 'Ed25519', secret: false },
+  ec01: { curve: 'X25519', secret: false },
   '8026': { curve: 'Ed25519', secret: true },
   '8226': { curve: 'X25519', secret: true },
 }

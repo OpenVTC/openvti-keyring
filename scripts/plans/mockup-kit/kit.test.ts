@@ -29,7 +29,7 @@ const sample = render({
 
 test('a mockup records its title, theme, components, tokens and the token fingerprint', () => {
   assert.match(sample, /<title>X: a state \(x-plan §4\)<\/title>/)
-  assert.match(sample, /<desc>Keyring plan mockup, theme light\. Components: Header \(GradientHeaderBackground, HeaderTitle\); ThemedText headingThree; Button \(ButtonType\.Primary\); Button \(ButtonType\.Secondary\); Button \(ButtonType\.Tertiary\)\./)
+  assert.match(sample, /<desc>OpenVTI Keyring plan mockup, theme light\. Components: Header \(GradientHeaderBackground, HeaderTitle\); ThemedText headingThree; Button \(ButtonType\.Primary\); Button \(ButtonType\.Secondary\); Button \(ButtonType\.Tertiary\)\./)
   assert.match(sample, /Tokens: [^<]*button\.primary\.fill/)
   assert.ok(sample.includes(`<!-- ${KIT_MARK}${fingerprint()} `))
 })
@@ -186,7 +186,7 @@ test('the tab bar, InfoBox error and contact card draw the app\'s chrome', () =>
     },
   })
   assert.ok(svg.includes(`fill="${tok('tab.fill')}"`))
-  for (const label of ['Contacts', 'Message', 'QR Code', 'Wallet', 'My Agent', 'Menu']) assert.ok(svg.includes(`>${label}<`), label)
+  for (const label of ['Contacts', 'Message', 'QR Code', 'Wallet', 'My Agent', 'Settings']) assert.ok(svg.includes(`>${label}<`), label)
   assert.match(svg, /font-weight="700" fill="#FFFFFF" text-anchor="middle">Contacts</)
   assert.match(svg, /fill="#FFFFFF" opacity="0\.6"/) // the home indicator turns light over the tab bar
   assert.ok(svg.includes(`fill="${tok('notice.error.icon')}"`))

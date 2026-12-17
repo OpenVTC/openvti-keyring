@@ -15,6 +15,7 @@
  * @module trust-tasks/screens/VtaAgentSettings
  */
 import { useAgent } from '@bifold/react-hooks'
+import Clipboard from '@react-native-clipboard/clipboard'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import React, { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -58,6 +59,11 @@ const VtaAgentSettings: React.FC = () => {
   const [unlinkOpen, setUnlinkOpen] = useState(askedToUnlink)
   const [unlinkTarget, setUnlinkTarget] = useState<string>()
   const [detailsOpen, setDetailsOpen] = useState(false)
+  // The agent whose address was last copied: "Copied" belongs to that agent
+  // only, so a switch to another one shows "Copy" again.
+  const [copiedDid, setCopiedDid] = useState<string>()
+  // "Copy address" in the address card, apart from Details' own Copy.
+  const [addressCopied, setAddressCopied] = useState<string>()
   const [personas, setPersonas] = useState<VtiPersona[]>()
   const scrollRef = useRef<ScrollView>(null)
 
@@ -218,6 +224,28 @@ const VtaAgentSettings: React.FC = () => {
           ) : null}
         </View>
 
+        {/* The agent's address in view, to copy into another tool (a tester checking their VTA's version found it
+            nowhere, 12-05: it was only under Details, collapsed). No host line: the did:webvh's host is where its
+            document lives, not always where the VTA answers, and nothing here resolves the document. */}
+        <SectionRule />
+        <View style={styles.card} testID={testIdWithKey(VtaAgentSettingsIds.addressCard)}>
+          <ThemedText variant="labelTitle" accessibilityRole="header">
+            {t('VtaLink.AddressTitle')}
+          </ThemedText>
+          <ThemedText style={styles.mono} selectable testID={testIdWithKey(VtaAgentSettingsIds.address)}>
+            {link.vtaDid}
+          </ThemedText>
+          <Button
+            title={addressCopied === link.vtaDid ? t('VtaLink.AddressCopied') : t('VtaLink.CopyAddress')}
+            buttonType={ButtonType.Secondary}
+            onPress={() => {
+              Clipboard.setString(link.vtaDid)
+              setAddressCopied(link.vtaDid)
+            }}
+            testID={testIdWithKey(VtaAgentSettingsIds.addressCopy)}
+          />
+        </View>
+
         {/* The other agents: unlinked from here; switched to from the chips. */}
         {otherAgents.length > 0 ? (
           <>
@@ -361,6 +389,27 @@ const VtaAgentSettings: React.FC = () => {
               <ThemedText style={styles.mono} selectable>
                 {link.vtaDid}
               </ThemedText>
+              {/* Copy the agent's address (its DID), to paste into a site or
+                  form that asks for it. Before, the only Copy was on the
+                  screens that set up a new agent. */}
+              <Pressable
+                style={styles.row}
+                onPress={() => {
+                  Clipboard.setString(link.vtaDid)
+                  setCopiedDid(link.vtaDid)
+                }}
+                accessibilityRole="button"
+                testID={testIdWithKey(VtaAgentSettingsIds.detailsCopyAgent)}
+              >
+                <Icon
+                  name={copiedDid === link.vtaDid ? 'check' : 'content-copy'}
+                  size={16}
+                  color={ColorPalette.brand.link}
+                />
+                <ThemedText style={{ color: ColorPalette.brand.link }}>
+                  {copiedDid === link.vtaDid ? t('VtaLink.KeyCopied') : t('VtaLink.CopyKey')}
+                </ThemedText>
+              </Pressable>
               <ThemedText style={styles.muted}>{t('VtaLink.DetailsPhoneKey')}</ThemedText>
               <ThemedText style={styles.mono} selectable>
                 {state.managerDid ?? '—'}

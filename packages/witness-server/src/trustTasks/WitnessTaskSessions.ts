@@ -544,7 +544,7 @@ export class WitnessTaskSessions {
             // Credo 0.7 requires the holder to authenticate every credentialSubject;
             // a VRC presenter is the credential's ISSUER, not its subject, so that
             // can never hold here. Party membership is checked below instead.
-            // The option is Keyring's core patch (W3cJsonLdCredentialService).
+            // The option is OpenVTI Keyring's core patch (W3cJsonLdCredentialService).
             verifyCredentialSubjectAuthentication: false,
           } as never)
           vpValid = result.isValid

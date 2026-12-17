@@ -21,7 +21,10 @@ import {
   parseTicketUri,
 } from '@bifold/trust-tasks'
 
-import { Screens } from '../../../types/navigators'
+import { myVtaInSettingsTab } from '../../../navigators/myVtaInSettingsTab'
+import { Screens, Stacks, TabStacks } from '../../../types/navigators'
+import { connectInProgress } from '../../connected-agents/agentCode'
+import { isAgentConnectEnabled } from '../../connected-agents/agentConnectFlag'
 import { k1Root } from '../../sedi/guardian/stateRoots'
 import { isGuardianCardLink } from '../../sedi/holder/guardianCardLink'
 import { phoneCodesOn } from '../../sedi/identity/phoneCodesOn'
@@ -43,6 +46,7 @@ import {
 import { GenericRecordsCommunityStore, isCurrentMembership } from './VtiCommunityStore'
 import { GenericRecordsIdentityStore } from './VtiIdentityStore'
 import { vtaAgent } from './vtaAgent'
+import { isVtaAskEnabled } from './vtaAskFlow'
 import { vtiAgent } from './vtiAgent'
 import { communityTarget, isCommunityLink, parseCommunityLink } from './vtiCommunityLink'
 import { isVtiInvitationLink, parseVtiInvitationLink } from './vtiInvitation'
@@ -85,7 +89,7 @@ export const keyringLinkErrorText = (e: KeyringLinkError, t?: (key: string) => s
  * opens it: the notification carries no content, so a tap can only say "go to
  * where approvals wait", and the approval itself is fetched after unlocking.
  */
-export const APPROVALS_LINK = 'keyring://vta/approvals'
+export const APPROVALS_LINK = 'openvti://vta/approvals'
 
 /**
  * The app's own link to the Messages tab. A push notification for a message
@@ -93,7 +97,7 @@ export const APPROVALS_LINK = 'keyring://vta/approvals'
  * carries no content, so a tap can only say "go to where messages are". Not
  * one of the agent links below: it leads to a tab, not to My Agent.
  */
-export const MESSAGES_LINK = 'keyring://messages'
+export const MESSAGES_LINK = 'openvti://messages'
 
 /** Whether `text` is {@link MESSAGES_LINK}, exactly. */
 export const isMessagesLink = (text: string): boolean => text.trim() === MESSAGES_LINK
@@ -121,10 +125,10 @@ export function keyringAgentLinkKind(text: string): KeyringAgentLinkKind | undef
   // An agent host's automatic connection: JSON with a callback. Claimed even
   // when it fails its checks, so the scanner says why rather than "invalid".
   if (looksLikeAgentHostQr(trimmed)) return 'agentHost'
-  // A state office's Guardian card link (keyring://guardian-card?u=…): claimed by its prefix even with the SEDI
+  // A state office's Guardian card link (openvti://guardian-card?u=…): claimed by its prefix even with the SEDI
   // switches off, so it is answered in words rather than handed to the connection flow.
   if (isGuardianCardLink(trimmed)) return 'guardianCard'
-  // A one-scan trigger link (a community sign-in, an agent claim). Keyring
+  // A one-scan trigger link (a community sign-in, an agent claim). OpenVTI Keyring
   // reads none of its flows yet, so it is claimed here to be answered in
   // words instead of reaching the connection handler, which reported it as
   // an invalid DIDComm invitation (`_oob`, `oob`, `c_i` or `d_m`).
@@ -163,13 +167,13 @@ export function keyringAgentLinkKind(text: string): KeyringAgentLinkKind | undef
 const TRIGGER_NAMES = ['_from', '_id', '_exp', '_type']
 
 /**
- * Whether `text` is a trigger link: an `https` (or `http`, or Keyring's own
- * `keyring:`) URL whose fragment carries one of the reserved names. Only the
+ * Whether `text` is a trigger link: an `https` (or `http`, or OpenVTI Keyring's own
+ * `openvti:`) URL whose fragment carries one of the reserved names. Only the
  * fragment is read, as a trigger is never in the query. Nothing is checked
- * beyond that: it is enough to know the code is one Keyring can't use yet.
+ * beyond that: it is enough to know the code is one OpenVTI Keyring can't use yet.
  */
 export function isTriggerLink(text: string): boolean {
-  if (!/^(https?|keyring):\/\//i.test(text)) return false
+  if (!/^(https?|openvti):\/\//i.test(text)) return false
   const hash = text.indexOf('#')
   if (hash < 0) return false
   const names = new URLSearchParams(text.slice(hash + 1))
@@ -241,6 +245,16 @@ function sharedConnectToOpen(text: string): boolean {
   return action.kind === 'proceed' && action.flow === 'shared-connect'
 }
 
+/**
+ * Whether a trigger link opens the "which VTA?" screen: only with its switch on (the reader does not know the flow
+ * otherwise), and only for a link the reader accepts. Read offline; nothing is sent until the person taps Yes.
+ */
+export function vtaAskToOpen(text: string): boolean {
+  if (!isVtaAskEnabled()) return false
+  const action = triggerAction(readTrigger(text))
+  return action.kind === 'proceed' && action.flow === 'vta-ask'
+}
+
 /** Why an invitation offer could not be taken, in the person's words. */
 export function invitationOfferMessage(error: unknown): string {
   const reason = error instanceof VtiInvitationOfferError ? error.reason : 'failed'
@@ -254,7 +268,7 @@ export function invitationOfferMessage(error: unknown): string {
     case 'busy':
       return 'The community is busy right now. Try again in a minute.'
     case 'unreachable':
-      return "Keyring couldn't reach the community. Check your connection and try again."
+      return "OpenVTI Keyring couldn't reach the community. Check your connection and try again."
     case 'cannotSign':
       return "This phone can't sign for that identity yet. Open My Agent and try again."
     default:
@@ -335,7 +349,7 @@ async function routeBareDid(
   // Resolved and classified in one call, never longer than its 15 s cap, with
   // why it could not be read when it could not (keyring-bifold#80).
   const kind = await classifyDid(agent, did)
-  // A did:webs is reached as a community only: nothing in Keyring links to an agent by one yet, so anything else it
+  // A did:webs is reached as a community only: nothing in OpenVTI Keyring links to an agent by one yet, so anything else it
   // turns out to be is said, in words, as any other DID is.
   if (did.startsWith('did:webs:') && kind.kind !== 'community') {
     if (kind.kind === 'unresolvable' && kind.reason === 'offline')
@@ -353,7 +367,7 @@ async function routeBareDid(
       // one. A mediator's own code is classified as a relay, never this.
       if (!kind.reachable) {
         throw new KeyringLinkError(
-          "Keyring can't tell what this code is. If it's your agent, link it with “No code? Use your agent's address” on My Agent.",
+          "OpenVTI Keyring can't tell what this code is. If it's your agent, link it with “No code? Use your agent's address” on My Agent.",
           undefined,
           'Scan.UnknownCodeUseAddress'
         )
@@ -394,7 +408,7 @@ async function routeBareDid(
         kind.reason === 'notFound'
           ? 'No agent or community has this code.'
           : kind.reason === 'invalid'
-            ? "This isn't a code Keyring can read."
+            ? "This isn't a code OpenVTI Keyring can read."
             : "This code couldn't be read. Check your connection and try again."
       )
   }
@@ -402,10 +416,10 @@ async function routeBareDid(
 
 /** What a join code that cannot be used says, each in words. */
 export const JOIN_LINK_WORDS = {
-  cantUse: "Keyring can't use this code yet.",
+  cantUse: "OpenVTI Keyring can't use this code yet.",
   unreadable: "This code couldn't be read. Check your connection and try again.",
   expired: 'This join code has expired. Ask the community for a new one.',
-  notACommunity: "This join code doesn't lead to a community Keyring can join.",
+  notACommunity: "This join code doesn't lead to a community OpenVTI Keyring can join.",
 } as const
 
 /**
@@ -466,13 +480,13 @@ export type MyAgentScreenName =
  * and never shows the first one's code or result.
  */
 export type ScannedCodeDestination = {
-  screen: 'SignIn' | 'VtaClaim' | 'SharedConnect' | 'GuardianCardReceive'
+  screen: 'SignIn' | 'VtaClaim' | 'SharedConnect' | 'VtaAsk' | 'GuardianCardReceive'
   link: string
   scanId: string
 }
 
 /** What a Guardian card link says on a phone where it cannot be used (switches off, kill set, no office configured). */
-export const GUARDIAN_CARD_LINK_OFF = "Keyring can't take a Guardian card on this phone."
+export const GUARDIAN_CARD_LINK_OFF = "OpenVTI Keyring can't take a Guardian card on this phone."
 
 /** Where a link lands, inside the My Agent stack. */
 export type MyAgentDestination = MyAgentScreenName | ScannedCodeDestination
@@ -492,6 +506,8 @@ export const MY_AGENT_SCREEN: Record<MyAgentScreenName | ScannedCodeDestination[
   VtaClaim: Screens.VtaClaim,
   // A shared-connect link (relationship over TSP), read and accepted behind the developer flag.
   SharedConnect: Screens.SharedConnect,
+  // A "which VTA?" code from a site (vtaAskFlow.ts), read and accepted while its switch is on.
+  VtaAsk: Screens.VtaAsk,
   // A state office's Guardian card link, behind the SEDI switches (the screen checks them again itself).
   GuardianCardReceive: Screens.GuardianCardReceive,
 }
@@ -515,6 +531,74 @@ export function myAgentLinkParams(destination: MyAgentDestination): {
   }
   const screen = MY_AGENT_SCREEN[destination]
   return screen === agentHomeScreen() ? { screen } : { screen, initial: false }
+}
+
+/**
+ * With agent connect's developer switch on, the route from the main stack to one of the VTA's screens in "My VTA"
+ * under the Settings tab, where they moved (agent-connect plan §7.8; IN-1240, `myVtaInSettingsTab`), above that
+ * stack's own first screen; undefined with it off, when the caller opens the My Agent tab as it always has.
+ */
+export function myVtaRoute(screen: Screens, params?: object): { name: Stacks.TabStack; params: object } | undefined {
+  if (!isAgentConnectEnabled()) return undefined
+  return myVtaInSettingsTab({ screen, params, initial: false })
+}
+
+/**
+ * With agent connect's developer switch on, the route from the main stack to Requests: in the My Agent tab, where the
+ * tab's badge counts what waits, with the AI agents under it, so Back reaches them. One Requests screen for every way
+ * in (the AI agents' row, a notification, My VTA's card). Undefined with the switch off, when Requests is in the My
+ * Agent tab's own VTA screens, as always.
+ */
+export function requestsRoute(): { name: Stacks.TabStack; params: object } | undefined {
+  if (!isAgentConnectEnabled()) return undefined
+  return {
+    name: Stacks.TabStack,
+    params: { screen: TabStacks.MyAgentStack, params: { screen: Screens.VtaRequests, initial: false } },
+  }
+}
+
+/** Open Requests from any screen: {@link requestsRoute} with the switch on, else the caller's own stack's. */
+export function openRequests(navigation: { navigate: (name: string, params?: object) => void }): void {
+  const moved = requestsRoute()
+  if (moved) navigation.navigate(moved.name, moved.params)
+  else navigation.navigate(Screens.VtaRequests)
+}
+
+/**
+ * Open one of the VTA's screens from Requests: in the caller's stack when it has that screen, else in "My VTA"
+ * ({@link myVtaRoute}). Requests is in the My Agent tab with the switch on, where the VTA's screens are not. A
+ * navigation that cannot say which screens its stack has is taken to have this one, as before.
+ */
+export function openVtaScreen(
+  navigation: {
+    navigate: (name: string, params?: object) => void
+    getState?: () => { routeNames?: string[] } | undefined
+  },
+  screen: Screens
+): void {
+  const names = navigation.getState?.()?.routeNames
+  const moved = !names || names.includes(screen) ? undefined : myVtaRoute(screen)
+  if (moved) navigation.navigate(moved.name, moved.params)
+  else navigation.navigate(screen)
+}
+
+/**
+ * Where a link's destination is navigated to from the main stack: the My Agent tab, with {@link myAgentLinkParams}.
+ * With agent connect's developer switch on, the VTA's screens have moved under Settings as "My VTA" (agent-connect
+ * plan §7.8), so the same params go to that stack instead, under the Settings tab (IN-1240, `myVtaInSettingsTab`);
+ * with it off this is the My Agent tab, as always. Requests is the exception: it stays in the My Agent tab
+ * ({@link requestsRoute}).
+ */
+export function myAgentLinkRoute(destination: MyAgentDestination): {
+  name: Stacks.TabStack
+  params: object
+} {
+  const params = myAgentLinkParams(destination)
+  const requests = destination === 'VtaRequests' ? requestsRoute() : undefined
+  if (requests) return requests
+  return isAgentConnectEnabled()
+    ? myVtaInSettingsTab(params)
+    : { name: Stacks.TabStack, params: { screen: TabStacks.MyAgentStack, params } }
 }
 
 /** A new id for each scan of a code: unique within this run of the app. */
@@ -592,7 +676,7 @@ export async function routeKeyringAgentLink(
       } catch (error) {
         if (error instanceof AgentHostConnectionError && error.reason === 'hostNotAllowed') {
           throw new KeyringLinkError(
-            "This code is from a site Keyring doesn't connect to, so nothing was sent. Use the Admin DID option on your agent host's page instead."
+            "This code is from a site OpenVTI Keyring doesn't connect to, so nothing was sent. Use the Admin DID option on your agent host's page instead."
           )
         }
         throw error
@@ -606,11 +690,14 @@ export async function routeKeyringAgentLink(
     }
     case 'approvals':
       // Look at the other agents as well: the request a notification is for
-      // may wait at one that is not current, and a tap made while Keyring is
+      // may wait at one that is not current, and a tap made while OpenVTI Keyring is
       // open (the foreground banner) brings no return to the foreground to
       // look for it. With Requests already open, navigating again changes
       // nothing, so without this its row never came (IN-329).
       void vtaAgent.lookAtOtherAgents(agent).catch(() => undefined)
+      // A connect under way ("Connect an agent", after a site's one-scan code) answers the request this push is for
+      // on its own screen: the tap leaves it there, and Requests does not open over it.
+      if (connectInProgress()) return
       navigate('VtaRequests')
       return
     case 'enrolment': {
@@ -718,8 +805,12 @@ export async function routeKeyringAgentLink(
         navigate({ screen: 'SharedConnect', link: trimmed, scanId: newScanId() })
         return
       }
+      if (vtaAskToOpen(trimmed)) {
+        navigate({ screen: 'VtaAsk', link: trimmed, scanId: newScanId() })
+        return
+      }
       throw triggerLinkError(trimmed)
     default:
-      throw new Error('not a Keyring agent link')
+      throw new Error('not an OpenVTI Keyring agent link')
   }
 }

@@ -1,6 +1,6 @@
 # keyring-links: short invitation links
 
-An invitation link Keyring shares is the whole out-of-band invitation in `?oob=`, about 950 characters. Messaging apps cut links off at about 200. This service turns it into `https://<wallet host>/i/<id>` (22-character id), on the same host as the install page at `/invite`.
+An invitation link OpenVTI Keyring shares is the whole out-of-band invitation in `?oob=`, about 950 characters. Messaging apps cut links off at about 200. This service turns it into `https://<wallet host>/i/<id>` (22-character id), on the same host as the install page at `/invite`.
 
 It runs behind Caddy, next to the OTA server (`deploy/keyring-ota`), which also serves the wallet host's static site (`app/universal-link-site`).
 
@@ -22,7 +22,7 @@ It runs behind Caddy, next to the OTA server (`deploy/keyring-ota`), which also 
 - **Size:** the invitation is capped at 6,000 bytes so that the browser's long link, about 4/3 of that, stays under the ~8 KB that browsers and intermediaries reliably carry. A real invitation is about 0.7–1.2 KB.
 - **Accepted invitations:** `@type` `https://didcomm.org/out-of-band/1.0|1.1/invitation` (and the legacy `did:sov:…;spec/out-of-band/1.x/invitation` form), or `type` `https://didcomm.org/out-of-band/2.0/invitation`.
 - **Ids:** 128 random bits, base64url.
-- **Lifetime:** a new link lives **24 hours**. Its first fetch (by Keyring, a browser or a message preview) extends it to **7 days from its creation**. A link is **not consumed** when fetched, because message previews fetch it; single use is the sender's invitation record's job. `expiresAt` in the `201` is the unfetched expiry.
+- **Lifetime:** a new link lives **24 hours**. Its first fetch (by OpenVTI Keyring, a browser or a message preview) extends it to **7 days from its creation**. A link is **not consumed** when fetched, because message previews fetch it; single use is the sender's invitation record's job. `expiresAt` in the `201` is the unfetched expiry.
 - **Headers:** every answer carries `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `X-Robots-Tag: noindex` and `Referrer-Policy: no-referrer`.
 
 ## Floods
@@ -35,7 +35,7 @@ POST is anonymous, so the limits are what bound abuse:
 
 At the cap, `POST /i` answers `503`. Links already shared keep working, even when the disk is full: a link whose 7-day extension can't be written is still served for the rest of its current lifetime.
 
-**Keyring doesn't call `/i` yet.** The app shares the long link today. When it does call `/i`, falling back to the long link on any answer other than `201` (including `503`, `429` and timeouts) is a **requirement** on that work, not a property of this service. With that fallback, a flood degrades sharing (long links, which some apps cut) but never breaks it; without it, a flood breaks sharing.
+**OpenVTI Keyring doesn't call `/i` yet.** The app shares the long link today. When it does call `/i`, falling back to the long link on any answer other than `201` (including `503`, `429` and timeouts) is a **requirement** on that work, not a property of this service. With that fallback, a flood degrades sharing (long links, which some apps cut) but never breaks it; without it, a flood breaks sharing.
 
 A per-client cap on *stored* links would need client addresses on disk, so it isn't used.
 

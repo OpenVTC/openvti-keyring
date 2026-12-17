@@ -1,6 +1,6 @@
 #!/bin/bash
 # Records the native fingerprint a store build was made for, whether or not the
-# build has over-the-air updates on (staging.yaml, after pod install on iOS).
+# build has over-the-air updates on (the store-build workflow (removed from this repository), after pod install on iOS).
 # ota-publish.yml later refuses to publish a bundle whose fingerprint differs
 # from the one its target build recorded, instead of publishing one no phone is
 # offered.
@@ -14,7 +14,7 @@
 # are put back exactly as they were. A build with OTA off ships unchanged; one
 # with OTA on gets its fingerprint from the OTA step, as before.
 #
-# Exit status (staging.yaml runs this without continue-on-error):
+# Exit status (the store-build workflow (removed from this repository) runs this without continue-on-error):
 #   0  recorded; or the fingerprint could not be computed, which is said as a
 #      warning and sets no `hash` (a later publish for this build is refused,
 #      and the release goes on).

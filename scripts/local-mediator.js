@@ -16,7 +16,7 @@ const {
 } = require("./mediator-lifecycle");
 
 const HELP = `
-yarn mediator — run a local DIDComm mediator for Keyring
+yarn mediator — run a local DIDComm mediator for OpenVTI Keyring
 
   --endpoint <url>  Address the wallet uses to reach the mediator. Skips the
                     tunnel. Debug builds permit cleartext to these hosts only:

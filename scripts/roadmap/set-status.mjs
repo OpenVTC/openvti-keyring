@@ -7,7 +7,7 @@
 // changes nothing.
 //
 //   ROADMAP_TOKEN=$(gh auth token) ROADMAP_PROJECT_ID=PVT_... node scripts/roadmap/set-status.mjs \
-//     --status Testing --shipped-in 276.2 (--names names.txt | --no-names) [--dry-run] keyring-wallet#791 keyring-bifold#723 ...
+//     --status Testing --shipped-in 276.2 (--names names.txt | --no-names) [--dry-run] openvti-keyring#791 keyring-bifold#723 ...
 //
 // Each ref is `repo#N` or `owner/repo#N` (owner defaults to berkmancenter). A pull request stands for the
 // cards it names with `Refs`; an issue stands for itself. Every text it writes, and the title of every card it

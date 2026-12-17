@@ -1,5 +1,5 @@
 /**
- * With disappearing messages on, a contact whose Keyring cannot honour them would get a plain message that never
+ * With disappearing messages on, a contact whose OpenVTI Keyring cannot honour them would get a plain message that never
  * disappears (sendChatText falls back by itself). So the person is asked first, and keeps their text if they would
  * rather not send it.
  */
@@ -98,7 +98,7 @@ beforeEach(() => {
   alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
 })
 
-describe('disappearing messages on, and a contact whose Keyring cannot honour them', () => {
+describe('disappearing messages on, and a contact whose OpenVTI Keyring cannot honour them', () => {
   beforeEach(() => {
     ;(useChatEvents as jest.Mock).mockReturnValue([timer(3600)])
     ;(counterpartySpeaksChat as jest.Mock).mockResolvedValue(false)
@@ -134,7 +134,7 @@ describe('disappearing messages on, and a contact whose Keyring cannot honour th
 
 // Positive controls: with nothing to warn of, a message goes at once.
 describe('nothing to ask', () => {
-  test('disappearing messages on, and a contact whose Keyring honours them', async () => {
+  test('disappearing messages on, and a contact whose OpenVTI Keyring honours them', async () => {
     ;(useChatEvents as jest.Mock).mockReturnValue([timer(3600)])
     ;(counterpartySpeaksChat as jest.Mock).mockResolvedValue(true)
     await typeAndSend(renderChat(), 'see you at noon')
@@ -142,7 +142,7 @@ describe('nothing to ask', () => {
     expect(sendChatText).toHaveBeenCalledWith(expect.anything(), '1', 'see you at noon', {})
   })
 
-  // With the timer off there is nothing to ask, so sending never waits on whether their Keyring speaks chat: that
+  // With the timer off there is nothing to ask, so sending never waits on whether their OpenVTI Keyring speaks chat: that
   // answer never comes here, and the message still goes.
   test('disappearing messages off', async () => {
     ;(useChatEvents as jest.Mock).mockReturnValue([timer(0)])

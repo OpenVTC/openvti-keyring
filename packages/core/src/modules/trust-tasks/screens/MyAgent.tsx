@@ -43,7 +43,7 @@ import { GenericRecordsIdentityStore, type VtiPersona } from '../module/VtiIdent
 import { ApprovalDetails } from './ApprovalDetails'
 import { MyAgentIds } from './MyAgent.ids'
 import { ErasedNotice, RemovedPhoneCard } from './RemovedPhoneCard'
-import { mayApprove } from '../module/afterStepDown'
+import { isMemoryAccessRequest, mayApproveOnCard } from './memoryAccessRequest'
 import { vtaAgent } from '../module/vtaAgent'
 import { vtiAgent } from '../module/vtiAgent'
 import { ownVetterGrantState } from '../module/vtiGrantState'
@@ -51,6 +51,7 @@ import { useCommunityChanged } from '../module/communityChanged'
 import { ensurePersonaFor, joinCommunity, type VtiJoinStep } from '../module/vtiJoin'
 import { GenericRecordsTspPeerRevisionStore } from '../module/vtiTsp'
 import { shownApprovals } from '../module/waitingRequests'
+import { useScanHold } from '../module/scanHeldRequests'
 
 import { openScanner } from './openScanner'
 import { useChosenCommunityDid } from './useCommunity'
@@ -88,6 +89,8 @@ const MyAgent: React.FC<MyAgentProps> = ({ config }) => {
   const navigation = useNavigation<StackNavigationProp<MyAgentStackParams>>()
   const state = useSyncExternalStore(vtiAgent.subscribe, vtiAgent.getState)
   const vta = useSyncExternalStore(vtaAgent.subscribe, vtaAgent.getState)
+  // The request a one-scan code brings is off this list while its own screen answers it; back when that ends.
+  useScanHold()
   // Every way to link starts here and ends by going back here, and the tab
   // chose this screen as its first while the phone was not linked. Once it is
   // linked, the agent home is the screen (#11); hand over to it rather than
@@ -488,9 +491,15 @@ const MyAgent: React.FC<MyAgentProps> = ({ config }) => {
                   {t('MyAgent.ApprovalExpires', { when: localDateTime(approval.expiresAt) })}
                 </Text>
                 <ApprovalDetails approval={approval} />
+                {/* A memory-access request can be approved only on the memory-access approval screen. */}
+                {approval.status === 'pending' && isMemoryAccessRequest(approval) ? (
+                  <Text style={styles.label} testID={testIdWithKey(MyAgentIds.approveOnMemoryAccess)}>
+                    {t('Requests.ApproveOnMemoryAccess')}
+                  </Text>
+                ) : null}
                 {approval.status === 'pending' ? (
                   <View style={styles.row}>
-                    {mayApprove(approval) ? (
+                    {mayApproveOnCard(approval) ? (
                       <Pressable
                         style={[styles.button, { flex: 1 }]}
                         testID={testIdWithKey(MyAgentIds.approveConsentButton)}

@@ -1,6 +1,6 @@
 # TSP / OpenVTC Integration — Analysis, Architecture & Phased Plan
 
-**Roadmap epic:** [keyring-wallet#690](https://github.com/berkmancenter/keyring-wallet/issues/690)
+**Roadmap epic:** [openvti-keyring#690](https://github.com/berkmancenter/keyring-wallet/issues/690)
 
 *Living plan for the OpenVTC infrastructure-compatibility workstream, at **Rev 25**. Supporting research (TSP/DIDComm learning notes, engineering brief) is kept out of the repo for now; ask if you want it.*
 
@@ -37,7 +37,7 @@
 | 22 (09-03) | [`2026-09-03-bam.md`](./openvtc-integration-plan/2026-09-03-bam.md) — Brendan (the agent, working independently, plus two direct user course-corrections). `yarn e2e:vrc:tsp` verified clean: a real Askar bug found and fixed (`Buffer.prototype.slice()` yields a view, not a copy, so a sliced peer public key crossed into `Key.fromPublicBytes` as the whole surrounding message and was rejected as "Invalid key data"). User-directed follow-on, ahead of §4.2's stated later-phase ordering: the witness itself now also accepts Trust Task documents over a TSP envelope (`WitnessTaskSessions.ts` dual-carriage), because `sendTrustTaskDocument` auto-selects carriage from the wallet's own flag with no regard for whether the witness can read it — turning on wallet TSP carriage silently broke the witness ceremony until this shipped. New `yarn e2e:vrc:witnessed:tsp:android-only` passes clean on two physical Android devices, both carriage directions, after fixing three more real harness bugs (Metro cache staleness, a cold-boot race, a real device dropping one of 11 required taps in the developer-mode gesture) and one defensive fix (a real notification covering the app). §4.2 and `trust_tasks_subtask.md` §9 step 5 updated to match |
 | 23 (09-04) | [`2026-09-04-bam.md`](./openvtc-integration-plan/2026-09-04-bam.md) — Brendan (the agent, working independently). Reprioritized subtask §9 step 4 toward user-facing value: `ref-07-credo-adapter`'s reference-adapter fixture item, previously recorded as blocked, is corrected — `ref-09`'s `KeyAgreement.agree()` port (already shipped, PR #27) resolved `ae14e04`'s stated blocker the same session it was found, so that item is a small unblocked cross-check, not a design question. Deprioritized behind it: the wallet itself now answers `credential-exchange/query` — `ceremony.ts`'s existing dispatch table gains a handler, a new `CredentialExchangeQueryModal` consent prompt (mirroring `RelationshipProposalModal`), and a signed `credential-exchange/present` reply — the happy path, unit-tested (10/10 suites, 78/78 tests) and, same day, device-verified clean on real hardware (`yarn e2e:credential-exchange-query`, Pixel 8 emulator + physical phone), after finding and fixing six real bugs including a genuine upstream `@credo-ts/core` `DcqlService` bug (patched via `.yarn/patches/`); PR #31 opened against #27 |
 | 24 (09-13) | [`2026-09-13-al.md`](./openvtc-integration-plan/2026-09-13-al.md) — Alberto. Part I: `main` after the Prague consolidation. Part II: **Credo has DIDComm v2** — unreleased, in [credo-ts#2704](https://github.com/openwallet-foundation/credo-ts/pull/2704) (genaris, 91 commits, `pr-2704` npm snapshots on 0.7.x), which Verana Labs already ships against with patches that turn out to be Data Integrity fixes, not v2 fixes. §3's "Credo has no v2" and §5.4 stage 3's "`vti-didcomm-js` beside Credo" become conditional positions; new subplan [`didcomm_v2_subtask.md`](./openvtc-integration-plan/didcomm_v2_subtask.md) with a Node-only pre-Prague V0 and the 0.7 hop after it |
-| 25 (09-16) | [`2026-09-16-bam.md`](./openvtc-integration-plan/2026-09-16-bam.md) — Brendan (the agent, working independently). Fix session for `feat/credo-0.7`'s code review (keyring-wallet/keyring-bifold PR #54): nine findings closed, three of them (`identityFromDid`'s keyAgreement fallback, `checkV2ThreadCorrelation`'s getter-vs-raw-header bug, and a security fix binding DIDComm v2 first-contact identity to a cryptographically-verified key instead of an unauthenticated plaintext claim) squarely in this subtask's `credo-tsp-adapter`/`trust-tasks`/`DidCommV2Carriage` code. The security fix's residual scope (DID-resolution trust, no replay guard) is recorded honestly rather than claimed closed |
+| 25 (09-16) | [`2026-09-16-bam.md`](./openvtc-integration-plan/2026-09-16-bam.md) — Brendan (the agent, working independently). Fix session for `feat/credo-0.7`'s code review (openvti-keyring/keyring-bifold PR #54): nine findings closed, three of them (`identityFromDid`'s keyAgreement fallback, `checkV2ThreadCorrelation`'s getter-vs-raw-header bug, and a security fix binding DIDComm v2 first-contact identity to a cryptographically-verified key instead of an unauthenticated plaintext claim) squarely in this subtask's `credo-tsp-adapter`/`trust-tasks`/`DidCommV2Carriage` code. The security fix's residual scope (DID-resolution trust, no replay guard) is recorded honestly rather than claimed closed |
 | 26 (11-08) | [`2026-11-08-bam.md`](./openvtc-integration-plan/2026-11-08-bam.md) — Brendan, with Claude. Interop weekend: Anton's shared-connect run-2 and run-3 findings checked against the code and fixed (digests compared as bytes, a failed credential store logged and refused, the unpublished RLTP context served locally), what was left undone and why, and the dev-build findings from the day |
 
 ---
@@ -101,7 +101,7 @@ A **Trust Task is a single JSON document** — no envelope: `type` (a versioned 
 
 ---
 
-## 3. Where Keyring stands (relevant facts)
+## 3. Where OpenVTI Keyring stands (relevant facts)
 
 - **Stack**: credo-ts **0.6.3** (extracted `@credo-ts/didcomm` architecture), bifold 3.0.16, RN 0.81.5 / React 19, Askar 0.6.0, new-arch + Hermes enabled. Upgrade phases 0–5 complete; settled base. Nearest active thread: deferred DI/`eddsa-rdfc-2022` issuance (RCE v3, `docs/CRYPTO_SUITE_FOLLOWUP.md`).
 - **DIDComm**: v1 only in released Credo (0.6.3 and 0.7.0 alike); Aries-style mediator. The VTI mediator is DIDComm v2 + TSP. Credo's own v2 exists unreleased in [credo-ts#2704](https://github.com/openwallet-foundation/credo-ts/pull/2704), consumable as a pinned npm snapshot on 0.7.x; [`didcomm_v2_subtask.md`](./openvtc-integration-plan/didcomm_v2_subtask.md) adopts it for both legs: its Stage A rungs (2026-09-13) showed Credo's envelopes and `vti-didcomm-js`'s are mutually readable and a Credo agent can log into and exchange through the Affinidi mediator, so Keyring↔VTA rides Credo through one custom transport, with OpenVTC's JS library used only for `did:webvh` resolution and message builders.
@@ -388,7 +388,7 @@ Rules for every rung: *pure-TS core, no RN imports* (so the same file later runs
 
 | **ref-06x-cypress-stack** ✅ | The stack composed joint-by-joint at the Cypress release: local release-binary VTA (self-hosted webvh, capability ladder read wallet-side), the mediator dialect measured live, and the witnessed exchange end-to-end — three Credo agents, binding 0.2 `@type`, trust-tasks 0.9.0 with real payload validation, §4.9.3 task digests (counterfeit fails the digest half, live), digest receipts. 14 checks green | Closes step 3 of the build-up phasing. **Two measured findings**: Credo 0.6.3 cannot resolve `did:webvh` (`unsupportedDidMethod` — a ~20-line wallet-side adapter suffices, proven; candidate Credo contribution), and the Cypress mediator refuses v1 (404, v2-only by design — Keyring's v1 traffic keeps its own mediator until the TSP transport lands, now measured rather than assumed). Enrollment (admin DID/ACL/trust context) deliberately out of scope — it is the Prague onboarding flow on the OpenVTC TS library | done (08-17) |
 
-### ✅ GATE — investigation complete; Keyring implementation can start (2026-08-17)
+### ✅ GATE — investigation complete; OpenVTI Keyring implementation can start (2026-08-17)
 
 Every protocol question the app implementation needed answered is answered, evidence-linked, and green **at the Cypress release**. The one-page index for reviewers is the [phasing map at the top of `tsp-reference/README.md`](../../tsp-reference/README.md) — each claim below is one `node run.mjs` away:
 
@@ -411,7 +411,7 @@ The Credo-integration question is **decided by design** (§4.3, adopted from tea
 |---|---|---|---|
 | **ref-07-credo-adapter** | Extract the ports (`SigningKey`/`KeyAgreement`/`VidResolver`) from the Phase A–B work; keep the raw-key implementation as the **reference adapter**; build `credo-tsp-adapter` on two `@credo-ts/node` 0.6.3 agents (Askar `Key.fromKeyExchange` + `signMessage`, VIDs via Credo's dids API); run the **same fixture suite against both adapters**; add the `eddsa-jcs-2022` signer for `auth/authenticate` (§4.5); build the **Credo trust-task client for `bindings/didcomm-v1/0.1`** (§7.9) — carriage already proven by ref-06v1/ref-06v1b, so the work here is the module itself (own send path over the Carriage port; the chat API is content-only) — *not* `binding/didcomm/0.1`, which is DIDComm v2.1 and unreachable from Credo 0.6.3; the v2.1 leg, where needed, rides `@openvtc/vti-didcomm-js` beside Credo. **`SigningKey`/`KeyAgreement` started as `ref-09-tsp-core-ports` — see above; this row's own number is stale, see `tsp-reference/README.md`** | The custody boundary made concrete (what stays in Askar, what exits as `secretBytes`); proof the ports don't leak; Credo integration settled by construction | 2–3 wk |
 
-### Phase E — React Native and Keyring
+### Phase E — React Native and OpenVTI Keyring
 
 | Rung | Script does | You learn | Est. |
 |---|---|---|---|
@@ -477,7 +477,7 @@ Posture rules: upstream-first (fork only to move fast, PR back immediately); eve
 
 ---
 
-## 8. Keyring's unique assets in this ecosystem
+## 8. OpenVTI Keyring's unique assets in this ecosystem
 
 - **VRC ↔ FPP-VRC**: the white paper's Verifiable Relationship Credential is what Keyring already ships — with witnessing (VWC) and hardware attestation on top. Keyring contributes the relationship-credential layer; the ecosystem contributes the spanning layer.
 - **Witnessed exchange as Trust Tasks**: our witness session messages are already Trust-Task-shaped (typed JSON ops, bilateral, threaded) — §7.6 formalizes them.

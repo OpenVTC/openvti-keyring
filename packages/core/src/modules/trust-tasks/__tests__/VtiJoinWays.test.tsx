@@ -24,7 +24,7 @@ import { registerHiddenVetting, type HiddenVettingSeam } from '../screens/hidden
 
 jest.mock('@bifold/credo-tsp-adapter', () => ({}))
 jest.mock('../../vrc/vrc-biometric', () => ({
-  requestBiometricConfirmationWithUI: jest.fn(async () => ({ success: true, reason: 'confirmed' })),
+  requestOwnerConfirmationWithUI: jest.fn(async () => ({ success: true, reason: 'confirmed' })),
 }))
 const mockEnsurePersona = jest.fn(async () => ({ did: 'did:webvh:QmPersona:p' }))
 const mockReadJoinState = jest.fn(async (): Promise<unknown> => ({ kind: 'none' }))
@@ -130,7 +130,7 @@ describe('Join, at manifest 0.3', () => {
   }
 
   // IN-264: a community that runs private (hidden) vetting refuses named
-  // statements. Keyring started named vetting for it anyway, and the join was
+  // statements. OpenVTI Keyring started named vetting for it anyway, and the join was
   // turned down with no reason the person could see.
   describe('a community that runs private vetting', () => {
     const privateVetting = {
@@ -577,7 +577,7 @@ describe('Join, at manifest 0.3', () => {
     const tree = await toAsks({ wire: '0.3', accepting: true, ways: [memberCredential] })
     expect(tree.queryByTestId(id('JoinStart'))).toBeNull()
     expect(tree.queryByTestId(id('JoinGoInvited'))).toBeNull()
-    // It is one Keyring can't use yet: one line, the way itself behind "See them".
+    // It is one OpenVTI Keyring can't use yet: one line, the way itself behind "See them".
     expect(tree.getByTestId(id('JoinWaysOthers'))).toBeTruthy()
     fireEvent.press(tree.getByTestId(id('JoinWaysOthersToggle')))
     expect(tree.getByTestId(id('JoinWay_member-credential'))).toHaveTextContent(/Join\.Ways\.CredentialNotYet/)

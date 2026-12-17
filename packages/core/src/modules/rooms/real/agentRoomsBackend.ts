@@ -144,6 +144,8 @@ export function createAgentRoomsBackend(agent: Agent, options: { mediatorDid?: s
     consentHolds: storedConsentHolds(() => vtaAgent.agentAddress()),
     // A watched room's change, pushed by the linked agent on this phone's own channel: no identity switch to hear it.
     onRoomSignal: (listener) => vtaAgent.onRoomSignal(listener),
+    // The session to the agent renewed: a watch asked on the old socket may never be answered.
+    onAgentSessionRenewed: (listener) => vtaAgent.onSessionRenewed(listener),
     // A read marker moved on another of the person's devices, pushed the same way.
     onRoomReadMarkerMoved: (listener) => vtaAgent.onRoomReadMarkerMoved(listener),
     // The agent's last answer, asked again behind the session's first work (agentLastKnownSwitch.ts); the stamp
@@ -160,12 +162,21 @@ export function createAgentRoomsBackend(agent: Agent, options: { mediatorDid?: s
           options?.timeoutMs,
           undefined,
           undefined,
-          options?.waitForConsent === undefined && !options?.inView
+          options?.waitForConsent === undefined && !options?.inView && !options?.personStarted
             ? undefined
             : {
                 ...(options?.waitForConsent === undefined ? {} : { waitForConsent: options.waitForConsent }),
-                // The open room's read: it may go ahead of the queue (vtaReadLane VTA_ROOM_IN_VIEW_FIRST).
-                ...(options?.inView ? { priority: { first: false, inView: true } } : {}),
+                // The open room's read (vtaReadLane VTA_ROOM_IN_VIEW_FIRST), or a step of an action the person started
+                // (VTA_PERSON_ACTION_FIRST): either may go ahead of the queue.
+                ...(options?.inView || options?.personStarted
+                  ? {
+                      priority: {
+                        first: false,
+                        ...(options.inView ? { inView: true } : {}),
+                        ...(options.personStarted ? { person: true } : {}),
+                      },
+                    }
+                  : {}),
               }
         )
       } catch (error) {
@@ -231,7 +242,7 @@ export function createAgentRoomsBackend(agent: Agent, options: { mediatorDid?: s
       // A removal keeps the identity, and the rooms listing skips its community (`communities`), so its rooms came
       // back from the agent's keys: "Rooms · 3 rooms" after First VTC removed the member (277.7, 11-03). The keys name
       // the identity, not the community, so an identity still a member of another community keeps all its rooms: never
-      // one Keyring makes (one per community, VtaClient `ensurePersona`), possibly one another client made and adopted.
+      // one OpenVTI Keyring makes (one per community, VtaClient `ensurePersona`), possibly one another client made and adopted.
       const memberships = await communityStore.listMemberships()
       const member = new Set(memberships.filter((m) => !m.removal).map((m) => m.personaDid))
       const removed = memberships.filter((m) => m.removal && !member.has(m.personaDid)).map((m) => m.personaDid)

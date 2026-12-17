@@ -8,6 +8,7 @@
  * @module trust-tasks/screens/OtherAgentsRequests
  */
 import { useAgent } from '@bifold/react-hooks'
+import { useNavigation } from '@react-navigation/native'
 import React, { useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
@@ -16,8 +17,10 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons'
 import Button, { ButtonType } from '../../../components/buttons/Button'
 import { ThemedText } from '../../../components/texts/ThemedText'
 import { useTheme } from '../../../contexts/theme'
+import { Screens } from '../../../types/navigators'
 import { testIdWithKey } from '../../../utils/testable'
 import { vtaAgent } from '../module/vtaAgent'
+import { openVtaScreen } from '../module/vtiLinks'
 import { waitingRequests } from '../module/waitingRequests'
 
 import { agentDisplayName, withAgentName } from './agentName'
@@ -58,6 +61,7 @@ export const OtherAgentsRequests: React.FC<{ shape: 'rows' | 'line' }> = ({ shap
   const { agent } = useAgent()
   const { ColorPalette } = useTheme()
   const waiting = useOtherAgentsWaiting()
+  const navigation = useNavigation() as unknown as Parameters<typeof openVtaScreen>[0]
   const styles = StyleSheet.create({
     card: { backgroundColor: ColorPalette.brand.secondaryBackground, borderRadius: 8, padding: 16, gap: 8 },
     row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
@@ -88,10 +92,13 @@ export const OtherAgentsRequests: React.FC<{ shape: 'rows' | 'line' }> = ({ shap
     )
   }
 
-  if (!waiting.length) return null
+  // An agent that no longer exists, with nothing waiting, is not listed here: it is left to Agent settings, whose
+  // "Other agents" row unlinks it. One that only could not be reached is still listed, with its Unlink.
+  const rows = waiting.filter((o) => !(o.gone && o.count === 0))
+  if (!rows.length) return null
   return (
     <View style={{ gap: 8 }} testID={testIdWithKey('RequestsOtherAgents')}>
-      {waiting.map((o) => (
+      {rows.map((o) => (
         <View key={o.vtaDid} style={styles.card} testID={testIdWithKey(`RequestsOther_${o.vtaDid}`)}>
           <ThemedText variant="bold">
             {o.gone
@@ -106,6 +113,18 @@ export const OtherAgentsRequests: React.FC<{ shape: 'rows' | 'line' }> = ({ shap
               buttonType={ButtonType.Secondary}
               onPress={() => switchTo(o.vtaDid)}
               testID={testIdWithKey(`RequestsSwitch_${o.vtaDid}`)}
+            />
+          ) : null}
+          {/* An agent that cannot be reached (its address not found at every start: run 1 on 283, M5) can be unlinked
+              from here, through Agent settings' own confirmation under "Other agents" (in My VTA, from Requests in the
+              My Agent tab). One found gone, with nothing waiting, is no longer listed on Requests at all: it is left
+              to Agent settings; unreachable ones stay here. */}
+          {!o.reachable ? (
+            <Button
+              title={t('VtaLink.Unlink')}
+              buttonType={ButtonType.Secondary}
+              onPress={() => openVtaScreen(navigation, Screens.VtaAgentSettings)}
+              testID={testIdWithKey(`RequestsUnlink_${o.vtaDid}`)}
             />
           ) : null}
         </View>

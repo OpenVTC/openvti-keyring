@@ -73,7 +73,7 @@ export async function rotatePersonaKeys(
   store: { setPersona(persona: VtiPersona): Promise<void> },
   persona: VtiPersona
 ): Promise<{ persona: VtiPersona; publicKeys: string[] }> {
-  await port.task(ROTATE_KEYS_TASK, { did: persona.did, label: 'Keys rotated from Keyring after a lost phone' })
+  await port.task(ROTATE_KEYS_TASK, { did: persona.did, label: 'Keys rotated from OpenVTI Keyring after a lost phone' })
   const [keyAgreement, signing] = await Promise.all([
     port.borrowKey(persona.vtaKeyIds.keyAgreement),
     port.borrowKey(persona.vtaKeyIds.signing),

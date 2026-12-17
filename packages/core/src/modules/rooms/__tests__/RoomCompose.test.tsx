@@ -87,6 +87,9 @@ describe('a kept draft', () => {
 
   // Navigating to a room already in the stack updates the screen's params rather than mounting it afresh.
   test("a screen reused for another room drops the last room's words", async () => {
+    // Only a room the member has joined has a composer.
+    const { token } = await mockService!.previewOffer('o1')
+    await mockService!.acceptOffer(token)
     const tree = show(PLANNING)
     await waitFor(() => expect(tree.getByTestId(id('RoomComposerInput')).props.value).toBe('Half a post'))
     await type(tree, 'Half a post, finished')
@@ -236,10 +239,10 @@ describe('posting to a room', () => {
       throw new Error('timed out waiting for the agent')
     })
     const tree = show(PLANNING)
-    await type(tree, 'Testing a message from Keyring')
+    await type(tree, 'Testing a message from OpenVTI Keyring')
     await send(tree)
     // No pull and no wait for the next poll: a failure that was not a refusal reads the room once more.
-    await waitFor(() => expect(tree.getAllByText('Testing a message from Keyring')).toHaveLength(1))
+    await waitFor(() => expect(tree.getAllByText('Testing a message from OpenVTI Keyring')).toHaveLength(1))
     expect(tree.queryByTestId(id('RoomPostNotSent'))).toBeNull()
   })
 

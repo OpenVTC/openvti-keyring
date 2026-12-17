@@ -28,6 +28,7 @@ import { useChatExpirySweep } from '../modules/chat/expiry'
 import { useChatRetentionSweep } from '../modules/chat/retention'
 import { vtaAgent } from '../modules/trust-tasks/module/vtaAgent'
 import { isLinkOnline, useAgentPresence } from '../modules/trust-tasks/module/vtaPresence'
+import { isAgentConnectEnabled } from '../modules/connected-agents/agentConnectFlag'
 import { myAgentTabBadge, useWaitingRequestsCount } from '../modules/trust-tasks/module/waitingRequests'
 import { SiblingNoticeHost } from '../modules/trust-tasks/screens/SiblingNoticeHost'
 import { StepUpAskHost } from '../modules/trust-tasks/screens/StepUpAskHost'
@@ -36,7 +37,7 @@ import {
   isMessagesLink,
   keyringAgentLinkKind,
   linkForLog,
-  myAgentLinkParams,
+  myAgentLinkRoute,
 } from '../modules/trust-tasks/module/vtiLinks'
 import { linkNoticeToast, openKeyringLink, type KeyringLinkNotice } from '../modules/trust-tasks/module/keyringLinkOpen'
 import { useVtiCardVault } from '../modules/trust-tasks/module/vtiCardVault'
@@ -69,6 +70,8 @@ import ContactStack from './ContactStack'
 import CredentialStack from './CredentialStack'
 import MessageStack from './MessageStack'
 import MyAgentStack from './MyAgentStack'
+import { openOutsideAgentCode } from './outsideAgentCode'
+import { useForgetExpiredAgentCode } from './useForgetExpiredAgentCode'
 import SettingStack from './SettingStack'
 import { BaseTourID } from '../types/tour'
 import QRCodeExchangeSlider from '../modules/vrc/components/QRCodeExchangeSlider'
@@ -86,6 +89,7 @@ const TabStack: React.FC = () => {
   const { assertNetworkConnected } = useNetwork()
   const { TabTheme, TextTheme, Assets, NavigationTheme, GradientTheme } = useTheme()
   const [store, dispatch] = useStore()
+  useForgetExpiredAgentCode(store.authentication.didAuthenticate)
   const { agent } = useAgent()
   // Disappearing messages: due ones are deleted here, once unlocked, on each return to the foreground, and every minute.
   useChatExpirySweep(agent)
@@ -172,7 +176,9 @@ const TabStack: React.FC = () => {
   // number (rooms in Messages, R1).
   const totalUnread = peopleUnread + useRoomsUnreadCount()
   // Requests waiting for this phone's decision: said on the tab, wherever the person is.
-  const myAgentBadge = myAgentTabBadge(useWaitingRequestsCount(), t)
+  // Agent connect's switch, read once when the tabs mount (as the stacks read it): the tab is named for what it opens on.
+  const [agentConnect] = React.useState(isAgentConnectEnabled)
+  const myAgentBadge = myAgentTabBadge(useWaitingRequestsCount(), t, agentConnect)
   const styles = StyleSheet.create({
     tabBarIcon: {
       flex: 1,
@@ -222,8 +228,22 @@ const TabStack: React.FC = () => {
         return
       }
 
-      // An agent enrolment offer (keyring://vta/enrol?o=…), a community
-      // invitation (keyring://vti/invitation?c=…), a vetter's ticket
+      // A code for connecting an agent (agentCode.ts), before the agent links below, which would say it can't be used:
+      // to the AI agents tab, through the main stack as they are. Nothing is sent for it here.
+      if (
+        openOutsideAgentCode(
+          deepLink,
+          navigation as unknown as { navigate: (name: string, params?: object) => void },
+          t,
+          toastBottomOffset
+        )
+      ) {
+        dispatch({ type: DispatchAction.ACTIVE_DEEP_LINK, payload: [undefined] })
+        return
+      }
+
+      // An agent enrolment offer (openvti://vta/enrol?o=…), a community
+      // invitation (openvti://vti/invitation?c=…), a vetter's ticket
       // (vetting-ticket:?…) or a bare DID the phone's camera opened through
       // the `did` scheme — ours, not DIDComm OOB links. The same routing the
       // scanner and the paste screen use, and the person is told what
@@ -238,11 +258,11 @@ const TabStack: React.FC = () => {
               // tabs pops whatever sits above them, so the screen a link opens
               // comes to the top. Navigating the tabs alone left it underneath
               // an open modal, where the person could not see it had worked.
-              (destination) =>
-                (navigation as unknown as { navigate: (name: string, params?: object) => void }).navigate(
-                  Stacks.TabStack,
-                  { screen: TabStacks.MyAgentStack, params: myAgentLinkParams(destination) }
-                ),
+              // The My Agent tab, or "My VTA" under Settings with agent connect on (§7.8).
+              (destination) => {
+                const { name, params } = myAgentLinkRoute(destination)
+                ;(navigation as unknown as { navigate: (name: string, params?: object) => void }).navigate(name, params)
+              },
               (notice: KeyringLinkNotice) => {
                 if (notice.kind === 'unusable') logger.warn(`agent link not usable: ${notice.message ?? 'unreadable'}`)
                 const toast = linkNoticeToast(notice, t, toastBottomOffset)
@@ -577,7 +597,7 @@ const TabStack: React.FC = () => {
                       fontWeight: focused ? TextTheme.bold.fontWeight : TextTheme.normal.fontWeight,
                     }}
                   >
-                    {t('TabStack.MyAgent')}
+                    {agentConnect ? t('TabStack.AiAgents') : t('TabStack.MyAgent')}
                   </Text>
                 )}
               </View>

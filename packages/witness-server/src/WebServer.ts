@@ -17,7 +17,7 @@
  *   GET  /network-runtime.js → Bundled Three.js runtime (from network-ui module)
  *   GET  /berkolator       → Witness visualisation (Berkolator)
  *   GET  /connect          → Universal-link fallback for users without the app
- *   GET  /logo.png         → Keyring logo asset
+ *   GET  /logo.png         → OpenVTI Keyring logo asset
  *   GET  /api/issuer       → Issuer DID info (JSON)
  *   POST /api/verify       → Verify a VWC (JSON)
  *   GET  /api/issued       → Paginated issued-credential list (JSON)

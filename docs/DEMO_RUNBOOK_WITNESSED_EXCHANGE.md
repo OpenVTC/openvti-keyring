@@ -1,6 +1,6 @@
 # Demo runbook — the witnessed relationship exchange (Trust Task dialect)
 
-What a human drives on two phones to show the full Keyring flow: one-tap
+What a human drives on two phones to show the full OpenVTI Keyring flow: one-tap
 relationship consent → hardware-attested, witnessed credential exchange →
 both contacts marked *Witnessed + Secure Exchange*. Rehearsed green on real
 devices (Samsung + iPhone) on 2026-08-20; the automated equivalent is

@@ -4,8 +4,8 @@
  * jest runs on Node, whose `URL` is WHATWG. The app runs React Native's own `URL` class (0.81,
  * Libraries/Blob/URL.js), which appends `/` to a URL with no `?` or `#`, so the `pathname` of
  * `https://link.trustoverip.org/vti/flow/shared-connect` is `/vti/flow/shared-connect/` on a phone. The WP9 live run
- * (2026-11-07, Android emulator) read a code Keyring showed: its link carried `_type=/vti/flow/shared-connect//0.1`,
- * which Keyring's own reader then takes as an unknown flow ("update the app"). Every test here passed under Node's URL
+ * (2026-11-07, Android emulator) read a code OpenVTI Keyring showed: its link carried `_type=/vti/flow/shared-connect//0.1`,
+ * which OpenVTI Keyring's own reader then takes as an unknown flow ("update the app"). Every test here passed under Node's URL
  * before the fix; these run the same code with React Native's class installed as the global, as the app has it.
  */
 import file from './fixtures/trigger-link-vectors.json'
@@ -53,7 +53,7 @@ describe("the phone's URL (the control: without it nothing here could fail)", ()
   })
 })
 
-describe('the code Keyring shows, built on a phone', () => {
+describe('the code OpenVTI Keyring shows, built on a phone', () => {
   test.each([
     ['Node', () => undefined],
     ['React Native', onDevice],
@@ -64,7 +64,7 @@ describe('the code Keyring shows, built on a phone', () => {
     )
   })
 
-  test("and Keyring's own reader, also on the phone, takes it as shared-connect", () => {
+  test("and OpenVTI Keyring's own reader, also on the phone, takes it as shared-connect", () => {
     onDevice()
     setSharedConnectEnabled(true)
     const read = readTrigger(buildSharedConnectLink({ from: ME, id: ENACTMENT, exp: EXP }), {
@@ -153,7 +153,7 @@ describe("a link's own host, the same under both URLs", () => {
 
 /**
  * A crafted `_type` against the wrong-host check. The `_type` a link carries is split by `parseType`, as on main; the
- * fix changes only how Keyring's own flow URI (`typeBase`) is read, so each of these must come out as it did on main
+ * fix changes only how OpenVTI Keyring's own flow URI (`typeBase`) is read, so each of these must come out as it did on main
  * under Node's URL, and the same under the phone's. Exact reasons, so a decoy that read as ours would show here as an
  * accept, and a wrong-host that read as unknown-flow (or the reverse) as the other reason.
  */
@@ -201,7 +201,7 @@ describe('a crafted `_type` is refused, the same under both URLs', () => {
       expect(readTrigger(link(type), { channel: 'scan', now: EXP - 300 })).toMatchObject({ outcome: 'reject', reason })
     })
 
-    test('and the link as Keyring builds it, relative or absolute, is accepted (the control for the rows above)', () => {
+    test('and the link as OpenVTI Keyring builds it, relative or absolute, is accepted (the control for the rows above)', () => {
       install()
       setSharedConnectEnabled(true)
       for (const type of [`${PATH}/0.1`, `https://${HOST}${PATH}/0.1`]) {
@@ -214,7 +214,7 @@ describe('a crafted `_type` is refused, the same under both URLs', () => {
   })
 })
 
-describe("Keyring's own flow URIs read as Node's URL reads them (what main compared against)", () => {
+describe("OpenVTI Keyring's own flow URIs read as Node's URL reads them (what main compared against)", () => {
   const bases = [
     SIGN_IN_FLOW,
     VTA_CLAIM_FLOW,

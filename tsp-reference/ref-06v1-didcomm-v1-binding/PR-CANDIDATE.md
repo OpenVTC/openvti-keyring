@@ -82,7 +82,7 @@ lifts the constraint is noticed):
 - `tsp-reference/ref-06v1b-mediated/` — the same carriage through a production
   Aries mediator (7 checks)
 
-in `berkmancenter/keyring-wallet`, branch `doc/tsp-plan`.
+in `OpenVTC/openvti-keyring`, branch `doc/tsp-plan`.
 
 ### Out of scope, flagged for follow-up
 

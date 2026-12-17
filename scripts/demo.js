@@ -21,7 +21,7 @@ const { join } = require('node:path')
 const { DEFAULT_PORT, defaultEndpointFor, envPath, startMediator, writeMediatorUrl } = require('./mediator-lifecycle')
 
 const appDir = join(__dirname, '..', 'app')
-const APP_ID = 'asml.bkc.harvard.wallet'
+const APP_ID = 'org.openvti.keyring'
 const DEFAULT_METRO_PORT = 8081
 
 const HELP = `

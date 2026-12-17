@@ -1,4 +1,4 @@
-# Keyring Wallet — Upstream Sync & Upgrade Progress
+# OpenVTI Keyring Wallet — Upstream Sync & Upgrade Progress
 
 > **Purpose of this file**: hand-off document so any agent/human can resume the upgrade
 > effort with zero conversation context. Update it at every phase gate and whenever a
@@ -56,7 +56,7 @@ patch, animo pex + sphereon pex patches (same ones we carry).
 
 ## 4. Repo topology & baselines
 
-- Parent repo: `berkmancenter/keyring-wallet` (this repo). Yarn 4 workspaces: `app`, `packages/*`
+- Parent repo: `OpenVTC/openvti-keyring` (this repo). Yarn 4 workspaces: `app`, `packages/*`
   (only `packages/bcsc-core` — to be dropped). `bifold/` is a nested git repo
   (gitlink in parent) → `berkmancenter/keyring-bifold`.
 - `@bifold/*` deps resolve via `portal:bifold/packages/*` in root package.json resolutions.
@@ -161,7 +161,7 @@ babel/metro/jest configs, `.env.sample`.
   - [x] Android debug APK builds (`cd app/android && ./gradlew assembleDebug`)
   - [x] iOS simulator app builds (`cd app/ios && xcodebuild -workspace AriesBifold.xcworkspace
 -scheme AriesBifold -configuration Debug -sdk iphonesimulator -derivedDataPath build/e2e-dd build`)
-        → product is `KeyRing.app`. DO NOT pass CODE_SIGNING_ALLOWED=NO: it strips the keychain
+        → product is `OpenVTIKeyring.app`. DO NOT pass CODE_SIGNING_ALLOWED=NO: it strips the keychain
         entitlements and the app fails onboarding with "Error code 1001 … required entitlement".
   - [x] **Android onboarding smoke passes** (fresh install → GetStarted → PIN explainer →
         PIN → biometry Continue → wallet naming → R-Card form → main tabs).

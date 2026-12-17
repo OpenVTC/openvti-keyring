@@ -8,7 +8,7 @@ Pod::Spec.new do |s|
   s.summary      = package["description"]
   s.homepage     = package["homepage"]
   s.license      = package["license"]
-  s.authors      = { "Keyring" => "https://github.com/berkmancenter/keyring-bifold" }
+  s.authors      = { "OpenVTI Keyring" => "https://github.com/berkmancenter/keyring-bifold" }
 
   # App Attest is iOS 14+, and without it this module can advertise but never
   # produce a signature the witness would accept — so 14.0 is the real floor,

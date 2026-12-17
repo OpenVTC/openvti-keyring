@@ -41,7 +41,7 @@ export function deviceLog({ platform, udid }, sinceMs) {
   const at = `${start.getFullYear()}-${p(start.getMonth() + 1)}-${p(start.getDate())} ${p(start.getHours())}:${p(start.getMinutes())}:${p(start.getSeconds())}`;
   return execFileSync(
     'xcrun',
-    ['simctl', 'spawn', udid, 'log', 'show', '--start', at, '--style', 'compact', '--info', '--debug', '--predicate', 'process == "KeyRing" OR subsystem == "com.facebook.react.log"'],
+    ['simctl', 'spawn', udid, 'log', 'show', '--start', at, '--style', 'compact', '--info', '--debug', '--predicate', 'process == "OpenVTIKeyring" OR subsystem == "com.facebook.react.log"'],
     { encoding: 'utf8', maxBuffer: 128 * 1024 * 1024 }
   );
 }

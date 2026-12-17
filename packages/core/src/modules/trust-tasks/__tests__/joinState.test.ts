@@ -86,6 +86,41 @@ describe('recording a submission', () => {
     })
   })
 
+  // A failed read keeps the notices already seen.
+  it('carries the notices already seen to the next request; a failed read writes nothing over them', async () => {
+    const removal = {
+      code: 'adminRemoved' as const,
+      decidedBy: 'did:webvh:Qm:admin',
+      decidedAt: '2026-09-24T04:59:30Z',
+      disposition: 'tombstone' as const,
+      noticeId: 'urn:uuid:n3',
+    }
+    const ended = sent({ acknowledgedAt: 't', status: 'approved', removal, removalNoticesSeen: ['urn:uuid:n1'] })
+    const next = { communityDid: COMMUNITY, personaDid: PERSONA, withInvitation: false, via: 'join' as const }
+
+    const readable = memoryStore({ submission: ended })
+    await recordSent(readable.store, next, NOW)
+    expect(readable.current()).toEqual({
+      ...next,
+      sentAt: NOW.toISOString(),
+      removalNoticesSeen: ['urn:uuid:n1', 'urn:uuid:n3'],
+    })
+
+    const other = memoryStore({ submission: { ...ended, personaDid: 'did:webvh:Qm:vta.example:other' } })
+    await recordSent(other.store, next, NOW)
+    expect(other.current()).toEqual({ ...next, sentAt: NOW.toISOString() })
+
+    const saveSubmission = jest.fn(async () => undefined)
+    const unreadable = {
+      getSubmission: jest.fn(async () => {
+        throw new Error('storage unavailable')
+      }),
+      saveSubmission,
+    } as unknown as VtiCommunityStore
+    await expect(recordSent(unreadable, next, NOW)).rejects.toThrow('storage unavailable')
+    expect(saveSubmission).not.toHaveBeenCalled()
+  })
+
   it('counts a refusal as an answer, and no answer as none', async () => {
     const { store, current } = memoryStore({ submission: sent() })
     await recordAnswer(store, COMMUNITY, { refusal: new Error('vtiAgent: the community did not answer (submit)') })
@@ -232,6 +267,39 @@ describe('where a join stands', () => {
       kind: 'removed',
       at: '2026-09-24T04:30:00Z',
     })
+  })
+
+  // Approved, then removed before the card came: the community answers the
+  // request as approved for good, so the removal notice kept on it ends it, and
+  // the screen offers to join again. Without one it waits for the card.
+  it('removed, when the identity of an approved request was removed before its card came; else as its status says', async () => {
+    const removal = {
+      code: 'adminRemoved' as const,
+      decidedBy: 'did:webvh:Qm:admin',
+      decidedAt: '2026-09-24T04:59:30Z',
+      disposition: 'tombstone' as const,
+      noticeId: 'urn:uuid:n2',
+    }
+    const asked = jest.fn(async () => undefined)
+    const approved = sent({ acknowledgedAt: '2026-09-24T04:59:05Z', requestId: 'r1', status: 'approved' })
+    const ended = memoryStore({ submission: { ...approved, removal } }).store
+    await expect(readJoinState(agent, COMMUNITY, { communityStore: ended, status: asked })).resolves.toEqual({
+      kind: 'removed',
+      at: '2026-09-24T04:59:30Z',
+    })
+    // Only an approved request is ended: one still pending reads as pending, and is asked about as before.
+    const pendingPoll = jest.fn(async () => ({ requestId: 'r1', status: 'pending' as const }))
+    const open = memoryStore({ submission: { ...approved, status: 'pending', removal } }).store
+    await expect(readJoinState(agent, COMMUNITY, { communityStore: open, status: pendingPoll })).resolves.toMatchObject(
+      { kind: 'pending', submission: { status: 'pending' } }
+    )
+    expect(pendingPoll).toHaveBeenCalledTimes(1)
+    const waiting = memoryStore({ submission: approved }).store
+    await expect(readJoinState(agent, COMMUNITY, { communityStore: waiting, status: asked })).resolves.toMatchObject({
+      kind: 'pending',
+      submission: { status: 'approved' },
+    })
+    expect(asked).not.toHaveBeenCalled()
   })
 
   it('sent, while the community has not answered and nobody polls', async () => {

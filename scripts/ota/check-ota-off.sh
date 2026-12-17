@@ -1,5 +1,5 @@
 #!/bin/bash
-# An OTA-off store build carries none of the loader's settings, for staging.yaml when OTA_UPDATE_URL is unset.
+# An OTA-off store build carries none of the loader's settings, for the store-build workflow (removed from this repository) when OTA_UPDATE_URL is unset.
 #
 #   check-ota-off.sh ios|android
 #

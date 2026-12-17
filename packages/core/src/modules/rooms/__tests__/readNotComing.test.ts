@@ -18,7 +18,7 @@ const hostServes = (asked: string, served: string[]) =>
     'unsupportedVersion',
     `unsupported version: ${SPEC}rooms/records/list/${asked} — this VTC serves ${served.map((v) => `${SPEC}rooms/records/list/${v}`).join(', ')}`
   )
-// The agent's own refusal of what Keyring asked, with the framework's details.
+// The agent's own refusal of what OpenVTI Keyring asked, with the framework's details.
 const byAgent = (asked: string, served: string[]) =>
   refusal('unsupportedVersion', 'unsupported version', {
     requestedType: `${SPEC}rooms/keys/browse/${asked}`,
@@ -55,11 +55,11 @@ const hostDetails = (asked: string, served: string[]) =>
   })
 
 describe('who needs the update, where the refusal says it in details that mean it', () => {
-  test('the agent serves only older versions than Keyring asked for: the agent', () => {
+  test('the agent serves only older versions than OpenVTI Keyring asked for: the agent', () => {
     expect(readNotComing(byAgent('0.6', ['0.4', '0.5']))).toBe('agentNeedsUpdate')
   })
 
-  test('the agent serves only newer versions than Keyring asked for: Keyring', () => {
+  test('the agent serves only newer versions than OpenVTI Keyring asked for: OpenVTI Keyring', () => {
     expect(readNotComing(byAgent('0.6', ['0.7']))).toBe('appNeedsUpdate')
   })
 

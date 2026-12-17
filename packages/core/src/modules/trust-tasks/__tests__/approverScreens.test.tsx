@@ -1714,7 +1714,7 @@ describe('who a held task waits on', () => {
     jest.spyOn(vtaAgent, 'getState').mockReturnValue({ ...real, ...over })
   }
 
-  test("while a task is held and it is the approvers' to approve, it names them and says they may need to open Keyring", async () => {
+  test("while a task is held and it is the approvers' to approve, it names them and says they may need to open OpenVTI Keyring", async () => {
     agentState({ awaitingConsentFor: PERSONA_MINT })
     const who = jest.spyOn(approverRole, 'approversWaitedOn').mockResolvedValue(['Jordan'])
     const tree = await show(<ApproverWaitNote />)

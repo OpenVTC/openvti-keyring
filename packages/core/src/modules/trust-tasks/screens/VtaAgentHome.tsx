@@ -40,6 +40,10 @@ import { useCommunityJourneysOf } from '../module/communityJourney'
 import { COMMUNITY_CHANGED_EVENT, VTI_PERSONA_DELIVERIES_EVENT } from '../module/communityChanged'
 import { communityNameIsStale, refreshPublishedNameThrottled } from '../module/communityNameRefresh'
 import { communityTarget } from '../module/vtiCommunityLink'
+import { openRequests } from '../module/vtiLinks'
+import { isAgentRoomsEnabled } from '../../connected-agents/agentRoomsFlag'
+import { isHcpEnabled } from '../../connected-agents/hcp/hcpFlag'
+import { useHcpLane } from '../../connected-agents/hcp/useHcpLane'
 import { RoomsCard } from '../../rooms/components/RoomsCard'
 import { useMyRooms } from '../../rooms/useMyRooms'
 import { useRereadOnReturn } from '../../rooms/useRereadOnReturn'
@@ -330,6 +334,13 @@ const VtaAgentHome: React.FC = () => {
   const [stopping, setStopping] = useState(false)
   /** Why the last Stop this vetting cleared nothing: it had gone to the community, or what was sent could not be read. */
   const [stopRefused, setStopRefused] = useState<'sent' | 'unreadable' | 'partial'>()
+  // "Your memories" (§7.16) is P1: offered only with the rooms tier's switch on, which needs agent connect's, so this
+  // page is then "My VTA" (VtaStack). Read once, as the stacks read theirs. With it off the page is as before.
+  const [memoriesList] = useState(isAgentRoomsEnabled)
+  // "Your profile" (12-05): only where this VTA serves HCP, the same gate as the AI agents' row. The HCP switch is read
+  // once, as VtaStack reads it to register the screen; with it off the lane is never asked and the page is as before.
+  const [hcpSwitch] = useState(isHcpEnabled)
+  const profileRow = useHcpLane() === 'hcp' && hcpSwitch
   const otherWaiting = useOtherAgentsWaiting()
   // The communities' cards read each one's journey; this page reads the same
   // readings, so it leads with a card's next step in the same render as the
@@ -1028,7 +1039,8 @@ const VtaAgentHome: React.FC = () => {
         <SectionRule />
         <RequestsSection
           waiting={waiting}
-          onOpen={() => go(Screens.VtaRequests)}
+          // Requests is the My Agent tab's with agent connect on, where the tab's badge counts what waits.
+          onOpen={() => openRequests(navigation as unknown as Parameters<typeof openRequests>[0])}
           onAskMe={() => go(Screens.VtaAskMe)}
           onWhoApproves={isTrustedApproversEnabled() ? () => go(Screens.VtaTrustedApprovers) : undefined}
         />
@@ -1113,6 +1125,48 @@ const VtaAgentHome: React.FC = () => {
 
         <SectionRule />
         <DevicesCard onPress={() => go(Screens.VtaDevices)} />
+
+        {/* "Your memories" (agent-connect plan §7.16; backlog 4 part 1): the memories are this VTA's contexts, so "My
+            VTA" opens their list (VtaStack registers it), as the agent details do. Only with the P1 switch on. */}
+        {memoriesList ? (
+          <>
+            <SectionRule />
+            <Pressable
+              style={[styles.row, { paddingHorizontal: 16 }]}
+              onPress={() => go(Screens.AgentMemories)}
+              accessibilityRole="button"
+              accessibilityLabel={t('ConnectedAgents.MemoriesTitle')}
+              testID={testIdWithKey(VtaAgentHomeIds.memories)}
+            >
+              <Icon name="layers-outline" size={24} color={ColorPalette.brand.primary} />
+              <ThemedText variant="bold" style={{ flex: 1 }}>
+                {t('ConnectedAgents.MemoriesTitle')}
+              </ThemedText>
+              <Icon name="chevron-right" size={22} color={ColorPalette.grayscale.mediumGrey} />
+            </Pressable>
+          </>
+        ) : null}
+
+        {/* "Your profile" (12-05), beside "Your memories": what is on the person's profile and which apps and schools
+            can read it. Only where this VTA serves HCP; VtaStack registers the screen with the HCP switch on. */}
+        {profileRow ? (
+          <>
+            <SectionRule />
+            <Pressable
+              style={[styles.row, { paddingHorizontal: 16 }]}
+              onPress={() => go(Screens.YourProfile)}
+              accessibilityRole="button"
+              accessibilityLabel={t('ConnectedAgents.YourProfile')}
+              testID={testIdWithKey(VtaAgentHomeIds.yourProfile)}
+            >
+              <Icon name="account-eye" size={24} color={ColorPalette.brand.primary} />
+              <ThemedText variant="bold" style={{ flex: 1 }}>
+                {t('ConnectedAgents.YourProfile')}
+              </ThemedText>
+              <Icon name="chevron-right" size={22} color={ColorPalette.grayscale.mediumGrey} />
+            </Pressable>
+          </>
+        ) : null}
 
         {/* A member joins another community from here: one row, not the two
             cards again (Alberto, 239). Join takes a community's link or an

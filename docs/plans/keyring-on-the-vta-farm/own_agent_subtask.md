@@ -34,7 +34,7 @@ The Farm is the VTA Farm portal at `vtafarm.ic3.dev`. The order follows its wiza
 6. **Keyring connects by itself.** From the first Copy or Share, Keyring asks the agent every 6 s whether the code is admitted ("Waiting for your agent host to add this phone… we'll continue automatically"). It stops after 10 min and offers "Check again", and "I've added it — check now" is always there. It pauses while the screen or app is in the background. At the first yes it signs in as that key (whoami), swaps it onto a long-term key (`acl/swap-key/0.1`, with the crash-safe pending-swap recovery of #127/#132), labels its own entry "Keyring — <device name>" (`acl/update/0.1`, in the background), and reads the agent's name. None of the checks asks for Face ID again.
 7. **Ready.** Setup offers no backup step (D3). "Add another device" is in **My devices** (§4).
 
-**With the Farm QR (§5):** steps 2–5 become "scan the Farm's QR, compare a short code, tap Provision". The phone hands its key to the Farm itself, over the existing `keyring://vta/enrol` exchange.
+**With the Farm QR (§5):** steps 2–5 become "scan the Farm's QR, compare a short code, tap Provision". The phone hands its key to the Farm itself, over the existing `openvti://vta/enrol` exchange.
 
 ## 2. The owner model
 
@@ -95,7 +95,7 @@ The VTA's ACL rows are independent, so a second full administrator is a second r
 **U1 — show an enrolment QR, and receive the phone's key.** No copy and paste in either direction. After _Create session_, the Farm shows a QR code, and the same text as a link, of Keyring's existing enrolment offer (`packages/trust-tasks/src/enrolment/offer.ts`):
 
 ```
-keyring://vta/enrol?o=<base64url(JSON)>
+openvti://vta/enrol?o=<base64url(JSON)>
 { "v":1, "t":"vta-enrol", "vta":"<the new agent's DID>", "label":"VTA Farm",
   "url":"<a Farm endpoint for this session>", "n":"<single-use nonce>", "exp":<unix seconds> }
 ```

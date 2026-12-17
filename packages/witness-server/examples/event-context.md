@@ -12,7 +12,7 @@ Welcome to the Digital Identity Symposium, a gathering of researchers, practitio
 
 Digital identity is often controlled by institutions or platforms, but what if individuals could own and manage their own credentials?
 
-**The Digital Identity Symposium convenes researchers, technologists, practitioners and end-user representatives to explore this shift toward user-owned identity**. The event will feature the public launch of **Keyring** (previously known as the ASML Wallet), an open-source application that demonstrates how individuals can take control of their digital identity.
+**The Digital Identity Symposium convenes researchers, technologists, practitioners and end-user representatives to explore this shift toward user-owned identity**. The event will feature the public launch of **OpenVTI Keyring** (previously known as the ASML Wallet), an open-source application that demonstrates how individuals can take control of their digital identity.
 
 Through a live product demonstration and a forward-looking panel discussion, **the symposium will examine emerging approaches, real-world applications, and pathways to adoption for user-controlled identity systems.**
 
@@ -36,25 +36,25 @@ At this event, we're demonstrating a novel approach to digital identity:
 
 ## How to Participate
 
-1. Install the Keyring application on your mobile device
+1. Install the OpenVTI Keyring application on your mobile device
 2. Connect to the witness service by scanning the QR code
 3. Meet other participants and exchange credentials
 4. Your witnessed credentials will be automatically issued
 
 ## Event Schedule
 
-*Draft Agenda – approx. 9:00 AM – 2:00 PM – subject to minor timing adjustments*
+_Draft Agenda – approx. 9:00 AM – 2:00 PM – subject to minor timing adjustments_
 
-| Time | Session |
-|------|---------|
-| 9:00 – 10:00 AM | Breakfast & Registration |
-| 10:00 – 10:15 AM | Welcome & Project Motivation: Professor James Mickens and Meg Marco |
-| 10:15 – 11:00 AM | Project Intro and Live Demo: Yajaira Gonzalez, Brendan Miller, Alberto Leon and Nicole Brennan |
-| 11:00 – 11:10 AM | Break & Light Refreshments |
-| 11:10 – 11:15 AM | BKC Welcome & Community Remarks: Alex Pascal |
-| 11:15 AM – 12:15 PM | The Future of Digital Identity: Panel Discussion (Moderator: Professor Jonathan Zittrain) |
-| 12:15 – 12:30 PM | Closing Remarks & Call to Action: Professor James Mickens and Meg Marco |
-| 12:30 – 2:00 PM | Lunch & Networking |
+| Time                | Session                                                                                        |
+| ------------------- | ---------------------------------------------------------------------------------------------- |
+| 9:00 – 10:00 AM     | Breakfast & Registration                                                                       |
+| 10:00 – 10:15 AM    | Welcome & Project Motivation: Professor James Mickens and Meg Marco                            |
+| 10:15 – 11:00 AM    | Project Intro and Live Demo: Yajaira Gonzalez, Brendan Miller, Alberto Leon and Nicole Brennan |
+| 11:00 – 11:10 AM    | Break & Light Refreshments                                                                     |
+| 11:10 – 11:15 AM    | BKC Welcome & Community Remarks: Alex Pascal                                                   |
+| 11:15 AM – 12:15 PM | The Future of Digital Identity: Panel Discussion (Moderator: Professor Jonathan Zittrain)      |
+| 12:15 – 12:30 PM    | Closing Remarks & Call to Action: Professor James Mickens and Meg Marco                        |
+| 12:30 – 2:00 PM     | Lunch & Networking                                                                             |
 
 ## Narrative Flow
 
@@ -140,12 +140,12 @@ As a queer woman from MENA, ex-refugee, a child of an ex-political prisoner, and
 
 ## Project and Institutional Leadership
 
-| Role | Name |
-|------|------|
-| Senior Director, ASML | [Meg Marco](https://cyber.harvard.edu/people/meg-marco) |
-| Executive Director, BKC | [Alex Pascal](https://cyber.harvard.edu/people/alex-pascal) |
-| Director & Principal Investigator, BKC Digital Identity Project | [Professor James Mickens](https://cyber.harvard.edu/people/jmickens) |
-| Co-Founder, Director and Faculty Chair, BKC | [Professor Jonathan Zittrain](https://cyber.harvard.edu/people/jzittrain) |
+| Role                                                            | Name                                                                      |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Senior Director, ASML                                           | [Meg Marco](https://cyber.harvard.edu/people/meg-marco)                   |
+| Executive Director, BKC                                         | [Alex Pascal](https://cyber.harvard.edu/people/alex-pascal)               |
+| Director & Principal Investigator, BKC Digital Identity Project | [Professor James Mickens](https://cyber.harvard.edu/people/jmickens)      |
+| Co-Founder, Director and Faculty Chair, BKC                     | [Professor Jonathan Zittrain](https://cyber.harvard.edu/people/jzittrain) |
 
 ## More Information
 

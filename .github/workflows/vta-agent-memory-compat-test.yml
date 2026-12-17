@@ -7,7 +7,7 @@ name: Agent plugin compat tests
 #
 # A pull request that changes this file tests the pinned commit, so the result exists before the file is on main.
 #
-#   gh workflow run vta-agent-memory-compat-test.yml -R berkmancenter/keyring-wallet -f plugin-ref=<full commit sha>
+#   gh workflow run vta-agent-memory-compat-test.yml -R OpenVTC/openvti-keyring -f plugin-ref=<full commit sha>
 
 on:
   pull_request:

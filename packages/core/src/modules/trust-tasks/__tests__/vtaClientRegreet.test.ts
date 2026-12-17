@@ -50,7 +50,7 @@ function tspClient(options: { onRepliesStalled?: (stalled: boolean) => void } = 
     mediator: unknown
     deliver: (m: unknown) => void
   }
-  internals.session = { sendTspFrame, isOpen: true }
+  internals.session = { sendTspFrame, isOpen: true, checkAlive: jest.fn() }
   internals.identity = { did: 'did:peer:2.phone' }
   internals.tsp = { identity: {}, resolver: {} }
   internals.mediator = { did: 'did:web:mediator' }
@@ -108,6 +108,29 @@ describe('a task that is never answered', () => {
     await asked.catch(() => undefined)
     const said = logger.info.mock.calls.map((c) => String(c[0])).join('\n')
     expect(said).toContain('no answer to https://t/vta/pcs/prove after 90 s')
+  })
+})
+
+describe('a task that is answered', () => {
+  const answered = async (type: string) => {
+    const { client, answerLast, logger } = tspClient()
+    const asked = client.task(type, {}, 5_000)
+    await flush()
+    answerLast()
+    await asked
+    return logger.info.mock.calls.map((c) => String(c[0])).filter((line) => line.includes('answer to '))
+  }
+
+  it('says, at Info, which task it was and how long the answer took, with no id and no DID', async () => {
+    const lines = await answered('https://trusttasks.org/spec/rooms/keys/browse/0.6')
+    expect(lines).toEqual([expect.stringMatching(/answer to rooms\/keys\/browse\/0\.6 in \d+ ms$/)])
+    expect(lines.join('\n')).not.toMatch(/did:|urn:uuid/)
+  })
+
+  it('names a hidden vetting task only as one, never by its type', async () => {
+    const lines = await answered('https://trusttasks.org/spec/vta/pcs/prove/0.1')
+    expect(lines).toEqual([expect.stringMatching(/answer to a hidden task in \d+ ms$/)])
+    expect(lines.join('\n')).not.toContain('pcs')
   })
 })
 
@@ -171,7 +194,7 @@ describe('greeting the VTA again after an ask over TSP got no answer', () => {
 
 // VTI #1978: a VTA that finds a peer not collecting its inbox drops its replies
 // and sends it no accept for 5 min. vta-sdk's client stops after two reply
-// timeouts in a row (REPLY_TIMEOUT_BREAKER); Keyring does the same.
+// timeouts in a row (REPLY_TIMEOUT_BREAKER); OpenVTI Keyring does the same.
 describe('the breaker, when replies stop reaching this phone', () => {
   beforeEach(() => jest.useFakeTimers())
   afterEach(() => jest.useRealTimers())

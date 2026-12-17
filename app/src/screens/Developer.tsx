@@ -15,6 +15,9 @@ import {
   setV2MediationEnabled,
   setSharedConnectEnabled,
   setSharedConnectInviteEnabled,
+  setD63PairingEnabled,
+  setOpenIdLinksEnabled,
+  setRoomNameWritingEnabled,
   setTrustedApproversEnabled,
   setStateVerifiedApproversEnabled,
   setTrustTestStateEnabled,
@@ -77,6 +80,7 @@ import { setLivePickupEnabled } from '@/utils/livePickup'
 import { BCDispatchAction, BCState } from '@/store'
 import IASEnvironment from './IASEnvironment'
 import RemoteLogWarning from './RemoteLogWarning'
+import VtaDiagnosticsRow from './VtaDiagnosticsRow'
 
 /** Which side of the SEDI demo this phone takes: the guardian (the approver, holds the card) or the ward. */
 type SediDemoSide = 'guardian' | 'ward'
@@ -129,6 +133,9 @@ const Developer: React.FC = () => {
   const [enableSharedConnectInvite, setEnableSharedConnectInvite] = useState(
     !!store.developer.enableSharedConnectInvite
   )
+  const [enableD63Pairing, setEnableD63Pairing] = useState(!!store.developer.enableD63Pairing)
+  const [enableOpenIdLinks, setEnableOpenIdLinks] = useState(!!store.developer.enableOpenIdLinks)
+  const [enableRoomNameWriting, setEnableRoomNameWriting] = useState(!!store.developer.enableRoomNameWriting)
   const [enableTrustedApprovers, setEnableTrustedApprovers] = useState(!!store.developer.enableTrustedApprovers)
   const [enableStateVerifiedApprovers, setEnableStateVerifiedApprovers] = useState(
     !!store.developer.enableStateVerifiedApprovers
@@ -253,6 +260,8 @@ const Developer: React.FC = () => {
      * runners read it to tap a switch only when it disagrees with the run; the switches are on by default).
      */
     switchOn?: boolean
+    /** A switch row that cannot be changed now (its switch is disabled too): the row takes no tap, and says so. */
+    disabled?: boolean
   }
   const SectionRow = ({
     title,
@@ -265,6 +274,7 @@ const Developer: React.FC = () => {
     wholeRow,
     hint,
     switchOn,
+    disabled,
   }: SectionRowProps) => (
     <>
       <View style={styles.section}>
@@ -300,9 +310,11 @@ const Developer: React.FC = () => {
             )}
             <Pressable
               onPress={onPress}
+              disabled={disabled}
               accessible={true}
               accessibilityLabel={accessibilityLabel}
               accessibilityHint={hint}
+              accessibilityState={disabled === undefined ? undefined : { disabled }}
               accessibilityValue={switchOn === undefined ? undefined : { text: switchOn ? 'on' : 'off' }}
               testID={testID}
               style={styles.sectionRow}
@@ -516,6 +528,39 @@ const Developer: React.FC = () => {
     // Read live: the QR sheet offers "Show a code" from the next time it opens, no restart.
     setSharedConnectInviteEnabled(next)
     setEnableSharedConnectInvite(next)
+  }
+
+  const toggleEnableD63PairingSwitch = () => {
+    const next = !enableD63Pairing
+    dispatch({
+      type: BCDispatchAction.TOGGLE_D63_PAIRING,
+      payload: [next],
+    })
+    // Read when the connect screen opens: the next scan uses it, no restart.
+    setD63PairingEnabled(next)
+    setEnableD63Pairing(next)
+  }
+
+  const toggleEnableOpenIdLinksSwitch = () => {
+    const next = !enableOpenIdLinks
+    dispatch({
+      type: BCDispatchAction.TOGGLE_OPENID_LINKS,
+      payload: [next],
+    })
+    // Read when an OpenID link is opened: the next one uses it, no restart.
+    setOpenIdLinksEnabled(next)
+    setEnableOpenIdLinks(next)
+  }
+
+  const toggleEnableRoomNameWritingSwitch = () => {
+    const next = !enableRoomNameWriting
+    dispatch({
+      type: BCDispatchAction.TOGGLE_ROOM_NAME_WRITING,
+      payload: [next],
+    })
+    // Read when a room's own sheet opens: the next one offers a room name, no restart.
+    setRoomNameWritingEnabled(next)
+    setEnableRoomNameWriting(next)
   }
 
   const toggleEnableTrustedApproversSwitch = () => {
@@ -1243,6 +1288,67 @@ const Developer: React.FC = () => {
           />
         </SectionRow>
         <SectionRow
+          title={t('Developer.EnableD63Pairing')}
+          accessibilityLabel={t('Developer.EnableD63Pairing')}
+          testID={testIdWithKey('ToggleEnableD63Pairing')}
+          showRowSeparator
+          // The row toggles too, as the rows above (iOS hides the Switch from automation).
+          onPress={toggleEnableD63PairingSwitch}
+        >
+          <Switch
+            trackColor={{ false: ColorPalette.grayscale.lightGrey, true: ColorPalette.brand.primaryDisabled }}
+            thumbColor={enableD63Pairing ? ColorPalette.brand.primary : ColorPalette.grayscale.mediumGrey}
+            ios_backgroundColor={ColorPalette.grayscale.lightGrey}
+            onValueChange={toggleEnableD63PairingSwitch}
+            value={enableD63Pairing}
+          />
+        </SectionRow>
+        <SectionRow
+          title={t('Developer.EnableOpenIdLinks')}
+          accessibilityLabel={t('Developer.EnableOpenIdLinks')}
+          testID={testIdWithKey('ToggleEnableOpenIdLinks')}
+          showRowSeparator
+          // The row toggles too, as the rows above (iOS hides the Switch from automation).
+          onPress={toggleEnableOpenIdLinksSwitch}
+        >
+          <Switch
+            trackColor={{ false: ColorPalette.grayscale.lightGrey, true: ColorPalette.brand.primaryDisabled }}
+            thumbColor={enableOpenIdLinks ? ColorPalette.brand.primary : ColorPalette.grayscale.mediumGrey}
+            ios_backgroundColor={ColorPalette.grayscale.lightGrey}
+            onValueChange={toggleEnableOpenIdLinksSwitch}
+            value={enableOpenIdLinks}
+          />
+        </SectionRow>
+        <SectionRow
+          title={t('Developer.EnableRoomNameWriting')}
+          accessibilityLabel={t('Developer.EnableRoomNameWriting')}
+          testID={testIdWithKey('ToggleEnableRoomNameWriting')}
+          showRowSeparator
+          // The row toggles too, as the rows above (iOS hides the Switch from automation).
+          onPress={toggleEnableRoomNameWritingSwitch}
+        >
+          <Switch
+            trackColor={{ false: ColorPalette.grayscale.lightGrey, true: ColorPalette.brand.primaryDisabled }}
+            thumbColor={enableRoomNameWriting ? ColorPalette.brand.primary : ColorPalette.grayscale.mediumGrey}
+            ios_backgroundColor={ColorPalette.grayscale.lightGrey}
+            onValueChange={toggleEnableRoomNameWritingSwitch}
+            value={enableRoomNameWriting}
+          />
+        </SectionRow>
+        {/* The linked agent views (plan §11 Q11) over example data, before any real link exists. */}
+        <SectionRow
+          title={t('Developer.LinkedAgentsPreview')}
+          accessibilityLabel={t('Developer.LinkedAgentsPreview')}
+          testID={testIdWithKey('DeveloperLinkedAgentsPreview')}
+          showRowSeparator
+          wholeRow
+          onPress={() => navigation.navigate(Screens.LinkedAgentsPreview as never)}
+        >
+          <Icon name={'chevron-right'} size={24} color={TextTheme.normal.color} />
+        </SectionRow>
+        {/* Agent connect, its rooms and HCP were switches here until 2026-12-02: they are on for everyone now
+            (container-imp). */}
+        <SectionRow
           title={t('Developer.EnableTrustedApprovers')}
           accessibilityLabel={t('Developer.EnableTrustedApprovers')}
           testID={testIdWithKey('ToggleEnableTrustedApprovers')}
@@ -1493,6 +1599,7 @@ const Developer: React.FC = () => {
             value={remoteLoggingEnabled}
           />
         </SectionRow>
+        <VtaDiagnosticsRow />
         <View style={styles.sectionSeparator}></View>
         <SectionHeader icon={'build'} title={'Agent tools (test)'} />
         <View style={styles.section}>

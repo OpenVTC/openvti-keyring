@@ -1,6 +1,6 @@
 /**
  * A room's header and its people (header B, names step 1): the room's letters, name, community, access end and
- * tier, and no "You act here as" line; the member posts as their Keyring profile's name, said once at the composer;
+ * tier, and no "You act here as" line; the member posts as their OpenVTI Keyring profile's name, said once at the composer;
  * another member is "Member …saddle", never a raw ID; a name opens the person's sheet, where the identity lives
  * with Copy, and for the member themselves, their profile.
  */
@@ -14,8 +14,10 @@ import { testIdWithKey } from '../../../utils/testable'
 import { deriveRoomCapabilities, sampleCapabilities } from '../capabilities'
 import { initialsOf } from '../components/RoomIdentitySheet'
 import { toInertText } from '../inertText'
-import type { Note, Room as RoomRecord, RoomsService } from '../types'
+import { setRoomNameWritingEnabled } from '../roomNameWritingSwitch'
+import type { Note, RecordFeatures, Room as RoomRecord, RoomsService } from '../types'
 import type { MyName } from '../useMyName'
+import { drawBar } from './fixtures/roomBar'
 
 let mockService: RoomsService | undefined
 let mockMe: MyName = {}
@@ -37,8 +39,9 @@ let mockDirectoryNames = new Map<string, string>()
 const mockUseDirectoryNames = jest.fn(
   (_service: unknown, _communityDid?: string, _dids?: readonly string[]) => mockDirectoryNames
 )
+let mockDirectory: unknown
 jest.mock('../../directory/useDirectory', () => ({
-  useDirectoryService: () => undefined,
+  useDirectoryService: () => mockDirectory,
   useDirectoryNames: (service: unknown, communityDid?: string, dids?: readonly string[]) =>
     mockUseDirectoryNames(service, communityDid, dids),
 }))
@@ -67,8 +70,12 @@ const post = (key: string, body: string, author: { did: string }): Note => ({
   check: { verdict: 'consistent', detail: '' },
 })
 
-/** One open room in a named community, the member and one other having posted, as the real service gives them. */
-const service = () => {
+/**
+ * One room in a named community, the member and one other having posted, as the real service gives them. `extra`
+ * adds records. On an open room the listing shows each record's kind and title, as browse 0.4 does; on a sealed room
+ * (`attributed`) both are hidden until the record is read.
+ */
+const service = (extra: Note[] = [], tier: 'open' | 'attributed' = 'open') => {
   const room: RoomRecord = {
     roomId: 'did:webvh:r:one',
     name: toInertText('Keyring lab open'),
@@ -76,20 +83,22 @@ const service = () => {
     source: 'community',
     communityDid: 'did:webvh:lab',
     communityName: toInertText('Keyring Lab'),
-    tier: 'open',
+    tier,
     verbs: ['read', 'write'],
     validUntil: '2027-01-26T00:00:00Z',
     standing: 'member',
     actingAs: ME,
   }
-  const posts = [post('m1', 'Hi', THEM), post('m2', 'How is everyone', ME)]
+  const posts = [...extra, post('m1', 'Hi', THEM), post('m2', 'How is everyone', ME)]
+  const listedAs = ({ body: _b, flags: _f, check: _c, ...summary }: Note) =>
+    tier === 'open' ? summary : { ...summary, kind: undefined, title: undefined }
   return {
     isSample: false,
     capabilities: async () => sampleCapabilities(),
     getRoom: async () => room,
     roomCapabilities: async () => deriveRoomCapabilities(sampleCapabilities(), room),
     listNotes: async () => ({
-      notes: posts.map(({ body: _b, flags: _f, check: _c, ...summary }) => summary),
+      notes: posts.map(listedAs),
       complete: true,
       check: { verdict: 'consistent', detail: '' },
     }),
@@ -98,8 +107,8 @@ const service = () => {
   } as unknown as RoomsService
 }
 
-const show = async () => {
-  mockService = service()
+const show = async (extra: Note[] = [], tier: 'open' | 'attributed' = 'open') => {
+  mockService = service(extra, tier)
   const tree = render(
     <BasicAppContext>
       <Room />
@@ -135,14 +144,14 @@ beforeEach(() => {
 })
 
 describe("a room's header", () => {
-  test("the room's letters, its name, where it is and until when, its tier; who the member is, not said here", async () => {
+  test('its name in the bar, its community and its kind under it, and no card below; who the member is, not said here', async () => {
     const tree = await show()
-    const header = within(tree.getByTestId(id('RoomHeader')))
-    // Hidden from a screen reader: the title says the name.
-    expect(header.getByTestId(id('RoomMonogram'), { includeHiddenElements: true })).toHaveTextContent('KL')
-    expect(header.getByTestId(id('RoomTitle'))).toHaveTextContent('Keyring lab open')
-    expect(header.getByTestId(id('RoomWhere'))).toHaveTextContent('Rooms.RoomInUntil')
-    expect(header.getByTestId(id('RoomTier'))).toBeTruthy()
+    const bar = drawBar()
+    expect(bar.getByTestId(id('RoomBarName'))).toHaveTextContent('Keyring lab open')
+    expect(bar.getByTestId(id('RoomBarWhere'))).toHaveTextContent('Keyring Lab · Rooms.TierOpen')
+    // Until when is in the details, not here.
+    expect(bar.queryByText(/RoomInUntil|Rooms\.Until/)).toBeNull()
+    expect(tree.queryByTestId(id('RoomHeader'))).toBeNull()
     expect(tree.queryByTestId(id('RoomActingAs'))).toBeNull()
     expect(initialsOf('Keyring lab open')).toBe('KL')
     expect(initialsOf('  ')).toBe('?')
@@ -283,5 +292,133 @@ describe('names in a room, step 1', () => {
     await press(tree, 'RoomComposerPostingAsButton')
     expect(sheet(tree).queryByTestId(id('RoomIdentityNameThem'))).toBeNull()
     expect(sheet(tree).getByTestId(id('RoomIdentityOpenProfile'))).toBeTruthy()
+  })
+})
+
+// A member's name for themselves in this room: their memberProfile record (rooms/_shared/0.3 MemberProfileRecord).
+describe('names members give themselves in the room', () => {
+  const nameRecord = (title: string, over: Partial<Note> = {}): Note => ({
+    ...post('p1', '', THEM),
+    kind: 'memberProfile',
+    title: toInertText(title),
+    ...over,
+  })
+
+  test.each(['open', 'attributed'] as const)(
+    'a %s room: the name record is not drawn, and its title names its author on their post and in their sheet',
+    async (tier) => {
+      const tree = await show([nameRecord('Saddle R')], tier)
+      // control: drawing the record (no memberProfile case in placeOf) makes it a third post or a note line.
+      await waitFor(() => expect(tree.getByTestId(id('RoomPostAuthor'))).toHaveTextContent('Rooms.RoomNameLabel'))
+      expect(tree.getAllByTestId(/RoomPost_/)).toHaveLength(2)
+      expect(tree.queryByTestId(id('RoomNoteMarker'))).toBeNull()
+      await press(tree, 'RoomPostAuthor')
+      expect(sheet(tree).getByTestId(id('RoomIdentityName'))).toHaveTextContent('Saddle R')
+      expect(sheet(tree).getByTestId(id('RoomIdentitySource'))).toHaveTextContent('Rooms.RoomNameSource')
+    }
+  )
+
+  // control: putting the room name before the member's own name shows "their name here", and this fails.
+  test("the member's own name for them comes first", async () => {
+    mockNames = new Map([[THEM.did, 'Neighbour']])
+    const tree = await show([nameRecord('Saddle R')])
+    await waitFor(() => expect(tree.getByTestId(id('RoomPostAuthor'))).toHaveTextContent('Rooms.PetnameLabel'))
+    await press(tree, 'RoomPostAuthor')
+    expect(sheet(tree).getByTestId(id('RoomIdentityName'))).toHaveTextContent('Neighbour')
+  })
+
+  // control: putting the directory card before the room name shows "(member)", and this fails.
+  test('their name in the room comes before their directory card', async () => {
+    mockDirectoryNames = new Map([[THEM.did, 'Saddle Q']])
+    const tree = await show([nameRecord('Saddle R')])
+    await waitFor(() => expect(tree.getByTestId(id('RoomPostAuthor'))).toHaveTextContent('Rooms.RoomNameLabel'))
+    await press(tree, 'RoomPostAuthor')
+    expect(sheet(tree).getByTestId(id('RoomIdentityName'))).toHaveTextContent('Saddle R')
+  })
+
+  test('control: with no name record, the directory card names them, as before', async () => {
+    mockDirectoryNames = new Map([[THEM.did, 'Saddle Q']])
+    const tree = await show()
+    expect(tree.getByTestId(id('RoomPostAuthor'))).toHaveTextContent('Rooms.DirectoryNameLabel')
+  })
+
+  // control: leaving the room names out of the @ list offers no one (no other name is known), and this fails.
+  test('"@" offers them by the name they gave themselves', async () => {
+    const tree = await show([nameRecord('Saddle R')])
+    await waitFor(() => expect(tree.getByTestId(id('RoomPostAuthor'))).toHaveTextContent('Rooms.RoomNameLabel'))
+    fireEvent.changeText(tree.getByTestId(id('RoomComposerInput')), 'hi @')
+    expect(tree.getAllByTestId(id('MentionSuggestionRow')).map((r) => r.props.accessibilityLabel)).toEqual(['Saddle R'])
+  })
+
+  test('an empty newest name record withdraws the name: no name, never an older one', async () => {
+    const older = nameRecord('Saddle R', { key: 'p0', bodyStoredAt: '2026-10-29T10:00:00Z' })
+    const withdrawn = nameRecord('', { key: 'p1', bodyStoredAt: '2026-10-29T11:00:00Z' })
+    const tree = await show([withdrawn, older])
+    expect(tree.getByTestId(id('RoomPostAuthor'))).toHaveTextContent('Rooms.MemberTail')
+  })
+})
+
+// Step 2b of the room-name follow-ups: the room's community card name, offered in the member's own name box only where
+// the card shows it to the public.
+describe("the member's name box offers their public community card name", () => {
+  const myCard = (audience: string) => ({
+    entryId: 'e1',
+    revision: 1,
+    name: toInertText('Alberto Card'),
+    visibility: { displayName: audience },
+    missingRequired: [],
+    updatedAt: '2026-12-05T00:00:00Z',
+  })
+  const showOwnBox = async () => {
+    setRoomNameWritingEnabled(true)
+    mockService = {
+      ...(service([], 'attributed') as object),
+      sendRecord: jest.fn(async () => ({ key: 'k', version: 1 })),
+      recordSendingOn: () => true,
+      recordFeaturesIn: async (): Promise<RecordFeatures> => ({
+        listed: ['kind', 'memberProfile'],
+        canSeal: true,
+        unresolved: false,
+      }),
+    } as unknown as RoomsService
+    const tree = render(
+      <BasicAppContext>
+        <Room />
+      </BasicAppContext>
+    )
+    await waitFor(() => expect(tree.getAllByTestId(/RoomPost_/)).toHaveLength(2))
+    await press(tree, 'RoomComposerPostingAsButton')
+    await waitFor(() => expect(sheet(tree).getByTestId(id('RoomNameAdd'))).toBeTruthy())
+    await press(tree, 'RoomNameAdd')
+    return tree
+  }
+  afterEach(() => {
+    setRoomNameWritingEnabled(false)
+    mockDirectory = undefined
+  })
+
+  test("the room's community card is read when the editor opens, and its public name offered", async () => {
+    const showMyCard = jest.fn(async () => myCard('public'))
+    mockDirectory = { showMyCard, cardFields: jest.fn(async () => []) }
+    const tree = await showOwnBox()
+    await waitFor(() => expect(sheet(tree).getByTestId(id('RoomNameUseCard'))).toBeTruthy())
+    expect(showMyCard).toHaveBeenCalledWith('did:webvh:lab')
+  })
+
+  // control: handing the reader whatever the card's audience offers a members-only name, and this fails.
+  test('control: a name shown to members only is not offered', async () => {
+    const showMyCard = jest.fn(async () => myCard('members'))
+    mockDirectory = { showMyCard, cardFields: jest.fn(async () => []) }
+    const tree = await showOwnBox()
+    await waitFor(() => expect(showMyCard).toHaveBeenCalled())
+    await act(async () => undefined)
+    expect(sheet(tree).queryByTestId(id('RoomNameUseCard'))).toBeNull()
+  })
+
+  test('control: no directory, no tap and nothing read', async () => {
+    const tree = await showOwnBox()
+    await act(async () => undefined)
+    expect(sheet(tree).getByTestId(id('RoomNameInput'))).toBeTruthy()
+    expect(sheet(tree).queryByTestId(id('RoomNameUseCard'))).toBeNull()
   })
 })

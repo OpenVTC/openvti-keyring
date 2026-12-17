@@ -1,6 +1,6 @@
 /**
  * A QR code drawn as an SVG, read back to its text: what `pnm vta qr --out FILE.svg` holds, for the gate row that
- * proves the code pnm draws reaches Keyring's scanner (pnmlink.sh, pnmqr-scan).
+ * proves the code pnm draws reaches OpenVTI Keyring's scanner (pnmlink.sh, pnmqr-scan).
  *
  * pnm renders with the Rust `qrcode` crate (VTI-Eucalyptus vta-cli-common/src/qr.rs: level M, black on white, quiet
  * zone): one `M{x} {y}h8v8H{x}V{y}` subpath per dark module, 8 units a module. This reads any SVG made of filled

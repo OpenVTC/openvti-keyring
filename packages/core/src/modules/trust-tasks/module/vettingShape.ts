@@ -1,6 +1,6 @@
 /**
  * vettingShape — the shape checks vta-sdk applies to vetting documents before
- * it reads them, so Keyring refuses what an openvtc client refuses:
+ * it reads them, so OpenVTI Keyring refuses what an openvtc client refuses:
  *
  * - the published schema, as `against_own_schema` / `against_definition`
  *   validate it (vta-sdk `protocols/vetting.rs:406-431`, schemas bundled in

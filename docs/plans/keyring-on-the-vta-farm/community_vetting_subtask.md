@@ -1,11 +1,11 @@
-# Community vetting — Keyring as a PNM, admitted to a community through peer identity vetting
+# Community vetting — OpenVTI Keyring as a PNM, admitted to a community through peer identity vetting
 
 **Status:** In execution on `feat/prague-farm-membership` (both repositories, pushed; wallet `ae42501`, bifold `7fd7798`). Reviewed in [#53](https://github.com/berkmancenter/keyring-wallet/pull/53). One decision is open — §2.4.
 **Parent:** `[keyring-on-the-vta-farm.md](../keyring-on-the-vta-farm.md)` — this subtask carries the parent's F2 (enrolment) and F4 (membership) for the ecosystem's **peer identity vetting** ceremony, and the development environment that ceremony needs before a Farm can host it.
 **Siblings consulted:** `[pnm_cnm_subtask.md](../openvtc-integration-plan/pnm_cnm_subtask.md)` owns the VTA client architecture this subtask instantiates; `[trust_tasks_subtask.md](../openvtc-integration-plan/trust_tasks_subtask.md)` owns the Trust Task carriage it rides on.
-**Reasoning:** `[2026-09-15-al.md](./2026-09-15-al.md)` — the measurements behind §2–§3, and which positions of the parent plan they supersede; `[2026-09-16-al.md](./2026-09-16-al.md)` — what the first two days of execution measured, the positions it changed (§2.1, §2.4, §2.5, §3.2, §5) and the open decision in §2.4; `[2026-09-16-bm.md](./2026-09-16-bm.md)` — the state boundary of §2.6 and the rendering rules of §3.9, and what each of them turns on in §2.4's open decision. Upstream-facing findings, numbered and versioned: `[docs/VTI_UPSTREAM_FINDINGS.md](https://github.com/berkmancenter/keyring-wallet/blob/feat/prague-farm-membership/docs/VTI_UPSTREAM_FINDINGS.md)`. This document states current design only; see `[CLAUDE.md](../CLAUDE.md)`.
+**Reasoning:** `[2026-09-15-al.md](./2026-09-15-al.md)` — the measurements behind §2–§3, and which positions of the parent plan they supersede; `[2026-09-16-al.md](./2026-09-16-al.md)` — what the first two days of execution measured, the positions it changed (§2.1, §2.4, §2.5, §3.2, §5) and the open decision in §2.4; `[2026-09-16-bm.md](./2026-09-16-bm.md)` — the state boundary of §2.6 and the rendering rules of §3.9, and what each of them turns on in §2.4's open decision. Upstream-facing findings, numbered and versioned: `[docs/VTI_UPSTREAM_FINDINGS.md](https://github.com/OpenVTC/openvti-keyring/blob/feat/prague-farm-membership/docs/VTI_UPSTREAM_FINDINGS.md)`. This document states current design only; see `[CLAUDE.md](../CLAUDE.md)`.
 **Dependency direction:** inherits the parent's non-core constraint unchanged. Nothing in the parent's sibling plans waits on this subtask.
-**Starting point:** the DIDComm v2 + TSP-over-v2 line is now committed and in review — **[keyring-wallet#54](https://github.com/berkmancenter/keyring-wallet/pull/54)** (`feat/credo-0.7`, head `d359e2ba9`: app wiring, the v2 developer setting with its own mediation, the v2/TSP e2e suites, `didcomm_v2_subtask.md`) and **[keyring-bifold#54](https://github.com/berkmancenter/keyring-bifold/pull/54)** (`feat/credo-0.7`, head `5a90b9f36`: the credo-ts `0.7.1-pr-2704` snapshot hop, `DidCommV2Carriage`, TSP over a v2 connection, mediator and witness serving v2 beside v1). This subtask assumes both land as they stand; review fixes are folded in as they arrive rather than waited on. The reference rungs behind them (`ref-15…19`) are **not** in those PRs and remain local.
+**Starting point:** the DIDComm v2 + TSP-over-v2 line is now committed and in review — **[openvti-keyring#54](https://github.com/berkmancenter/keyring-wallet/pull/54)** (`feat/credo-0.7`, head `d359e2ba9`: app wiring, the v2 developer setting with its own mediation, the v2/TSP e2e suites, `didcomm_v2_subtask.md`) and **[keyring-bifold#54](https://github.com/berkmancenter/keyring-bifold/pull/54)** (`feat/credo-0.7`, head `5a90b9f36`: the credo-ts `0.7.1-pr-2704` snapshot hop, `DidCommV2Carriage`, TSP over a v2 connection, mediator and witness serving v2 beside v1). This subtask assumes both land as they stand; review fixes are folded in as they arrive rather than waited on. The reference rungs behind them (`ref-15…19`) are **not** in those PRs and remain local.
 **Baseline (read 2026-09-15):** VTI `origin/main` **53a7cde4** (vta-service 0.27.0, vtc-service 0.11.58, vta-sdk 0.38 — no coordinated `VTI-`* tag after `VTI-Dogwood-R1`) · `OpenVTC/openvtc` **9a2d174e** · `dtgwg-trust-tasks-tf` **6e667c1d** · `vta-browser-plugin` **21b0465** (`@openvtc/pnm-core` 0.9.1) · `ic3software/vtafarm-api` **a3b8e52**. Upstream is changing these specs deliberately and weekly; every claim below is re-measured before it is acted on, per `[scripts/openvtc/README.md](../../../scripts/openvtc/README.md)`.
 
 **References:**
@@ -42,7 +42,7 @@ Three consequences shape everything below:
 
 
 
-### 2.1 Keyring speaks to a community with its own Credo transport; upstream's TypeScript client is a reference, not a dependency
+### 2.1 OpenVTI Keyring speaks to a community with its own Credo transport; upstream's TypeScript client is a reference, not a dependency
 
 The community leg is `VtiMediatorTransport.ts` (mediator sign-in, one socket per DID, Pickup 3.0 live delivery, Routing 2.0 forward, opening replies, reopening a dropped socket) and `vtiAgent.ts` (connect, manifest, apply, verdict, refusal), both in `bifold/packages/core/src/modules/trust-tasks/module/`, written against Credo alone. No `@openvtc/*` package is bundled: the app already resolves `did:webvh`, Credo's envelope service seals and opens, and the mediator's four message shapes are literals. `@openvtc/pnm-core` and `@openvtc/vti-didcomm-js` are read for shapes (`pnm-core` 0.9.1 implements the member side of joining in `packages/core/src/vtc/membership.ts`; neither has a vetting client — that exists only in Rust, `vta_sdk::vetting`, which P6 ports). The React Native seams that consuming them would have cost are listed in `[2026-09-15-al.md](./2026-09-15-al.md)` and were avoided rather than solved; the departure from `[pnm_cnm_subtask.md](../openvtc-integration-plan/pnm_cnm_subtask.md)` §3 is recorded in `[2026-09-16-al.md](./2026-09-16-al.md)` F12.
 
@@ -304,7 +304,7 @@ Community setup, the first vetter admitted (by invitation, then granted — `[20
 **Done when:** P2's ceremony re-runs with the headless vetter and produces fixtures of the same shape; its README lists the refusals it preserves.
 **Blocked on:** §3.5, as P2.
 
-### P4 — Keyring connects to its agent (target 09-22) — **done as architecture A; enrolment not done**
+### P4 — OpenVTI Keyring connects to its agent (target 09-22) — **done as architecture A; enrolment not done**
 
 `e2e:agent:connect` and `e2e:my-agent` pass on the Android emulator and the iOS simulator against the local stack: resolve the mediator, sign in, hold the socket, manifest, apply, verdict — from a **My Agent** tab (S1/S3/S4/S5 as scaffolding). The phone connected to the community *directly* (§2.4 A); enrolment against a VTA by QR — the B half of this phase — is not started. The hardware-custody measurement is not recorded.
 
@@ -324,14 +324,14 @@ drives it, and `e2e:agent:connect` asserts its markers.
 **Done when:** unit tests cover the platform seams, the store adapter, and byte-equality of Keyring-built documents against P2's fixtures; `e2e:agent:connect` passes on the Android emulator **and** the iOS simulator; the hardware-custody measurement of §2.4 is recorded.
 **Blocked on:** P1.
 
-### P5 — Keyring joins a community (target 09-24) — **wire proven; card not held**
+### P5 — OpenVTI Keyring joins a community (target 09-24) — **wire proven; card not held**
 
 Plain membership (§3.1) is proven on the wire two ways (`[2026-09-16-al.md](./2026-09-16-al.md)` F13); the phone does not yet keep the card (F14). The rungs, identical under §2.4 A and B: (1) one member identity persisted across restarts; (2) credentials read out of an `allow` verdict and a later `credential-exchange/issue` accepted; (3) the invitation flow end to end — show my identity as a QR, the administrator invites in the portal, scan the invitation, apply, admitted.
 
 **Done when:** `e2e:community:join` passes on both platforms; the membership card renders from the stored VMC; `cnm` lists the applicant as a member.
 **Blocked on:** P4.
 
-### P6 — Keyring as the vetting applicant (target 09-27)
+### P6 — OpenVTI Keyring as the vetting applicant (target 09-27)
 
 §3.3 end to end against the headless vetter, including the port of the applicant-side card and statement verification.
 
@@ -424,7 +424,7 @@ QR payloads are injected by deep link on simulators; camera scanning is proven o
 
 ## 9. Requests to upstream
 
-The numbered, versioned list — with the reproduction, the observation and the upstream source line for each — is `[docs/VTI_UPSTREAM_FINDINGS.md](https://github.com/berkmancenter/keyring-wallet/blob/feat/prague-farm-membership/docs/VTI_UPSTREAM_FINDINGS.md)` (VTI-01…VTI-16 at v1.1). What follows is the shorter list of asks this subtask makes; findings are cited by number.
+The numbered, versioned list — with the reproduction, the observation and the upstream source line for each — is `[docs/VTI_UPSTREAM_FINDINGS.md](https://github.com/OpenVTC/openvti-keyring/blob/feat/prague-farm-membership/docs/VTI_UPSTREAM_FINDINGS.md)` (VTI-01…VTI-16 at v1.1). What follows is the shorter list of asks this subtask makes; findings are cited by number.
 
 **Farm**
 

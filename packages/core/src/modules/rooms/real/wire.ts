@@ -7,6 +7,7 @@
  * answer can at worst lose a row, never inject one.
  */
 import {
+  MEMBER_PROFILE_KIND,
   RECORD_UNOPENED_REASONS,
   type HostCheck,
   type RecordPrune,
@@ -71,6 +72,10 @@ export const ROOMS_TASK = {
   // The same request and answer at every version; each completes a wider table. 0.9 adds `rooms/records/put/0.4`;
   // 0.8 adds what 0.7 did (`vtc/rooms/offers/list/0.4`, `rooms/records/put/0.3`, …) and pruning; 0.6 adds
   // `vtc/rooms/offers/list/0.3` to 0.5. VTAs from 0.68 serve only 0.8 (main adds 0.9); the lab's pin serves 0.5/0.6.
+  // 0.10 and 0.11 only widen the table (trust-tasks-tf specs/rooms/keys/act/0.11, "Changes from 0.10" and "from 0.9"):
+  // 0.10 adds vtc/rooms/memberships/list/0.2; 0.11 adds rooms/records/put/0.5 (and records/list 0.6, records/get 0.3).
+  keysAct11: `${SPEC}rooms/keys/act/0.11`,
+  keysAct10: `${SPEC}rooms/keys/act/0.10`,
   keysAct09: `${SPEC}rooms/keys/act/0.9`,
   keysAct08: `${SPEC}rooms/keys/act/0.8`,
   keysAct06: `${SPEC}rooms/keys/act/0.6`,
@@ -81,9 +86,12 @@ export const ROOMS_TASK = {
   keysSeal03: `${SPEC}rooms/keys/seal/0.3`,
   keysProfileRead: `${SPEC}rooms/keys/profile/read/0.1`,
   recordsPut: `${SPEC}rooms/records/put/0.1`,
-  // 0.1 with optional members: `blobs`, on a file's record, and an open room's provenance, which Keyring does not send. Completed only by
+  // 0.1 with optional members: `blobs`, on a file's record, and an open room's provenance, which OpenVTI Keyring does not send. Completed only by
   // `rooms/keys/act` from 0.8 (0.7's table added it); hosts from VTA 0.68 serve only 0.3, the lab's pin 0.1 and 0.3.
   recordsPut03: `${SPEC}rooms/records/put/0.3`,
+  // 0.4 (an open room's file) and four optional cleartext members for an open room. The sealed path is 0.3's. Completed
+  // only from act 0.11. A host serving 0.5 SHOULD accept 0.4 to 0.1 too.
+  recordsPut05: `${SPEC}rooms/records/put/0.5`,
   recordsCurate: `${SPEC}rooms/records/curate/0.1`,
   blobsGet: `${SPEC}rooms/blobs/get/0.2`,
   blobsChunk: `${SPEC}rooms/blobs/chunk/0.1`,
@@ -104,6 +112,8 @@ export const KEYS_LIST_TYPES: readonly string[] = [ROOMS_TASK.keysList03, ROOMS_
  * @versionLadder rooms/keys/act
  */
 export const KEYS_ACT_TYPES = [
+  ROOMS_TASK.keysAct11,
+  ROOMS_TASK.keysAct10,
   ROOMS_TASK.keysAct09,
   ROOMS_TASK.keysAct08,
   ROOMS_TASK.keysAct06,
@@ -420,7 +430,7 @@ export function refusalCode(error: unknown): string | undefined {
 }
 
 /**
- * The reason an agent gives for a record it could not open, when it is one Keyring knows.
+ * The reason an agent gives for a record it could not open, when it is one OpenVTI Keyring knows.
  *
  * A record read (`rooms/keys/read` 0.1 and 0.2, and each key of a batch) refuses one with `cannotOpen` and the reason
  * in `details.reason` (vta-service `room_read.rs`, since VTI #2231). `unknownEpoch` is `rooms/keys/open`'s and
@@ -442,6 +452,14 @@ export interface RecordMeta {
   updatedAt?: string
   title?: string
   author?: string
+  /** The epoch the record's current version was sealed under, where the listing says (sealed rooms). */
+  epoch?: number
+  /**
+   * Only a member's name record: an open room's listing names each record's `kind` (browse 0.4, `RecordMetadataV3`),
+   * and only {@link MEMBER_PROFILE_KIND} is kept, so such a record is never drawn as a note before it is read. A read
+   * record (`OpenedRecord`) carries its own kind here.
+   */
+  kind?: string
   /**
    * The host's own times and writer, passed through exactly as served (browse 0.4, read 0.2; the host's
    * `rooms/records/list/0.6` and `get/0.3`). `createdAt`: when the host first stored the record, which no edit or
@@ -501,6 +519,8 @@ export function parseBrowse(payload: unknown): {
         updatedAt: str(r.updatedAt),
         title: str(r.title),
         author: str(r.author),
+        ...(r.kind === MEMBER_PROFILE_KIND ? { kind: MEMBER_PROFILE_KIND } : {}),
+        ...(int(r.epoch) !== undefined ? { epoch: int(r.epoch) } : {}),
         ...hostMeta(r),
       },
     ]
@@ -668,6 +688,9 @@ export interface RecordMembers {
   editedAt?: string
 }
 
+// The record kind of a member's name in a room: defined beside the room types, and exported here as before.
+export { MEMBER_PROFILE_KIND }
+
 const RECORD_KIND = /^[a-z][A-Za-z0-9]*$/
 const RECORD_KIND_MAX = 64
 const RECORD_KEY_MAX = 512
@@ -716,6 +739,10 @@ export function parseProfileRecordMembers(payload: unknown): string[] {
  * A `rooms/keys/profile/read/0.1` answer: what the room's profile lists, and whether it is the profile of the room's
  * current epoch. `stale` is the agent's own word: the profile it returned was found below the epoch the reader is at
  * (VTI `room_profile.rs` `Resolution`). An answer that names no status the spec does reads as `unreadable`.
+ *
+ * A `recordMembers` that is not a list, or a list with any entry that is not a string, lists nothing: the whole listing
+ * is void, as the agent-connect plugin reads the same listing in a room offer (`connected-agents/vectors/
+ * room-offer-1.2.json`), so the two never act on different listings of one room. Not only its strings.
  */
 export interface ProfileRead {
   status: 'found' | 'cleared' | 'absent' | 'unreadable'
@@ -731,7 +758,7 @@ export function parseProfileRead(payload: unknown): ProfileRead {
   return {
     status,
     stale: p?.stale === true,
-    listed: Array.isArray(listed) ? listed.filter((m): m is string => typeof m === 'string') : [],
+    listed: Array.isArray(listed) && listed.every((m): m is string => typeof m === 'string') ? [...listed] : [],
   }
 }
 
@@ -757,6 +784,11 @@ export interface OpenedRecord extends RecordMeta, RecordMembers {
   notShown?: true
   /** Whether that signature was checked and holds (`files/sender.ts`); set by the service once checked. */
   sender?: SenderCheck
+  /**
+   * A record of kind {@link MEMBER_PROFILE_KIND}: its whole body as read, every member kept (its `delegation` among
+   * them, plan §3.16), for the service's `memberProfileOf`. Absent on any other record, and on a retracted one.
+   */
+  profileBody?: Record<string, unknown>
 }
 
 /** What a read says beside its record, under this member name (`org.openvtc.rooms`): one value, or in a batch one per key. */
@@ -816,7 +848,7 @@ function parseRecord(
   const cleartext = obj(p.cleartext)
   const raw =
     status === 'retracted' ? '' : plaintext ? decodeBase64Url(plaintext) : cleartext ? JSON.stringify(cleartext) : ''
-  // A record body is application-defined. Keyring's notes are `{ title, body }` JSON, and a sealed room's body is a
+  // A record body is application-defined. OpenVTI Keyring's notes are `{ title, body }` JSON, and a sealed room's body is a
   // signed SealedRecordBody with the same members. A file record has no `body`: its words are none, and its file is
   // the body's `file`, never the JSON shown as text (the 276 display bug).
   //
@@ -866,6 +898,9 @@ function parseRecord(
     ...(signed ? { signed } : {}),
     ...(plaintext && !file && status !== 'retracted' ? { signedText: parsedBody ?? null } : {}),
     ...(notShown ? { notShown: true as const } : {}),
+    ...(members.kind === MEMBER_PROFILE_KIND && parsedBody && status !== 'retracted'
+      ? { profileBody: parsedBody }
+      : {}),
     ...members,
   }
 }

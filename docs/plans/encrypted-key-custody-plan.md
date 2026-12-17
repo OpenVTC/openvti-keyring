@@ -34,7 +34,7 @@ them.
 
 ---
 
-## 1. Where this sits in Keyring's custody model
+## 1. Where this sits in OpenVTI Keyring's custody model
 
 Keyring already has four kinds of key custody. This service would be a fifth,
 and the first one designed so that no single operator can sign.
@@ -217,6 +217,6 @@ marked. The evidence is in [`2026-10-13-bam.md`](./encrypted-key-custody-plan/20
 | 4 | Is the owner present at presentation time; can new verifiers be approved from a phone? | **Answered:** yes — the phone-as-approver loop exists (`pnm_cnm_subtask.md` P1; DTTE approvals) |
 | 5 | Identifier method, and how easily keys rotate | **Partly answered:** the witness accepts `did:web`, which rotates; `did:key` does not. Which DID a quorum-held witness uses is **open, ours** |
 | 6 | Which two providers, and where share C lives | **Open, ours.** Not decided; the security case depends on it |
-| 7 | Does this build on keyring-wallet? | **Answered:** yes — filed here as a draft by decision of the plan's owner (2026-10-13) |
+| 7 | Does this build on openvti-keyring? | **Answered:** yes — filed here as a draft by decision of the plan's owner (2026-10-13) |
 | 7a | Should the autonomous tier exist at all? | **Open, ours** — this is `vta-carriage_subtask.md` open question 7; candidate 2 depends on it |
 | 8 | What did the colleague mean by "hardened Kubernetes"? | **Open; waiting on the colleague.** §2.10 records why it is not the baseline under either reading |

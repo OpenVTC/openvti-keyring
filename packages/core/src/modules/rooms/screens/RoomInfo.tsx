@@ -24,8 +24,9 @@ import { Screens } from '../../../types/navigators'
 import { ToastType } from '../../../components/toast/BaseToast'
 import { testIdWithKey } from '../../../utils/testable'
 import { UNDO_WINDOW_MS } from '../../chat/pendingChatDeletes'
-import { communityTarget } from '../../trust-tasks/module/vtiCommunityLink'
-import { ROOM_MARK_FILL, RoomHeader } from '../components/RoomHeader'
+import { isAgentRoomsEnabled } from '../../connected-agents/agentRoomsFlag'
+import { RoomInfoAgents } from '../components/AddAgentFlow'
+import { roomCommunity, ROOM_MARK_FILL, RoomHeader } from '../components/RoomHeader'
 import { initialsOf, RoomIdentitySheet } from '../components/RoomIdentitySheet'
 import { roleText } from '../components/RoomMembersTab'
 import { roomTitle } from '../components/RoomRow'
@@ -50,7 +51,7 @@ const PART_TEST_ID: Record<(typeof PARTS)[number]['part'], string> = {
 }
 const asWritten = { interpolation: { escapeValue: false } }
 
-const RoomInfo: React.FC = () => {
+const RoomInfoScreen: React.FC = () => {
   const { t } = useTranslation()
   const { ColorPalette } = useTheme()
   const roomId = (useRoute()?.params as { roomId?: string } | undefined)?.roomId ?? ''
@@ -117,7 +118,7 @@ const RoomInfo: React.FC = () => {
       <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']} testID={testIdWithKey('RoomInfo')}>
         {state.unreachable ? (
           <View style={styles.centered}>
-            <ThemedText testID={testIdWithKey('RoomReadFailed')}>{t('Rooms.AgentUnknown')}</ThemedText>
+            <ThemedText testID={testIdWithKey('RoomReadFailed')}>{t('Rooms.RoomReadFailed')}</ThemedText>
             <Button
               title={t('Rooms.TryAgain')}
               buttonType={ButtonType.Secondary}
@@ -135,9 +136,7 @@ const RoomInfo: React.FC = () => {
       </SafeAreaView>
     )
 
-  const community =
-    (room.communityName ? String(room.communityName) : undefined) ??
-    (room.communityDid ? communityTarget.publishedNameOf(room.communityDid) : undefined)
+  const community = roomCommunity(room)
   const hide = () => {
     const undo = hideRoom(roomId)
     if (!undo) return
@@ -162,6 +161,17 @@ const RoomInfo: React.FC = () => {
     <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']} testID={testIdWithKey('RoomInfo')}>
       <ScrollView>
         <RoomHeader room={room} />
+        {room.tier === 'open' ? (
+          // Who can read it, and who says who wrote what: an open room's posts are not signed by their writers.
+          <>
+            <ThemedText style={styles.footnote} testID={testIdWithKey('RoomInfoOpenHint')}>
+              {t('Rooms.TierOpenHint')}
+            </ThemedText>
+            <ThemedText style={styles.footnote} testID={testIdWithKey('RoomInfoOpenAuthors')}>
+              {t('Rooms.OpenRoomAuthors')}
+            </ThemedText>
+          </>
+        ) : null}
 
         <ThemedText style={styles.caption} accessibilityRole="header">
           {t('Rooms.InThisRoom')}
@@ -181,6 +191,9 @@ const RoomInfo: React.FC = () => {
             </Pressable>
           </View>
         ))}
+        {/* P1's "Agents in this room" (step 7.13), only with both switches on: with either off, room info is as on the
+            tip, and no room hook runs. */}
+        {isAgentRoomsEnabled() ? <RoomInfoAgents roomId={roomId} held={room} /> : null}
 
         <ThemedText style={styles.caption} accessibilityRole="header">
           {t('Rooms.YouHere')}
@@ -265,6 +278,12 @@ const RoomInfo: React.FC = () => {
       />
     </SafeAreaView>
   )
+}
+
+/** A room's screen starts new for each room: the navigator keeps one route and changes its params. */
+const RoomInfo: React.FC = () => {
+  const params = useRoute()?.params as { roomId?: string } | undefined
+  return <RoomInfoScreen key={params?.roomId ?? ''} />
 }
 
 export default RoomInfo

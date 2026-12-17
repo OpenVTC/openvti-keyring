@@ -1,7 +1,7 @@
 /**
  * What a request card says about who asks and what for (Alberto's approval
  * loop on al-signer, 10-06: "Someone asks your agent to run
- * vta/contexts/create/1.0", and "Keyring couldn't tell what this would do").
+ * vta/contexts/create/1.0", and "OpenVTI Keyring couldn't tell what this would do").
  */
 import { fireEvent, render, within } from '@testing-library/react-native'
 import i18n from 'i18next'
@@ -16,7 +16,17 @@ import { ColorPalette } from '../../../theme'
 import { testIdWithKey } from '../../../utils/testable'
 import { VtaAgentController } from '../module/vtaAgent'
 import { ApprovalDetails } from '../screens/ApprovalDetails'
-import { requestLine, requesterName, TASK_THINGS, TASK_WORDS, taskPath, taskWords } from '../screens/requestWords'
+import {
+  expiryWords,
+  requestLine,
+  requesterName,
+  TASK_THINGS,
+  TASK_WORDS,
+  taskPath,
+  taskWords,
+} from '../screens/requestWords'
+import { hcpApproval, hcpEffects } from '../../connected-agents/hcp/__tests__/fixtures/hcpApproval'
+import { HCP_GRANTS_REQUEST } from '../../connected-agents/hcp/types'
 
 jest.mock('@bifold/credo-tsp-adapter', () => ({}))
 
@@ -47,7 +57,7 @@ describe('the words', () => {
     expect(taskWords(`${SPEC}did-management/did/publish/0.1`, t)).toBe('add to its identities (DIDs)')
     expect(taskWords(`${SPEC}vta/seeds/rotate/1.0`, t)).toBe('change its key seeds')
     expect(taskWords(`${SPEC}persona/attribute/delete/0.1`, t)).toBe('remove from your identity details')
-    // A word Keyring does not know for the action: no guess.
+    // A word OpenVTI Keyring does not know for the action: no guess.
     expect(taskWords(`${SPEC}keys/frobnicate/0.1`, t)).toBeUndefined()
   })
 
@@ -74,7 +84,7 @@ describe('the words', () => {
     )
     // Never the task's URI in the sentence (10-06: "…to run vta/contexts/get/1.0").
     const unknown = requestLine({ requester: COMPUTER, taskType: `${SPEC}vta/something/new/0.1` }, context, t)
-    expect(unknown).toBe("al-mac asks your agent to do something Keyring can't describe yet.")
+    expect(unknown).toBe("al-mac asks your agent to do something OpenVTI Keyring can't describe yet.")
     expect(unknown).not.toMatch(/vta\//)
   })
 
@@ -101,6 +111,81 @@ describe('the words', () => {
   })
 })
 
+describe('a memory access request', () => {
+  beforeAll(async () => {
+    await i18n.init({ lng: 'en', resources: { en: { translation: en } }, interpolation: { escapeValue: false } })
+  })
+  const t = i18n.t.bind(i18n)
+  const context = {}
+
+  it('is said as someone asking to read the profile, never by the name the agent gives itself, nor as a site', () => {
+    expect(requestLine(hcpApproval(), context, t)).toBe('Someone asks to read your profile')
+    expect(requestLine(hcpApproval(), context, t)).not.toContain('hcp-cli')
+    expect(requestLine(hcpApproval(), context, t)).not.toMatch(/site|agent/i)
+  })
+
+  it('never says the "Agent …" name the VTA gives a requester', () => {
+    const effects = hcpEffects().map((e) =>
+      e.kind === 'hcpClient' ? { ...e, detail: { ...(e.detail as object), name: 'Agent …GJAZ8PEB' } } : e
+    )
+    const line = requestLine(hcpApproval({ effects }), context, t)
+    expect(line).toBe('Someone asks to read your profile')
+    expect(line).not.toMatch(/Agent|GJAZ8PEB/)
+  })
+
+  it('CONTROL: with no name to read, it is said as any other request', () => {
+    expect(requestLine(hcpApproval({ effects: [] }), context, t)).toBe(
+      "A computer or other app asks your agent to do something OpenVTI Keyring can't describe yet."
+    )
+  })
+
+  it('exists in every language, the minutes with their count', () => {
+    for (const words of [en, fr, ptBr]) {
+      const requests = words.Requests as Record<string, string>
+      for (const key of [
+        'Heading',
+        'WaitingHeading',
+        'SomeoneAsksToReadProfile',
+        'NamedAsksToReadProfile',
+        'ExpiresSoon',
+        'StateFailed',
+      ])
+        expect(typeof requests[key]).toBe('string')
+      expect(typeof requests.StateExpired).toBe('string')
+      expect(requests.ExpiresInMinutes_one).toContain('{{count}}')
+      expect(requests.ExpiresInMinutes_other).toContain('{{count}}')
+      // The old wording, with the agent's own name, is gone from every language.
+      expect(requests.AsksForMemoryAccess).toBeUndefined()
+    }
+  })
+})
+
+describe('when a waiting request expires', () => {
+  beforeAll(async () => {
+    await i18n.init({ lng: 'en', resources: { en: { translation: en } }, interpolation: { escapeValue: false } })
+  })
+  const t = i18n.t.bind(i18n)
+  const NOW = Date.parse('2026-12-06T18:50:00Z')
+  const at = (ms: number) => new Date(NOW + ms).toISOString()
+  const clock = (iso: string) => `at ${iso.slice(11, 16)}`
+
+  it('is said in minutes from now within the hour', () => {
+    expect(expiryWords(at(4 * 60 * 1000 + 30 * 1000), NOW, t, clock)).toBe('Expires in 4 min')
+    expect(expiryWords(at(60 * 1000), NOW, t, clock)).toBe('Expires in 1 min')
+    expect(expiryWords(at(59 * 60 * 1000), NOW, t, clock)).toBe('Expires in 59 min')
+  })
+
+  it('in its last minute, as less than a minute', () => {
+    expect(expiryWords(at(30 * 1000), NOW, t, clock)).toBe('Expires in less than a minute')
+  })
+
+  it('control: an hour or more off, and a time that does not read, as the time it expires', () => {
+    expect(expiryWords(at(60 * 60 * 1000), NOW, t, clock)).toBe('Expires at 19:50')
+    expect(expiryWords(at(3 * 24 * 60 * 60 * 1000), NOW, t, clock)).toBe('Expires at 18:50')
+    expect(expiryWords('not-a-time', NOW, t, (iso) => iso)).toBe('Expires not-a-time')
+  })
+})
+
 describe('what approving would do, when the agent did not say', () => {
   const approval = {
     matchCode: '0af466',
@@ -109,7 +194,7 @@ describe('what approving would do, when the agent did not say', () => {
     subject: 'keyring-demo',
   }
 
-  it("a task Keyring knows: says what it is, in words that say they are Keyring's, and the subject", () => {
+  it("a task OpenVTI Keyring knows: says what it is, in words that say they are OpenVTI Keyring's, and the subject", () => {
     const tree = render(
       <BasicAppContext>
         <ApprovalDetails approval={approval} />
@@ -120,6 +205,36 @@ describe('what approving would do, when the agent did not say', () => {
     expect(tree.getByTestId(testIdWithKey('ApprovalOutcomeUnknown'))).toHaveTextContent(
       /Requests\.ApproveIfYouStartedIt/
     )
+  })
+
+  it('a memory-access request can be approved only on the memory-access approval screen: no line here says when to approve it (control: the row above)', () => {
+    const tree = render(
+      <BasicAppContext>
+        <ApprovalDetails approval={{ ...approval, taskType: HCP_GRANTS_REQUEST }} />
+      </BasicAppContext>
+    )
+    expect(tree.queryByTestId(testIdWithKey('ApprovalOutcomeUnknown'))).toBeNull()
+    expect(tree.queryByText(/ApproveIfYouStartedIt|ApprovalOutcomeUnknown|ForAgentApproveIf/)).toBeNull()
+    // Still shows the code to compare.
+    expect(tree.getByTestId(testIdWithKey('ApprovalMatchCode'))).toHaveTextContent('0af466')
+  })
+
+  it('a memory-access request for an agent this phone stopped approving for says only that it can be declined, as before (control: the rule change that removes this phone)', () => {
+    const stopped = { agentDid: 'did:webvh:sams-agent.example', asker: 'Sam', stopAsked: true as const }
+    const changeApprovers = render(
+      <BasicAppContext>
+        <ApprovalDetails approval={{ ...approval, taskType: `${SPEC}policy/upsert/0.3`, forAgent: stopped }} />
+      </BasicAppContext>
+    )
+    const memory = render(
+      <BasicAppContext>
+        <ApprovalDetails approval={{ ...approval, taskType: HCP_GRANTS_REQUEST, forAgent: stopped }} />
+      </BasicAppContext>
+    )
+    expect(memory.queryByText(/ForAgentAfterStopRemoval/)).toBeNull()
+    expect(memory.getByText(/ForAgentAfterStop/)).toBeTruthy()
+    // Control: the rule change that removes this phone may still be approved here, and says so.
+    expect(changeApprovers.getByText(/ForAgentAfterStopRemoval/)).toBeTruthy()
   })
 
   it("for someone else's agent: their agent and their intent, and no screen of theirs to compare the code with (control: the row above)", () => {

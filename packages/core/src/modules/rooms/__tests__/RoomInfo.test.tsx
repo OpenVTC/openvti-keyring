@@ -12,6 +12,7 @@ import { Screens, Stacks, TabStacks } from '../../../types/navigators'
 import { testIdWithKey } from '../../../utils/testable'
 import { createSampleRoomsService } from '../sample/sampleRooms'
 import type { RoomsService } from '../types'
+import { drawBar } from './fixtures/roomBar'
 
 let mockService: RoomsService | undefined
 let mockParams: Record<string, string> | undefined
@@ -45,10 +46,11 @@ const RoomInfo = require('../screens/RoomInfo').default
 const navigation = jest.requireMock('@react-navigation/native').useNavigation() as { navigate: jest.Mock }
 
 const PLANNING = 'did:webvh:sample:planning'
+const WELCOME_DESK = 'did:webvh:sample:welcome-desk'
 const id = (key: string) => testIdWithKey(key)
 
-const show = async (Screen: React.FC, ready: string) => {
-  mockParams = { roomId: PLANNING }
+const show = async (Screen: React.FC, ready: string, roomId = PLANNING) => {
+  mockParams = { roomId }
   const tree = render(
     <BasicAppContext>
       <Screen />
@@ -68,11 +70,12 @@ beforeEach(() => {
 })
 
 describe('the chat', () => {
-  test('is the chat alone: its header opens the details (control: no tabs any more)', async () => {
+  test('is the chat alone: the bar above it opens the details (control: no tabs any more)', async () => {
     const tree = await show(Room, 'RoomComposerInput')
     expect(tree.queryByTestId(id('RoomTabChat'))).toBeNull()
     expect(tree.queryByTestId(id('RoomTabFiles'))).toBeNull()
-    const header = tree.getByTestId(id('RoomDetailsOpen'))
+    expect(tree.queryByTestId(id('RoomHeader'))).toBeNull()
+    const header = drawBar().getByTestId(id('RoomDetailsOpen'))
     expect(header.props.accessibilityRole).toBe('button')
     expect(header.props.accessibilityHint).toBe('Rooms.DetailsHint')
     fireEvent.press(header)
@@ -93,6 +96,18 @@ describe("a room's details", () => {
       fireEvent.press(tree.getByTestId(id(key)))
       expect(navigation.navigate).toHaveBeenLastCalledWith(Screens.RoomPart, { roomId: PLANNING, part })
     }
+  })
+
+  test('an open room says who can read it, and that its posts are not signed by their writers', async () => {
+    const tree = await show(RoomInfo, 'RoomTitle', WELCOME_DESK)
+    expect(tree.getByTestId(id('RoomInfoOpenHint'))).toHaveTextContent('Rooms.TierOpenHint')
+    expect(tree.getByTestId(id('RoomInfoOpenAuthors'))).toHaveTextContent('Rooms.OpenRoomAuthors')
+  })
+
+  test('CONTROL: an attributed room says neither', async () => {
+    const tree = await show(RoomInfo, 'RoomTitle')
+    expect(tree.queryByTestId(id('RoomInfoOpenHint'))).toBeNull()
+    expect(tree.queryByTestId(id('RoomInfoOpenAuthors'))).toBeNull()
   })
 
   test('ask the agent for no list: no notes, files or members (control: the chat reads its posts)', async () => {

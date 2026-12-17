@@ -23,7 +23,7 @@
 # Sources (override with the env var):
 #   pnm      VTI_SRC      (default ~/Documents/vti-main), binary target/debug/pnm
 #   openvtc  OPENVTC_SRC  (default ~/Documents/openvtc-build), binary
-#            $CARGO_TARGET_DIR/debug/openvtc (default ~/Documents/keyring-wallet/external/openvtc/target)
+#            $CARGO_TARGET_DIR/debug/openvtc (default ~/Documents/openvti-keyring/external/openvtc/target)
 # --build runs `cargo build --bin <tool>` there first. SIGN_IDENTITY overrides
 # the identity (a name or a SHA-1 from `security find-identity -p codesigning`).
 set -euo pipefail
@@ -54,7 +54,7 @@ case "$TOOL" in
     ;;
   openvtc)
     SRC="${OPENVTC_SRC:-$HOME/Documents/openvtc-build}"
-    TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/Documents/keyring-wallet/external/openvtc/target}"
+    TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/Documents/openvti-keyring/external/openvtc/target}"
     ;;
   *)
     echo "usage: $0 pnm|cnm|openvtc|vta|vtc|mediator|did-hosting-daemon|all [--build]" >&2

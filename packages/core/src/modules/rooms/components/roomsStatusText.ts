@@ -1,7 +1,7 @@
 /**
  * The words a screen shows for an operation that is not available, chosen from the service's reason and
  * never guessed by the screen. Three gaps are told apart so a person (and a reviewer) can see whose gap it
- * is: Keyring has not built it ("Coming soon"), nothing upstream serves it ("Not available yet"), or this
+ * is: OpenVTI Keyring has not built it ("Coming soon"), nothing upstream serves it ("Not available yet"), or this
  * person's agent is too old ("Your agent needs an update"). A community too old for it has its own line.
  * In a room, a custody-only room says "Details not loaded", and a missing right is worded for the
  * operation the row is for ("You can't post here", "Only curators can do this").

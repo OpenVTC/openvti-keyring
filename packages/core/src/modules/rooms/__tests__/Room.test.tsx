@@ -17,10 +17,23 @@ import { roomHandle } from '../components/RoomRow'
 import { POSTS_PAGE } from '../useRoomPosts'
 import { createSampleRoomsService } from '../sample/sampleRooms'
 import type { HostCheck, Note, NoteList, Room as RoomRecord, RoomsService } from '../types'
+import { drawBar } from './fixtures/roomBar'
 
 let mockService: RoomsService | undefined
 let mockParams: Record<string, string> | undefined
 jest.mock('../useRoomsService', () => ({ useRoomsService: () => mockService }))
+// What the room marks seen, watched: the real one still runs.
+const mockMarkRoomSeen = jest.fn()
+jest.mock('../useRoomRows', () => {
+  const actual = jest.requireActual('../useRoomRows')
+  return {
+    ...actual,
+    markRoomSeen: (...args: unknown[]) => {
+      mockMarkRoomSeen(...args)
+      return actual.markRoomSeen(...args)
+    },
+  }
+})
 jest.mock('@react-navigation/elements', () => ({ useHeaderHeight: () => 100 }))
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('../../../../__mocks__/@react-navigation/native'),
@@ -117,11 +130,12 @@ beforeEach(() => {
 describe('a room, on sample data', () => {
   test('Planning: its name and tier, who the member posts as, and its chat newest first, notes left out', async () => {
     const tree = open(createSampleRoomsService(), PLANNING)
-    await waitFor(() => expect(tree.getByTestId(id('RoomTitle'))).toHaveTextContent('Planning'))
+    await waitFor(() => expect(tree.getByTestId(id('RoomComposer'))).toBeTruthy())
+    expect(drawBar().getByTestId(id('RoomBarName'))).toHaveTextContent('Planning')
     expect(tree.getByTestId(id('RoomsSampleDataBanner'))).toBeTruthy()
-    expect(tree.getByTestId(id('RoomTier'))).toBeTruthy()
-    // Where it is, in the header; who the member acts as is said once, in the composer.
-    expect(tree.getByTestId(id('RoomWhere'))).toHaveTextContent(/Rooms\.RoomIn/)
+    // Where it is and its kind, in the bar, and no card under it; who the member acts as is said once, in the composer.
+    expect(drawBar().getByTestId(id('RoomBarWhere'))).toHaveTextContent(/ · Rooms\.Tier/)
+    expect(tree.queryByTestId(id('RoomHeader'))).toBeNull()
     expect(tree.queryByTestId(id('RoomActingAs'))).toBeNull()
     await waitFor(() => expect(tree.getAllByTestId(/RoomPost_/)).toHaveLength(4))
     const order = tree.getAllByTestId(/RoomPost_/).map((n) => n.props.testID)
@@ -138,8 +152,11 @@ describe('a room, on sample data', () => {
     const sample = createSampleRoomsService()
     const listNotes = jest.spyOn(sample, 'listNotes')
     const tree = open(sample, CUSTODY)
-    await waitFor(() => expect(tree.getByTestId(id('RoomTitle'))).toHaveTextContent('Rooms.UnnamedRoom'))
-    expect(tree.queryByTestId(id('RoomTier'))).toBeNull()
+    await waitFor(() => expect(tree.getByTestId(id('RoomPostsUnavailable'))).toBeTruthy())
+    const bar = drawBar()
+    expect(bar.getByTestId(id('RoomBarName'))).toHaveTextContent('Rooms.UnnamedRoom')
+    // Its kind is not known, so none is said.
+    expect(bar.queryByText(/Rooms\.Tier/)).toBeNull()
     expect(tree.getByTestId(id('RoomPostsUnavailable'))).toHaveTextContent('Rooms.DetailsNotLoaded')
     expect(listNotes).not.toHaveBeenCalled()
   })
@@ -202,6 +219,21 @@ describe('posts', () => {
     })
     // The topmost post in view (the highest index, drawn bottom up) is the older one: its day floats.
     expect(within(tree.getByTestId(id('RoomFloatingDay'))).getByTestId(id('ChatDayPill'))).toBeTruthy()
+  })
+
+  // Review of #1451: Messages still counts a record it could not read, by design; opening the room clears it because the
+  // room marks seen up to its newest post, the one it could not open too.
+  test('the newest post cannot be opened: the room still marks seen up to it', async () => {
+    mockMarkRoomSeen.mockClear()
+    const service = withPosts(
+      [post('a', 'readable', { version: 1, updatedAt: '2026-10-26T08:00:00Z' }), post('b', 'hidden', { version: 2 })],
+      {},
+      ['b']
+    )
+    const tree = open(service)
+    await waitFor(() => expect(tree.getByText('readable')).toBeTruthy())
+    await waitFor(() => expect(mockMarkRoomSeen).toHaveBeenCalled())
+    expect(mockMarkRoomSeen.mock.calls.at(-1)?.[2]).toBe(2)
   })
 
   test("a post that couldn't be read keeps its place, and the rest show", async () => {
@@ -476,7 +508,7 @@ describe("the host's answer", () => {
   test("posts that couldn't be listed say so, and the room still shows", async () => {
     const tree = open(withPosts(new Error('host down')))
     await waitFor(() => expect(tree.getByTestId(id('RoomPostsFailed'))).toBeTruthy())
-    expect(tree.getByTestId(id('RoomTitle'))).toHaveTextContent('One')
+    expect(drawBar().getByTestId(id('RoomBarName'))).toHaveTextContent('One')
   })
 })
 
@@ -493,7 +525,8 @@ describe('reaching a room', () => {
     await waitFor(() => expect(tree.getByTestId(id('RoomReadFailed'))).toBeTruthy())
     fail = false
     fireEvent.press(tree.getByTestId(id('RoomTryAgain')))
-    await waitFor(() => expect(tree.getByTestId(id('RoomTitle'))).toHaveTextContent('One'))
+    await waitFor(() => expect(tree.getByTestId(id('RoomPosts'))).toBeTruthy())
+    expect(drawBar().getByTestId(id('RoomBarName'))).toHaveTextContent('One')
   })
 
   test('rooms flag off: says so, and nothing is read (no service)', () => {

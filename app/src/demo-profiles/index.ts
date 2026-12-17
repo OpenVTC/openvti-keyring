@@ -35,7 +35,7 @@ export const installedDemoProfiles: readonly DemoProfile[] = [tradingCardProfile
  * demo-day walkthrough of both.
  *
  * `ACTIVE_DEMO_PROFILE=none` is the escape hatch this shape was missing: a
- * plain Keyring build with every demo profile excluded. Before this, there
+ * plain OpenVTI Keyring build with every demo profile excluded. Before this, there
  * was no value for this variable — set, unset, or a typo'd profile id — that
  * produced an empty list; `selectDemoProfiles` always fell back to "register
  * everything installed" (a non-matching id is a config mistake, not a

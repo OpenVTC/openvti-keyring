@@ -183,12 +183,118 @@ describe('a socket that reads open and is silent', () => {
     expect(reopen).toHaveBeenCalledTimes(1)
   })
 
+  it('a check already running is not restarted when asked again: one request, and the reopen still comes on time', async () => {
+    const { s, requests, reopen } = openSession()
+    s.checkAlive()
+    await jest.advanceTimersByTimeAsync(ALIVE_CHECK_MS - 2_000)
+    // Several asks waiting at once each ask for a check: none of them pushes the reopen back.
+    s.checkAlive('an ask had no answer in 5 s')
+    s.checkAlive('an ask had no answer in 5 s')
+    expect(requests).toHaveBeenCalledTimes(1)
+    await jest.advanceTimersByTimeAsync(2_000)
+    expect(reopen).toHaveBeenCalledTimes(1)
+  })
+
+  it('once a check has ended, the next ask for one starts another', async () => {
+    const { s, internals, requests, reopen } = openSession()
+    s.checkAlive()
+    await internals.handleFrame(STATUS)
+    await jest.advanceTimersByTimeAsync(ALIVE_CHECK_MS)
+    s.checkAlive('an ask had no answer in 5 s')
+    expect(requests).toHaveBeenCalledTimes(2)
+    await jest.advanceTimersByTimeAsync(ALIVE_CHECK_MS)
+    expect(reopen).toHaveBeenCalledTimes(1)
+  })
+
+  it('the line says what asked for the check', async () => {
+    const { s } = openSession()
+    s.checkAlive('an ask had no answer in 5 s')
+    await jest.advanceTimersByTimeAsync(ALIVE_CHECK_MS)
+    expect(warn.mock.calls.map(([l]) => String(l)).join('\n')).toMatch(
+      /reads open but is silent \(nothing back 10 s after an ask had no answer in 5 s\)/
+    )
+  })
+
+  describe('a check running when the socket is replaced by another path', () => {
+    /** The session's own reopen, with a start that puts a new open socket in place. */
+    const withRealReopen = () => {
+      const s = new VtiMediatorSession(agent, identity, mediator)
+      const internals = s as unknown as {
+        socket?: { readyState: number; close: () => void }
+        requestDelivery: () => Promise<void>
+        reopen: () => Promise<void>
+        start: () => Promise<void>
+      }
+      internals.socket = { readyState: 1, close: jest.fn() }
+      internals.requestDelivery = jest.fn(async () => undefined)
+      const start = jest.fn(async () => {
+        internals.socket = { readyState: 1, close: jest.fn() }
+      })
+      internals.start = start
+      return { s, internals, start }
+    }
+
+    it('ends with the socket it checked: the new socket is not reopened by it', async () => {
+      const { s, internals, start } = withRealReopen()
+      s.checkAlive()
+      // Another path replaces the socket meanwhile (the backstop poll, a send, the token's renewal).
+      await internals.reopen()
+      expect(start).toHaveBeenCalledTimes(1)
+      await jest.advanceTimersByTimeAsync(ALIVE_CHECK_MS)
+      expect(start).toHaveBeenCalledTimes(1)
+      expect(warn.mock.calls.map(([l]) => String(l)).join('\n')).not.toMatch(/reads open but is silent/)
+    })
+
+    it('CONTROL: with no other reopen, the check reopens the silent socket once', async () => {
+      const { s, start } = withRealReopen()
+      s.checkAlive()
+      await jest.advanceTimersByTimeAsync(ALIVE_CHECK_MS)
+      expect(start).toHaveBeenCalledTimes(1)
+    })
+
+    it('a check asked after the reopen runs, for the new socket', async () => {
+      const { s, internals, start } = withRealReopen()
+      s.checkAlive()
+      await internals.reopen()
+      s.checkAlive('an ask had no answer in 5 s')
+      await jest.advanceTimersByTimeAsync(ALIVE_CHECK_MS)
+      expect(start).toHaveBeenCalledTimes(2)
+    })
+  })
+
   it('back in the foreground, answered in time: left as it is', async () => {
     const { s, internals, reopen } = openSession()
     s.checkAlive()
     await internals.handleFrame(STATUS)
     await jest.advanceTimersByTimeAsync(ALIVE_CHECK_MS)
     expect(reopen).not.toHaveBeenCalled()
+  })
+})
+
+describe('a reopen tells whoever asked to hear of it (report 4ATE-SXGE)', () => {
+  it('once the new socket is started; a start that fails tells no one; a listener that throws does not fail it', async () => {
+    const onReopened = jest.fn()
+    const s = new VtiMediatorSession(agent, identity, mediator, { onReopened })
+    const internals = s as unknown as {
+      socket?: { readyState: number; close: () => void }
+      start: () => Promise<void>
+      reopen: () => Promise<void>
+    }
+    internals.socket = { readyState: 1, close: jest.fn() }
+    internals.start = jest.fn(async () => undefined)
+    await internals.reopen()
+    expect(internals.start).toHaveBeenCalledTimes(1)
+    expect(onReopened).toHaveBeenCalledTimes(1)
+    internals.start = jest.fn(async () => {
+      throw new Error('mediator unreachable')
+    })
+    await expect(internals.reopen()).rejects.toThrow('mediator unreachable')
+    expect(onReopened).toHaveBeenCalledTimes(1)
+    internals.start = jest.fn(async () => undefined)
+    onReopened.mockImplementation(() => {
+      throw new Error('a listener failed')
+    })
+    await expect(internals.reopen()).resolves.toBeUndefined()
   })
 })
 

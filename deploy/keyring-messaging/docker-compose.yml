@@ -1,4 +1,4 @@
-# Keyring push wake-up gateway (OpenVTC/vti-push-gateway) and the DIDComm v2
+# OpenVTI Keyring push wake-up gateway (OpenVTC/vti-push-gateway) and the DIDComm v2
 # mediator it receives wake-ups through (Affinidi's messaging mediator, the one
 # the VTI stack runs), behind Caddy with automatic HTTPS. See HANDOVER.md.
 #
@@ -6,7 +6,7 @@
 #   docker compose config  # static check
 #   docker compose up -d
 #
-# Keyring's mailbox (the Credo mediator the app's MEDIATOR_URL points at) is not
+# OpenVTI Keyring's mailbox (the Credo mediator the app's MEDIATOR_URL points at) is not
 # part of this stack and is not changed by it: phones never talk to this
 # mediator. Only Caddy publishes ports. The gateway's metrics stay on its own
 # loopback; the mediator's login endpoint is reachable only from inside this

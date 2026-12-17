@@ -4,7 +4,7 @@
  * usable ways, under "One vetter must confirm who you are", not behind "See them" (JoinWaysOthersToggle, which renders
  * the other ways only when opened). Opens Join from the community's link and reads; taps nothing on Join, joins nothing.
  * OUTSIDE_VTC_DID is first.openvtc.net, whose vetted-member criterion runs hidden vetting (org.openvtc.hidden-vetting
- * in vetting.ext, read 2026-10-14 from its manifest/0.3). IN-264 (newer builds, JoinWaysVettingNotSupported): Keyring
+ * in vetting.ext, read 2026-10-14 from its manifest/0.3). IN-264 (newer builds, JoinWaysVettingNotSupported): OpenVTI Keyring
  * cannot do hidden vetting, so on such a build Join says the vetter's way is not supported instead of offering "Meet a
  * vetter". Each build gets one of the two rows; the other SKIPs naming the build. If the community goes back to named
  * vetting, the IN-264 row fails: read its manifest before calling that the app's.
@@ -35,7 +35,7 @@ try {
   await unlockToHome(d).catch(async (e) => {
     if (!(await existsTestId(d, "MyAgent", 10000))) throw e;
   });
-  await pasteLinkFromHome(d, `keyring://vti/community?d=${encodeURIComponent(DID)}`);
+  await pasteLinkFromHome(d, `openvti://vti/community?d=${encodeURIComponent(DID)}`);
   const ways = Boolean(await scrollToTestId(d, "JoinWays", 6, { from: 0.5 }).catch(() => undefined)) || (await existsTestId(d, "JoinWays", 30000));
   await sleep(2000);
   let src = await d.getPageSource();

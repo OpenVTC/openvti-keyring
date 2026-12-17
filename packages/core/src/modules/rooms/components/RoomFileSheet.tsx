@@ -1,11 +1,11 @@
 /**
  * The attachment sheet (rooms member sprint): a tapped file's name, the type and size the sharer gave it, who
  * shared it and when, then Download, with progress and Cancel, then Share. The type is only what the post claims;
- * the sheet says so, and that Keyring can't check what a file holds.
+ * the sheet says so, and that OpenVTI Keyring can't check what a file holds.
  *
  * The downloaded copy is the service's protected local copy, released when the sheet closes. An image is drawn here,
  * and only when its bytes say it is one. Share hands the copy to the system share sheet (expo-sharing, which the app
- * already carries for problem reports), on iOS and Android alike; the sheet says that copy leaves Keyring, since
+ * already carries for problem reports), on iOS and Android alike; the sheet says that copy leaves OpenVTI Keyring, since
  * nothing here can take it back. On a device that can't share files, it says so instead of offering a button that
  * would fail.
  *

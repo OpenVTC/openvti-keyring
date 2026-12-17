@@ -1,5 +1,5 @@
 /**
- * One of our links arriving from outside the app — a Keyring link, or a bare
+ * One of our links arriving from outside the app — an OpenVTI Keyring link, or a bare
  * DID that the phone's own camera opened through the `did` URL scheme — acted
  * on exactly as a scan from the QR tab would be, with the person told what is
  * happening: a DID is looked up first (up to 15 s), and a code that cannot be

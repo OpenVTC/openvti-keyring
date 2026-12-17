@@ -176,12 +176,12 @@ describe('Scan Screen', () => {
 })
 
 /**
- * A Keyring link that cannot be used says why as the headline. The reason was
+ * An OpenVTI Keyring link that cannot be used says why as the headline. The reason was
  * wrapped twice on its way here and never reached a person — not even "This
  * link has expired".
  */
 describe('what the scanner shows for a failed code', () => {
-  it('a Keyring link that cannot be used: its reason, in words, as the headline', () => {
+  it('a OpenVTI Keyring link that cannot be used: its reason, in words, as the headline', () => {
     const error = scanErrorOf(
       'did:webvh:Q:host:x',
       new KeyringLinkError("This is a mediator's code."),

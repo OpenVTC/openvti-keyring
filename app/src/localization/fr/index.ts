@@ -42,13 +42,13 @@ const translation = {
   "CameraDisclosure": {
     "AllowCameraUse": "Autoriser l'utilisation de la caméra",
     "CameraDisclosure": "La caméra est utilisée pour scanner les codes QR pour un traitement immédiat sur l'appareil. Aucune information sur les images n'est conservé, utilisée à des fins d'analyse ou partagée.",
-    "ToContinueUsing": "Pour continuer à utiliser la fonction de scan de Keyring, veuillez activer les autorisations de la caméra.",
+    "ToContinueUsing": "Pour continuer à utiliser la fonction de scan de OpenVTI Keyring, veuillez activer les autorisations de la caméra.",
     "Allow": "Autoriser",
     "OpenSettings": "Ouvrir les paramètres",
   },
   "Biometry": {
     "Toggle": "Activer/Désactiver la biométrie",
-    "EnabledText1": "Connectez-vous avec les données biométriques de votre téléphone plutôt que votre code PIN Keyring.",
+    "EnabledText1": "Connectez-vous avec les données biométriques de votre téléphone plutôt que votre code PIN OpenVTI Keyring.",
     "EnabledText1Bold": "vous allez devoir utiliser vos données biométriques pour accéder à votre portefeuille numérique.",
     "EnabledText2": "Cela signifie que toutes les empreintes digitales et données faciales ajoutées sur ce téléphone peuvent être utilisées pour accéder à votre portefeuille numérique.",
     "EnabledText3": "N'importe quelle personne qui a accès à votre téléphone en utilisant la biométrie peut accéder à votre portefeuille.",
@@ -63,9 +63,9 @@ const translation = {
   },
   "Onboarding": {
     // Page 1: Welcome
-    "WelcomeHeading": "Bienvenue sur Keyring",
-    "WelcomeParagraph": "Keyring vous donne le contrôle de votre identité numérique. Vous décidez ce que vous partagez et en qui vous avez confiance.\n\nAvec ce portefeuille, vous pouvez:\n• Recevoir et partager des identifiants d'organisations\n• Créer des connexions de confiance avec des personnes que vous connaissez\n• Construire votre propre réseau de relations vérifiées",
-    "LearnMoreLink": "En savoir plus sur le projet Keyring",
+    "WelcomeHeading": "Bienvenue sur OpenVTI Keyring",
+    "WelcomeParagraph": "OpenVTI Keyring vous donne le contrôle de votre identité numérique. Vous décidez ce que vous partagez et en qui vous avez confiance.\n\nAvec ce portefeuille, vous pouvez:\n• Recevoir et partager des identifiants d'organisations\n• Créer des connexions de confiance avec des personnes que vous connaissez\n• Construire votre propre réseau de relations vérifiées",
+    "LearnMoreLink": "En savoir plus sur le projet OpenVTI Keyring",
     // Page 2: Credentials
     "CredentialsHeading": "Recevoir des identifiants d'organisations",
     "CredentialsParagraph": "Les identifiants sont des versions numériques de documents que vous utilisez déjà — comme les pièces d'identité, les certifications et les adhésions.\n\nLes organisations peuvent émettre des identifiants directement dans votre portefeuille. Vous pouvez ensuite les partager avec d'autres qui peuvent vérifier leur authenticité.\n\nVos identifiants restent sur votre appareil, sous votre contrôle.",
@@ -81,23 +81,23 @@ const translation = {
     "GetStarted": "Commencer",
     // Legacy keys (kept for backwards compatibility)
     "DifferentWalletHeading": "Un portefeuille intelligent unique",
-    "DifferentWalletParagraph": "Contrairement aux autres portefeuilles numériques, Keyring vous aide à prouver votre identité en personne ou en ligne en stockant et en utilisant des informations d'identification numériques émises par les services participants.\n\nInteragissez en toute confiance avec les individus et les organisations que vous avez confiance.",
+    "DifferentWalletParagraph": "Contrairement aux autres portefeuilles numériques, OpenVTI Keyring vous aide à prouver votre identité en personne ou en ligne en stockant et en utilisant des informations d'identification numériques émises par les services participants.\n\nInteragissez en toute confiance avec les individus et les organisations que vous avez confiance.",
     "DigitalCredentialsHeading": "Identifiants",
     "DigitalCredentialsParagraph": "Les titres numériques sont l'équivalent électronique des titres physiques tels que les certifications et les permis proposés par les services participants.\n\nLes services sont simplifiés et accélérés car les organisations et les individus peuvent confirmer leur identité à l'aide d'informations fiables provenant de titres numériques.",
     "PrivateConfidentialHeading": "Privé et confidentiel",
     "PrivateConfidentialParagraph": "Votre vie privée est importante.\n\nKeyring ne sait pas quand vous utilisez des identifiants numériques, à moins que vous n'interagissiez avec eux. Aucune analyse n'est enregistrée.\n\nVous approuvez chaque utilisation de vos identifiants numériques et ne fournissez que les informations nécessaires.",
   },
   "Preface": {
-    "Paragraph1": "La plupart des gens n'auront pas besoin de Keyring car très peu de titres numériques sont actuellement disponibles.",
-    "Link1": "Voir où vous pouvez utiliser Keyring",
-    "Paragraph2": "Si Keyring ne correspond pas à ce que vous recherchez, mais que vous êtes curieux, consultez notre rubrique",
-    "Link2": "Présentation de Keyring",
+    "Paragraph1": "La plupart des gens n'auront pas besoin de OpenVTI Keyring car très peu de titres numériques sont actuellement disponibles.",
+    "Link1": "Voir où vous pouvez utiliser OpenVTI Keyring",
+    "Paragraph2": "Si OpenVTI Keyring ne correspond pas à ce que vous recherchez, mais que vous êtes curieux, consultez notre rubrique",
+    "Link2": "Présentation de OpenVTI Keyring",
   },
   "Screens": {
-    "Onboarding": "Keyring",
+    "Onboarding": "OpenVTI Keyring",
     "Terms": "Conditions générales d'utilisation",
-    "Settings": "Menu",
-    "Preface": "Keyring",
+    "Settings": "Réglages",
+    "Preface": "OpenVTI Keyring",
     "VerificationSteps": "Setup steps (FR)",
     "EvidenceCollectionStep": {
       "Stage1": "Choose your identification (FR)",
@@ -148,11 +148,11 @@ const translation = {
   },
   "NetInfo": {
     "NoInternetConnectionTitle": "Aucune connection internet",
-    "NoInternetConnectionMessage": "Vous ne pouvez pas accéder aux services en utilisant Keyring ou recevoir des informations d'identification jusqu'à ce que vous soyez de nouveau en ligne.\n\nVeuillez vérifier votre connexion internet.",
+    "NoInternetConnectionMessage": "Vous ne pouvez pas accéder aux services en utilisant OpenVTI Keyring ou recevoir des informations d'identification jusqu'à ce que vous soyez de nouveau en ligne.\n\nVeuillez vérifier votre connexion internet.",
   },
   "Tour": {
-    "GuideTitle": "Bienvenue sur Keyring",
-    "WouldYouLike": "Souhaitez vous obtenir des conseils sur l'utilisation de Keyring ?",
+    "GuideTitle": "Bienvenue sur OpenVTI Keyring",
+    "WouldYouLike": "Souhaitez vous obtenir des conseils sur l'utilisation de OpenVTI Keyring ?",
     "UseAppGuides": "Utiliser les guides de l'application",
     "DoNotUseAppGuides": "Ne pas utiliser les guides de l'application",
     "AddAndShare": "Ajouter et partager des identifiants",
@@ -175,8 +175,8 @@ const translation = {
   "Settings": {
     "Help": "Aide",
     "MoreInformation": "Plus d'informations",
-    "PlayWithKeyring": "Jouer avec Keyring",
-    "HelpUsingKeyring": "Aide à l'utilisation de Keyring",
+    "PlayWithKeyring": "Jouer avec OpenVTI Keyring",
+    "HelpUsingKeyring": "Aide à l'utilisation de OpenVTI Keyring",
     "GiveFeedback": "Donner votre avis",
     "ReportAProblem": "Signaler un problème",
     "TermsOfUse": "Conditions d'utilisation",
@@ -200,6 +200,10 @@ const translation = {
     "EnableV2Mailbox": "Boîte aux lettres DIDComm v2 (invitations v2)",
     "EnableSharedConnect": "Se connecter avec un code partagé (expérimental)",
     "EnableSharedConnectInvite": "Afficher un code à scanner par d'autres (expérimental ; nécessite l'option ci-dessus)",
+    "EnableD63Pairing": "Associer des agents avec un numéro du terminal (expérimental)",
+    "EnableOpenIdLinks": "Ouvrir les offres d'attestation et les demandes de présentation OpenID (expérimental)",
+    "EnableRoomNameWriting": "Me donner un nom dans les salons (expérimental)",
+    "LinkedAgentsPreview": "Aperçu des agents liés (données d'exemple)",
     "EnableTrustedApprovers": "Approbateurs de confiance : une personne de confiance approuve pour vous (expérimental). Activez-le sur les deux téléphones : tant qu'il est désactivé, les demandes pour devenir approbateur sont ignorées.",
     "EnableStateVerifiedApprovers": "Approbateurs vérifiés par l'État : vérifier la carte de tuteur d'un approbateur (expérimental)",
     "EnableTrustTestState": "Faire confiance à l'État de test (K0), pour les tests uniquement",
@@ -235,7 +239,7 @@ const translation = {
   "Tips": {
     "Header": "Conseils",
     "GettingReady": "Préparation de votre portefeuille en cours...",
-    "Tip1": "Pour plus de sécurité, Keyring verrouille l'application après 5 minutes d'inactivité.",
+    "Tip1": "Pour plus de sécurité, OpenVTI Keyring verrouille l'application après 5 minutes d'inactivité.",
     "Tip2": "Contrairement à la présentation de cartes physiques, vous partagez uniquement ce qui est nécessaire à partir de vos identifiants.",
     "Tip3": "Vos identifiants sont stockés uniquement sur ce téléphone, nulle part ailleurs.",
     "Tip4": "Les informations sont envoyées et reçues via une connexion chiffrée et non traçable.",
@@ -251,8 +255,8 @@ const translation = {
     "Tip14": "Même les identifiants révoqués ou expirés peuvent être utilisables si l'organisation ne les demande pas.",
   },
   "Init": {
-    "MessageServiceTitle": "Keyring n'a pas pu joindre son service de messagerie",
-    "MessageServiceBody": "Votre portefeuille et tout ce qu'il contient vont bien. Le service qui transporte les messages de Keyring n'a pas répondu. Vérifiez que ce téléphone est en ligne, puis réessayez. S'il l'est, le service est peut-être indisponible pour un moment.",
+    "MessageServiceTitle": "OpenVTI Keyring n'a pas pu joindre son service de messagerie",
+    "MessageServiceBody": "Votre portefeuille et tout ce qu'il contient vont bien. Le service qui transporte les messages de OpenVTI Keyring n'a pas répondu. Vérifiez que ce téléphone est en ligne, puis réessayez. S'il l'est, le service est peut-être indisponible pour un moment.",
     "Retry": "Réessayer",
     "Starting": "Démarrage...",
     "FetchingPreferences": "Récupération des préférences...",
@@ -266,18 +270,18 @@ const translation = {
   },
   "PushNotifications": {
     "HandleLimitTitle": "Les notifications ne peuvent pas encore atteindre cet agent",
-    "HandleLimitBody": "Ce téléphone est enregistré auprès du service de notifications pour autant d'agents qu'il le permet : les notifications pour cet agent pourraient ne pas arriver. Keyring continue de fonctionner, et les demandes attendent toujours dans Demandes.",
-    "NotificationsOffTitle": "Les notifications pour Keyring sont désactivées",
+    "HandleLimitBody": "Ce téléphone est enregistré auprès du service de notifications pour autant d'agents qu'il le permet : les notifications pour cet agent pourraient ne pas arriver. OpenVTI Keyring continue de fonctionner, et les demandes attendent toujours dans Demandes.",
+    "NotificationsOffTitle": "Les notifications pour OpenVTI Keyring sont désactivées",
   },
   "AddCredentialSlider": {
     "Choose": "Choisir",
     "ScanQRCode": "Scanner un code QR",
   },
   "Scan": {
-    "ScanOnySpecial": "Seuls les codes QR spéciaux peuvent être scannés par Keyring.",
-    "ScanOnlySpecial3": "Keyring lit le code de votre agent, celui d'une communauté, le code de contact d'un autre utilisateur de Keyring ou le ticket d'un vérificateur.",
-    "WhereToUseLink": "Voyez où vous pouvez utiliser Keyring.",
-    "BadQRCodeDescription": "Keyring ne peut pas utiliser ce code QR. Il lit le code de votre agent, celui d'une communauté, le code de contact d'un autre utilisateur de Keyring ou le ticket d'un vérificateur."
+    "ScanOnySpecial": "Seuls les codes QR spéciaux peuvent être scannés par OpenVTI Keyring.",
+    "ScanOnlySpecial3": "OpenVTI Keyring lit le code de votre agent, celui d'une communauté, le code de contact d'un autre utilisateur de OpenVTI Keyring ou le ticket d'un vérificateur.",
+    "WhereToUseLink": "Voyez où vous pouvez utiliser OpenVTI Keyring.",
+    "BadQRCodeDescription": "OpenVTI Keyring ne peut pas utiliser ce code QR. Il lit le code de votre agent, celui d'une communauté, le code de contact d'un autre utilisateur de OpenVTI Keyring ou le ticket d'un vérificateur."
   },
   "Services": {
     "CatalogueTitle": "Services (FR)",
@@ -534,8 +538,8 @@ const translation = {
     "Banner": "Dépannage à distance activé. ID : {{ sessionId }}",
   },
   "AppUpdate": {
-    "Heading": "Mettez Keyring à jour vers la dernière version",
-    "Body": "Keyring a été amélioré. Mettez votre application à jour pour profiter des dernières fonctionnalités et améliorations."
+    "Heading": "Mettez OpenVTI Keyring à jour vers la dernière version",
+    "Body": "OpenVTI Keyring a été amélioré. Mettez votre application à jour pour profiter des dernières fonctionnalités et améliorations."
   },
   "Help Centre": {
     "Title": "Centre d'aide",

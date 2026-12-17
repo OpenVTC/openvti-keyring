@@ -1,8 +1,8 @@
 # UI/UX improvements — roles, agent linking, membership and vetting, for a person rather than a test harness
 
-**Roadmap epic:** [keyring-wallet#696](https://github.com/berkmancenter/keyring-wallet/issues/696)
+**Roadmap epic:** [openvti-keyring#696](https://github.com/berkmancenter/keyring-wallet/issues/696)
 
-**Status:** In execution. U1–U6 and U8, "I was invited", the journey after linking (§4.1, §5.2, §5.3, §5.7), Join as (§5.8) and the application states (§9.1) are on main (keyring-bifold#56, #58, #63, #67; keyring-wallet#67, #69, #74, #78, #83), built for the live demo at OSS Summit Europe, Prague, 1 October 2026. U7, the passkey spike, has no dated companion recording its finding.
+**Status:** In execution. U1–U6 and U8, "I was invited", the journey after linking (§4.1, §5.2, §5.3, §5.7), Join as (§5.8) and the application states (§9.1) are on main (keyring-bifold#56, #58, #63, #67; openvti-keyring#67, #69, #74, #78, #83), built for the live demo at OSS Summit Europe, Prague, 1 October 2026. U7, the passkey spike, has no dated companion recording its finding.
 **Upstream asks:** §9 is the running list of what this work needs changed upstream, each with the code it points at; it feeds the reports sent to the maintainers and the upstream findings document.
 **Reasoning:** [`2026-09-21-al.md`](./ui-ux-improvements-plan/2026-09-21-al.md) — the inventory of today's screens, what upstream supports for enrolment and sign-in (measured against the pinned clones), and the design research every principle in §3 cites. [`2026-09-23-al.md`](./ui-ux-improvements-plan/2026-09-23-al.md) — seed by copy decided, superseding the live profile↔identity link for community identities. [`2026-09-22-al.md`](./ui-ux-improvements-plan/2026-09-22-al.md) — the TestFlight findings that reshaped the journey after linking, the three decisions taken that day (seed by copy, the Join as default, what Door 1 sends), and how each step maps to the OpenVTC TUI and the vetting dry run. [`2026-09-21-bm.md`](./ui-ux-improvements-plan/2026-09-21-bm.md) — why confirmations reuse the app's existing bottom-sheet modal convention (`CommonRemoveModal`/`ModalUsage`) rather than a new screen, and why the match-code checks are the one deliberate exception. This document states current design only; see [`CLAUDE.md`](./CLAUDE.md).
 **Related plans:** [`keyring-on-the-vta-farm/community_vetting_subtask.md`](./keyring-on-the-vta-farm/community_vetting_subtask.md) owns the ceremony, the protocol and the tests; this plan owns how a person meets them. It refines that subtask's §7 (user experience) — §7's screen list and one-scanner rule stand, and the changes this plan makes to them are named in §5. Once adopted, §7 there points here.
@@ -237,7 +237,7 @@ The admin works in the community's web portal. Its first sign-in is an **install
 
 A community is named by its DID, and everything else is resolved from there. The person reaches one by scanning or pasting:
 
-- a **community link**, `keyring://vti/community?d=<DID>[&n=<name>]`, which opens §5.3 on that community;
+- a **community link**, `openvti://vti/community?d=<DID>[&n=<name>]`, which opens §5.3 on that community;
 - a **vetter's ticket**, which names its community (`community=`);
 - an **invitation**, whose issuer is the community.
 
@@ -275,7 +275,7 @@ Each phase ends with the vetting, invitation and enrolment e2e runners green on 
 
 ### U4 — One scanner and the ticket QR
 
-- The one scanner is the app's existing **Scan** screen — camera, plus the *paste URL* button in its header — the same screen the VRC exchange uses. It dispatches three new kinds of link to their flows: the agent enrolment link, `vetting-ticket:` and `keyring://vti/invitation`. Each also opens as a deep link.
+- The one scanner is the app's existing **Scan** screen — camera, plus the *paste URL* button in its header — the same screen the VRC exchange uses. It dispatches three new kinds of link to their flows: the agent enrolment link, `vetting-ticket:` and `openvti://vti/invitation`. Each also opens as a deep link.
 - The vetter's ticket renders as a QR with its link twin under it (*Copy link*), and, in dev builds, the hidden link text the VRC screens already expose for the harness.
 - **Done when:** the vetting runner hands the ticket over through the Scan screen's paste button, as the VRC runners do; the same ticket scanned by a real phone camera opens the same flow; and a link of the wrong kind is refused with a plain message, not a parse error.
 

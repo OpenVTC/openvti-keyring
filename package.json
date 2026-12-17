@@ -1,5 +1,5 @@
 {
-  "name": "keyring-wallet",
+  "name": "openvti-keyring",
   "version": "0.2.0",
   "description": "![Lifecycle:Maturing](https://img.shields.io/badge/Lifecycle-Maturing-007EC6)",
   "main": "index.js",
@@ -18,12 +18,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/berkmancenter/keyring-wallet.git"
+    "url": "git+https://github.com/OpenVTC/openvti-keyring.git"
   },
   "bugs": {
-    "url": "https://github.com/berkmancenter/keyring-wallet/issues"
+    "url": "https://github.com/OpenVTC/openvti-keyring/issues"
   },
-  "homepage": "https://github.com/berkmancenter/keyring-wallet#readme",
+  "homepage": "https://github.com/OpenVTC/openvti-keyring#readme",
   "scripts": {
     "preinstall": "npx husky install .husky",
     "quickstart": "bash scripts/quickstart.sh",
@@ -78,9 +78,9 @@
     "e2e:vrc:witnessed:android-only:mediator": "cd e2e && npm run vrc-exchange:witnessed:android-only:mediator",
     "e2e:agent:connect": "cd e2e && npm run agent-connect",
     "e2e:agent:connect:ios": "cd e2e && npm run agent-connect:ios",
-    "build:packages": "yarn workspaces foreach --all --topological-dev --exclude keyring-wallet --exclude keyring-wallet-mobile-app -p run build",
-    "test:packages": "yarn workspaces foreach --all --topological-dev --exclude keyring-wallet --exclude keyring-wallet-mobile-app run test",
-    "typecheck:packages": "yarn workspaces foreach --all --topological-dev --exclude keyring-wallet --exclude keyring-wallet-mobile-app -p run typecheck",
+    "build:packages": "yarn workspaces foreach --all --topological-dev --exclude openvti-keyring --exclude openvti-keyring-mobile-app -p run build",
+    "test:packages": "yarn workspaces foreach --all --topological-dev --exclude openvti-keyring --exclude openvti-keyring-mobile-app run test",
+    "typecheck:packages": "yarn workspaces foreach --all --topological-dev --exclude openvti-keyring --exclude openvti-keyring-mobile-app -p run typecheck",
     "lint:packages": "eslint --color packages",
     "prettier:packages": "prettier --check --ignore-path packages/.prettierignore 'packages/**/*.+(js|jsx|json|ts|tsx|md|yml|yaml)'"
   },

@@ -1,6 +1,6 @@
 /**
  * The notifications switch in Settings exists only when the app supplies a push
- * configuration (`enablePushNotifications`). Keyring supplies one only in a
+ * configuration (`enablePushNotifications`). OpenVTI Keyring supplies one only in a
  * build that names a push gateway, so a tester's build never shows it.
  */
 import { useNavigation } from '@react-navigation/native'

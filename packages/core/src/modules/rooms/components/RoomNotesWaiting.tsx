@@ -1,6 +1,6 @@
 /**
  * Under an empty room's "No messages yet.", the notes the room does hold, and the way to them. Every other client
- * writes a room's records as notes (the community's web page, the browser wallet), and Keyring keeps them off the
+ * writes a room's records as notes (the community's web page, the browser wallet), and OpenVTI Keyring keeps them off the
  * chat, on the room's Notes: a note written from the web page read as a room with nothing in it (IN-434, 11-03).
  *
  * @module rooms/components/RoomNotesWaiting

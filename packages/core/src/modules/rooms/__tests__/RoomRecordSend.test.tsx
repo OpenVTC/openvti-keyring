@@ -8,12 +8,16 @@ import React from 'react'
 import Toast from 'react-native-toast-message'
 
 import { BasicAppContext } from '../../../../__tests__/helpers/app'
+import { ConnectedAgentsProvider, type ConnectedAgentsServices } from '../../connected-agents/ConnectedAgentsProvider'
+import { agentRecord } from '../../connected-agents/testing/fixtures'
 import { testIdWithKey } from '../../../utils/testable'
 import { deriveRoomCapabilities, sampleCapabilities } from '../capabilities'
 import { RoomComposer } from '../components/RoomComposer'
 import { roomHandle } from '../components/RoomRow'
 import { toInertText } from '../inertText'
 import type { Note, RecordFeatures, RecordWrite, Room as RoomRecord, RoomsService } from '../types'
+import { RoomsHostRefused, RoomsRefused } from '../types'
+import { RecordMembersNotPermitted } from '../real/recordWrites'
 
 let mockService: RoomsService | undefined
 let mockParams: Record<string, string> | undefined
@@ -182,7 +186,7 @@ describe('with sending off, the room is as before', () => {
     expect(s.sendRecord).not.toHaveBeenCalled()
   })
 
-  test('on, but a room Keyring does not write these to: Copy only, and no profile read', async () => {
+  test('on, but a room OpenVTI Keyring does not write these to: Copy only, and no profile read', async () => {
     const s = service([post('m1', 'Hi all')], { tier: 'private' })
     const tree = open(s)
     await longPress(tree, 'm1')
@@ -201,6 +205,32 @@ describe('with sending on', () => {
     expect(tree.getByTestId(id('ChatActionCopy'))).toBeTruthy()
     expect(tree.queryByTestId(id('ChatReactionBar'))).toBeNull()
   })
+
+  test.each<[string, RoomRecord['tier'], Seam]>([
+    ['an attributed room', 'attributed', { features: { listed: [], canSeal: true, unresolved: true } }],
+    ['an open room', 'open', { features: { listed: [], canSeal: false, unresolved: true } }],
+    [
+      'a room whose read failed outright',
+      'attributed',
+      {
+        features: undefined,
+      },
+    ],
+  ])(
+    "%s whose profile couldn't be read says OpenVTI Keyring couldn't check, not that they aren't on",
+    async (name, tier, seam) => {
+      const s = service([post('m1', 'Hi all')], { ...seam, tier })
+      if (name.includes('failed outright')) s.recordFeaturesIn.mockRejectedValue(new Error('timed out'))
+      const tree = open(s)
+      await waitFor(() => expect(s.recordFeaturesIn).toHaveBeenCalled())
+      await longPress(tree, 'm1')
+      await waitFor(() =>
+        expect(tree.getByTestId(id('ChatMessageActionsNotice'))).toHaveTextContent('Rooms.RecordsNotChecked')
+      )
+      expect(tree.getByTestId(id('ChatActionCopy'))).toBeTruthy()
+      expect(tree.queryByTestId(id('ChatActionReply'))).toBeNull()
+    }
+  )
 
   test('a room this phone saw take them, now listing neither, says they were on and are off now', async () => {
     const s = service([post('m1', 'Hi all')], {
@@ -493,6 +523,21 @@ describe('with sending on', () => {
     expect(s.recordFeaturesIn).toHaveBeenCalledTimes(1)
   })
 
+  test("a reaction the member's agent can't seal says the agent needs an update, not that the room is off", async () => {
+    const show = jest.spyOn(Toast, 'show')
+    const s = service([post('m1', 'Hi all')], {
+      sendRecord: async () => {
+        throw new RecordMembersNotPermitted(['kind'], { ...EVERYTHING, canSeal: false })
+      },
+    })
+    const tree = open(s)
+    await waitFor(() => expect(s.recordFeaturesIn).toHaveBeenCalledTimes(1))
+    await longPress(tree, 'm1')
+    await press(tree, 'ChatReaction-0')
+    await waitFor(() => expect(show).toHaveBeenCalledWith(expect.objectContaining({ text1: 'Rooms.AgentNeedsUpdate' })))
+    expect(show).not.toHaveBeenCalledWith(expect.objectContaining({ text1: 'Rooms.RecordsNotOn' }))
+  })
+
   test('a write refused in a room this phone saw take them says they were on, in the toast and then the sheet', async () => {
     const show = jest.spyOn(Toast, 'show')
     const s = service([post('m1', 'Hi all')], {
@@ -550,6 +595,28 @@ describe('with sending on', () => {
     })
     expect(s.prepareWrite).not.toHaveBeenCalled()
     expect(tree.queryByTestId(id('RoomComposerReplying'))).toBeNull()
+  })
+
+  test("Reply to the owner's own agent names it by its OpenVTI Keyring name, not the room's words (T6GD-RSA4)", async () => {
+    const s = service([post('m1', 'Thursday?')])
+    mockService = s
+    mockParams = { roomId: ROOM }
+    // Noor's DID is, on this phone, one of its own agents: the record names it. The test above is the control.
+    const agents = {
+      listConnections: jest.fn(async () => [agentRecord({ id: NOOR.did, name: 'Alberto Tutor' })]),
+    } as unknown as ConnectedAgentsServices
+    const tree = render(
+      <BasicAppContext>
+        <ConnectedAgentsProvider services={agents}>
+          <Room />
+        </ConnectedAgentsProvider>
+      </BasicAppContext>
+    )
+    await waitFor(() => expect(s.recordFeaturesIn).toHaveBeenCalled())
+    await waitFor(() => expect(agents.listConnections).toHaveBeenCalled())
+    await longPress(tree, 'm1')
+    await press(tree, 'ChatActionReply')
+    await waitFor(() => expect(tree.getByTestId(id('RoomComposerContextName'))).toHaveTextContent('Alberto Tutor'))
   })
 
   test('a reply can be put away, and the next post answers nothing', async () => {
@@ -641,6 +708,181 @@ describe('with sending on', () => {
     await press(tree, 'RoomWithdrawConfirm')
     expect(s.sendRecord).toHaveBeenCalledWith(ROOM, { type: 'withdraw', key: 'm1' })
     expect(tree.queryByTestId(id('RoomWithdrawSheet'))).toBeNull()
+  })
+})
+
+describe('an open room', () => {
+  const OPEN: Seam = { tier: 'open' }
+
+  test.each([
+    ["a person's message", { kind: 'message' as const }],
+    ["an agent's message", { kind: 'message' as const, byAgent: true }],
+  ])("%s: Reply and Copy, and no reactions yet: the agent's plugin would read one as a reply", async (_name, over) => {
+    const s = service([post('m1', 'Hi all', over)], OPEN)
+    const tree = open(s)
+    await waitFor(() => expect(s.recordFeaturesIn).toHaveBeenCalledWith(ROOM))
+    await longPress(tree, 'm1')
+    await waitFor(() => expect(tree.getByTestId(id('ChatActionReply'))).toBeTruthy())
+    expect(tree.getByTestId(id('ChatActionCopy'))).toBeTruthy()
+    expect(tree.queryByTestId(id('ChatReactionBar'))).toBeNull()
+    expect(tree.queryByTestId(id('ChatMessageActionsNotice'))).toBeNull()
+  })
+
+  test("CONTROL: an attributed room still offers reactions, an agent's message included", async () => {
+    const s = service([post('a1', 'I can help', { kind: 'message', byAgent: true })])
+    const tree = open(s)
+    await waitFor(() => expect(s.recordFeaturesIn).toHaveBeenCalled())
+    await longPress(tree, 'a1')
+    await waitFor(() => expect(tree.getByTestId(id('ChatReactionBar'))).toBeTruthy())
+  })
+
+  test('your own message: no Edit or Withdraw, even one that says it is a message', async () => {
+    const s = service([post('mine', 'We meet at 5', { kind: 'message', author: ME })], OPEN)
+    const tree = open(s)
+    await waitFor(() => expect(s.recordFeaturesIn).toHaveBeenCalled())
+    await longPress(tree, 'mine')
+    await waitFor(() => expect(tree.getByTestId(id('ChatActionReply'))).toBeTruthy())
+    expect(tree.queryByTestId(id('ChatActionEdit'))).toBeNull()
+    expect(tree.queryByTestId(id('ChatActionWithdraw'))).toBeNull()
+  })
+
+  test("an agent that can't send them: says so, and offers Copy only", async () => {
+    const s = service([post('m1', 'Hi all')], { ...OPEN, features: { ...EVERYTHING, canSeal: false } })
+    const tree = open(s)
+    await waitFor(() => expect(s.recordFeaturesIn).toHaveBeenCalled())
+    await longPress(tree, 'm1')
+    await waitFor(() =>
+      expect(tree.getByTestId(id('ChatMessageActionsNotice'))).toHaveTextContent('Rooms.RepliesAgentCannot')
+    )
+    expect(tree.getByTestId(id('ChatActionCopy'))).toBeTruthy()
+    expect(tree.queryByTestId(id('ChatActionReply'))).toBeNull()
+  })
+
+  test("a room whose server takes none: says they aren't on here, not that the VTA can't", async () => {
+    const s = service([post('m1', 'Hi all')], {
+      ...OPEN,
+      features: { ...EVERYTHING, canSeal: false, hostTakesNone: true },
+    })
+    const tree = open(s)
+    await waitFor(() => expect(s.recordFeaturesIn).toHaveBeenCalled())
+    await longPress(tree, 'm1')
+    await waitFor(() =>
+      expect(tree.getByTestId(id('ChatMessageActionsNotice'))).toHaveTextContent('Rooms.RecordsNotOn')
+    )
+    expect(tree.queryByTestId(id('ChatActionReply'))).toBeNull()
+  })
+
+  test('CONTROL: a room that does not list replies says they are not on here, as any room', async () => {
+    const s = service([post('m1', 'Hi all')], {
+      ...OPEN,
+      features: { listed: ['kind'], canSeal: true, unresolved: false },
+    })
+    const tree = open(s)
+    await waitFor(() => expect(s.recordFeaturesIn).toHaveBeenCalled())
+    await longPress(tree, 'm1')
+    await waitFor(() =>
+      expect(tree.getByTestId(id('ChatMessageActionsNotice'))).toHaveTextContent('Rooms.RecordsNotOn')
+    )
+    expect(tree.queryByTestId(id('ChatActionReply'))).toBeNull()
+  })
+
+  test('Send writes a reply as a record; a plain post still goes as a note, even where kind is listed', async () => {
+    const s = service([post('m1', 'Thursday?', { version: 2 })], OPEN)
+    const tree = open(s)
+    await waitFor(() => expect(s.recordFeaturesIn).toHaveBeenCalled())
+    await longPress(tree, 'm1')
+    await press(tree, 'ChatActionReply')
+    fireEvent.changeText(tree.getByTestId(id('RoomComposerInput')), 'Thursday works')
+    await press(tree, 'RoomComposerSend')
+    await waitFor(() => expect(s.sendRecord).toHaveBeenCalledTimes(1))
+    expect(s.sendRecord.mock.calls[0][1]).toMatchObject({ type: 'message', inReplyTo: { key: 'm1', version: 2 } })
+
+    fireEvent.changeText(tree.getByTestId(id('RoomComposerInput')), 'Hello')
+    await press(tree, 'RoomComposerSend')
+    await waitFor(() => expect(s.prepareWrite).toHaveBeenCalledTimes(1))
+    expect(s.sendRecord).toHaveBeenCalledTimes(1)
+  })
+
+  test.each<[string, RoomRecord['tier'], RoomsRefused, boolean]>([
+    [
+      'the host refused, in an open room: it says the room did not accept it',
+      'open',
+      new RoomsHostRefused('write', 'forbidden', false),
+      true,
+    ],
+    [
+      'CONTROL: the agent refused, in an open room: the usual line',
+      'open',
+      new RoomsRefused('write', 'notAMember', false),
+      false,
+    ],
+    [
+      "CONTROL: OpenVTI Keyring's own refusal, in an open room: the usual line",
+      'open',
+      new RoomsRefused('write', 'tierNotYet', false),
+      false,
+    ],
+    [
+      'CONTROL: the host refused, in an attributed room: the usual line',
+      'attributed',
+      new RoomsHostRefused('write', 'forbidden', false),
+      false,
+    ],
+  ])('a reply refused: %s', async (_name, tier, refusal, said) => {
+    const s = service([post('m1', 'Thursday?')], {
+      tier,
+      sendRecord: async () => {
+        throw refusal
+      },
+    })
+    const tree = open(s)
+    await waitFor(() => expect(s.recordFeaturesIn).toHaveBeenCalled())
+    await longPress(tree, 'm1')
+    await press(tree, 'ChatActionReply')
+    fireEvent.changeText(tree.getByTestId(id('RoomComposerInput')), 'Thursday works')
+    await press(tree, 'RoomComposerSend')
+    const line = await waitFor(() => tree.getByTestId(id('RoomPostNotSent')))
+    if (said) expect(line).toHaveTextContent('Rooms.ReplyNotAccepted')
+    else expect(line).not.toHaveTextContent('Rooms.ReplyNotAccepted')
+  })
+
+  test.each<[string, Partial<RecordFeatures>, string, boolean]>([
+    [
+      "the room's server takes no replies: the room did not accept it, and no retry",
+      { canSeal: false, hostTakesNone: true },
+      'Rooms.ReplyNotAccepted',
+      false,
+    ],
+    ["the agent can't send them: not sent, and why, and no retry", { canSeal: false }, 'Rooms.PostNotSentWhy', false],
+    [
+      "the room's settings don't list replies: not sent, and why, and no retry",
+      { listed: ['kind'] },
+      'Rooms.PostNotSentWhy',
+      false,
+    ],
+    [
+      "CONTROL: the room's settings could not be read: offered again",
+      { canSeal: false, unresolved: true },
+      'Rooms.PostNotSent',
+      true,
+    ],
+  ])('a reply turned down before it was sent: %s', async (_name, over, line, retry) => {
+    const s = service([post('m1', 'Thursday?')], {
+      tier: 'open',
+      sendRecord: async () => {
+        throw new RecordMembersNotPermitted(['inReplyTo'], { ...EVERYTHING, ...over })
+      },
+    })
+    const tree = open(s)
+    await waitFor(() => expect(s.recordFeaturesIn).toHaveBeenCalled())
+    await longPress(tree, 'm1')
+    await press(tree, 'ChatActionReply')
+    fireEvent.changeText(tree.getByTestId(id('RoomComposerInput')), 'Thursday works')
+    await press(tree, 'RoomComposerSend')
+    const shown = await waitFor(() => tree.getByTestId(id('RoomPostNotSent')))
+    expect(shown).toHaveTextContent(line, { exact: true })
+    if (retry) expect(tree.getByTestId(id('RoomPostRetry'))).toBeTruthy()
+    else expect(tree.queryByTestId(id('RoomPostRetry'))).toBeNull()
   })
 })
 

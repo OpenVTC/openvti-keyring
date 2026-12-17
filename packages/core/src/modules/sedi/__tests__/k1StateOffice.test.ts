@@ -683,9 +683,9 @@ describe("the sender's line after a K1 (0.2) send", () => {
     expect((await cardToShare(p.agent))?.k1).toBeUndefined()
   })
 
-  it('N02: the line never claims receipt, in any language: it says it was sent, and what an older Keyring does', () => {
+  it('N02: the line never claims receipt, in any language: it says it was sent, and what an older OpenVTI Keyring does', () => {
     expect(line('en/en').CardSentToK1).toBe(
-      "Sent to {{asker}}. If their Keyring is older than this one, it won't show the card."
+      "Sent to {{asker}}. If their OpenVTI Keyring is older than this one, it won't show the card."
     )
     const claims: Record<(typeof LANGS)[number], RegExp> = {
       'en/en': /receiv|deliver|arriv|got it|has it|reached/i,

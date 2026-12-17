@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the push-test variant of the iOS app for a real device: bundle ID
-# asml.bkc.harvard.wallet.pushtest, the push-only entitlements
-# (AriesBifold-PushTest.entitlements) and the "Keyring Push Test Dev"
+# org.openvti.keyring.pushtest, the push-only entitlements
+# (AriesBifold-PushTest.entitlements) and the "OpenVTI Keyring Push Test Dev"
 # development profile. It installs beside the release app. See README.md here
 # and docs/plans/push-notifications-plan.md §6.
 #
@@ -39,7 +39,7 @@ expect_twice() {
   n=$(grep -cF "$1" "$PBX" || true)
   [ "$n" = 2 ] || die "expected '$1' twice in project.pbxproj, found $n: the project changed; update this script"
 }
-expect_twice 'PRODUCT_BUNDLE_IDENTIFIER = asml.bkc.harvard.wallet;'
+expect_twice 'PRODUCT_BUNDLE_IDENTIFIER = org.openvti.keyring;'
 expect_twice 'CODE_SIGN_ENTITLEMENTS = AriesBifold/AriesBifold.entitlements;'
 expect_twice 'CODE_SIGN_STYLE = Automatic;'
 expect_twice 'PROVISIONING_PROFILE_SPECIFIER = "";'
@@ -61,10 +61,10 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 trap 'exit 129' HUP
 sed -i '' \
-  -e 's/PRODUCT_BUNDLE_IDENTIFIER = asml\.bkc\.harvard\.wallet;/PRODUCT_BUNDLE_IDENTIFIER = asml.bkc.harvard.wallet.pushtest;/' \
+  -e 's/PRODUCT_BUNDLE_IDENTIFIER = org\.openvti\.keyring;/PRODUCT_BUNDLE_IDENTIFIER = org.openvti.keyring.pushtest;/' \
   -e 's#CODE_SIGN_ENTITLEMENTS = AriesBifold/AriesBifold\.entitlements;#CODE_SIGN_ENTITLEMENTS = AriesBifold/AriesBifold-PushTest.entitlements;#' \
   -e 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual;/' \
-  -e 's/PROVISIONING_PROFILE_SPECIFIER = "";/PROVISIONING_PROFILE_SPECIFIER = "Keyring Push Test Dev";/' \
+  -e 's/PROVISIONING_PROFILE_SPECIFIER = "";/PROVISIONING_PROFILE_SPECIFIER = "OpenVTI Keyring Push Test Dev";/' \
   "$PBX"
 
 cd "$ROOT/app/ios"
@@ -82,6 +82,6 @@ echo "project.pbxproj restored:"
 git -C "$ROOT" diff --stat -- "$PBX"
 echo "  (no changes)"
 
-APP=$DERIVED/Build/Products/Release-iphoneos/KeyRing.app
+APP=$DERIVED/Build/Products/Release-iphoneos/OpenVTIKeyring.app
 echo "push-test app: $APP"
 echo "install beside the release app: xcrun devicectl device install app --device <udid> \"$APP\""

@@ -7,7 +7,7 @@ name: Agent plugin with HCP for the lab
 #
 # A pull request that changes this file builds the pinned commit, so the binary exists before the file is on main.
 #
-#   gh workflow run vta-agent-memory-hcp-lab.yml -R berkmancenter/keyring-wallet -f plugin-ref=<full commit sha>
+#   gh workflow run vta-agent-memory-hcp-lab.yml -R OpenVTC/openvti-keyring -f plugin-ref=<full commit sha>
 
 on:
   pull_request:

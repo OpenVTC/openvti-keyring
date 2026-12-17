@@ -1,0 +1,103 @@
+{
+  "version": 2,
+  "inputs": {
+    "clientVid": "did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK",
+    "clientName": "hcp-cli",
+    "operator": {
+      "id": "did:web:labs.example",
+      "name": "Example Labs"
+    },
+    "threadId": "urn:uuid:7c2a9e41-5b3d-4f6a-8e1c-0a9b8d7c6e51",
+    "categories": [
+      {
+        "category": "general_preferences",
+        "description": "General preferences",
+        "actions": [
+          "read"
+        ]
+      }
+    ],
+    "purposes": [
+      {
+        "purpose": "https://registry.trustoverip.org/dtg/purpose/personalisation/1",
+        "description": "tailor its answers"
+      }
+    ],
+    "maxUseSeconds": 600,
+    "followsDirectives": true,
+    "heldAt": "2026-11-27T10:00:00.000Z",
+    "challenge": "hcp-rung-challenge-7c2a9e41-5b3d",
+    "payloadDigest": "zQmbWqxBEKC3P8tqsKc98xmWNzrzDtRLMiMPL8wBuTGsMnR"
+  },
+  "parentThreadId": "urn:uuid:7c2a9e41-5b3d-4f6a-8e1c-0a9b8d7c6e51",
+  "payload": {
+    "challenge": "hcp-rung-challenge-7c2a9e41-5b3d",
+    "taskType": "https://trusttasks.org/spec/hcp/grants/request/0.1",
+    "payloadDigest": "zQmbWqxBEKC3P8tqsKc98xmWNzrzDtRLMiMPL8wBuTGsMnR",
+    "sideEffects": "mutating",
+    "exposure": {
+      "discloses": "secret",
+      "actsAsSubject": false
+    },
+    "effects": [
+      {
+        "kind": "hcpClient",
+        "summary": "Run by Example Labs.",
+        "detail": {
+          "clientId": "did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK",
+          "name": "hcp-cli",
+          "operator": {
+            "id": "did:web:labs.example",
+            "name": "Example Labs"
+          }
+        }
+      },
+      {
+        "kind": "hcpCategory",
+        "summary": "It can read your general preferences.",
+        "detail": {
+          "category": "general_preferences",
+          "description": "General preferences",
+          "actions": [
+            "read"
+          ]
+        }
+      },
+      {
+        "kind": "hcpPurpose",
+        "summary": "To tailor its answers.",
+        "detail": {
+          "purpose": "https://registry.trustoverip.org/dtg/purpose/personalisation/1",
+          "description": "tailor its answers"
+        }
+      },
+      {
+        "kind": "hcpUseUntil",
+        "summary": "It can keep what it reads for up to 10 minutes after reading it.",
+        "detail": {
+          "maxUseSeconds": 600
+        }
+      },
+      {
+        "kind": "hcpGrantTerm",
+        "summary": "For 4 hours from when you approve.",
+        "detail": {
+          "persistence": "temporary",
+          "expiresAt": "2026-11-27T14:00:00Z"
+        }
+      },
+      {
+        "kind": "hcpDirectives",
+        "summary": "It follows the instructions you give it about answering.",
+        "detail": {
+          "followsDirectives": true
+        }
+      }
+    ],
+    "requester": "did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK",
+    "approverSet": "owner",
+    "minApprovals": 1,
+    "excludeRequester": true,
+    "expiresAt": "2026-11-27T10:05:00.000Z"
+  }
+}

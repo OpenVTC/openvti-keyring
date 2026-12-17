@@ -1,0 +1,393 @@
+{
+  "about": "The HCP approve flow's states (step 7.27, backlog Section C part U1): one per state of hcp/approveFlow.ts's HcpApproveState that draws something (cancelled draws nothing: the caller has closed), and one per failure case. Read with agent-connect-screens.json by the screen catalogue, with the same fields. HCP words are the Hcp.<key> ids of hcp/copy.ts, read back through __tests__/fixtures/hcpWordSource.ts. Approve's rows are in OpenVTI Keyring's words, made from each effect's detail (Hcp.Approve* keys, listed); a row OpenVTI Keyring cannot word from its detail is the VTA's summary, data rather than words, which no entry lists.",
+  "canvas": "docs/plans/agent-connect-plan/canvas/",
+  "kit": "docs/plans/agent-connect-plan/mockups/",
+  "states": [
+    {
+      "id": "hcp-approve-idle",
+      "step": "7.27",
+      "marker": "HcpConnectWaiting",
+      "frame": null,
+      "noFrame": "no frame draws this state; it is a spinner with no words",
+      "kit": null,
+      "words": [],
+      "noWords": "before the scan is read: a spinner with no words, by design; only its marker is checked"
+    },
+    {
+      "id": "hcp-approve-waiting",
+      "step": "7.27",
+      "marker": "HcpConnectWaiting",
+      "frame": null,
+      "noFrame": "no frame draws this state; it is a spinner with no words",
+      "kit": null,
+      "words": [],
+      "noWords": "a wait for the VTA's consent request: a spinner with no words, by design; only its marker is checked"
+    },
+    {
+      "id": "hcp-approve-number",
+      "step": "7.27",
+      "marker": "ConnectNumber",
+      "frame": null,
+      "noFrame": "no frame draws this state; it uses the base path's number entry (ConnectNumberView) with the memory-access connect's neutral title, body and field label (12-05)",
+      "kit": null,
+      "words": [
+        "Hcp.NumberWhereStarted",
+        "Hcp.NumberBodyWhereStarted",
+        "Global.Continue",
+        "Global.Cancel"
+      ]
+    },
+    {
+      "id": "hcp-approve-approve",
+      "step": "7.27",
+      "marker": "HcpApprove",
+      "frame": "50-hcp-approve.png",
+      "kit": null,
+      "words": [
+        "Hcp.ApproveSiteTitle",
+        "Hcp.ApproveReads",
+        "Hcp.ApproveSiteWants",
+        "Hcp.ApproveForHours",
+        "Hcp.ApproveStartedYourself",
+        "VtaLink.Details",
+        "Hcp.ApproveWithFaceId",
+        "Global.Decline"
+      ],
+      "frameOnly": [
+        {
+          "what": "the canvas note box (\"Canvas note, not on the phone\")",
+          "why": "a canvas note, not on the phone"
+        },
+        {
+          "what": "the band \"HCP lane: behind the flag, off by default\"",
+          "why": "a canvas label for the lane, not on the phone"
+        },
+        {
+          "what": "the \"<categories>\" stand-in in the second row",
+          "why": "the canvas shows a sample row; the phone words each row from its effect's detail"
+        }
+      ],
+      "appOnly": [
+        {
+          "what": "the simpler layout (12-05): what the request says it wants (as the site's claim), \"Reads:\" and \"For:\" (how long, never a clock time) on the main screen, the rest under \"Details\" (closed), Approve naming the phone's lock, and Decline",
+          "why": "frame 50 draws every effect as its own row; the person's word on a phone was \"too dense on the eyes, make it simpler\""
+        }
+      ]
+    },
+    {
+      "id": "hcp-approve-approve-no-purpose",
+      "step": "7.27",
+      "marker": "HcpApprove",
+      "frame": "50-hcp-approve.png",
+      "kit": null,
+      "words": [
+        "Hcp.ApproveSiteTitle",
+        "Hcp.ApproveReads",
+        "Hcp.ApproveForHours",
+        "Hcp.ApproveAllowsPurposes",
+        "Hcp.ApproveStartedYourself",
+        "VtaLink.Details",
+        "Hcp.ApproveWithFaceId",
+        "Global.Decline"
+      ],
+      "frameOnly": [
+        {
+          "what": "the canvas note box (\"Canvas note, not on the phone\")",
+          "why": "a canvas note, not on the phone"
+        },
+        {
+          "what": "the band \"HCP lane: behind the flag, off by default\"",
+          "why": "a canvas label for the lane, not on the phone"
+        },
+        {
+          "what": "the \"<categories>\" stand-in in the second row",
+          "why": "the canvas shows a sample row; the phone words each row from its effect's detail"
+        }
+      ],
+      "appOnly": [
+        {
+          "what": "\"<name> didn't say what it needs this for…\" with the purposes it may use",
+          "why": "the request named no purpose (`hcpPurpose` with `choose: true`, VTI A3); frame 50 draws a request that names its purpose"
+        },
+        {
+          "what": "the simpler layout (12-05): what the request says it wants (as the site's claim), \"Reads:\" and \"For:\" (how long, never a clock time) on the main screen, the rest under \"Details\" (closed), Approve naming the phone's lock, and Decline",
+          "why": "frame 50 draws every effect as its own row; the person's word on a phone was \"too dense on the eyes, make it simpler\""
+        }
+      ]
+    },
+    {
+      "id": "hcp-approve-approve-details",
+      "step": "7.27",
+      "marker": "HcpApprove",
+      "steps": [
+        {
+          "press": "HcpApproveDetailsToggle"
+        }
+      ],
+      "frame": "50-hcp-approve.png",
+      "kit": null,
+      "words": [
+        "Hcp.ApproveSiteTitle",
+        "Hcp.ApproveReads",
+        "Hcp.ApproveSiteWants",
+        "Hcp.ApproveForHours",
+        "Hcp.ApproveStartedYourself",
+        "VtaLink.Details",
+        "Hcp.ApproveWithFaceId",
+        "Global.Decline",
+        "Hcp.ApproveClientName",
+        "Hcp.ApproveRunBy",
+        "Hcp.ApproveShowFullId",
+        "Hcp.ApproveKeepMinutes",
+        "Hcp.ApproveFollowsDirectives",
+        "Hcp.ApproveNotSignIn"
+      ],
+      "frameOnly": [
+        {
+          "what": "the canvas note box (\"Canvas note, not on the phone\")",
+          "why": "a canvas note, not on the phone"
+        },
+        {
+          "what": "the band \"HCP lane: behind the flag, off by default\"",
+          "why": "a canvas label for the lane, not on the phone"
+        },
+        {
+          "what": "the \"<categories>\" stand-in in the second row",
+          "why": "the canvas shows a sample row; the phone words each row from its effect's detail"
+        }
+      ],
+      "appOnly": [
+        {
+          "what": "the simpler layout (12-05): what the request says it wants (as the site's claim), \"Reads:\" and \"For:\" (how long, never a clock time) on the main screen, the rest under \"Details\" (closed), Approve naming the phone's lock, and Decline",
+          "why": "frame 50 draws every effect as its own row; the person's word on a phone was \"too dense on the eyes, make it simpler\""
+        },
+        {
+          "what": "\"Details\" opened: the agent's name and key with \"Show full ID\", the copy rule, the directives line and \"Approving gives access. It is not signing in.\"",
+          "why": "folded under Details on the simpler screen; none of them is dropped"
+        }
+      ]
+    },
+    {
+      "id": "hcp-approve-approve-own-scan",
+      "step": "7.27",
+      "marker": "HcpApprove",
+      "frame": "50-hcp-approve.png",
+      "kit": null,
+      "words": [
+        "Hcp.ApproveSiteTitle",
+        "Hcp.ApproveReads",
+        "Hcp.ApproveSiteWants",
+        "Hcp.ApproveForHours",
+        "VtaLink.Details",
+        "Hcp.ApproveWithFaceId",
+        "Global.Decline"
+      ],
+      "frameOnly": [
+        {
+          "what": "the canvas note box (\"Canvas note, not on the phone\")",
+          "why": "a canvas note, not on the phone"
+        },
+        {
+          "what": "the band \"HCP lane: behind the flag, off by default\"",
+          "why": "a canvas label for the lane, not on the phone"
+        },
+        {
+          "what": "the \"<categories>\" stand-in in the second row",
+          "why": "the canvas shows a sample row; the phone words each row from its effect's detail"
+        }
+      ],
+      "appOnly": [
+        {
+          "what": "the simpler layout (12-05): what the request says it wants (as the site's claim), \"Reads:\" and \"For:\" (how long, never a clock time) on the main screen, the rest under \"Details\" (closed), Approve naming the phone's lock, and Decline",
+          "why": "frame 50 draws every effect as its own row; the person's word on a phone was \"too dense on the eyes, make it simpler\""
+        },
+        {
+          "what": "no \"Only continue if…\" box on the main screen",
+          "why": "reached from the person's own scan with the AI agents camera on this phone (fromOwnScan): the warning is under Details"
+        }
+      ]
+    },
+    {
+      "id": "hcp-approve-approve-own-scan-details",
+      "step": "7.27",
+      "marker": "HcpApprove",
+      "steps": [
+        {
+          "press": "HcpApproveDetailsToggle"
+        }
+      ],
+      "frame": "50-hcp-approve.png",
+      "kit": null,
+      "words": [
+        "Hcp.ApproveSiteTitle",
+        "Hcp.ApproveReads",
+        "Hcp.ApproveSiteWants",
+        "Hcp.ApproveForHours",
+        "Hcp.ApproveStartedYourself",
+        "VtaLink.Details",
+        "Hcp.ApproveWithFaceId",
+        "Global.Decline",
+        "Hcp.ApproveClientName",
+        "Hcp.ApproveRunBy",
+        "Hcp.ApproveShowFullId",
+        "Hcp.ApproveKeepMinutes",
+        "Hcp.ApproveFollowsDirectives",
+        "Hcp.ApproveNotSignIn"
+      ],
+      "frameOnly": [
+        {
+          "what": "the canvas note box (\"Canvas note, not on the phone\")",
+          "why": "a canvas note, not on the phone"
+        },
+        {
+          "what": "the band \"HCP lane: behind the flag, off by default\"",
+          "why": "a canvas label for the lane, not on the phone"
+        },
+        {
+          "what": "the \"<categories>\" stand-in in the second row",
+          "why": "the canvas shows a sample row; the phone words each row from its effect's detail"
+        }
+      ],
+      "appOnly": [
+        {
+          "what": "the simpler layout (12-05): what the request says it wants (as the site's claim), \"Reads:\" and \"For:\" (how long, never a clock time) on the main screen, the rest under \"Details\" (closed), Approve naming the phone's lock, and Decline",
+          "why": "frame 50 draws every effect as its own row; the person's word on a phone was \"too dense on the eyes, make it simpler\""
+        },
+        {
+          "what": "the \"Only continue if…\" box under Details, after \"not signing in\"",
+          "why": "reached from the person's own scan with the AI agents camera on this phone (fromOwnScan)"
+        }
+      ]
+    },
+    {
+      "id": "hcp-approve-approving",
+      "step": "7.27",
+      "marker": "HcpApprove",
+      "frame": "50-hcp-approve.png",
+      "kit": null,
+      "words": [
+        "Hcp.ApproveSiteTitle",
+        "Hcp.ApproveReads",
+        "Hcp.ApproveSiteWants",
+        "Hcp.ApproveForHours",
+        "Hcp.ApproveStartedYourself",
+        "VtaLink.Details",
+        "Hcp.ApproveWithFaceId",
+        "Global.Decline"
+      ],
+      "frameOnly": [
+        {
+          "what": "the canvas note box (\"Canvas note, not on the phone\")",
+          "why": "a canvas note, not on the phone"
+        },
+        {
+          "what": "the band \"HCP lane: behind the flag, off by default\"",
+          "why": "a canvas label for the lane, not on the phone"
+        },
+        {
+          "what": "the \"<categories>\" stand-in in the second row",
+          "why": "the canvas shows a sample row; the phone words each row from its effect's detail"
+        }
+      ],
+      "appOnly": [
+        {
+          "what": "Approve and Decline disabled",
+          "why": "the flow is approving (`approving`); frame 50 draws Approve before it is pressed"
+        },
+        {
+          "what": "the simpler layout (12-05): what the request says it wants (as the site's claim), \"Reads:\" and \"For:\" (how long, never a clock time) on the main screen, the rest under \"Details\" (closed), Approve naming the phone's lock, and Decline",
+          "why": "frame 50 draws every effect as its own row; the person's word on a phone was \"too dense on the eyes, make it simpler\""
+        }
+      ]
+    },
+    {
+      "id": "hcp-approve-approved",
+      "step": "7.27",
+      "marker": "ConnectConnected",
+      "frame": null,
+      "noFrame": "no frame draws this state; it uses the base path's Done (ConnectedView), without the \"AI agent\" mark (12-05: a memory-access reader is no agent that chats or joins rooms)",
+      "kit": null,
+      "words": [
+        "ConnectedAgents.IsConnected",
+        "ConnectedAgents.ConnectedUntilSentence",
+        "ConnectedAgents.SeeDetails"
+      ]
+    },
+    {
+      "id": "hcp-approve-approved-for",
+      "step": "7.27",
+      "marker": "ConnectConnected",
+      "frame": null,
+      "noFrame": "no frame draws this state: Done before the grant's own end is known, saying how long (\"<name> can read your profile for 4 hours\", 12-05) in place of \"Connected until\"; it uses the base path's Done (ConnectedView), without the \"AI agent\" mark (12-05: a memory-access reader is no agent that chats or joins rooms)",
+      "kit": null,
+      "words": [
+        "ConnectedAgents.IsConnected",
+        "Hcp.ReadsForHours",
+        "ConnectedAgents.SeeDetails"
+      ]
+    },
+    {
+      "id": "hcp-approve-expired",
+      "step": "7.27",
+      "marker": "HcpConnectEnd",
+      "frame": null,
+      "noFrame": "no frame draws this state; it uses the base path's notice layout (ConnectNotice and Close)",
+      "kit": null,
+      "words": ["Hcp.CodeExpiredStartAgain", "Global.Close"]
+    },
+    {
+      "id": "hcp-approve-wrong-number",
+      "step": "7.27",
+      "marker": "HcpConnectEnd",
+      "frame": null,
+      "noFrame": "no frame draws this state; it uses the base path's notice layout (ConnectNotice and Close)",
+      "kit": null,
+      "words": ["Hcp.WrongNumberWhereStarted", "Global.Close"]
+    },
+    {
+      "id": "hcp-approve-locked",
+      "step": "7.27",
+      "marker": "HcpConnectEnd",
+      "frame": null,
+      "noFrame": "no frame draws this state; it uses the base path's notice layout (ConnectNotice and Close)",
+      "kit": null,
+      "words": ["Hcp.Locked", "Global.Close"]
+    },
+    {
+      "id": "hcp-approve-failed-not-approved",
+      "step": "7.27",
+      "marker": "HcpConnectEnd",
+      "frame": null,
+      "noFrame": "no frame draws this state; it uses the base path's notice layout (ConnectNotice and Close)",
+      "kit": null,
+      "words": ["Hcp.ApproveNotApprovedStartAgain", "Global.Close"]
+    },
+    {
+      "id": "hcp-approve-failed-not-recorded",
+      "step": "7.27",
+      "marker": "HcpConnectEnd",
+      "frame": null,
+      "noFrame": "no frame draws this state; it uses the base path's notice layout (ConnectNotice and Close)",
+      "kit": null,
+      "words": ["Hcp.ApproveNotRecorded", "Global.Close"]
+    },
+    {
+      "id": "hcp-approve-failed-declined",
+      "step": "7.27",
+      "marker": "HcpConnectEnd",
+      "frame": null,
+      "noFrame": "no frame draws this state; it uses the base path's notice layout (ConnectNotice and Close)",
+      "kit": null,
+      "words": ["Hcp.ApproveDeclined", "Global.Close"]
+    },
+    {
+      "id": "hcp-approve-failed-answered-elsewhere",
+      "step": "7.27",
+      "marker": "HcpConnectEnd",
+      "frame": null,
+      "noFrame": "no frame draws this state; it uses the base path's notice layout (ConnectNotice and Close)",
+      "kit": null,
+      "words": ["Hcp.ApproveAnsweredElsewhere", "Global.Close"]
+    }
+  ]
+}

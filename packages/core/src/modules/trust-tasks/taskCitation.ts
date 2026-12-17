@@ -4,7 +4,7 @@
  *
  * DTG Credentials v1 (VTI 0.47.0 / #1859; the witnessed/1 VWC of tf
  * witness/session/submit as recast by #691) puts both at the credential's top
- * level. Keyring's witness credentials before it carry them in
+ * level. OpenVTI Keyring's witness credentials before it carry them in
  * `credentialSubject`. Both are read: top level first, then the subject.
  */
 export interface TaskCitation {

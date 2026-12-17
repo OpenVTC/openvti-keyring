@@ -130,7 +130,7 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers())
 
 describe('1. confirm, before anything is sent', () => {
-  test("names the community from Keyring's records and its host; nothing goes out before Continue", async () => {
+  test("names the community from OpenVTI Keyring's records and its host; nothing goes out before Continue", async () => {
     const steps = fakeSteps()
     const tree = await show(steps)
     expect(steps.community).toHaveBeenCalledWith(VTC)
@@ -558,8 +558,9 @@ describe('5. the request, as the community reports it', () => {
 
     let lastShort = ''
 
-    // The app's own i18next: no `interpolation` option, so values are escaped (localization/index.ts). Most word
-    // tests here init with escapeValue off, which hides exactly this.
+    // i18next's own default: no `interpolation` option, so values are escaped. The app turns escaping off at init
+    // (localization/index.ts); this stays stricter, so the call's own flag is what passes it. Most word tests here
+    // init with escapeValue off, which would hide exactly that.
     const reviewIn = async (lng: string, resources: object, signingScope: string[]) => {
       const i = i18n.createInstance()
       await i.init({ lng, resources: { [lng]: { translation: resources } } })
@@ -583,7 +584,7 @@ describe('5. the request, as the community reports it', () => {
       expect(line).not.toMatch(/&#|&amp;|\/|git-ns|vtc/)
     })
 
-    test('a family Keyring has no words for is never shown raw, and is said once', async () => {
+    test('a family OpenVTI Keyring has no words for is never shown raw, and is said once', async () => {
       // Object.prototype keys must not reach t(): `constructor` is a valid family slug, and `__proto__` would answer
       // an object lookup with an object. signingScopeProblem refuses the second first; this holds the screen itself.
       const offered = ['vtc/directory', 'tasks/new-thing', 'other-family', 'constructor', '__proto__']

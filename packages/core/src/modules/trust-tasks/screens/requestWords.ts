@@ -1,19 +1,29 @@
 /**
  * What a request card says about who asks and what for (Alberto's approval
  * loop on al-signer, 10-06): "Someone asks your agent to run
- * vta/contexts/create/1.0", and "Keyring couldn't tell what this would do".
+ * vta/contexts/create/1.0", and "OpenVTI Keyring couldn't tell what this would do".
  *
  * - The task: the common ones in plain words ("create a context"), the rest
  *   by their short name as before.
  * - The one asking: this phone; else a device of this agent by the name My
  *   devices gives it (its own name, its label, or "A computer or other app"
  *   for a key such as pnm's); else as anyone else is named. Never the DID.
+ * - A memory access request (HCP) is said as someone asking to read the
+ *   person's profile, never by the name the agent gives itself: the VTA names
+ *   every requester "Agent …" and the last characters of its key, and a site
+ *   uses a new key each visit, so that name tells the person nothing. Nor is
+ *   it called a site or an AI agent: only a scan says which (`kind` on a
+ *   connection), and a request has had none. The Requests row names it by a
+ *   name this phone kept for its key, where there is one (`./readerNames.ts`).
+ *   With effects that do not read, it is said as any other request.
  *
  * @module trust-tasks/screens/requestWords
  */
 import type { TFunction } from 'i18next'
 
-import type { KnownDevice } from '../module/vtaAgent'
+import { readHcpEffects } from '../../connected-agents/hcp/approvals'
+import { HCP_GRANTS_REQUEST } from '../../connected-agents/hcp/types'
+import type { KnownDevice, VtiApproval } from '../module/vtaAgent'
 
 import { partyLabelStartOf } from './communityName'
 import { deviceNameOf } from './deviceWords'
@@ -76,7 +86,7 @@ const TASK_VERBS: ReadonlyArray<[RegExp, string]> = [
 ]
 
 /**
- * The task in words ("create a context"), or undefined for one Keyring has no
+ * The task in words ("create a context"), or undefined for one OpenVTI Keyring has no
  * words for. A task with a phrase of its own says it; another is put together
  * from what it does (its path's last word) and what to (its family): a request
  * for `vta/contexts/get` read as "run vta/contexts/get/1.0" (10-06).
@@ -113,10 +123,15 @@ export function requesterName(did: string, context: RequesterContext, t: TFuncti
 
 /** "This phone asks your agent to create a context", or with the task's short name when it has no words. */
 export function requestLine(
-  approval: { requester: string; taskType: string; forAgent?: { asker: string } },
+  approval: { requester: string; taskType: string; forAgent?: { asker: string } } & Partial<
+    Pick<VtiApproval, 'effects'>
+  >,
   context: RequesterContext,
   t: TFunction
 ): string {
+  if (approval.taskType === HCP_GRANTS_REQUEST && !approval.forAgent) {
+    if (readHcpEffects(approval)) return t('Requests.SomeoneAsksToReadProfile') as string
+  }
   const action = taskWords(approval.taskType, t)
   // Another person's agent, asking this phone as their approver: named by that person, never by a device of theirs.
   if (approval.forAgent) {
@@ -128,11 +143,32 @@ export function requestLine(
     ) as string
   }
   const requester = requesterName(approval.requester, context, t)
-  // A task Keyring cannot put in words is not named by its URI in the
+  // A task OpenVTI Keyring cannot put in words is not named by its URI in the
   // sentence; its technical name is under the card's toggle.
   return (
     action
       ? t('Requests.AsksTo', { requester, action, interpolation: { escapeValue: false } })
       : t('Requests.AsksSomething', { requester, interpolation: { escapeValue: false } })
   ) as string
+}
+
+/** Within this long, a waiting request's expiry is said as minutes from now; further off, as the time it expires. */
+export const RELATIVE_EXPIRY_MS = 60 * 60 * 1000
+
+/**
+ * When a waiting request expires: "Expires in 4 min" within {@link RELATIVE_EXPIRY_MS}, "Expires in less than a minute"
+ * in its last minute, and "Expires 6 Dec 2026, 18:54" (the local time, `localDateTime`) further off or when the time
+ * does not read.
+ */
+export function expiryWords(
+  expiresAt: string,
+  now: number,
+  t: TFunction,
+  localDateTime: (iso: string) => string
+): string {
+  const left = Date.parse(expiresAt) - now
+  if (Number.isNaN(left) || left >= RELATIVE_EXPIRY_MS)
+    return t('MyAgent.ApprovalExpires', { when: localDateTime(expiresAt) }) as string
+  if (left < 60 * 1000) return t('Requests.ExpiresSoon') as string
+  return t('Requests.ExpiresInMinutes', { count: Math.floor(left / 60000) }) as string
 }

@@ -38,7 +38,7 @@ import { registerHiddenVetter, type HiddenVetterSeam } from '../screens/hiddenVe
 jest.mock('@bifold/credo-tsp-adapter', () => ({}))
 // The desk's attest asks for a face or fingerprint first; here it is given.
 jest.mock('../../vrc/vrc-biometric', () => ({
-  requestBiometricConfirmationWithUI: jest.fn(async () => ({ success: true })),
+  requestOwnerConfirmationWithUI: jest.fn(async () => ({ success: true })),
 }))
 
 type Setter = { set(next: Record<string, unknown>): void }
@@ -481,7 +481,7 @@ describe('Vetting — one filled button per step', () => {
   })
 
   // TestFlight 236: a scan on Step 2 put the link in the field and waited for
-  // "Use this link"; a scan acts at once elsewhere in Keyring.
+  // "Use this link"; a scan acts at once elsewhere in OpenVTI Keyring.
   test('a ticket scanned from Step 2 asks the vetter at once; a pasted one still waits', async () => {
     const ask = jest.spyOn(VtiApplicant.prototype, 'requestVetter').mockResolvedValue({} as never)
     const tree = await renderWith([persona, application])
@@ -513,7 +513,7 @@ describe('Vetting — one filled button per step', () => {
   })
 
   // IN-264: someone part-way through named vetting on a community that now
-  // runs private vetting. Keyring does not ask the vetter (the community
+  // runs private vetting. OpenVTI Keyring does not ask the vetter (the community
   // would refuse the statement), and says why, as Join does.
   test('a community that runs private vetting: the vetter is not asked, and the screen says why', async () => {
     const [hiddenExample] = specExamples.filter((e) => e.title.startsWith('A criterion whose vetting parameters'))

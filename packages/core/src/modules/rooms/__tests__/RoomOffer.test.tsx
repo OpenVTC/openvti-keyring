@@ -12,7 +12,7 @@ import React from 'react'
 import { BasicAppContext } from '../../../../__tests__/helpers/app'
 import { Screens } from '../../../types/navigators'
 import { testIdWithKey } from '../../../utils/testable'
-import { requestBiometricConfirmationWithUI } from '../../vrc/vrc-biometric'
+import { requestOwnerConfirmationWithUI } from '../../vrc/vrc-biometric'
 import { stopAllAdmissionResends } from '../admissionResend'
 import { createSampleRoomsService } from '../sample/sampleRooms'
 import { PREVIEW_TOKEN_TTL_MS, RoomsUnavailable, type RoomsService } from '../types'
@@ -23,13 +23,13 @@ jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('../../../../__mocks__/@react-navigation/native'),
 }))
 jest.mock('../../vrc/vrc-biometric', () => ({
-  requestBiometricConfirmationWithUI: jest.fn(async () => ({ success: true, reason: 'confirmed' })),
+  requestOwnerConfirmationWithUI: jest.fn(async () => ({ success: true, reason: 'confirmed' })),
 }))
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const RoomOffer = require('../screens/RoomOffer').default
 
-const confirm = requestBiometricConfirmationWithUI as jest.Mock
+const confirm = requestOwnerConfirmationWithUI as jest.Mock
 // The mock's one navigation object, the same one the screen gets.
 const navigation = jest.requireMock('@react-navigation/native').useNavigation() as {
   replace: jest.Mock
@@ -325,7 +325,7 @@ describe('acceptFailureText', () => {
     ['alreadyAccepted', false, 'Rooms.OfferAlreadyAccepted', true],
     ['admissionPending', true, 'Rooms.OfferAdmissionPending', false],
     ['keyHolderRefused', true, 'Rooms.OfferKeyHolderRefused', false],
-    // A Keyring fault, and a code this screen does not know: the plain "try again".
+    // An OpenVTI Keyring fault, and a code this screen does not know: the plain "try again".
     ['keyPackageInvalid', false, 'Rooms.OfferAcceptFailed', false],
     ['somethingNew', false, 'Rooms.OfferAcceptFailed', false],
   ])('%s', (code, retryable, text, final) => {

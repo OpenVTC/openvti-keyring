@@ -29,6 +29,7 @@ import { Locales } from './localization'
 import { IHistoryManager } from './modules/history'
 import HistoryManager from './modules/history/context/historyManager'
 import { RefreshOrchestrator } from './modules/openid/refresh/refreshOrchestrator'
+import AgentContactCard from './modules/connected-agents/components/AgentContactCard'
 import ContactCard from './modules/vrc/components/ContactCard'
 import { IRefreshOrchestrator, OpenIDCredentialRefreshFlowType } from './modules/openid/refresh/types'
 import OnboardingStack from './navigators/OnboardingStack'
@@ -163,6 +164,8 @@ export class MainContainer implements Container {
     this._container.registerInstance(TOKENS.UTIL_PROOF_TEMPLATE, getProofRequestTemplates)
     this._container.registerInstance(TOKENS.UTIL_ATTESTATION_MONITOR, { useValue: undefined })
     this._container.registerInstance(TOKENS.UTIL_APP_VERSION_MONITOR, { useValue: undefined })
+    // No update known to core: the app registers its own reading (app/src/ota).
+    this._container.registerInstance(TOKENS.UTIL_APP_UPDATE, () => undefined)
     this._container.registerInstance(TOKENS.UTIL_CREDENTIAL_PROVISIONING_MONITOR, { useValue: undefined })
     this._container.registerInstance(TOKENS.UTIL_MESSAGE_PICKUP, defaultMessagePickupLifecycle)
     this._container.registerInstance(TOKENS.NOTIFICATIONS, {
@@ -181,6 +184,7 @@ export class MainContainer implements Container {
     this._container.registerInstance(TOKENS.COMPONENT_RECORD, Record)
     this._container.registerInstance(TOKENS.COMPONENT_CONTACT_LIST_ITEM, ContactListItem)
     this._container.registerInstance(TOKENS.COMPONENT_CONTACT_CARD, ContactCard)
+    this._container.registerInstance(TOKENS.COMPONENT_AGENT_CONTACT_CARD, AgentContactCard)
     this._container.registerInstance(TOKENS.COMPONENT_CONTACT_DETAILS_CRED_LIST_ITEM, ContactCredentialListItem)
     this._container.registerInstance(TOKENS.COMPONENT_CONTACT_DETAILS_FOOTER, () => null)
     this._container.registerInstance(TOKENS.COMPONENT_CONNECTION_ALERT, ConnectionAlert)

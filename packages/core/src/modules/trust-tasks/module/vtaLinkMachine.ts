@@ -143,7 +143,7 @@ export interface HostSetupStage {
 /** Why a link attempt ended, in a form a screen can word for a person. */
 export interface VtaLinkFailure {
   /**
-   * `communityAgent`: the agent serves a community; Keyring links only to a person's own agent.
+   * `communityAgent`: the agent serves a community; OpenVTI Keyring links only to a person's own agent.
    * `alreadyLinked`: this phone already has that agent (IN-132); switch to it instead.
    * `notAnAgent`: a scanned DID tried as an agent did not answer as one.
    */
@@ -207,7 +207,7 @@ export const initialLinkState: VtaLinkState = { kind: 'notLinked' }
 /**
  * The agent a failed link can be tried again for, with the key the phone
  * still holds (IN-135): an attempt that broke off (no answer, a dropped
- * connection), never a refusal — the agent's, the swap's, or Keyring's own
+ * connection), never a refusal — the agent's, the swap's, or OpenVTI Keyring's own
  * (a community's agent, an agent already on the phone) — and never a host
  * code that is dead. The Try again button and the automatic pick-up both ask
  * this, so they cannot drift apart.

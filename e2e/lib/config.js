@@ -52,8 +52,8 @@ export function resolveWitnessMediatorInvitationUrl() {
   );
 }
 
-// E2E_APP_ID: a build installed under another id (the push-test build, asml.bkc.harvard.wallet.pushtest).
-export const APP_ID = process.env.E2E_APP_ID || "asml.bkc.harvard.wallet";
+// E2E_APP_ID: a build installed under another id (the push-test build, org.openvti.keyring.pushtest).
+export const APP_ID = process.env.E2E_APP_ID || "org.openvti.keyring";
 export const TEST_ID_PREFIX = "com.ariesbifold:id/";
 export const APPIUM_PORT = Number(process.env.APPIUM_PORT || 4723);
 export const PIN = process.env.E2E_PIN || "123456";
@@ -70,7 +70,7 @@ export const IOS_APP =
   process.env.IOS_APP ||
   path.join(
     repoRoot,
-    "app/ios/build/e2e-dd/Build/Products/Debug-iphonesimulator/KeyRing.app"
+    "app/ios/build/e2e-dd/Build/Products/Debug-iphonesimulator/OpenVTIKeyring.app"
   );
 
 export const ANDROID_AVD = process.env.ANDROID_AVD || "Pixel_8_API_33";
@@ -95,7 +95,7 @@ export const IOS_DEVICE_APP =
   process.env.IOS_DEVICE_APP ||
   path.join(
     repoRoot,
-    "app/ios/build/device-dd/Build/Products/Debug-iphoneos/KeyRing.app"
+    "app/ios/build/device-dd/Build/Products/Debug-iphoneos/OpenVTIKeyring.app"
   );
 
 // UiAutomator2 waits for the UI thread to go "idle" before every action; RN
@@ -133,6 +133,11 @@ const systemPortCaps = () => ({
   "appium:systemPort": Number(process.env.ANDROID_SYSTEM_PORT || 8200),
 });
 
+// A machine where each user runs their own adb server sets ANDROID_ADB_SERVER_PORT (adb's own variable). Appium
+// ignores it and asks port 5037, which may be another user's server, with other devices: name the port.
+const adbPortCaps = () =>
+  process.env.ANDROID_ADB_SERVER_PORT ? { "appium:adbPort": Number(process.env.ANDROID_ADB_SERVER_PORT) } : {};
+
 export function androidCaps(avd = ANDROID_AVD) {
   return {
     platformName: "Android",
@@ -152,6 +157,7 @@ export function androidCaps(avd = ANDROID_AVD) {
     "appium:autoGrantPermissions": process.env.E2E_NO_AUTOGRANT !== "1",
     "appium:adbExecTimeout": 120000,
     "appium:uiautomator2ServerLaunchTimeout": 120000,
+    ...adbPortCaps(),
     ...systemPortCaps(),
     ...ANDROID_SETTINGS,
     ...keepStateCaps(),
@@ -173,6 +179,7 @@ export function androidDeviceCaps(udid) {
     "appium:autoGrantPermissions": true,
     "appium:adbExecTimeout": 120000,
     "appium:uiautomator2ServerLaunchTimeout": 120000,
+    ...adbPortCaps(),
     ...systemPortCaps(),
     ...ANDROID_SETTINGS,
   };

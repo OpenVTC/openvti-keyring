@@ -1,6 +1,6 @@
 # card-verify-v047
 
-The VTI SDK at the 0.47 pin judges what Keyring writes in **DTG Credentials v1**.
+The VTI SDK at the 0.47 pin judges what OpenVTI Keyring writes in **DTG Credentials v1**.
 It's the check an openvtc applicant on VTI 0.47 (vta-sdk 0.58, dtg-credentials
 0.12.0) runs on a vetting statement:
 
@@ -15,7 +15,7 @@ It's the check an openvtc applicant on VTI 0.47 (vta-sdk 0.58, dtg-credentials
    session document.
 
 It sits beside [`../card-verify`](../card-verify), which stays on the main VTI pin
-and judges the shapes Keyring writes by default. This one is built from a
+and judges the shapes OpenVTI Keyring writes by default. This one is built from a
 **second, separate** clone: `PINS.json` entry `verifiable-trust-infrastructure-v047`,
 which `setup-external` checks out at `external/verifiable-trust-infrastructure-v047`.
 The main pin and its clone don't move.
@@ -33,7 +33,7 @@ one `OK: …` line and exits 0, or prints `REFUSED (<check>): <upstream's error>
 exits non-zero.
 
 bifold's `cardConformance.test.ts` writes the inputs with `CARD_OUT`:
-`statement-v1.json` is the statement Keyring's vetter desk writes with
+`statement-v1.json` is the statement OpenVTI Keyring's vetter desk writes with
 `setDtgV1WritingEnabled(true)`, and `session.json` is the session document it
 cites. bifold's `vti-conformance` workflow runs this checker on them.
 

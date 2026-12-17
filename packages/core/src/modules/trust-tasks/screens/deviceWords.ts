@@ -63,8 +63,8 @@ export const deviceStatusOf = (device: {
 
 /**
  * What a person calls an admin of their agent. Every admin is listed, not
- * only Keyring phones: the label when there is one (Keyring's own rows read
- * "Keyring — <device name>"; the browser plugin's "browser-plugin …" reads as
+ * only OpenVTI Keyring phones: the label when there is one (OpenVTI Keyring's own rows read
+ * "OpenVTI Keyring — <device name>"; the browser plugin's "browser-plugin …" reads as
  * "Browser plugin"), otherwise a plain fallback by the kind of key. Never the
  * DID: that sits behind Details.
  */
@@ -103,14 +103,16 @@ export interface AgentDeviceLike {
   limitedAccess?: boolean
   /** RFC 3339, when its access lapses; absent when it never does. */
   expiresAt?: string
+  /** Its binding reads as an AI agent (vtaDevices.ts `AgentDevice.aiAgent`). */
+  aiAgent?: true
 }
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
 /**
  * A device as its row shows it: the name it registered, else today's plain
- * names ({@link deviceNameKey}); a phone when it registered as Keyring, or is
- * a Keyring phone from before registration (a did:peer key).
+ * names ({@link deviceNameKey}); a phone when it registered as OpenVTI Keyring, or is
+ * an OpenVTI Keyring phone from before registration (a did:peer key).
  */
 /** A device's name as its row shows it: the name it registered, else its label, else a plain name by kind. */
 export const deviceNameOf = (device: { did: string; label?: string; displayName?: string }, t: Translate): string => {
@@ -132,6 +134,7 @@ export const deviceViewOf = (device: AgentDeviceLike, t: Translate): DeviceView 
     namesItself: Boolean(readable(device.displayName)),
     ...(device.limitedAccess ? { limited: true } : {}),
     ...(device.expiresAt ? { expiresAt: device.expiresAt } : {}),
+    ...(device.aiAgent ? { aiAgent: true as const } : {}),
   }
 }
 

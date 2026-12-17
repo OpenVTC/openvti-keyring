@@ -84,7 +84,7 @@ describe('a lost phone', () => {
     expect(tree.getByTestId(id('LostPhoneState'))).toHaveTextContent('AgentKeys.RotateTooOld')
   })
 
-  test('an agent Keyring cannot read is treated like one too old, in softer words', () => {
+  test('an agent OpenVTI Keyring cannot read is treated like one too old, in softer words', () => {
     const tree = card({ rotation: 'unknown' })
     expect(tree.queryByTestId(id('LostPhoneRotate'))).toBeNull()
     expect(tree.getByTestId(id('LostPhoneState'))).toHaveTextContent('AgentKeys.RotateUnknown')

@@ -45,7 +45,7 @@ out=$(FAKE_LOAD=11.75 fake "" bash "$here/android-settle.sh" emulator-5570 8); r
 echo "$out" | grep -q 'settle: time up after 8 s' && ok "load mode waits out a high load" || bad "load mode at 11.75: $out"
 out=$(FAKE_LOAD=11.75 fake "" bash "$here/android-settle.sh" emulator-5570 30 responsive); rc=$?
 [ $rc = 0 ] && echo "$out" | grep -q 'settle: ready after' && [ "$(grep -c '^am start -W' "$T/d/log")" = 2 ] && ok "responsive mode: ready after two answers at a load of 11.75" || bad "responsive: rc=$rc; $out"
-for p in com.android.systemui asml.bkc.harvard.wallet; do
+for p in com.android.systemui org.openvti.keyring; do
   out=$(FAKE_STICKY=1 fake $p bash "$here/android-anr.sh" emulator-5570); rc=$?
   [ $rc = 1 ] && ! grep -q 'force-stop' "$T/d/log" && ok "$p's ANR is never force-stopped (exit 1, still up)" || bad "$p: rc=$rc; $out; $(tr '\n' '|' < "$T/d/log")"
 done

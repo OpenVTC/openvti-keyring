@@ -12,7 +12,7 @@ name: VTC for the lab
 #
 # A pull request that changes this file builds the pinned release, so the binary exists before the file is on main.
 #
-#   gh workflow run vtc-lab.yml -R berkmancenter/keyring-wallet -f vti-ref=<full commit sha>
+#   gh workflow run vtc-lab.yml -R OpenVTC/openvti-keyring -f vti-ref=<full commit sha>
 
 on:
   pull_request:

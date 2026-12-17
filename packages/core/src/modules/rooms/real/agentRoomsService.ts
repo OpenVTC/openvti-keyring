@@ -40,9 +40,11 @@ import { roomRef } from '../roomRef'
 import { ACCEPT_FROM_PREVIEW_MAX_AGE_MS, isAcceptFromPreviewOn } from '../acceptFromPreviewSwitch'
 import { holdsTwoAuthorities, permanentRefusal } from '../postRefusal'
 import { emptyMessageCache, isCacheWallet } from '../messageCache'
+import { type SentListing, sentListing } from '../listingOrder'
 import { windowOf } from '../listingWindow'
 import { isRoomsNewestFirstOn } from '../newestFirstSwitch'
 import { isRoomsPartialListingOn } from '../partialListingSwitch'
+import { nobodyAnswered } from '../readNoAnswer'
 import { failureCategory, logRef } from '../roomsLogWords'
 import { takesRepliesOrReactions } from '../recordPermits'
 import { keepRecordsOn, recordsWereOnAt } from '../recordsWereOn'
@@ -77,8 +79,10 @@ import {
   NOTE_TITLE_MAX,
   PREVIEW_TOKEN_TTL_MS,
   RoomsConflict,
+  RoomsHostRefused,
   RoomsPreviewExpired,
   RoomsRefused,
+  RoomsNoAnswer,
   RoomsUnavailable,
 } from '../types'
 
@@ -94,12 +98,23 @@ import {
   GOVERNED_BODY_MEMBERS,
   governedMembersIn,
   keptMembers,
+  listsMemberNames,
   messageMembers,
+  RecordMembersNotPermitted,
   recordTime,
   RecordSendingOff,
   requirePermitted,
   requireReactionValue,
+  type WrittenMembers,
 } from './recordWrites'
+import { mentionsMember } from '../../connected-agents/rooms/mentions'
+import { memberNameOf } from '../roomNames'
+import {
+  isRoomNameWritingOn,
+  ROOM_NAME_RESEND_DISTANCE,
+  ROOM_NAME_RESENDS_ON_ITS_OWN,
+  ROOM_NAMES_IN_OPEN_ROOMS,
+} from '../roomNameWritingSwitch'
 import { holdRoomFileTransfer, sweepRoomFileCopiesOnce } from './files/tempCopies'
 import {
   KEYS_ACT_TYPES,
@@ -127,11 +142,11 @@ import {
   vaultCredentialSubject,
   type FileManifest,
   type HeldRoom,
+  MEMBER_PROFILE_KIND,
   type OfferRecord,
   type OpenedRecord,
   type RecordMeta,
   parseProfileRead,
-  type RecordMembers,
   type RenewalRecord,
   type RoomMembershipRecord,
 } from './wire'
@@ -170,8 +185,10 @@ export interface RoomsBackend {
     /**
      * `waitForConsent: false`: a task held for consent is refused at once, instead of waiting for the grant.
      * `inView`: a read the open room's screen asks, which may go ahead of the agent's queue (VtaClient `Priority`).
+     * `personStarted`: a step of an action the person started and is watching (accepting an offer, joining from its
+     * Welcome), which may go ahead of the agent's queue (VtaClient `Priority.person`).
      */
-    options?: { timeoutMs?: number; waitForConsent?: boolean; inView?: boolean }
+    options?: { timeoutMs?: number; waitForConsent?: boolean; inView?: boolean; personStarted?: boolean }
   ): Promise<unknown>
   communities(): Promise<RoomsCommunity[]>
   /** Send a Trust Task to a community as this phone's persona for it; resolves with the response payload. */
@@ -233,6 +250,12 @@ export interface RoomsBackend {
    */
   onRoomSignal?(listener: (payload: Record<string, unknown>) => void): () => void
   /**
+   * Hear each renewal of the session to the agent (its socket reopened, the session replaced, the link back after a
+   * drop): a watch asked on the old socket may never be answered, so every watch held is asked again. Returns the way
+   * to stop hearing. Absent: watches are left as they are.
+   */
+  onAgentSessionRenewed?(listener: () => void): () => void
+  /**
    * Hear the agent's notice that a read marker moved on another of the person's devices
    * (`rooms/keys/read-marker/moved/0.1`), as pushed. Returns the way to stop hearing. Absent: a marker changed elsewhere
    * is learned at the next key list.
@@ -270,14 +293,14 @@ export const UNSERVED_LISTING_MS = 30 * 60 * 1000
 
 /**
  * The custody tasks that pick the member they act as (vta-service `room_member.rs`, MEMBER_EXT): browse, read, open,
- * file-key, backfill, chain, commit, profile read and seal, at any version (Keyring sends no profile write). Not `read-marker`, `key-package`, `welcome`,
+ * file-key, backfill, chain, commit, profile read and seal, at any version (OpenVTI Keyring sends no profile write). Not `read-marker`, `key-package`, `welcome`,
  * `list`, `watch` or `act` (which names its member as the document's issuer).
  */
 /** A read of a room's records: what the open room's screen waits for (roomInView). */
 const ROOM_READ_TASK = /\/rooms\/keys\/(browse|read)\/\d/
 const CUSTODY_TASK = /\/rooms\/keys\/((browse|read|open|file-key|backfill|chain|commit|seal)|profile\/read)\/\d/
 
-/** Keyring's and the agent's extension namespace on rooms tasks. */
+/** OpenVTI Keyring's and the agent's extension namespace on rooms tasks. */
 const ROOMS_EXT = 'org.openvtc.rooms'
 
 /** A member the agent takes: a DID, never a DID URL. */
@@ -374,11 +397,29 @@ export const SERVED_UNKNOWN_RETRY_MS = 10_000
 export const KEPT_RETRY_FLOOR_MS = 10_000
 
 /**
+ * How long a listing waits for one community's list of this member's rooms before it ends without it (report
+ * 4ATE-SXGE: one slow host held the whole listing for its 30 s clock, and with it the final rows, the rows' watches and
+ * the retry, at 30, 33 and 123 s). Past it the community is read as one a step keeps (`heldBack`): its rows stay as
+ * last read and it shows as still loading. Its late answer is kept for the next listing ({@link LATE_LIST_KEPT_MS}),
+ * and `onReadable` is told, so the room list in view reads again and draws it.
+ */
+export const HOST_LIST_CAP_MS = 8_000
+/** How long a community's late answer is taken as its list by the next listing, instead of asking it again. */
+export const LATE_LIST_KEPT_MS = 60_000
+
+/**
  * How often an accept the community answers `admissionPending` is sent again, identically, before the refusal
  * reaches the screen, and the wait before each. The community is settling the admission with its own agent;
  * the same KeyPackage is answered with the same Welcome (`vtc/rooms/offers/accept/0.1`).
  */
 const ADMISSION_PENDING_WAITS_MS = [1000, 2000, 4000]
+
+/**
+ * Operations the person started and is watching: their agent steps may go ahead of what a background refresh queued on
+ * the agent (vtaReadLane VTA_PERSON_ACTION_FIRST). Accepting an offer, which joins the room, only for now: its first
+ * credential store waited behind a queued device list on a tester's phone (8SGA-SEZ8, 12-05).
+ */
+const PERSON_STARTED: ReadonlySet<RoomsOperation> = new Set<RoomsOperation>(['acceptOffer'])
 
 const isSealed = (tier: OfferRecord['tier']) => tier !== 'open'
 
@@ -435,6 +476,31 @@ const listedKey = (roomId: string, key: string) => `${roomId}\n${key}`
  */
 export const MAX_OPENED_RECORDS = 500
 
+/** The record members the room-profile log line names: those OpenVTI Keyring writes, and the name record's. */
+const LOGGED_RECORD_MEMBERS: readonly string[] = [...GOVERNED_BODY_MEMBERS, MEMBER_PROFILE_KIND]
+
+/** The member's own name record in a room: what a new version of it starts from. */
+interface OwnName {
+  key: string
+  version: number
+  /** The name as written; empty when the member removed it. */
+  title: string
+  /** The epoch its current version was sealed under, where known (sealed rooms). */
+  epoch?: number
+  writtenAt?: string
+  editedAt?: string
+}
+
+/** The most of one author's records `memberProfileOf` opens looking for its name record (decided there). */
+export const MEMBER_PROFILE_READS = 50
+
+/** Listing rows, the one the host stored last first (`bodyStoredAt`, else `updatedAt`), then the greater version. */
+const storedAt = (r: RecordMeta) => {
+  const at = Date.parse(r.bodyStoredAt ?? r.updatedAt ?? '')
+  return Number.isNaN(at) ? -Infinity : at
+}
+const newestStoredFirst = (a: RecordMeta, b: RecordMeta) => storedAt(b) - storedAt(a) || b.version - a.version
+
 /** The most keys one read may name (`rooms/keys/read/0.2`, *Why 32*). */
 export const READ_BATCH_MAX = 32
 
@@ -487,6 +553,8 @@ export class AgentRoomsService implements RoomsService {
   private keptBack: HeldBackCommunity[] = []
   /** The last rooms listing heard from every community: a room it does not hold is not among this member's rooms. */
   private listedWhole = false
+  /** The last listing is short, and only of these communities, which did not answer. Else undefined. */
+  private shortOnlyOf: readonly string[] | undefined
   public heldBack(): HeldBackCommunity[] {
     return this.keptBack
   }
@@ -519,6 +587,11 @@ export class AgentRoomsService implements RoomsService {
    */
   private readonly wrongSeals = new Map<string, number>()
   /**
+   * The member's own name record in each room, by room and member, once found or written this run: what the next
+   * change of name rewrites, and what {@link keepNameCurrent} checks. Its title is the member's own words.
+   */
+  private readonly ownNames = new Map<string, OwnName>()
+  /**
    * Which of this phone's identities the agent holds each room's keys as, from its last key list (`rooms/keys/list`
    * 0.2 names the member). A room held as two of them is one the agent cannot pick a member for by itself.
    */
@@ -535,6 +608,7 @@ export class AgentRoomsService implements RoomsService {
   private readonly watches: RoomWatches
   private readonly changedListeners = new Set<(roomId: string) => void>()
   private stopSignals?: () => void
+  private stopRenewals?: () => void
   /** Where the person has read each room to, kept by their agent for all their devices (readMarkers.ts). */
   private readonly readMarkers: RoomReadMarkers
   private readonly readMarkerListeners = new Set<
@@ -545,6 +619,8 @@ export class AgentRoomsService implements RoomsService {
   private keysList03Refused = false
   /** Each offer as last read, and when: an accept goes ahead on one read moments ago (acceptFromPreviewSwitch). */
   private offers = new Map<string, { community: RoomsCommunity; offer: OfferRecord; readAt: number }>()
+  /** Each community's offers listing still out, by community and persona (offersReadOnce). */
+  private readonly offersReading = new Map<string, Promise<{ items: OfferRecord[]; renewals: RenewalRecord[] }>>()
   private previews = new Map<string, { offerId: string; at: number }>()
   private writes = new Map<string, { roomId: string; draft: WriteDraft; at: number; replacedVersion?: number }>()
   // Records opened through the agent, by room, key and version: what a file listing and a second read of a post
@@ -587,6 +663,10 @@ export class AgentRoomsService implements RoomsService {
   private offersType = new Map<string, string>()
   /** The `rooms/records/put` each host took, so a host that refused 0.3 is not asked it on every post. */
   private putTypeOf = new Map<string, string>()
+  /** The hosts, or their members' agents, that did not take an open room's reply (`rooms/records/put/0.5`) this run. */
+  private readonly hostsWithoutReplies = new Set<string>()
+  /** The agent refused to complete an open room's reply (`typeNotActable`): not asked again this run. */
+  private agentRefusedOpenReplies = false
   private nextToken = 1
   private readonly now: () => number
   private readonly sleep: (ms: number) => Promise<void>
@@ -594,6 +674,10 @@ export class AgentRoomsService implements RoomsService {
   private readonly readable = new Set<() => void>()
   /** The communities skipped that way and waited on, one wait each; and when the last "readable again" was said. */
   private readonly keptWaits = new Set<string>()
+  /** Communities whose list came after its listing ended (`HOST_LIST_CAP_MS`): their answer, for the next listing. */
+  private readonly lateLists = new Map<string, { records: RoomMembershipRecord[]; at: number; changes: number }>()
+  /** Communities whose list is still being waited on past a listing's cap: one wait each. */
+  private readonly lateWaits = new Set<string>()
   private readableAt = -Infinity
 
   public constructor(
@@ -749,8 +833,10 @@ export class AgentRoomsService implements RoomsService {
     // as `detailsNotLoaded`, and the other communities' rooms are unaffected. Why it did not answer is logged.
     // One skipped because a step keeps the session as another identity is not unreachable: it is read again when the
     // session is free (`onReadable`), and meanwhile its rooms show from custody too. One that answers it has no such
-    // task was reached, and is too old for rooms; `unsupportedVersion` is not read so, as Keyring may be the one behind.
+    // task was reached, and is too old for rooms; `unsupportedVersion` is not read so, as OpenVTI Keyring may be the one behind.
     const unreachable: string[] = []
+    /** Those that did not answer in time, or at all: not one that refused, is held back, or is asked in another way. */
+    const silent = new Set<string>()
     const tooOld: string[] = []
     const kept: RoomsCommunity[] = []
     // Its identity's keys are not on the phone yet (sharedIdentity's VtiKeysNotHeld, read by name): not unreached.
@@ -790,8 +876,10 @@ export class AgentRoomsService implements RoomsService {
     const memberships = await Promise.all(
       communities.map(async (community) => ({
         community,
-        records: await this.membershipsOf(community)
+        records: await this.cappedMembershipsOf(community, kept, silent)
           .then((records) => {
+            // Past its cap: nothing said of it in part, so its rows are not drawn empty meanwhile.
+            if (!records) return []
             void tellPartial(community, records)
             return records
           })
@@ -801,7 +889,10 @@ export class AgentRoomsService implements RoomsService {
             if (this.sessionKept(community, e)) kept.push(community)
             else if (e instanceof Error && e.name === 'VtiKeysNotHeld') awaitingKeys.push(community.did)
             else if (refusalCode(e) === 'unsupportedType') tooOld.push(community.did)
-            else unreachable.push(community.did)
+            else {
+              unreachable.push(community.did)
+              if (nobodyAnswered(e)) silent.add(community.did)
+            }
             // Refused as no member: what was kept of its rooms goes, whether or not a removal notice ever came (b0).
             const wallet = this.backend.runsOn
             if (refusalCode(e) === 'notAMember' && isCacheWallet(wallet))
@@ -814,12 +905,14 @@ export class AgentRoomsService implements RoomsService {
     // missing, and every other room would show by its id. The read fails instead, and the screen says why — unless
     // only a kept session stopped them: that is not a failure, and the read again follows.
     ended = true
+    const missing = () => [...unreachable, ...tooOld, ...kept.map((c) => c.did), ...awaitingKeys]
     const failedAll = unreachable.length + tooOld.length + kept.length + awaitingKeys.length === communities.length
     if (unreachable.length > 0 && failedAll)
       throw new RoomsUnavailable(
         'listMyRooms',
         'communityUnreachable',
-        `no community answered for this member's rooms (${unreachable.join(', ')})`
+        `no community answered for this member's rooms (${unreachable.join(', ')})`,
+        missing().every((did) => silent.has(did))
       )
     // None reached because none can sign yet: said as that, with what to do, not as communities that didn't answer.
     // After `communityUnreachable` on purpose: a mix of the two is rare, as only a record naming no key-agreement copy
@@ -875,11 +968,73 @@ export class AgentRoomsService implements RoomsService {
     if (changes === this.roomsChanged) this.rooms = next
     this.listedWhole =
       changes === this.roomsChanged && unreachable.length + tooOld.length + kept.length + awaitingKeys.length === 0
+    this.shortOnlyOf =
+      !this.listedWhole && changes === this.roomsChanged && missing().every((did) => silent.has(did))
+        ? missing()
+        : undefined
     this.keptBack = kept.map((c) => ({
       communityDid: c.did,
       ...(c.name !== undefined ? { communityName: toInertText(c.name) } : {}),
     }))
     return [...next.values()].map(({ community: _community, actingAs: _actingAs, ...summary }) => summary)
+  }
+
+  /**
+   * A community's list of this member's rooms, waited on for at most {@link HOST_LIST_CAP_MS}. A late answer kept from
+   * the listing before is taken first, once. Past the cap the community is added to `kept` (read as one a step keeps:
+   * rows as last read, shown as still loading) and its empty answer ends this listing's wait; the ask goes on, and its
+   * answer is kept and `onReadable` told. A failure within the cap is the failure, as before. Undefined: no answer
+   * this listing (capped, or still waited on from one before).
+   */
+  private async cappedMembershipsOf(
+    community: RoomsCommunity,
+    kept: RoomsCommunity[],
+    silent: Set<string>
+  ): Promise<RoomMembershipRecord[] | undefined> {
+    const late = this.lateLists.get(community.did)
+    if (late) {
+      this.lateLists.delete(community.did)
+      // Taken only while no room was joined or left since it was asked (`roomsChanged`), however late it came.
+      if (this.now() - late.at < LATE_LIST_KEPT_MS && late.changes === this.roomsChanged) return late.records
+    }
+    // Still waited on from a listing before: not asked again beside it.
+    if (this.lateWaits.has(community.did)) {
+      kept.push(community)
+      silent.add(community.did)
+      return undefined
+    }
+    // A room joined or left after this ask (`roomsChanged`) is newer than its answer: the answer is not kept.
+    const changes = this.roomsChanged
+    const asked = this.membershipsOf(community)
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const capped = new Promise<'capped'>((resolve) => {
+      timer = setTimeout(() => resolve('capped'), HOST_LIST_CAP_MS)
+    })
+    const first = await Promise.race([asked, capped]).finally(() => clearTimeout(timer))
+    if (first !== 'capped') return first
+    this.backend.warn(
+      `rooms: ${logRef(community.did)} did not list this member's rooms within ${HOST_LIST_CAP_MS / 1000} s: its rooms kept as last read, and read again when it answers`
+    )
+    kept.push(community)
+    silent.add(community.did)
+    this.lateWaits.add(community.did)
+    // An answer from before a lock is not this session's: not kept.
+    const drops = this.drops
+    void asked.then(
+      (records) => {
+        // From before a lock: its wait was ended by the lock, and one asked since is not this one's to end.
+        if (drops !== this.drops) return
+        this.lateWaits.delete(community.did)
+        // Older than a join or a leave meanwhile: not kept, and the next listing asks it afresh.
+        if (changes === this.roomsChanged) this.lateLists.set(community.did, { records, at: this.now(), changes })
+        for (const listener of [...this.readable]) listener()
+      },
+      () => {
+        // Nothing kept: the next listing asks it afresh, and says why if it fails again.
+        if (drops === this.drops) this.lateWaits.delete(community.did)
+      }
+    )
+    return undefined
   }
 
   private async membershipsOf(community: RoomsCommunity): Promise<RoomMembershipRecord[]> {
@@ -967,7 +1122,7 @@ export class AgentRoomsService implements RoomsService {
   private agentTask(
     type: string,
     payload: Record<string, unknown>,
-    options?: { timeoutMs?: number; waitForConsent?: boolean }
+    options?: { timeoutMs?: number; waitForConsent?: boolean; personStarted?: boolean }
   ): Promise<unknown> {
     const sent = this.namingMember(type, payload)
     // A read of the room open on screen says so, and may go ahead of the agent's queue (VtaClient Priority.inView).
@@ -1051,7 +1206,8 @@ export class AgentRoomsService implements RoomsService {
       const wallet = this.backend.runsOn
       if (this.listedWhole && isCacheWallet(wallet))
         void emptyMessageCache(wallet, { room: roomId }, 'not listed').catch(() => undefined)
-      throw new Error(`no room ${roomId} among this member's rooms`)
+      const detail = `no room ${roomId} among this member's rooms`
+      throw this.shortOnlyOf ? new RoomsNoAnswer(detail, this.shortOnlyOf) : new Error(detail)
     }
     return room
   }
@@ -1161,6 +1317,11 @@ export class AgentRoomsService implements RoomsService {
     return flight.then((list) => ({ ...list, notes: [...list.notes] }))
   }
 
+  /** A listing of the room about to be sent, as the identity the room acts as now (the one `namingMember` names). */
+  private numbered(roomId: string): SentListing {
+    return sentListing(this, roomId, this.rooms.get(roomId)?.actingAs.did)
+  }
+
   private async readListing(roomId: string, sinceVersion: number | undefined): Promise<NoteList> {
     const room = await this.requireInRoom(roomId, 'listNotes')
     const type = this.browseType()
@@ -1170,6 +1331,7 @@ export class AgentRoomsService implements RoomsService {
     const unserved = this.unservedListings.get(roomId)
     if (unserved && unserved.type === type && this.now() - unserved.at < UNSERVED_LISTING_MS) throw unserved.refusal
     let answer: unknown
+    const sent = this.numbered(roomId)
     try {
       answer = await this.agentTask(type, {
         roomId,
@@ -1177,11 +1339,13 @@ export class AgentRoomsService implements RoomsService {
         ...(sinceVersion !== undefined ? { sinceVersion } : {}),
       })
     } catch (e) {
+      sent.failed(e)
       if (refusalCode(e) === 'unsupportedVersion')
         this.unservedListings.set(roomId, { type, at: this.now(), refusal: e })
       throw e
     }
     const parsed = parseBrowse(answer)
+    sent.answered()
     // From the start, or from at or below the head held: a newer record would be here, so this is the room's head now.
     const held = this.heads.get(roomId)
     if (parsed.complete && (sinceVersion === undefined || (held && sinceVersion <= held.version)))
@@ -1208,6 +1372,7 @@ export class AgentRoomsService implements RoomsService {
         version: r.version,
         title: r.title !== undefined ? toInertText(r.title) : undefined,
         author: r.author ? { did: r.author } : undefined,
+        ...(r.kind ? { kind: r.kind } : {}),
         updatedAt: r.updatedAt,
         ...hostTimesOf(r),
         status: r.status,
@@ -1235,6 +1400,7 @@ export class AgentRoomsService implements RoomsService {
     const cut = async () => windowOf(await this.listNotes(roomId), size, beforeVersion)
     if (!type || (unserved && unserved.type === type && this.now() - unserved.at < UNSERVED_LISTING_MS)) return cut()
     let answer: unknown
+    const sent = this.numbered(roomId)
     try {
       answer = await this.agentTask(type, {
         roomId,
@@ -1245,12 +1411,14 @@ export class AgentRoomsService implements RoomsService {
         ...(beforeVersion !== undefined ? { beforeVersion } : {}),
       })
     } catch (e) {
+      sent.failed(e)
       const code = refusalCode(e)
       if (code !== 'unsupportedType' && code !== 'unsupportedVersion') throw e
       this.unservedWindows.set(memo, { type, at: this.now() })
       return cut()
     }
     const parsed = parseBrowse(answer)
+    sent.answered()
     // From the top, newest first: its first rows are the room's newest records, so this is its head now.
     if (beforeVersion === undefined) this.noteHead(roomId, parsed.records)
     const listing = this.noteListOf(roomId, parsed)
@@ -1325,6 +1493,201 @@ export class AgentRoomsService implements RoomsService {
       if (wanted.length > 1) this.startBatch(batchType, roomId, wanted)
     }
     return keys.map((key) => this.readNote(roomId, key))
+  }
+
+  /**
+   * The body of `authorDid`'s `memberProfile` record in this room (plan §3.16; VTI `data-rooms.md`, "Which name is an
+   * author's"), every member kept, or undefined when none is found. Of the records whose current version is by that
+   * author, the one the host stored most recently (`bodyStoredAt`, else `updatedAt`; of two at the same time the
+   * greater `version`) gives it: they are opened in that order, a copy already opened at the listed version reused,
+   * and the first that reads as a `memberProfile` by that author is the answer, since every one after it was stored
+   * before it.
+   *
+   * **Decided here:** at most {@link MEMBER_PROFILE_READS} of the author's records are opened. An author who wrote more
+   * since its name record reads as having none, which no reader treats as more than "not verified". A read that fails
+   * fails the whole answer rather than passing over a newer record to an older one.
+   */
+  public async memberProfileOf(roomId: string, authorDid: string): Promise<Record<string, unknown> | undefined> {
+    const room = await this.requireInRoom(roomId, 'listNotes')
+    const listing = parseBrowse(await this.agentTask(this.browseType(), { roomId, host: room.host }))
+    return this.profileAmong(room, roomId, listing.records, authorDid)
+  }
+
+  /**
+   * Every author's `memberProfile` body in this room (plan §3.16; backlog 6, DLG-L), each chosen as
+   * {@link memberProfileOf} chooses one, from one listing, in the order the authors first appear in it. An author
+   * with none is left out. **Decided here:** an author whose read fails is left out too, so one record that cannot be
+   * opened does not empty the whole list; `memberProfileOf` for that author still fails.
+   */
+  public async memberProfiles(roomId: string): Promise<{ authorDid: string; profileBody: Record<string, unknown> }[]> {
+    const room = await this.requireInRoom(roomId, 'listNotes')
+    const listing = parseBrowse(await this.agentTask(this.browseType(), { roomId, host: room.host }))
+    const authors = [...new Set(listing.records.flatMap((r) => (r.author ? [r.author] : [])))]
+    const profiles: { authorDid: string; profileBody: Record<string, unknown> }[] = []
+    for (const authorDid of authors) {
+      const profileBody = await this.profileAmong(room, roomId, listing.records, authorDid).catch(() => undefined)
+      if (profileBody) profiles.push({ authorDid, profileBody })
+    }
+    return profiles
+  }
+
+  /** {@link memberProfileOf}'s pick among one listing's rows. */
+  private async profileAmong(
+    room: KnownRoom,
+    roomId: string,
+    records: readonly RecordMeta[],
+    authorDid: string
+  ): Promise<Record<string, unknown> | undefined> {
+    return (await this.nameRecordAmong(room, roomId, records, authorDid))?.read.profileBody
+  }
+
+  /** The author's name record among one listing's rows, as {@link memberProfileOf} picks it: its row and its read. */
+  private async nameRecordAmong(
+    room: KnownRoom,
+    roomId: string,
+    records: readonly RecordMeta[],
+    authorDid: string
+  ): Promise<{ row: RecordMeta; read: OpenedRecord } | undefined> {
+    const rows = records
+      .filter((r) => r.status !== 'retracted' && r.author === authorDid)
+      .sort(newestStoredFirst)
+      .slice(0, MEMBER_PROFILE_READS)
+    for (const row of rows) {
+      const read = this.openedAt(roomId, row.key, row.version) ?? (await this.readRecord(room, roomId, row.key))
+      if (read.kind === MEMBER_PROFILE_KIND && read.author === authorDid && read.profileBody) return { row, read }
+    }
+    return undefined
+  }
+
+  /**
+   * The member's own name record in this room, if they have one: kept from this run once found or written, else
+   * looked for as {@link memberProfileOf} looks (a listing, then the member's own records, newest stored first).
+   */
+  private async ownName(room: KnownRoom, community: RoomsCommunity): Promise<OwnName | undefined> {
+    const k = `${room.roomId}\n${community.personaDid}`
+    const kept = this.ownNames.get(k)
+    if (kept) return kept
+    const listing = parseBrowse(await this.agentTask(this.browseType(), { roomId: room.roomId, host: room.host }))
+    const found = await this.nameRecordAmong(room, room.roomId, listing.records, community.personaDid)
+    if (!found) return undefined
+    const { row, read } = found
+    const own: OwnName = {
+      key: row.key,
+      version: row.version,
+      title: typeof read.title === 'string' ? read.title : '',
+      ...(row.epoch !== undefined ? { epoch: row.epoch } : {}),
+      ...(read.writtenAt ? { writtenAt: read.writtenAt } : {}),
+      ...(read.editedAt ? { editedAt: read.editedAt } : {}),
+    }
+    this.ownNames.set(k, own)
+    return own
+  }
+
+  /** The room's current epoch as the agent's key list says, or undefined where it can't say. */
+  private async heldEpoch(room: KnownRoom, community: RoomsCommunity): Promise<number | undefined> {
+    const recent = this.heldLast && this.now() - this.heldLast.at < HELD_FRESH_MS ? this.heldLast.rooms : undefined
+    return (recent ? Promise.resolve(recent) : this.heldRooms()).then(
+      (held) => held.find((h) => h.roomId === room.roomId && (!h.member || h.member === community.personaDid))?.epoch,
+      () => undefined
+    )
+  }
+
+  /**
+   * Writes the member's own name in this room (`rooms/_shared/0.3` `MemberProfileRecord`): a new version of the name
+   * record they already have, or a first one, create-only, so a retry after a lost answer leaves one record. An empty
+   * name removes it (an empty `title`). The name's members: `kind: memberProfile`, `writtenAt` from the first version,
+   * and `editedAt` on a change, each only where the room's profile lists it. On a sealed room it carries no `body`; on
+   * an open one `body` is empty, as the spec says.
+   *
+   * `again`: the same name sent again by OpenVTI Keyring on its own (see {@link keepNameCurrent}), with the members its last
+   * version had and no new `editedAt`.
+   */
+  private async writeName(roomId: string, name: string, again?: OwnName): Promise<{ key: string; version: number }> {
+    if (!isRoomNameWritingOn())
+      throw new RoomsRefused('write', 'namesOff', false, 'sending a name in a room is not switched on')
+    const room = await this.requireInRoom(roomId, 'write')
+    if (room.tier === 'open' ? !ROOM_NAMES_IN_OPEN_ROOMS : room.tier !== 'attributed')
+      throw new RoomsRefused('write', 'tierNotYet', false, `names are not sent in a ${room.tier} room`)
+    const { community, host } = this.hostOf(room, 'write')
+    const features = await this.recordFeaturesIn(roomId)
+    if (!listsMemberNames(features)) throw new RecordMembersNotPermitted([MEMBER_PROFILE_KIND], features)
+    const title = name.trim() === '' ? '' : memberNameOf(name)
+    if (title === undefined) throw new RoomsRefused('write', 'notAName', false, 'not a name a reader would show')
+    const now = this.now()
+    const prior = again ?? (await this.ownName(room, community))
+    const key = prior?.key ?? this.backend.newId()
+    const expectedVersion = prior?.version ?? 0
+    const listed = features.listed
+    const members: WrittenMembers = again
+      ? {
+          kind: MEMBER_PROFILE_KIND,
+          ...(again.writtenAt ? { writtenAt: again.writtenAt } : {}),
+          ...(again.editedAt ? { editedAt: again.editedAt } : {}),
+        }
+      : prior
+        ? {
+            kind: MEMBER_PROFILE_KIND,
+            ...(prior.writtenAt ? { writtenAt: prior.writtenAt } : {}),
+            ...(listed.includes('editedAt') ? { editedAt: recordTime(now) } : {}),
+          }
+        : { kind: MEMBER_PROFILE_KIND, ...(listed.includes('writtenAt') ? { writtenAt: recordTime(now) } : {}) }
+    const written =
+      room.tier === 'open'
+        ? await this.putOpenRecord(
+            room,
+            community,
+            host,
+            features,
+            key,
+            expectedVersion,
+            false,
+            { body: '', title },
+            members
+          )
+        : (requirePermitted(members, features),
+          await this.writeSealed(room, community, host, key, expectedVersion, { title, members }, false, {
+            titleAlways: true,
+          }))
+    const epoch = room.tier === 'open' ? undefined : await this.heldEpoch(room, community)
+    this.ownNames.set(`${roomId}\n${community.personaDid}`, {
+      key,
+      version: written.version,
+      title,
+      ...(epoch !== undefined ? { epoch } : {}),
+      ...(members.writtenAt ? { writtenAt: members.writtenAt } : {}),
+      ...(members.editedAt ? { editedAt: members.editedAt } : {}),
+    })
+    return written
+  }
+
+  /**
+   * After one of the member's own writes lands at `version`, their name is sent again where the spec says a writer
+   * SHOULD (trust-tasks-tf `rooms/_shared/0.3` `MemberProfileRecord`, "Under a new epoch" and "Near the room's head"):
+   * the room's epoch moved past the one the name was sealed under, or the write is more than
+   * {@link ROOM_NAME_RESEND_DISTANCE} versions after the name record. Only with {@link ROOM_NAME_RESENDS_ON_ITS_OWN},
+   * only a name the member has (none, or one they removed, is never sent), and only where names may be sent. A failure
+   * is logged and never fails the write it followed.
+   */
+  private async keepNameCurrent(roomId: string, version: number): Promise<void> {
+    if (!ROOM_NAME_RESENDS_ON_ITS_OWN || !isRoomNameWritingOn()) return
+    try {
+      const room = await this.requireInRoom(roomId, 'write')
+      if (room.tier === 'open' ? !ROOM_NAMES_IN_OPEN_ROOMS : room.tier !== 'attributed') return
+      if (!listsMemberNames(await this.recordFeaturesIn(roomId))) return
+      const { community } = this.hostOf(room, 'write')
+      const own = await this.ownName(room, community)
+      if (!own || !memberNameOf(own.title)) return
+      const far = version - own.version > ROOM_NAME_RESEND_DISTANCE
+      const held = room.tier === 'open' || own.epoch === undefined ? undefined : await this.heldEpoch(room, community)
+      const newEpoch = held !== undefined && own.epoch !== undefined && held > own.epoch
+      if (!far && !newEpoch) return
+      await this.writeName(roomId, own.title, own)
+      this.backend.warn(`rooms: ${logRef(roomId)} name sent again (${newEpoch ? 'new epoch' : 'far from the head'})`)
+    } catch (e) {
+      // Looked up afresh next time: what was kept may be what went wrong.
+      for (const k of [...this.ownNames.keys()]) if (k.startsWith(`${roomId}\n`)) this.ownNames.delete(k)
+      this.backend.warn(`rooms: ${logRef(roomId)} name not sent again (${e instanceof Error ? e.name : 'error'})`)
+    }
   }
 
   /**
@@ -1682,16 +2045,24 @@ export class AgentRoomsService implements RoomsService {
         this.backend.warn(`rooms: ${logRef(roomId)} changed, its watch says: read it`)
         for (const heard of [...this.changedListeners]) heard(roomId)
       })
+    // A renewed session: the watches held are asked again, and count as not watched until answered (4ATE-SXGE).
+    if (!this.stopRenewals && this.backend.onAgentSessionRenewed)
+      this.stopRenewals = this.backend.onAgentSessionRenewed(() => this.watches.sessionRenewed())
     return () => {
       this.changedListeners.delete(listener)
       if (this.changedListeners.size === 0) {
         this.stopSignals?.()
         this.stopSignals = undefined
+        this.stopRenewals?.()
+        this.stopRenewals = undefined
       }
     }
   }
 
   public dropOpenedRecords(): void {
+    this.lateLists.clear()
+    // A wait from before the lock does not hold a listing after it as still loading: it is asked afresh.
+    this.lateWaits.clear()
     this.watches.forget()
     this.readMarkers.forget()
     this.heads.clear()
@@ -1758,14 +2129,13 @@ export class AgentRoomsService implements RoomsService {
     for (const community of communities) {
       let listing: { items: OfferRecord[]; renewals: RenewalRecord[] }
       try {
-        listing = await this.offersOf(community)
+        listing = await this.offersReadOnce(community)
       } catch (e) {
         // A kept session is not the community failing, even the one asked for: its offers come with the read again.
         if (!this.sessionKept(community, e) && communityDid) throw e
         this.backend.warn(`rooms: ${logRef(community.did)} did not list its offers: ${failureCategory(e)}`)
         continue
       }
-      await this.takeRenewals(community, listing.renewals)
       for (const [id, entry] of this.offers) if (entry.community.did === community.did) this.offers.delete(id)
       for (const offer of listing.items) {
         // A community offers its own rooms, and the accept goes to it.
@@ -1787,6 +2157,27 @@ export class AgentRoomsService implements RoomsService {
       }
     }
     return out
+  }
+
+  /**
+   * A community's offers, with the renewals they carry stored, read once however many ask while it is out: the offers
+   * poll and a rooms list opening at the same moment asked the same listing twice in one millisecond on a cold start
+   * (12-05 report), and two listings at once could store one renewal twice, since a renewal counts as stored only once
+   * its store has answered. An ask after it has answered, or failed, reads again.
+   */
+  private offersReadOnce(community: RoomsCommunity): Promise<{ items: OfferRecord[]; renewals: RenewalRecord[] }> {
+    const key = `${community.did}|${community.personaDid}`
+    const out = this.offersReading.get(key)
+    if (out) return out
+    const read = (async () => {
+      const listing = await this.offersOf(community)
+      await this.takeRenewals(community, listing.renewals)
+      return listing
+    })().finally(() => {
+      if (this.offersReading.get(key) === read) this.offersReading.delete(key)
+    })
+    this.offersReading.set(key, read)
+    return read
   }
 
   /** Every page of a community's offers to this member, and the renewals the first page carries. */
@@ -2015,12 +2406,17 @@ export class AgentRoomsService implements RoomsService {
       )
 
     try {
-      await this.agentTask(ROOMS_TASK.keysWelcome, {
-        roomId,
-        welcome: accepted.welcome,
-        invitation: offer.credentials.invitation,
-        ...(accepted.ratchetTree ? { ratchetTree: accepted.ratchetTree } : {}),
-      })
+      // Joining from the Welcome is the accept's last step the person waits on, so it goes ahead as the others do.
+      await this.agentTask(
+        ROOMS_TASK.keysWelcome,
+        {
+          roomId,
+          welcome: accepted.welcome,
+          invitation: offer.credentials.invitation,
+          ...(accepted.ratchetTree ? { ratchetTree: accepted.ratchetTree } : {}),
+        },
+        { personStarted: true }
+      )
       this.backend.warn(`rooms: ${logRef(roomId)} Welcome: joined`)
     } catch (e) {
       // Another surface handed the same Welcome over first or, by the agent's source, it still holds the group from
@@ -2069,7 +2465,10 @@ export class AgentRoomsService implements RoomsService {
     return room
   }
 
-  /** An agent task on an operation's path, its refusal reported as the operation's. */
+  /**
+   * An agent task on an operation's path, its refusal reported as the operation's. A step of an operation the person
+   * started and is watching ({@link PERSON_STARTED}) is asked as such, so it may go ahead of the agent's queue.
+   */
   private async agentStep(
     operation: RoomsOperation,
     what: string,
@@ -2077,7 +2476,9 @@ export class AgentRoomsService implements RoomsService {
     payload: Record<string, unknown>
   ): Promise<unknown> {
     try {
-      return await this.agentTask(type, payload)
+      return await (PERSON_STARTED.has(operation)
+        ? this.agentTask(type, payload, { personStarted: true })
+        : this.agentTask(type, payload))
     } catch (e) {
       const code = refusalCode(e)
       if (code) throw new RoomsRefused(operation, code, false, `the agent would not ${what}: ${message(e)}`, e)
@@ -2127,10 +2528,127 @@ export class AgentRoomsService implements RoomsService {
     return KEYS_ACT_TYPES.find((t) => served.includes(t))
   }
 
+  /** Whether this agent can complete an open room's record: the act ladder reaches 0.11, and it has not refused one. */
+  private takesOpenRecords(): boolean {
+    return !this.agentRefusedOpenReplies && this.putsRecords05()
+  }
+
+  /**
+   * A record in an open room (`rooms/records/put/0.5`), completed as the member by the agent at act 0.11, its members in
+   * `cleartext`: a reply, a reaction, or a new version of the member's own reaction (another value, or empty to take it
+   * back). Only what the room's profile lists (the writer's rule). Edits and withdrawals of messages stay off here. A
+   * host or an agent that does not take that put is not asked again this run, and the write is said as not permitted,
+   * so the screen stops offering it. Never sent as a plain post instead.
+   */
+  private async sendOpenRecord(room: KnownRoom, write: RecordWrite): Promise<{ key: string; version: number }> {
+    const { community, host } = this.hostOf(room, 'write')
+    const features = await this.recordFeaturesIn(room.roomId)
+    const now = this.now()
+    let key: string
+    let expectedVersion = 0
+    let ownKey = false
+    let body: string
+    let members: WrittenMembers
+    if (write.type === 'message') {
+      if (!write.inReplyTo || (write.mentions?.length ?? 0) > 0)
+        throw new RoomsRefused(
+          'write',
+          'tierNotYet',
+          false,
+          'an open room takes replies and reactions only, as records'
+        )
+      key = write.idempotencyKey ? postKey(write.idempotencyKey) : this.backend.newId()
+      ownKey = !!write.idempotencyKey
+      body = write.body
+      // As an attributed room's message: `kind` and `writtenAt` too where the room lists them.
+      members = messageMembers(write.inReplyTo, features, now)
+    } else if (write.type === 'reaction') {
+      requireReactionValue(write.value)
+      key = this.backend.newId()
+      body = write.value
+      members = { kind: 'reaction', inReplyTo: write.target, writtenAt: recordTime(now) }
+    } else if (write.type === 'changeReaction' || write.type === 'withdraw') {
+      const prior = await this.ownRecord(room, community, write.key)
+      if (prior.kind !== 'reaction')
+        throw new RoomsRefused(
+          'write',
+          'notThatKind',
+          false,
+          'only a reaction is changed or taken back in an open room'
+        )
+      if (write.type === 'changeReaction') requireReactionValue(write.value)
+      key = write.key
+      expectedVersion = prior.version
+      body = write.type === 'changeReaction' ? write.value : ''
+      members = keptMembers(prior, features, now)
+    } else {
+      throw new RoomsRefused('write', 'tierNotYet', false, 'an open room takes replies and reactions only, as records')
+    }
+    return this.putOpenRecord(room, community, host, features, key, expectedVersion, ownKey, { body }, members)
+  }
+
+  /**
+   * Puts one record in an open room (`rooms/records/put/0.5`), its members in `cleartext` beside `text` (its `body`,
+   * and a `title` where it has one), by the writer's rule. Refusals are said as `sendOpenRecord` says them.
+   */
+  private async putOpenRecord(
+    room: KnownRoom,
+    community: RoomsCommunity,
+    host: string,
+    features: RecordFeatures,
+    key: string,
+    expectedVersion: number,
+    ownKey: boolean,
+    text: { body: string; title?: string },
+    members: WrittenMembers
+  ): Promise<{ key: string; version: number }> {
+    requirePermitted(members, features)
+    const governed = governedMembersIn(members)
+    if (!this.takesOpenRecords()) throw new RecordMembersNotPermitted(governed, { ...features, canSeal: false })
+    const payload = { roomId: room.roomId, key, expectedVersion, cleartext: { ...text, ...members } }
+    let answer: unknown
+    try {
+      // version-pinned: only put 0.5 carries `inReplyTo` in an open room's cleartext; a reply never steps down to a plain post
+      answer = await this.actAndSend('write', community, host, ROOMS_TASK.recordsPut05, payload)
+    } catch (e) {
+      // The agent's own refusals arrive already as RoomsRefused (agentStep); anything else is from the host's leg.
+      const fromAgent = e instanceof RoomsRefused
+      if (fromAgent && e.code === 'typeNotActable') {
+        this.agentRefusedOpenReplies = true
+        throw new RecordMembersNotPermitted(governed, { ...features, canSeal: false })
+      }
+      const code = fromAgent ? undefined : refusalCode(e)
+      if (code === 'unsupportedVersion' || code === 'unsupportedType') {
+        this.hostsWithoutReplies.add(host)
+        throw new RecordMembersNotPermitted(governed, { ...features, canSeal: false, hostTakesNone: true })
+      }
+      const refused = await this.hostRefusal('write', room, key, expectedVersion, e)
+      // Sent again after its answer was lost: the key is this reply's own, so the record already there is this reply.
+      if (ownKey && refused instanceof RoomsConflict) return { key, version: refused.currentVersion }
+      // The host's own refusal: the screen says the room did not accept it.
+      if (!fromAgent && refused instanceof RoomsRefused)
+        throw new RoomsHostRefused(refused.operation, refused.code, refused.retryable, undefined, e)
+      throw refused
+    }
+    const put = parsePut(answer)
+    if (!put || put.key !== key) throw new Error(`the host answered the write of ${key} with something else`)
+    return put
+  }
+
   /** Whether this agent completes `rooms/records/put/0.3`, which it does from act 0.8. */
   private putsFileRecords(): boolean {
     const act = this.actType()
-    return act === ROOMS_TASK.keysAct09 || act === ROOMS_TASK.keysAct08
+    return (
+      act === ROOMS_TASK.keysAct11 ||
+      act === ROOMS_TASK.keysAct10 ||
+      act === ROOMS_TASK.keysAct09 ||
+      act === ROOMS_TASK.keysAct08
+    )
+  }
+
+  /** Whether this agent completes `rooms/records/put/0.5`, which it does from act 0.11. */
+  private putsRecords05(): boolean {
+    return this.actType() === ROOMS_TASK.keysAct11
   }
 
   /**
@@ -2138,18 +2656,21 @@ export class AgentRoomsService implements RoomsService {
    * 0.1, and which one the host takes is the host's own: VTC 0.16 serves only 0.3, VTC 0.15 both, VTC 0.12 (the lab)
    * only 0.1 and 0.2. So the version the host last took is sent first (else 0.3), and the other when the host does not
    * serve it; 0.3 is 0.1 with optional members this client does not send. Before act 0.8 the agent completes only
-   * 0.1. A refused document did nothing, and the one sent again is new (`actAndSend`).
+   * 0.1. From act 0.11 the agent completes 0.5 too, which is 0.3 with members this ladder does not send, and goes
+   * first (a host serving 0.5 SHOULD take 0.4 to 0.1 as well). A refused document did nothing, and the one sent again
+   * is new (`actAndSend`).
    *
    * @versionLadder rooms/records/put
    */
   private async put(community: RoomsCommunity, host: string, payload: Record<string, unknown>): Promise<unknown> {
     const newer = this.putsFileRecords()
-    // A record naming a blob goes at 0.3 alone: 0.1 has no `blobs`, so it would store the post without its file.
-    const types: string[] = payload.blobs
-      ? [ROOMS_TASK.recordsPut03]
-      : newer
-        ? [ROOMS_TASK.recordsPut03, ROOMS_TASK.recordsPut]
-        : [ROOMS_TASK.recordsPut]
+    const newest = this.putsRecords05()
+    const file = !!payload.blobs
+    // 0.5 from act 0.11; 0.3 from act 0.8, and always for a record naming a blob; 0.1 never for one, since 0.1 has no
+    // `blobs` and would store the post without its file.
+    const types: string[] = [ROOMS_TASK.recordsPut05, ROOMS_TASK.recordsPut03, ROOMS_TASK.recordsPut].filter((type) =>
+      type === ROOMS_TASK.recordsPut05 ? newest : type === ROOMS_TASK.recordsPut03 ? newer || file : !file
+    )
     const took = this.putTypeOf.get(host)
     if (took && types.includes(took)) types.sort((a, b) => Number(b === took) - Number(a === took))
     for (let i = 0; ; i++) {
@@ -2239,7 +2760,7 @@ export class AgentRoomsService implements RoomsService {
   // Later phases. Each reports its status, so a screen never reaches these while they are not built.
   private notYet(operation: RoomsOperation): Promise<never> {
     return this.require(operation).then(() => {
-      throw new RoomsUnavailable(operation, 'clientNotBuilt', 'not built in this version of Keyring')
+      throw new RoomsUnavailable(operation, 'clientNotBuilt', 'not built in this version of OpenVTI Keyring')
     })
   }
 
@@ -2389,17 +2910,25 @@ export class AgentRoomsService implements RoomsService {
   /**
    * What this room lets its member write: its profile's `recordMembers`, read at most once per room epoch ("A writer
    * MAY rely on a profile it resolved within the room's current epoch"), and whether the agent seals them. A profile
-   * that can't be read permits none, and isn't kept, so the next ask tries again.
+   * that can't be read, or isn't found, permits none, and isn't kept, so the next ask tries again.
    */
   public async recordFeaturesIn(roomId: string): Promise<RecordFeatures> {
     const room = await this.requireInRoom(roomId, 'write')
     const { community, host } = this.hostOf(room, 'write')
     const served = this.served?.types ?? []
-    const canSeal = this.sealType(true) !== undefined
+    // An open room seals nothing: there the agent must complete `rooms/records/put/0.5`, which its host must take.
+    const canSeal =
+      room.tier === 'open'
+        ? this.takesOpenRecords() && !this.hostsWithoutReplies.has(host)
+        : this.sealType(true) !== undefined
+    const hostTakesNone = room.tier === 'open' && this.takesOpenRecords() && this.hostsWithoutReplies.has(host)
     // One line per decision, so a report says which part of the rule a refusal came from: the profile not read, read
     // and listing nothing, or the agent not sealing. Governed members by name (the spec's words), any others counted.
-    const said = (how: string, features: RecordFeatures): RecordFeatures => {
-      const named = features.listed.filter((m) => (GOVERNED_BODY_MEMBERS as readonly string[]).includes(m))
+    const said = (how: string, read: RecordFeatures): RecordFeatures => {
+      const features: RecordFeatures = hostTakesNone ? { ...read, hostTakesNone: true } : read
+      // The members OpenVTI Keyring writes, and a member's name record (`memberProfile`), each by name; the rest counted. So a
+      // tester's log says which rooms let members give themselves a name.
+      const named = features.listed.filter((m) => LOGGED_RECORD_MEMBERS.includes(m))
       const others = features.listed.length - named.length
       this.backend.warn(
         `rooms: ${logRef(room.roomId)} record members ${how}: lists ${named.length ? named.join(',') : 'none'}${
@@ -2432,7 +2961,9 @@ export class AgentRoomsService implements RoomsService {
       const profile = parseProfileRead(await this.agentTask(ROOMS_TASK.keysProfileRead, { roomId: room.roomId, host }))
       const { listed } = profile
       const current = profile.status === 'found' && !profile.stale
-      if (epoch !== undefined) {
+      // Only a profile found is kept: one written after this read, at the same epoch, is read at the next ask, and is
+      // never held as listing none until the epoch moves.
+      if (epoch !== undefined && profile.status === 'found') {
         this.recordMembers.set(k, { epoch, listed, current })
         holdingOpened.add(this)
       }
@@ -2483,7 +3014,10 @@ export class AgentRoomsService implements RoomsService {
    */
   public async sendRecord(roomId: string, write: RecordWrite): Promise<{ key: string; version: number }> {
     try {
-      return await this.sendRecordOnce(roomId, write)
+      const written = await this.sendRecordOnce(roomId, write)
+      // Any other write of the member's own may call for their name to be sent again; never waited for.
+      if (write.type !== 'memberName') void this.keepNameCurrent(roomId, written.version)
+      return written
     } catch (e) {
       this.heldLast = undefined
       this.heads.delete(roomId)
@@ -2497,6 +3031,8 @@ export class AgentRoomsService implements RoomsService {
    */
   private async sendRecordOnce(roomId: string, write: RecordWrite): Promise<{ key: string; version: number }> {
     if (!this.backend.recordSending) throw new RecordSendingOff()
+    // The member's own name: its own rules (writeName), on the same sending switch as replies and reactions.
+    if (write.type === 'memberName') return this.writeName(roomId, write.name)
     // A message's words are held to a post's own rules: an empty one would read as withdrawn, a long one as no post did.
     if (write.type === 'message' || write.type === 'edit') {
       if (write.body.trim().length === 0) throw new RoomsRefused('write', 'empty', false, 'the message has no text')
@@ -2504,6 +3040,7 @@ export class AgentRoomsService implements RoomsService {
         throw new RoomsRefused('write', 'tooLong', false, `a message holds ${NOTE_BODY_MAX} characters`)
     }
     const room = await this.requireInRoom(roomId, 'write')
+    if (room.tier === 'open') return this.sendOpenRecord(room, write)
     if (room.tier !== 'attributed')
       throw new RoomsRefused('write', 'tierNotYet', false, `sending records in a ${room.tier} room is not built`)
     const { community, host } = this.hostOf(room, 'write')
@@ -2514,12 +3051,13 @@ export class AgentRoomsService implements RoomsService {
     let expectedVersion = 0
     let ownKey = false
     let body: string
-    let members: RecordMembers
+    let members: WrittenMembers
     if (write.type === 'message') {
       key = write.idempotencyKey ? postKey(write.idempotencyKey) : this.backend.newId()
       ownKey = !!write.idempotencyKey
       body = write.body
-      members = messageMembers(write.inReplyTo, features, now)
+      // The mentioned agents only where the profile lists `mentions` (fb-P1d): otherwise the body is as before.
+      members = { ...messageMembers(write.inReplyTo, features, now), ...mentionsMember(write.mentions ?? [], features) }
     } else if (write.type === 'reaction') {
       requireReactionValue(write.value)
       key = this.backend.newId()
@@ -2594,9 +3132,10 @@ export class AgentRoomsService implements RoomsService {
     host: string,
     key: string,
     expectedVersion: number,
-    note: { title: string; body?: string; file?: FileManifest; members?: RecordMembers },
+    note: { title: string; body?: string; file?: FileManifest; members?: WrittenMembers },
     ownKey: boolean,
-    options: { blobs?: string[] } = {}
+    // `titleAlways`: the title is written even when empty. A name record needs one: an empty title removes the name.
+    options: { blobs?: string[]; titleAlways?: boolean } = {}
   ): Promise<{ key: string; version: number }> {
     // The room's head as a listing found it, while the room is watched and that listing is recent: a change since would
     // have been signalled and read. Else the whole room is listed for it, as before. A wrong guess is a race, below.
@@ -2620,7 +3159,7 @@ export class AgentRoomsService implements RoomsService {
         key,
         version: intended,
         author: community.personaDid,
-        ...(note.title.trim() ? { title: note.title } : {}),
+        ...(note.title.trim() || options.titleAlways ? { title: note.title } : {}),
         ...(note.body !== undefined ? { body: note.body } : {}),
         ...(note.file ? { file: note.file } : {}),
         ...note.members,

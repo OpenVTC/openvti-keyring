@@ -10,8 +10,8 @@
 // Informational rows (meta informational=, or the rows a leg names in INFORMATIONAL rows=a,b <why>): the openvtc/TUI rows
 // while keyring-test's VTC and openvtc's attestation shape are behind. Listed under informational; they never fail a
 // leg, and a leg passing only through them proves no core journey.
-// Core journeys (meta core= journey:leg[,leg][@row[+row]]…, gate.sh CORE_JOURNEYS; the rows after @ must PASS too): what people use Keyring for, Keyring to
-// Keyring. Each needs a leg that ran with an app pass and at least one PASS row; in a full gate (kind=gate) one that
+// Core journeys (meta core= journey:leg[,leg][@row[+row]]…, gate.sh CORE_JOURNEYS; the rows after @ must PASS too): what people use OpenVTI Keyring for, OpenVTI Keyring to
+// OpenVTI Keyring. Each needs a leg that ran with an app pass and at least one PASS row; in a full gate (kind=gate) one that
 // did not makes overall incomplete, never pass, and coreMissing says which and why.
 // A tracked row (rows.js `tracked`: a SKIP until its fix passes) that PASSed in an earlier run and SKIPs again has
 // regressed: the leg lists it under regressions and counts as an app fail, so a fixed bug cannot hide as a SKIP.
@@ -50,7 +50,7 @@ export function legRecord({ name, exit, start, end }, log, meta, passedBefore = 
   const all = [...log.matchAll(/^ROW (.*?) (PASS|FAIL|SKIP) — (.*)$/gm)].map((m) => ({ name: m[1], status: m[2], detail: m[3] }));
   // Informational FAILs are set aside: listed, never a verdict (see the header).
   // A leg's INFORMATIONAL line names its rows (rows=a,b): only those are set aside, never the leg's other rows (a
-  // regression in Keyring's own rows must still fail it; review on #518).
+  // regression in OpenVTI Keyring's own rows must still fail it; review on #518).
   const infoLine = (log.match(/^INFORMATIONAL (.*)$/m) || [])[1];
   const infoLegRows = new Set(((infoLine || '').match(/\brows=(\S+)/) || [])[1]?.split(',').filter(Boolean) || []);
   const infoLeg = infoLine === undefined ? undefined : infoLine.replace(/\brows=\S+\s*/, '').trim();

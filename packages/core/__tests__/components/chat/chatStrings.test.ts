@@ -11,7 +11,7 @@ describe('chat strings that carry a contact name', () => {
 
   it('shows the name as typed when escaping is off, as Chat.tsx asks', () => {
     expect(i18n.t('Chat.ReactionNeedsUpdate', { name: 'Ana/Bea & Co', interpolation: { escapeValue: false } })).toBe(
-      'Reactions need Ana/Bea & Co to update Keyring.'
+      'Reactions need Ana/Bea & Co to update OpenVTI Keyring.'
     )
   })
 

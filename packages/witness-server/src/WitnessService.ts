@@ -1342,7 +1342,7 @@ export class WitnessService {
           console.log(`[${this.name}] 💬 ${peerName}: ${content.substring(0, 200)}`)
           await this.agent.modules.didcomm.basicMessages.sendMessage(
             connectionId,
-            'Thanks for your message! If you have feedback about the Keyring, please share it here: https://forms.gle/KWEDvvmDUVSMz4VK9'
+            'Thanks for your message! If you have feedback about the OpenVTI Keyring, please share it here: https://forms.gle/KWEDvvmDUVSMz4VK9'
           )
           await this.deleteMessageRecord(messageId, 'feedback message')
         } catch (_parseError) {
@@ -1379,14 +1379,14 @@ export class WitnessService {
               // Fallback to default message if LLM fails
               await this.agent.modules.didcomm.basicMessages.sendMessage(
                 connectionId,
-                'Thanks for your message! If you have feedback about the Keyring, please share it here: https://forms.gle/KWEDvvmDUVSMz4VK9'
+                'Thanks for your message! If you have feedback about the OpenVTI Keyring, please share it here: https://forms.gle/KWEDvvmDUVSMz4VK9'
               )
             }
           } else {
             // LLM disabled - use default response
             await this.agent.modules.didcomm.basicMessages.sendMessage(
               connectionId,
-              'Thanks for your message! If you have feedback about the Keyring, please share it here: https://forms.gle/KWEDvvmDUVSMz4VK9'
+              'Thanks for your message! If you have feedback about the OpenVTI Keyring, please share it here: https://forms.gle/KWEDvvmDUVSMz4VK9'
             )
           }
           await this.deleteMessageRecord(messageId, 'plain text message')
@@ -1935,8 +1935,8 @@ export class WitnessService {
   }
 
   /**
-   * Get the deep link version of the invitation URL using keyring:// scheme
-   * This uses Credo's toUrl() method with the keyring:// domain
+   * Get the deep link version of the invitation URL using openvti:// scheme
+   * This uses Credo's toUrl() method with the openvti:// domain
    */
   public async getInvitationDeepLink(): Promise<string> {
     if (!this.outOfBandId) {
@@ -1949,9 +1949,9 @@ export class WitnessService {
       throw new Error(`Out-of-band record not found: ${this.outOfBandId}`)
     }
 
-    // Use Credo's toUrl() method with keyring:// domain
+    // Use Credo's toUrl() method with openvti:// domain
     return outOfBandRecord.outOfBandInvitation.toUrl({
-      domain: 'keyring://',
+      domain: 'openvti://',
     })
   }
 
@@ -2285,7 +2285,7 @@ export class WitnessService {
           domain: sessionData.domain,
           // Credo 0.7's holder-must-authenticate-subject check cannot hold for a
           // VRC (the presenter is its issuer); party checks happen below. Option
-          // from Keyring's core patch (W3cJsonLdCredentialService).
+          // from OpenVTI Keyring's core patch (W3cJsonLdCredentialService).
           verifyCredentialSubjectAuthentication: false,
         } as any)
 

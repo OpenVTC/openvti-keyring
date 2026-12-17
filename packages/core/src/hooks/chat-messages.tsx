@@ -197,7 +197,7 @@ export interface VrcFlowOverlayState {
   /**
    * True once a wait on the OTHER phone has outlasted the flow timeout. That
    * is not a failure: their phone may simply be closed, and the exchange
-   * finishes when they open Keyring and answer. Chat says so instead of
+   * finishes when they open OpenVTI Keyring and answer. Chat says so instead of
    * declaring the exchange failed.
    */
   waitingOnPeer: boolean

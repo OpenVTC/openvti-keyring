@@ -4,9 +4,9 @@
  * phone, so while the room is in view and the app in the foreground, new posts are asked for every few seconds
  * (`useRoomPosts`); one arrives at the bottom, in view only if the member is there already. Sending goes to the
  * bottom, as the person-to-person chat does. Pull to refresh is offered while there are no posts to show; with posts,
- * a poll that fails says "Couldn't refresh · Try again" at the bottom until one succeeds. Above the posts,
- * the room's name and tier and who the member posts as; and a warning when the member's agent found the host's
- * answer inconsistent (records dropped or replayed).
+ * a poll that fails says "Couldn't refresh · Try again" at the bottom until one succeeds. The room's name, community and
+ * kind are in the bar (RoomBarTitle), and who the member posts as is in the composer. Above the posts, a warning when the
+ * member's agent found the host's answer inconsistent (records dropped or replayed).
  *
  * A post's words are its chat message, or the record as it was written: inert either way, never followed. Below the
  * posts, the composer: a post shows at once as sending, and stays, marked, if it could not be sent. Where the member
@@ -22,13 +22,13 @@
  * be withdrawn, with words or without, as their message may. A reaction or a change shows at once, and the room's own
  * list takes over once it has stored it; one that fails is taken back, and the screen says why (pendingRecordWrites).
  *
- * The screen is the chat alone (rooms in Messages, R2, chat B). The header opens the room's details (RoomInfo), and
+ * The screen is the chat alone (rooms in Messages, R2, chat B). The bar's title opens the room's details (RoomInfo), and
  * from there its files, its notes (titled records and the markers of removed ones, which the chat leaves out) and its
  * members, each a screen of its own. The files' "Add a file" comes back here with `attach`, and the composer's "+"
  * opens. Reached only while the rooms flag is on.
  *
  * The screen is drawn at once from what this phone already has, before the room itself is read (a cold start waits
- * for the first rooms listing): the header card from the room's row on Messages, the posts from the wallet's kept
+ * for the first rooms listing): the bar's title from the room's row on Messages, the posts from the wallet's kept
  * copy, their senders' kept names, and the composer, where the member may type while Send waits for the room. It is
  * one layout and one list before and after the room arrives, so nothing on it is drawn again or moves when it does.
  *
@@ -36,13 +36,23 @@
  */
 import { useAgent } from '@bifold/react-hooks'
 import Clipboard from '@react-native-clipboard/clipboard'
+import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs'
 import { useHeaderHeight } from '@react-navigation/elements'
 import { useNavigation, useRoute } from '@react-navigation/native'
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, Animated, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native'
+import {
+  ActivityIndicator,
+  Animated,
+  FlatList,
+  Platform,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  View,
+} from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { type Edge, SafeAreaView } from 'react-native-safe-area-context'
 import Toast from 'react-native-toast-message'
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons'
 
@@ -58,12 +68,19 @@ import { useMeasuredKeyboardOffset } from '../../trust-tasks/screens/keyboardOff
 import { localDayKey } from '../../../utils/localDay'
 import { testIdWithKey } from '../../../utils/testable'
 import EmojiPickerSheet from '../../chat/emoji/EmojiPickerSheet'
-import { type ComposerContext, RoomComposer } from '../components/RoomComposer'
+import { isAgentRoomsEnabled } from '../../connected-agents/agentRoomsFlag'
+import { useRoomMentionables } from '../../connected-agents/rooms/hooks'
+import { useOwnAgentNames } from '../../connected-agents/rooms/ownAgentNames'
+import { useMemberListAgentsNamed, useRoomAgentsNamed } from '../components/roomAgentsNamed'
+import { AddAgentFlowFor, openConnectAgentFor } from '../components/AddAgentFlow'
+import { agentsElsewhereOf } from '../components/AgentsElsewhereLine'
+import { type ComposerContext, RoomComposer, type RoomComposerProps } from '../components/RoomComposer'
 import { RoomFileSheet } from '../components/RoomFileSheet'
 import { isUnconfirmed, RoomFromLastTime } from '../components/RoomFromLastTime'
+import { RoomSaved } from '../components/RoomSaved'
 import { useFloatingDay } from '../components/useFloatingDay'
 import { isComingSoon, RoomFeatureCard } from '../components/RoomFeatureCard'
-import { RoomHeader } from '../components/RoomHeader'
+import { RoomBarTitle } from '../components/RoomBarTitle'
 import { RoomNotJoined } from '../components/RoomNotJoined'
 import { RoomIdentitySheet } from '../components/RoomIdentitySheet'
 import { useDirectoryNames, useDirectoryService } from '../../directory/useDirectory'
@@ -81,13 +98,15 @@ import { permanentRefusal, postRefusalWhy } from '../postRefusal'
 import { isChatPost, isNoteMarker, reactionValueOfBody, readMarkerOf, type RoomPost } from '../roomPosts'
 import { byArrival, drawnInChat, quotedWords, type RoomReactionTally } from '../roomThread'
 import { openInMyAgent } from '../roomLinks'
+import { publicCardNameOf } from '../publicCardName'
 import type { Identity, RecordFeatures, RoomFile, RoomSummary } from '../types'
 import { useMyName } from '../useMyName'
 import { usePetnames } from '../usePetname'
 import { useInViewAndActive } from '../useInViewAndActive'
 import { useRoomEntered } from '../useRoomEntered'
 import { type RoomListing, useRoom } from '../useRoom'
-import { POSTS_PAGE, ROOM_POLL_MS, useRoomPosts } from '../useRoomPosts'
+import { OLDER_PAGE_AHEAD_SCREENS, POSTS_PAGE, ROOM_POLL_MS, useRoomPosts } from '../useRoomPosts'
+import { useRoomNameWrite } from '../useRoomNameWrite'
 import { markRoomSeen, useRoomRows } from '../useRoomRows'
 import { useRoomDraft } from '../useRoomDraft'
 import { listedKeyOf, type PendingPost, useRoomSend } from '../useRoomSend'
@@ -121,7 +140,12 @@ export const withDayPills = (posts: RoomPost[]): Item[] => {
 }
 
 /** A post on its way, drawn as the member's own until the room's list carries it. */
-export const pendingAsPost = (pending: PendingPost, actingAs: RoomPost['author']): RoomPost => ({
+export const pendingAsPost = (
+  pending: PendingPost,
+  actingAs: RoomPost['author'],
+  /** The room is open: a reply its host itself refused says the room did not accept it. */
+  open = false
+): RoomPost => ({
   key: pending.localId,
   version: 0,
   author: actingAs,
@@ -136,6 +160,14 @@ export const pendingAsPost = (pending: PendingPost, actingAs: RoomPost['author']
   unread: false,
   delivery: pending.state === 'sent' ? undefined : pending.state,
   ...(pending.state === 'failed' && pending.refused ? { refused: pending.refused } : {}),
+  ...(open &&
+  pending.state === 'failed' &&
+  pending.inReplyTo &&
+  pending.refused &&
+  'code' in pending.refused &&
+  pending.refused.fromHost
+    ? { replyRefused: true as const }
+    : {}),
   files: pending.file
     ? [
         {
@@ -185,17 +217,87 @@ const RoomMarkerChips: React.FC<{ tallies: readonly RoomReactionTally[]; onOpen:
   )
 }
 
-const Room: React.FC = () => {
+/**
+ * The composer with P1's "+" sheet and mentions (steps 7.13 and 7.14; backlog 3, Section B, Part T2), fed by fb's
+ * `useRoomAgents` and `useRoomMentionables`. "Add my agent" starts T1's add flow on the same answer.
+ *
+ * - The "+" opens the sheet only when the room is offered and the owner has an `active` agent here: one addable, or
+ *   one already in the room (**decided here**: an active agent of another persona can't be added to this room, so it
+ *   gives no sheet). Otherwise the "+" picks a file at once, as on the tip.
+ * - "@" offers the owner's active agents in this room, only when the room is offered.
+ */
+const AgentRoomComposer: React.FC<RoomComposerProps & { roomId: string }> = ({ roomId, ...props }) => {
+  const room = useRoomAgentsNamed(roomId)
+  const mentionables = useRoomMentionables(roomId)
+  // Other members' agents in this room whose handle is known (283.14, Alberto: "Agents and people"). Offered whatever
+  // the room's agent setting: that decides whether the owner may ADD an agent, not whether one already here may be named.
+  // One with no known handle has nothing whole to insert and is left out. Picked, it is "@handle" as text, which is how
+  // that agent finds a mention in an open room; `mentions` stays the owner's own agents (useRoomSend).
+  const others = useMemberListAgentsNamed(roomId).others
+  const agentMentions = useMemo(() => {
+    const own = room.offered ? mentionables.map((m) => ({ name: m.name, handle: m.handle })) : []
+    const taken = new Set(own.map((m) => m.handle.toLowerCase()))
+    const theirs = others
+      .filter((a) => a.handle && !taken.has(a.handle.toLowerCase()))
+      .map((a) => ({ name: a.name, handle: a.handle }))
+    return [...own, ...theirs]
+  }, [room.offered, mentionables, others])
+  const [adding, setAdding] = useState(false)
+  const hasAgent = room.offered && (room.addable.length > 0 || mentionables.length > 0)
+  // Agents, but none of this room's persona (283.7): the sheet says why none can be added, and the way on.
+  const elsewhere = hasAgent ? undefined : agentsElsewhereOf(room)
+  const navigation = useNavigation()
+  return (
+    <>
+      <RoomComposer
+        {...props}
+        moreSheet={
+          hasAgent || elsewhere
+            ? {
+                showAddAgent: room.addable.length > 0,
+                setting: room.setting,
+                tier: room.tier,
+                ...(room.role ? { role: room.role } : {}),
+                onAddAgent: () => setAdding(true),
+                elsewhere,
+                onConnectAgent: () => openConnectAgentFor(navigation, room.personaDid),
+              }
+            : undefined
+        }
+        mentionables={agentMentions.length > 0 ? agentMentions : undefined}
+      />
+      <AddAgentFlowFor roomId={roomId} room={room} start={adding} onEnd={() => setAdding(false)} />
+    </>
+  )
+}
+
+/** The room's composer: P1's, only when `isAgentRoomsEnabled()`; with either switch off, the tip's, and no hook runs. */
+const Composer: React.FC<RoomComposerProps & { roomId: string }> = ({ roomId, ...props }) =>
+  isAgentRoomsEnabled() ? <AgentRoomComposer roomId={roomId} {...props} /> : <RoomComposer {...props} />
+
+/**
+ * The room's safe-area edges. Inside a tab navigator (Messages, My Agent, Settings' My VTA) the tab bar is under the
+ * screen and already stands over the home indicator, so a bottom edge drew an empty band between the composer and the
+ * tab bar (283.7). Outside one, the bottom edge keeps the composer above the home indicator, as before.
+ */
+export const roomEdges = (inTab: boolean): Edge[] => (inTab ? ['left', 'right'] : ['left', 'right', 'bottom'])
+
+const RoomScreen: React.FC = () => {
   const { t } = useTranslation()
   const { ColorPalette } = useTheme()
   const params = useRoute()?.params as { roomId?: string; attach?: number } | undefined
   const roomId = params?.roomId ?? ''
-  const navigation = useNavigation() as unknown as { navigate: (name: string, params: object) => void }
+  const navigation = useNavigation() as unknown as {
+    navigate: (name: string, params: object) => void
+    setOptions: (options: { title: string; headerTitle: (props: { tintColor?: string }) => React.ReactNode }) => void
+  }
   const service = useRoomsService()
   // The composer rides above the keyboard. The view's offset is where its parent starts on screen, measured: on iOS 26
   // the header height a screen is told is the status bar alone, and the composer stayed under the keyboard.
   const headerHeight = useHeaderHeight()
   const keyboard = useMeasuredKeyboardOffset(headerHeight)
+  // A tab bar under the screen: the bottom-tabs navigator gives its height to its screens, and nothing outside one.
+  const edges = roomEdges(useContext(BottomTabBarHeightContext) !== undefined)
   // The chat lists no files or notes of its own: its posts are the feed's, and the other parts have their screens.
   const state = useRoom(service, roomId, NO_LISTINGS)
   const { room, roomCapabilities } = state
@@ -219,13 +321,29 @@ const Room: React.FC = () => {
       // Before the room is known, its kept copy is drawn by the identity this phone says acts there, and taken down if
       // the room, once read, says otherwise or cannot be read (useRoomPosts `seedBeforeRoom`).
       seedBeforeRoom: true,
-      roomNotRead: state.failed && !room,
+      roomNotRead: state.failed && !room && !state.noAnswer,
+      roomNoAnswer: state.failed && !room && state.noAnswer,
+      roomNoAnswerOf: state.noAnswerOf,
     }
   )
   // The posts drawn are the phone's own copy from before (the kept copy, or this run's last listing), and the room's
   // first listing has not answered yet (useRoomPosts `unconfirmed`). Said under the newest post until it has.
   const unconfirmed = isUnconfirmed(feed)
-  // The room as Messages' row has it (kept across runs, rowsAtStart): what the header card is drawn from until the room
+  // Nobody answered, and the kept posts stay (useRoomPosts `saved`). While the member's own retry of the room is out it
+  // is said as updating; a retry nobody asked for leaves the line as it is.
+  const [retrying, setRetrying] = useState(false)
+  useEffect(() => {
+    if (retrying && !state.reading && !state.refreshing) setRetrying(false)
+  }, [retrying, state.reading, state.refreshing])
+  const saved = feed.saved === true && !retrying
+  const { reload: reloadRoom } = state
+  const { pollNow: askListing } = feed
+  const trySavedAgain = useCallback(() => {
+    if (room) return askListing()
+    setRetrying(true)
+    reloadRoom()
+  }, [room, askListing, reloadRoom])
+  // The room as Messages' row has it (kept across runs, rowsAtStart): what the bar's title is drawn from until the room
   // itself is read. Never a room not joined: that one says so in place of its posts, once read.
   const row = useRoomRows().rows.find((shownRow) => shownRow.roomId === roomId)
   const lastKnown = useMemo<RoomSummary | undefined>(
@@ -267,7 +385,7 @@ const Room: React.FC = () => {
   const [actionFor, setActionFor] = useState<RoomPost>()
   const [reactionsFor, setReactionsFor] = useState<readonly RoomReactionTally[]>()
   // What else the sheet may offer: replies, reactions, and changing the member's own message. Off in every build.
-  const records = useRecordSending(service, state.room)
+  const records = useRecordSending(service, state.room, roomId)
   // What the next Send answers, the message it rewrites, the one being withdrawn, and the one the full picker is for.
   const [replyTo, setReplyTo] = useState<RoomPost>()
   const [editing, setEditing] = useState<RoomPost>()
@@ -287,13 +405,60 @@ const Room: React.FC = () => {
   const me = useMyName(communityDid)
   // The member's own names for the community's members, read once for every label on this screen.
   const petnames = usePetnames(communityDid)
+  // The phone's own agents by their OpenVTI Keyring names, for the reply bar, which sits above the screen's PetnamesProvider:
+  // the same read the provider makes, joined (T6GD-RSA4).
+  const ownAgentNames = useOwnAgentNames()
   // The names other authors wrote on their own directory cards, where they show them to members.
   const directory = useDirectoryService()
-  const authors = useMemo(
-    () => (feed.posts ?? []).flatMap((p) => (!p.mine && p.author ? [p.author.did] : [])),
-    [feed.posts]
-  )
+  // The room's other writers: the posts drawn, then everyone else the room's listing names, such as a member who only
+  // reacted, wrote a note or posted further up. Agents are not people here (they are offered by handle).
+  const { listedAuthors } = feed
+  const writers = useMemo(() => {
+    const agents = new Set<string>()
+    const people: string[] = []
+    for (const p of feed.posts ?? []) {
+      const did = p.author?.did
+      if (p.mine || !did) continue
+      if (p.byAgent) agents.add(did)
+      else if (!people.includes(did)) people.push(did)
+    }
+    for (const did of listedAuthors) if (!agents.has(did) && !people.includes(did)) people.push(did)
+    return people.filter((did) => !agents.has(did))
+  }, [feed.posts, listedAuthors])
+  // The posts' authors as before, then only the writers not among them: the list is unchanged where no one else wrote.
+  const authors = useMemo(() => {
+    const drawn = (feed.posts ?? []).flatMap((p) => (!p.mine && p.author ? [p.author.did] : []))
+    return drawn.concat(writers.filter((did) => !drawn.includes(did)))
+  }, [feed.posts, writers])
   const directoryNames = useDirectoryNames(directory, communityDid, authors)
+  // The names members gave themselves in this room (their `memberProfile` records the screen holds).
+  const { roomNames } = feed
+  // The name on the member's own community card, offered in their name box as one tap only where the card shows it
+  // to the public (publicCardNameOf). Read when they open the box, not here.
+  const publicCardName = useCallback(
+    () => (directory && communityDid ? publicCardNameOf(directory, communityDid) : Promise.resolve(undefined)),
+    [directory, communityDid]
+  )
+  // The member's own name in this room, for their sheet: undefined where none can be sent (useRoomNameWrite).
+  const nameWrite = useRoomNameWrite(
+    service,
+    roomId,
+    room?.tier,
+    room ? roomNames.get(room.actingAs.did) : undefined,
+    feed.refresh,
+    directory && communityDid ? publicCardName : undefined
+  )
+  // The people "@" offers (283.14): the room's other writers this phone has a name for: the member's own name for them
+  // first, then the name they gave themselves in this room, then the one on their directory card. One known only as
+  // "Member …xxxx" is left out: that is not a name anyone would write. Plain text when picked.
+  const mentionPeople = useMemo(() => {
+    const people: { name: string }[] = []
+    for (const did of writers) {
+      const name = petnames.get(did) ?? roomNames.get(did) ?? directoryNames.get(did)
+      if (name) people.push({ name })
+    }
+    return people.length > 0 ? people : undefined
+  }, [writers, petnames, roomNames, directoryNames])
   const { reload } = state
   // A room that could not be read is read again while it is in view, at the posts' pace: nothing else reads it (the
   // posts poll waits for the room). useRoom reads it again the moment the agent's session opens; this is the fallback
@@ -343,8 +508,8 @@ const Room: React.FC = () => {
         const key = listedKeyOf(p)
         return !(key && listed.has(key))
       })
-      .map((p) => pendingAsPost(p, room?.actingAs))
-  }, [outbox.pending, feed.posts, room?.actingAs])
+      .map((p) => pendingAsPost(p, room?.actingAs, room?.tier === 'open'))
+  }, [outbox.pending, feed.posts, room?.actingAs, room?.tier])
   // The list is drawn from the bottom up, so offset 0 is the newest post: a post just sent shows there.
   const list = useRef<FlatList<Item>>(null)
   // The day of the posts at the top of the screen, floated while the member scrolls (as the person-to-person chat's).
@@ -362,9 +527,13 @@ const Room: React.FC = () => {
         // do the words, for a room this phone saw take them (`RecordFeatures.wereOn`).
         const told = (e as Error & { features?: RecordFeatures }).features
         learn(told)
+        // The member's agent is what can't write it: the words say so, rather than blame the room.
+        const agentCannot = !!told && !told.unresolved && !told.canSeal && !told.hostTakesNone
         Toast.show({
           type: ToastType.Error,
-          text1: t(told?.wereOn ? 'Rooms.RecordsTurnedOff' : 'Rooms.RecordsNotOn') as string,
+          text1: t(
+            told?.wereOn ? 'Rooms.RecordsTurnedOff' : agentCannot ? 'Rooms.AgentNeedsUpdate' : 'Rooms.RecordsNotOn'
+          ) as string,
         })
         return
       }
@@ -459,6 +628,26 @@ const Room: React.FC = () => {
     },
     [sendRecord, refresh, notSent, track]
   )
+  // The room in the bar above, once it is known (the room, or Messages' row until it is read): its name, where it is and
+  // its kind, and a tap opens its details (RoomBarTitle). "Room" until then. Only this room's own: a room opened in place
+  // of another (the same route, another roomId, as an ending-access notice does) keeps the one before in `room` until
+  // its own read answers, or for good if that read fails, so the bar would have named, and opened, the room left.
+  const titled = room?.roomId === roomId ? room : lastKnown
+  const barTitle = titled ? roomTitle(t, titled) : t('Rooms.Room')
+  // Before paint, so a switched room's bar is never drawn with the one before.
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      // `title` stays: it names the screen for Back and the OS.
+      title: barTitle,
+      headerTitle: ({ tintColor }) => (
+        <RoomBarTitle
+          room={titled}
+          onOpenDetails={() => navigation.navigate(Screens.RoomInfo, { roomId })}
+          tintColor={tintColor}
+        />
+      ),
+    })
+  }, [navigation, barTitle, titled, roomId])
   const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: ColorPalette.brand.primaryBackground },
     list: { paddingHorizontal: 12, paddingBottom: 16, gap: 2 },
@@ -482,7 +671,7 @@ const Room: React.FC = () => {
 
   if (!service)
     return (
-      <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+      <SafeAreaView style={styles.container} edges={edges}>
         <ThemedText style={styles.centered} testID={testIdWithKey('RoomsOff')}>
           {t('Rooms.Off')}
         </ThemedText>
@@ -490,18 +679,19 @@ const Room: React.FC = () => {
     )
 
   // The room read, with what may be done in it. Before that (a cold start waits for the first rooms listing to say which
-  // identity acts here), the screen is drawn from what the phone has: the row's header card, the kept posts read-only
+  // identity acts here), the screen is drawn from what the phone has: the row in the bar's title, the kept posts read-only
   // (useRoomPosts `seedBeforeRoom`) and the composer with Send held. Until 279.5 this drew only a spinner (YJPT-6WC8);
   // until 282 the posts under a plain name, with no header card, composer or sender names, for the ~3 s the room took.
   const known = room && roomCapabilities ? { room, capabilities: roomCapabilities } : undefined
-  const drawnEarly = !known && !state.unreachable && (!!lastKnown || (unconfirmed && !!feed.posts?.length))
+  const drawnEarly =
+    !known && (!state.unreachable || feed.saved === true) && (!!lastKnown || (unconfirmed && !!feed.posts?.length))
   if (!known && !drawnEarly)
     return (
-      <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']} testID={testIdWithKey('RoomScreen')}>
+      <SafeAreaView style={styles.container} edges={edges} testID={testIdWithKey('RoomScreen')}>
         <SampleDataBanner service={service} />
         {state.unreachable ? (
           <View style={styles.centered}>
-            <ThemedText testID={testIdWithKey('RoomReadFailed')}>{t('Rooms.AgentUnknown')}</ThemedText>
+            <ThemedText testID={testIdWithKey('RoomReadFailed')}>{t('Rooms.RoomReadFailed')}</ThemedText>
             <Button
               title={t('Rooms.TryAgain')}
               buttonType={ButtonType.Secondary}
@@ -518,7 +708,6 @@ const Room: React.FC = () => {
         )}
       </SafeAreaView>
     )
-  const headerRoom = known?.room ?? lastKnown
   const capabilities = known?.capabilities
 
   // The member's value on the post the sheet is for, in the form the quick reactions are written in.
@@ -534,7 +723,14 @@ const Room: React.FC = () => {
           name: replyTo.mine
             ? (t('Rooms.You') as string)
             : replyTo.author
-              ? memberText(t, replyTo.author, petnames.get(replyTo.author.did), directoryNames.get(replyTo.author.did))
+              ? (ownAgentNames.get(replyTo.author.did) ??
+                memberText(
+                  t,
+                  replyTo.author,
+                  petnames.get(replyTo.author.did),
+                  directoryNames.get(replyTo.author.did),
+                  roomNames.get(replyTo.author.did)
+                ))
               : (t('Rooms.QuoteNoAuthor') as string),
           text: quotedWords(replyTo),
           onCancel: () => setReplyTo(undefined),
@@ -605,12 +801,9 @@ const Room: React.FC = () => {
   )
 
   return (
-    <PetnamesProvider names={petnames} directoryNames={directoryNames}>
-      <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']} testID={testIdWithKey('RoomScreen')}>
+    <PetnamesProvider names={petnames} directoryNames={directoryNames} roomNames={roomNames}>
+      <SafeAreaView style={styles.container} edges={edges} testID={testIdWithKey('RoomScreen')}>
         <SampleDataBanner service={service} />
-        {headerRoom ? (
-          <RoomHeader room={headerRoom} onPress={() => navigation.navigate(Screens.RoomInfo, { roomId })} />
-        ) : null}
         {feed.check?.verdict === 'conflict' ? (
           <View style={styles.warn} accessibilityRole="alert" testID={testIdWithKey('RoomHostConflict')}>
             <Icon name="alert-outline" size={22} color={ColorPalette.notification.warnText} />
@@ -639,6 +832,11 @@ const Room: React.FC = () => {
               // Newest at the bottom, as the person-to-person chat (gifted-chat's list is inverted too). Only with posts:
               // an empty list's message reads from the top.
               inverted={shown.length > 0}
+              // The keyboard goes down with a drag on the chat (on iOS it follows the finger, as Messages does), or with a
+              // tap on its empty space; a tap on a post's own buttons still does what it says (IN-1248: it could not be
+              // put away at all).
+              keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+              keyboardShouldPersistTaps="handled"
               // A page is small (POSTS_PAGE posts and their day pills): draw it whole, so "Load older" sits above it.
               initialNumToRender={POSTS_PAGE * 2}
               contentContainerStyle={styles.list}
@@ -704,6 +902,8 @@ const Room: React.FC = () => {
                       <ThemedText style={styles.tryAgain}>{t('Rooms.TryAgain')}</ThemedText>
                     </Pressable>
                   </View>
+                ) : saved && shown.length > 0 ? (
+                  <RoomSaved onTryAgain={trySavedAgain} />
                 ) : unconfirmed && shown.length > 0 ? (
                   <RoomFromLastTime />
                 ) : null
@@ -711,7 +911,7 @@ const Room: React.FC = () => {
               // Older posts load as the member scrolls up to them, as a chat's do: the end of a list drawn bottom up is
               // its top. No button.
               onEndReached={feed.hasOlder && !feed.loadingOlder ? feed.loadOlder : undefined}
-              onEndReachedThreshold={0.25}
+              onEndReachedThreshold={OLDER_PAGE_AHEAD_SCREENS}
               // Laid out with posts: they are on the screen, and only now is the opening said (useRoomPosts `painted`).
               onContentSizeChange={(_w, h) => {
                 if (h > 0 && shown.length > 0) feed.painted()
@@ -754,10 +954,11 @@ const Room: React.FC = () => {
             {unavailable ? null : capabilities && isComingSoon(capabilities.write) ? (
               <RoomFeatureCard status={capabilities.write} feature="write" strip />
             ) : (
-              <RoomComposer
+              <Composer
                 // A screen reused for another room (navigating to a room already in the stack updates its params)
                 // starts its field afresh: the last room's words never sit in this one's, or are saved as its draft.
                 key={roomId}
+                roomId={roomId}
                 onSend={send}
                 context={composerContext}
                 unavailable={cannotPost}
@@ -776,6 +977,7 @@ const Room: React.FC = () => {
                 waiting={!known}
                 draft={draft.saved}
                 onTextChange={draft.onTextChange}
+                mentionPeople={mentionPeople}
               />
             )}
           </KeyboardAvoidingView>
@@ -839,11 +1041,15 @@ const Room: React.FC = () => {
               : undefined
           }
           notice={
-            records.wereOn
-              ? (t('Rooms.RecordsTurnedOff') as string)
-              : records.notOn || nothingToOffer
-                ? (t('Rooms.RecordsNotOn') as string)
-                : undefined
+            records.notChecked
+              ? (t('Rooms.RecordsNotChecked') as string)
+              : records.wereOn
+                ? (t('Rooms.RecordsTurnedOff') as string)
+                : records.agentCannot
+                  ? (t('Rooms.RepliesAgentCannot') as string)
+                  : records.notOn || nothingToOffer
+                    ? (t('Rooms.RecordsNotOn') as string)
+                    : undefined
           }
         />
         <EmojiPickerSheet
@@ -863,7 +1069,12 @@ const Room: React.FC = () => {
         <RoomThreadReactions tallies={reactionsFor} onClose={() => setReactionsFor(undefined)} />
         {known ? (
           <RoomIdentitySheet
+            roomName={nameWrite}
             identity={sheetFor}
+            // Step 7.14: the room, and whether this author's posts here are an agent's, so the sheet can tell another
+            // party's agent from a person (fb's useAgentIdentity). Read by the sheet only with the rooms switch on.
+            roomId={roomId}
+            byAgent={sheetFor && posts?.some((p) => p.byAgent && p.author?.did === sheetFor.did) ? true : undefined}
             communityDid={known.room.communityDid}
             mine={sheetFor?.did === known.room.actingAs.did}
             me={me}
@@ -886,6 +1097,12 @@ const Room: React.FC = () => {
       </SafeAreaView>
     </PetnamesProvider>
   )
+}
+
+/** A room's screen starts new for each room: the navigator keeps one route and changes its params. */
+const Room: React.FC = () => {
+  const params = useRoute()?.params as { roomId?: string } | undefined
+  return <RoomScreen key={params?.roomId ?? ''} />
 }
 
 export default Room

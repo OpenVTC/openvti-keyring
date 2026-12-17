@@ -1,7 +1,7 @@
 /**
- * The trigger-link reader against Keyring's conformance vectors.
+ * The trigger-link reader against OpenVTI Keyring's conformance vectors.
  *
- * `fixtures/trigger-link-vectors.json` is keyring-wallet
+ * `fixtures/trigger-link-vectors.json` is openvti-keyring
  * `docs/specs/keyring-qr-and-links.vectors.json` at commit f49f6838
  * (f49f68383a3974aa1f5da00dc0259c44d4d179dd, branch
  * docs/vta-pool-claim-evaluation), the file the reference reader
@@ -41,7 +41,7 @@ describe('reading a trigger link: every conformance vector', () => {
 })
 
 describe('choosing how to reach the sender: every selection vector', () => {
-  // Including the endpoint with userinfo, which #58 would take and Keyring's
+  // Including the endpoint with userinfo, which #58 would take and OpenVTI Keyring's
   // spec refuses, as the link's own authority already does.
   it.each(file.selectionVectors.map((v) => [v.id, v] as const))('%s', (_, vector) => {
     expect(selectService(vector.input as SelectionDocument, selection)).toEqual(vector.expect)
@@ -54,7 +54,7 @@ describe("the words each outcome shows, from the vectors' own table", () => {
   })
 })
 
-describe("Keyring's own reading", () => {
+describe("OpenVTI Keyring's own reading", () => {
   const now = 1791460800
   const link = (type: string, exp = now + 120) =>
     `https://link.trustoverip.org/t#_from=did:webvh:QmCommScid:portal.community.example&_id=q3Vn7Zk2Xo9Rt1LwPb4HdA&_exp=${exp}&_type=${type}`
@@ -77,7 +77,7 @@ describe("Keyring's own reading", () => {
   })
 
   it('reads its own keyring: scheme', () => {
-    const own = link('/vti/flow/sign-in/0.1').replace('https://', 'keyring://')
+    const own = link('/vti/flow/sign-in/0.1').replace('https://', 'openvti://')
     expect(triggerAction(readTrigger(own, { now }))).toMatchObject({ kind: 'proceed' })
   })
 

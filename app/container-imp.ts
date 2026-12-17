@@ -26,10 +26,16 @@ import {
   setPeerLegCarriage,
   setSharedConnectEnabled,
   setSharedConnectInviteEnabled,
+  setAgentConnectEnabled,
+  setHcpEnabled,
+  setAgentRoomsEnabled,
   setTrustedApproversEnabled,
   setStateVerifiedApproversEnabled,
   setTrustTestStateEnabled,
   setStateCardEnabled,
+  setD63PairingEnabled,
+  setOpenIdLinksEnabled,
+  setRoomNameWritingEnabled,
   setDemoStateHost,
   setSediDemoSide,
   ownerChecks,
@@ -74,6 +80,7 @@ import PINExplainer from './src/screens/PINExplainer'
 import Preface from './src/screens/Preface'
 import Splash from './src/screens/Splash'
 import Terms, { TermsVersion } from './src/screens/Terms'
+import { currentUpdateRelease } from './src/ota/otaStatus'
 import { VersionCheckService } from './src/services/version'
 import {
   BCDispatchAction,
@@ -114,11 +121,13 @@ export class AppContainer implements Container {
     logger.startEventListeners()
 
     // BC Wallet's remote-attestation monitor (Traction) is deliberately not
-    // registered: Keyring doesn't consume Traction-gated credentials, and the
+    // registered: OpenVTI Keyring doesn't consume Traction-gated credentials, and the
     // credo-0.6 upgrade removed the DRPC flow it depended on. Core's default
     // (undefined) applies; restore from bcgov/bc-wallet-mobile if BC issuer
     // interop ever becomes a goal.
     this._container.registerInstance(TOKENS.UTIL_APP_VERSION_MONITOR, new VersionCheckService(logger))
+    // The Menu's version line names an installed update ("· Update 283.4"); core reads it through this token.
+    this._container.registerInstance(TOKENS.UTIL_APP_UPDATE, currentUpdateRelease)
     // Here you can register any component to override components in core package
     // Example: Replacing button in core with custom button
     this._container.registerInstance(TOKENS.SCREEN_PREFACE, Preface)
@@ -363,6 +372,14 @@ export class AppContainer implements Container {
 
     this._container.registerInstance(TOKENS.UTIL_PROOF_TEMPLATE, getProofRequestTemplates)
     this._container.registerInstance(TOKENS.LOAD_STATE, async (dispatch: React.Dispatch<ReducerAction<unknown>>) => {
+      // First, before any stored value is read, so no read that fails or hangs can keep them off: agent connect, its
+      // rooms (P1) and the HCP lane are on for everyone (Alberto, 2026-12-02: they left Developer options), whatever a
+      // phone saved while they were switches. bifold's flags still start false, for its own tests; this is what turns
+      // them on in the app, before the first stack mounts (the agent routes, the My Agent tab's first screen and the
+      // "My VTA" row read them once, when their stacks mount).
+      setAgentConnectEnabled(true)
+      setHcpEnabled(true)
+      setAgentRoomsEnabled(true)
       const loadState = async <Type>(key: LocalStorageKeys | BCLocalStorageKeys, updateVal: (val: Type) => void) => {
         const data = (await this.storage.getValueForKey(key)) as Type
         if (data) {
@@ -399,6 +416,9 @@ export class AppContainer implements Container {
         enableStateVerifiedApprovers,
         enableTrustTestState,
         enableStateCard,
+        enableD63Pairing,
+        enableOpenIdLinks,
+        enableRoomNameWriting,
         demoStateHost,
         sediDemoSide,
       } = initialState.developer
@@ -433,6 +453,9 @@ export class AppContainer implements Container {
         // A saved "on" outlives any default, so bifold's isSharedConnectInviteEnabled() (with its remote off) is this
         // flag's only kill path: keep the read going through it, never inline the saved value.
         loadSwitch(BCLocalStorageKeys.EnableSharedConnectInvite, (val) => (enableSharedConnectInvite = val)),
+        // Agent connect, its rooms and HCP are no longer Developer switches (Alberto, 2026-12-02): they are on for
+        // everyone, below. The values a phone saved under EnableAgentConnect, EnableHcp and EnableAgentRooms are left
+        // where they are and not read.
         // As above: bifold's isTrustedApproversEnabled() (with its remote off) is this flag's only kill path, so every
         // reader goes through it, never the saved value.
         loadSwitch(BCLocalStorageKeys.EnableTrustedApprovers, (val) => (enableTrustedApprovers = val)),
@@ -442,6 +465,12 @@ export class AppContainer implements Container {
         loadSwitch(BCLocalStorageKeys.EnableTrustTestState, (val) => (enableTrustTestState = val)),
         // As above: isStateCardEnabled() (with STATE_CARD_REMOTE_OFF and SEDI_KERI_REMOTE_OFF) is the only kill path.
         loadSwitch(BCLocalStorageKeys.EnableStateCard, (val) => (enableStateCard = val)),
+        // D63 pairing: saved by its Developer toggle, so read back here like the switches above.
+        loadSwitch(BCLocalStorageKeys.EnableD63Pairing, (val) => (enableD63Pairing = val)),
+        // OpenID links: saved by their Developer toggle, read back the same way.
+        loadSwitch(BCLocalStorageKeys.EnableOpenIdLinks, (val) => (enableOpenIdLinks = val)),
+        // As above: isRoomNameWritingOn() (with ROOMS_NAME_WRITING.remoteOff) is the only kill path.
+        loadSwitch(BCLocalStorageKeys.EnableRoomNameWriting, (val) => (enableRoomNameWriting = val)),
         // "Confirm it's you" is not loaded here any more: it is part of the app, with no setting, and bifold's own
         // switch decides it (on as shipped; CONFIRM_ITS_YOU_REMOTE_OFF or SEDI_KERI_REMOTE_OFF turns it off). The
         // value a phone saved while it was a Developer switch is left where it is and ignored.
@@ -489,6 +518,9 @@ export class AppContainer implements Container {
           enableStateVerifiedApprovers,
           enableTrustTestState,
           enableStateCard,
+          enableD63Pairing,
+          enableOpenIdLinks,
+          enableRoomNameWriting,
           demoStateHost,
           sediDemoSide,
         },
@@ -507,6 +539,12 @@ export class AppContainer implements Container {
       setTrustTestStateEnabled(state.developer.enableTrustTestState)
       // Before Credentials first draws: the state card reads it at each render.
       setStateCardEnabled(state.developer.enableStateCard)
+      // Before a scanned agent link is routed: triggerLink picks the D63 flow while this is on.
+      setD63PairingEnabled(state.developer.enableD63Pairing)
+      // Before an OpenID link is opened: the OpenID screen stops before Credo while this is off.
+      setOpenIdLinksEnabled(state.developer.enableOpenIdLinks)
+      // Before a room's sheet first opens: it offers a room name only while this (or the release's switch) is on.
+      setRoomNameWritingEnabled(state.developer.enableRoomNameWriting)
       setDemoStateHost(state.developer.demoStateHost || null)
       // Before the codes screen first opens: it shows only this side's code (both with no side).
       setSediDemoSide(state.developer.sediDemoSide || null)

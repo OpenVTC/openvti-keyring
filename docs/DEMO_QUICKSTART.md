@@ -1,9 +1,9 @@
-# Running a Keyring demo from scratch
+# Running an OpenVTI Keyring demo from scratch
 
 For someone who has never built a mobile app before. It assumes you can use a
 terminal and nothing else — every tool you need is listed, with what it is for.
 
-By the end you will have Keyring running on an Android emulator on your own
+By the end you will have OpenVTI Keyring running on an Android emulator on your own
 machine, talking to a mediator you are also running, with no accounts, no
 servers, and no configuration files to edit.
 
@@ -15,8 +15,8 @@ If you would rather not install things by hand, one command checks your
 toolchain, installs whatever is missing, and starts the demo:
 
 ```sh
-git clone --recurse-submodules https://github.com/berkmancenter/keyring-wallet.git
-cd keyring-wallet
+git clone --recurse-submodules https://github.com/OpenVTC/openvti-keyring.git
+cd openvti-keyring
 yarn quickstart
 ```
 
@@ -35,7 +35,7 @@ fails, or if you want to know what it did.
 
 ## What you are about to run
 
-Keyring is a wallet. Two people exchange a **relationship credential** — a
+OpenVTI Keyring is a wallet. Two people exchange a **relationship credential** — a
 signed statement that they met and vouched for each other — directly between
 their phones.
 
@@ -125,8 +125,8 @@ install the iOS simulator when it offers. Then substitute `yarn demo:ios` for
 ## 2. Get the code
 
 ```sh
-git clone --recurse-submodules https://github.com/berkmancenter/keyring-wallet.git
-cd keyring-wallet
+git clone --recurse-submodules https://github.com/OpenVTC/openvti-keyring.git
+cd openvti-keyring
 ```
 
 If you already cloned without `--recurse-submodules`, run
@@ -199,7 +199,7 @@ and connected to your mediator.
 
 ## 6. Exchange a credential between two wallets
 
-The demo that shows what Keyring is for needs **two** wallets. Both talk to the
+The demo that shows what OpenVTI Keyring is for needs **two** wallets. Both talk to the
 same mediator you already have running.
 
 Create a second emulator in Device Manager — same Pixel 8 / API 33, a different
@@ -270,7 +270,7 @@ You are on the wrong JDK. `java -version` must say 17.
 
 ## What an emulator cannot show you
 
-**Hardware attestation does not work on emulators.** Keyring can bind a
+**Hardware attestation does not work on emulators.** OpenVTI Keyring can bind a
 credential to a key held in the phone's secure hardware — the Secure Enclave on
 iOS, StrongBox on Android — so the credential proves a specific physical device
 was involved. Emulators have no such hardware, and the app **silently falls back
@@ -293,7 +293,7 @@ for what is proven on real devices.
 
 ## Where to go next
 
-- **Build your own use case on Keyring** —
+- **Build your own use case on OpenVTI Keyring** —
   [`app/src/demo-profiles/README.md`](../app/src/demo-profiles/README.md) has a
   ~60-line starter container to copy, and explains how to replace screens,
   style credentials without hosting anything, and package a use case. If

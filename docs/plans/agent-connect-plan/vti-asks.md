@@ -31,10 +31,12 @@ Fields: **id**; **what we hit**; **evidence** (a path at a named commit, or a me
 | AC-35 | VTI-Q48 |
 | AC-39 | VTI-Q49 |
 | AC-40 | VTI-Q51 |
+| AC-41 | VTI-Q53 |
+| AC-42 | VTI-Q54 |
 | AC-25 | VTI-Q38 |
 | AC-09, AC-10, AC-11 | VTI-Q36 |
 
-Not registered, with the reason: AC-12 and AC-13 (starter-image decisions, for openvti-starter), AC-14 (a question for the DTG working group, not for VTI), AC-15 (a cross-reference nit), AC-17 (a TypeScript library gap), AC-18 (a note on coexistence), AC-19 (a comparison of two sign-in forms), AC-20 (Anthropic, not VTI), AC-36 (VTI's own `auth/oob` specification, filed as the draft [trustoverip/dtgwg-trust-tasks-tf #1386](https://github.com/trustoverip/dtgwg-trust-tasks-tf/pull/1386); it answers VTI-Q27; plan D48), AC-37 and AC-38 (OpenVTC's `vta-agent-memory`, not VTI code; plan D45).
+Not registered, with the reason: AC-12 and AC-13 (starter-image decisions, for openvti-starter), AC-14 (a question for the DTG working group, not for VTI), AC-15 (a cross-reference nit), AC-17 (a TypeScript library gap), AC-18 (a note on coexistence), AC-19 (a comparison of two sign-in forms), AC-20 (Anthropic, not VTI), AC-36 (VTI's own `auth/oob` specification, merged on 2026-11-26 as [trustoverip/dtgwg-trust-tasks-tf #1386](https://github.com/trustoverip/dtgwg-trust-tasks-tf/pull/1386); it answers VTI-Q27; plan D48), AC-37 and AC-38 (OpenVTC's `vta-agent-memory`, not VTI code; plan D45).
 
 Evidence is read at VTI `origin/main` `71d524572` (`git show`, never the stale working tree), `external/dtgwg-cred-spec` `94af2d8` and the starter mediator `mediator-buildathon:e6e2c636` (0.48.0, DIDComm v2, built with `tsp,secrets-aws`, measured 2026-11-20 on the lab, not on the VTA Farm).
 
@@ -83,12 +85,12 @@ Evidence is read at VTI `origin/main` `71d524572` (`git show`, never the stale w
 - **Extension:** an `agents` member (`allowed`, `notAllowed`) in the community's room record and the room profile; later, enforcement for "only with VDCs to people in the room".
 - **Severity:** P1 works around (advisory; "not stated" counts as no, plan §3.8); P2 blocks the third setting.
 
-### AC-07 No task signs a VDC as the persona, and no status hosting for it
+### AC-07 No status hosting for a VDC a persona issues (the signing task exists: answered)
 
-- **Hit:** `docs/` and `vti-specs*` carry VAC and VMC issuance, no VDC.
-- **Evidence:** search of `docs/` and `vti-specs*` at `origin/main`; plan §2.3 item 5.
-- **Extension:** a persona-issuing task for a W3C credential (or a Trust Task envelope the VTA signs) and a status-list hosting path for it.
-- **Severity:** P0 works around (7-day validity re-issued while the entry is active, no status entry; a revoked agent's VDC can stay valid up to 7 days and nothing shows it in P0 and P1 shows it only in the agent's profile record in rooms; Phase 0 step 0.1(f) measures what exists); P1 blocks presenting the VDC with a revocation guarantee.
+- **Hit:** nothing hosts a status entry for a credential a persona issues. The signing half of this ask is **answered**: `keys/sign-document/0.1` signs a W3C credential as the persona.
+- **Evidence:** the rung `tsp-reference/ref-25-agent-pairing`, case `f-sign-as-persona`, on lab VTAs 0.84.0 at `97fda9813` and 0.87.0 at `4e5861d95`, 2026-11-26 (plan §2.3 item 5; companion `2026-11-26-al.md` finding 8): the credential comes back unchanged with an `eddsa-jcs-2022` proof by the persona's `#key-0`, it verifies, and an agent's entry is refused the task. For status: search of `docs/` and `vti-specs*` at `origin/main`.
+- **Extension:** a status-list hosting path for such a credential.
+- **Severity:** P0 none for signing; P0 works around the missing status (7-day validity re-issued while the entry is active, no status entry; a revoked agent's VDC can stay valid up to 7 days and nothing shows it in P0 and P1 shows it only in the agent's profile record in rooms); P2 blocks presenting the VDC with a revocation guarantee.
 
 ### AC-08 Rooms cannot show whose agent a record's author is
 
@@ -115,14 +117,14 @@ Evidence is read at VTI `origin/main` `71d524572` (`git show`, never the stale w
 
 ### AC-09 Per-sender queue cap, and the refusal's guidance
 
-- **Hit:** an offline recipient accepts 49 messages from one sender and refuses the 50th with HTTP 503 `e.p.limits.queue.peer` (`queued_send_messages_per_peer = 50`). The response observed carried no recovery hint beyond the code.
-- **Evidence:** lab measurement 2026-11-20, case S10, `/srv/dev/scratch/2026-11-20-bam-agent-mediator-findings.md`.
-- **Extension:** a documented limit, a `Retry-After` on that refusal, and a way for a sender to learn the recipient is offline before queueing.
+- **Hit:** an offline recipient accepts 50 messages from one sender and refuses the 51st with HTTP 503 `e.p.limits.queue.peer` and `Retry-After: 30` (`queued_send_messages_per_peer = 50`).
+- **Evidence:** the rung `tsp-reference/ref-25-agent-pairing`, cases `queue/none` and `queue/session`, on the mediator v0.53.0 at `f6ed8159a`, 2026-11-26 (plan §2.4). The first measurement, on 0.48.0 on 2026-11-20, saw the 50th refused with no hint.
+- **Extension:** the documented limit and the `Retry-After` exist at v0.53.0 (its `ERRORS.md`), so that part is answered. What remains: a way for a sender to learn the recipient is offline before queueing.
 - **Severity:** P0 works around (Keyring stops at 20 and honours the code); P1 none.
 
 ### AC-10 Closed-mediator ACL for a `did:key` client
 
-- **Hit:** with `global_acl_default = DENY_ALL` authentication still succeeds, then the send is refused (HTTP 403 `e.p.authorization.send`) and the recipient's WebSocket upgrade fails (close 1006). A `did:key` client needs its own ACL step on a closed mediator; `vta-sdk/src/acl_setup.rs` does this for the VTA and PNM. The self-service path for an agent was not tested.
+- **Hit:** with `global_acl_default = DENY_ALL` authentication still succeeds, then the send is refused (HTTP 403 `e.p.authorization.send` with a session, HTTP 401 with none) and the recipient's WebSocket upgrade fails (close 1006); re-measured on v0.53.0 on 2026-11-26 (plan §2.4). A `did:key` client needs its own ACL step on a closed mediator; `vta-sdk/src/acl_setup.rs` does this for the VTA and PNM. The self-service path for an agent was not tested.
 - **Evidence:** lab measurement, case ACL; `vta-sdk/src/acl_setup.rs`.
 - **Extension:** a documented self-service ACL path for an agent or a phone identity, and an error that says why the socket closed.
 - **Severity:** P0 works around (a stated precondition on the mediator; tested on the lab; the Farm is a recorded validation when its operators allow); P1 none.
@@ -130,7 +132,7 @@ Evidence is read at VTI `origin/main` `71d524572` (`git show`, never the stale w
 ### AC-11 A `did:peer` mailbox must name the mediator it is registered on
 
 - **Hit:** a forward to a `did:peer` whose service names another host returns HTTP 200 at send, is never delivered (`FORWARD_FAILED` five times, `FORWARD_ABANDONED`) and leaves a problem report only for the sender. The sender saw success.
-- **Evidence:** lab measurement, case S8.
+- **Evidence:** lab measurement, case S8; re-measured on v0.53.0 on 2026-11-26 with the same result on the open configuration within 8 s (the rung's `peer-elsewhere` cases, plan §2.4). With `external_forwarding` off, as on the wallet mailbox, the message is delivered locally when that DID holds an account there.
 - **Extension:** refuse at send, or report the failure to the sender promptly.
 - **Severity:** P0 works around (the session prints a code only for a `did:peer` that names its own mediator); P1 none.
 
@@ -312,6 +314,7 @@ Added with plan D45: the plugin extends OpenVTC's `vta-agent-memory` rather than
 - **Evidence:** `specs/auth/oob/_shared/0.1/CONVENTIONS.md:51` (`deviceEnrol` reserved), `:60` (`push` reserved), `:84` (keys used once only), `:89` (authority only through `redeem`); `oob.schema.json:13` (a new purpose means a new version) and `MatchNumber` (`^[0-9]{2}$`), on `dtgwg-trust-tasks-tf` `feat/hcp-phase1`; VTI `vti-oob-server/src/tasks.rs:439` (only `login` served), `host.rs:241,268` (the `gate` and `complete` hooks), at `3ee07a12`; `device/register/0.2/spec.md:96,106` (the device must already be in the ACL). Design: `/srv/dev/scratch/2026-11-25-bam-agent-pairing-design-review.md`.
 - **Extension:** `auth/oob/_shared` 0.2 (`Purpose` gains `deviceEnrol`, its CONVENTIONS §3 row, a rule 5.1 exception for `K_t` until swapped), `request` 0.3 (`requestedScope`, `consumerKind`), `claim` 0.3, `prove`, `respond` and `grant` 0.4 (`aclScope`, checked against `requestedScope`; the signer administers the VTA), `redeem` 0.3 (an `Enrolment` result `{ vtaDid, aclEntry, mustSwapBy }`); optionally, `device/register` refuses another consumer kind for an entry `deviceEnrol` created; the trigger link is the sign-in flow with `_from` the VTA. A four-digit `MatchNumber` for `deviceEnrol` (plan §11 Q8, decided by Brendan on 2026-11-25: the plan asks for it; the `auth/oob` number is two digits, `^[0-9]{2}$`, a 1-in-100 guess, against an entry that lasts up to 90 days, and HCP's `grants/request` already uses four). Open with it: whether VTI accepts a VTA as an `OobHost` and a non-session `complete` result. Push pairing (no QR, `mode: push`) stays reserved.
 - **Severity:** P0 works around: the fallback (a QR of the agent's `did:key`, an `acl/grant` by Keyring, the agent retrying connect), with no number match and no relay signals (plan §3.2). **Filed** 2026-11-25 as the draft [trustoverip/dtgwg-trust-tasks-tf #1386](https://github.com/trustoverip/dtgwg-trust-tasks-tf/pull/1386), with the review request to the `auth/oob` authors and the VTI team in its first comment. As filed: the four-digit number is its ask A12; an administrator is a DID that could write the entry by `acl/grant` 0.3; a `keys` scope of `all` is refused for `deviceEnrol`; contacts (`ownerDid`, `chatDid`, `mediatorDid`) in `redeem` are deferred to a follow-up, because `redeem`'s response is not signed by the VTA (plan §11 Q7(a) stays open).
+- **Status (2026-12-01):** **parked**, not pushed to VTI. Alberto first asked for it to be pushed to VTI (as relayed). Plan D63 then superseded that: the phone goes first and grants on its own VTA, and the agent learns its VTA and granter from the phone, checked by a six-digit number, so pairing no longer needs `deviceEnrol`. Brendan's side flagged that AC-36 leaves the pairing path ([`2026-12-01-bam-4.md`](./2026-12-01-bam-4.md)). Alberto agreed to park it on 2026-12-01: "yes, update the plan for AC-36 and six digits" (as relayed). The specification itself is not a draft: it was merged in the working group's repository on 2026-11-26 as [trustoverip/dtgwg-trust-tasks-tf #1386](https://github.com/trustoverip/dtgwg-trust-tasks-tf/pull/1386). Parking means Keyring does not ask VTI to serve `deviceEnrol` for pairing.
 
 ### AC-37 `vta-agent-memory` has no inbound-message channel or sender gate
 
@@ -337,6 +340,7 @@ Added with plan D51 (§11 Q7(a)): Keyring's introduction to its agent is signed 
 - **Evidence:** `vta-service/src/trust_tasks/acl.rs:627-636` and `vta-sdk/src/protocols/acl_management/entry.rs:340` (the swap answer's entry, with `createdBy`), `vta-service/src/trust_tasks/auth.rs:755-758` (whoami's body), `vta-service/src/operations/acl_v0_3.rs:677` (`auth.require_manage()` in `show`). The same at `vta-service-v0.84.0` (`97fda9813`), `vta-service-v0.87.2` (`6e0ea69ab`, the 0.87.2 that VTI-Fig `bf35b6787` releases) and `origin/main` (`0a749f27f`).
 - **Extension:** `delegatedBy`, or the resolved granter (`delegatedBy`, else `createdBy`), served to the entry itself: for example in `auth/whoami` or the swap answer.
 - **Severity:** P0 works around. On the fallback the entry is written by Keyring, so its granter is `createdBy`. The plugin declares it by hand (`pair --granter-did`, recorded as a fixture deviation, not announced to testers) until it reads the swap answer. Only a delegated entry needs this ask. Registered as VTI-Q49. **Not yet raised** upstream.
+- **Status (2026-12-01):** **optional under D63.** The phone names the granter to the agent, and the number check makes that trustworthy; the agent also reads `createdBy` back after its key swap. A VTA that served the granter to the entry would still be a cleaner check, so the ask stays recorded and is not dropped.
 
 ## The agent's room reads (2026-11-29)
 
@@ -348,3 +352,23 @@ Added with plan D53: the agent reads the rooms it is in from each room's host di
 - **Evidence:** `docs/02-vta/data-rooms.md:2506-2507` (`rooms/keys/watch/0.1`, "refused to a delegate"; `0.2`, "as 0.1"), `:2514-2515` (`browse` and `read`, "`roomOpen` capability") and `:2518` (`present`, "`roomPresent` capability"), at `origin/main` (`0a749f27f`).
 - **Extension:** a room watch, or a read or browse, open to a delegate holding `roomPresent` for the rooms it is present in.
 - **Severity:** P0 works around. The agent lists the room's records from its host itself, polling each room at a fixed, modest interval with a per-room watermark (D53), so a mention is seen up to one interval late. Live watching replaces polling once this is offered. Registered as VTI-Q51. **Not yet raised** upstream.
+
+## Shared memory (2026-12-05)
+
+Added with plan D67 (§3.19): memories live in one store, `vta/memory/*`, and HCP reads one of them, the person's shared memory, as VTI's design note `docs/05-design-notes/hcp-memory-one-store.md` describes (VTI #3027, `bd7d6dff8` on VTI `main`, after the pin; "accepted 2026-12-05; nothing here is built yet"). D67 and its companion, `2026-12-05-al-36.md`, are on `feat/agent-connect`. The code evidence is the pinned VTI clone (`97fda9813`), read with `git show`.
+
+### AC-41 Nobody can tell who wrote a memory item
+
+- **Hit:** Keyring shows who saved each item, offers "Keep as mine" only for an item an agent wrote, and reviews once the items whose writer is unknown. The VTA does not record or return a writer: a `vta/memory/list/0.3` item carries `contextId`, `key`, `version`, `deleted`, `updatedAt`, and the value and its size, and nothing more.
+- **Evidence:** `vta-service/src/trust_tasks/memory.rs:239-256` (`memory_record`) at `97fda9813`; VTI's design note §3.1 ("Who wrote it | not recorded") and §9 phase 1 at `bd7d6dff8`.
+- **Extension:** the writer of every `vta/memory` write recorded by the VTA (the note's phase 1), and the writer's DID returned by `vta/memory/list` and `get` as a read-only member, in new task versions.
+- **Severity:** P1 works around (plan step 7.31). Keyring labels only its own writes, from a record on the phone ("Saved by you on this phone"); Keep as mine and the review wait. Registered as VTI-Q53.
+- **Status (2026-12-05):** asked of VTI with the HCP lane's answers on #3027. VTI answered that recording the writer changes no wire and lands first, and that a writer on `list` and `get` needs new task versions, which go to the Trust Tasks working group with the shared-memory setting (AC-42).
+
+### AC-42 The shared-memory setting, and who counts as the person
+
+- **Hit:** HCP reads exactly one memory, the person's HCP context, with a prefix map from keys to HCP categories, both set by Keyring and stored in the VTA; neither exists yet. The map Keyring sets excludes `archive/` (the plugin's history copies) and `credential/` (credentials Keyring presented to an agent and wrote into one of its memories, which must never reach a site). Only the Management Client DID's writes count as the person's, and today the Management Client is set in the VTA's config file, by hand. A second administrator phone of the same person is not the Management Client, so its writes would count as an agent's.
+- **Evidence:** VTI's design note §4.1, §4.2, §5 and §8 at `bd7d6dff8` (the setting "as members of `hcp/management-client/set` or a sibling task"; "The person: the Management Client DID, through `vta/memory` or `hcp/*`"; "Any other ACL identity through `vta/memory` … `model-inferred`"). Keyring's `credential/` writes: plan §3.15, "The flow (step 7.23)".
+- **Extension:** (a) the setting, as a list with one entry, carrying the context and the map, with `credential/` supported as an excluded prefix beside `archive/`; (b) the Management Client set by the phone through a task, with no config edit; (c) an answer on whether another unrestricted administrator of the same person may count as the person.
+- **Severity:** P1 blocks plan step 7.31's part 7 (sharing). Meanwhile Keyring keeps the shared memory's choice on the phone, nothing is shared from a memory, and the HCP lane's "Add a note" stays on `hcp/entries/create`. Registered as VTI-Q54.
+- **Status (2026-12-05):** (a) asked, with `archive/` agreed by VTI; the `credential/` exclusion is being asked by the HCP lane's owners. (b) asked by the HCP lane's owners. (c) **not yet raised** upstream.

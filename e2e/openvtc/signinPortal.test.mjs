@@ -5,7 +5,7 @@ import { epochOf, encodeFrom, originOf, redeemState, triggerLink } from './signi
 
 const VTC = 'did:webvh:QmWuySqDabSg7g3CpK2jWR6j6UmWkU5DcT8X7aHBY7iHEc:dids-keyring-hv-lab1.ic3.dev:keyring-hv-lab1-vtc';
 
-test('the trigger link carries the VTC, the request and its deadline in the form Keyring reads', () => {
+test('the trigger link carries the VTC, the request and its deadline in the form OpenVTI Keyring reads', () => {
   const link = triggerLink({ vtcDid: VTC, requestId: 'AbCdEfGhIjKlMnOpQrStUv', claimDeadline: 1792360000 });
   assert.equal(link, `https://link.trustoverip.org/t#_from=${VTC}&_id=AbCdEfGhIjKlMnOpQrStUv&_exp=1792360000&_type=/vti/flow/sign-in/0.1`);
 });

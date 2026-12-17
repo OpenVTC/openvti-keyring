@@ -1,5 +1,5 @@
 /**
- * The "Show a code" screen (plan WP9, Keyring as the inviter), against a fake
+ * The "Show a code" screen (plan WP9, OpenVTI Keyring as the inviter), against a fake
  * invite: what each state shows, that the time left runs only while the code
  * can be scanned and leaves no timer behind, and that Cancel tears the code down
  * before the screen closes.

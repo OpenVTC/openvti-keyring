@@ -1,0 +1,144 @@
+{
+  "about": "The agent connect lab leg's one config file: every pin and every fixed setting the orchestrator (run.mjs) uses. A pin moves only in a commit that says why, with the binary's sha256 measured on the build it names. Paths starting with ~/ are under the home of whoever runs it; a relative path is under labHome.",
+  "labHome": "~/.keyring-fleet/lab-agent-connect",
+  "target": "local",
+  "pins": {
+    "vta": {
+      "what": "ref-25's lab VTA (tsp-reference/ref-25-agent-pairing/lab/vta.sh): vta 0.87.2, VTI-Fig, what the Farm runs",
+      "repository": "OpenVTC/verifiable-trust-infrastructure",
+      "version": "0.87.2",
+      "commit": "bf35b67872f91ca87d572d95967cb59af6ee2d35",
+      "profile": "debug",
+      "build": "cargo build --locked -p vta-service (default features), at the commit above",
+      "binary": "bin/vta-0.87.2",
+      "sha256": "1fa42cb3473c8dba1913156689726137f09b0789f96a661e0bc658d16a6c9a66",
+      "recordedIn": "tsp-reference/ref-25-agent-pairing/fixtures/vta-0.87.2.json"
+    },
+    "mediator": {
+      "what": "ref-25's lab mediator (tsp-reference/ref-25-agent-pairing/lab/mediator.sh): the wallet mailbox's mediator, v0.53.0, unpatched",
+      "repository": "affinidi/affinidi-messaging-mediator",
+      "version": "0.53.0",
+      "commit": "f6ed8159a761344a96b5256e09c10e36cd2359d7",
+      "profile": "debug",
+      "build": "cargo build --locked -p affinidi-messaging-mediator && cargo build --locked -p affinidi-messaging-mediator-setup --no-default-features, in a checkout at the commit above",
+      "source": "mediator-src",
+      "binary": "target/debug/mediator",
+      "setupBinary": "target/debug/mediator-setup",
+      "sha256": "c6492c18bfb6c2a69bb75c77cee52f98a53ee3ecee9b59d57a2f1cced63dbe59",
+      "recordedIn": "tsp-reference/ref-25-agent-pairing/fixtures/recorded-open.json",
+      "mode": "open"
+    },
+    "plugin": {
+      "what": "The agent connect plugin's pair CLI, from OpenVTI Keyring's fork of vta-agent-memory: the commit scripts/openvtc/PINS.json pins as vta-agent-memory-agent-connect",
+      "repository": "albertoleon7794/vta-agent-memory",
+      "url": "https://github.com/albertoleon7794/vta-agent-memory.git",
+      "branch": "integration/agent-connect",
+      "version": "0.8.4",
+      "commit": "f00e427048dcc05d37db74aadb044e25876b0d1e",
+      "profile": "debug",
+      "build": "cargo build --locked --bin vta-agent-memory, in a checkout at the commit above (run.mjs does it, under the lock)",
+      "source": "plugin-src",
+      "binary": "target/debug/vta-agent-memory"
+    }
+  },
+  "hcp": {
+    "what": "The HCP phase (LAB_HCP=1 only, lib/hcp.mjs): 7.27's demo script on its own stack, hcp/compose.yml run by hcp/stack.mjs under its own compose project and ports, reached at cloudflared quick tunnels. The base pins above do not move for it. Image ids were measured on the build machine (docker image inspect) on 2026-11-30; the CLI's sha256 (sha256sum) on the builder that built it, on 2026-12-05.",
+    "vta": {
+      "what": "the VTA built with the hcp feature, from the VTI release tag vta-service-v0.95.0 (2c5ecbc1; also tagged vta-hcp-v0.6.1 and vta-sdk-v0.102.1): HCP draft-3, create 0.2, revise 0.3, withdraw 0.3, import 0.2, get 0.3, directives/set",
+      "image": "vta:hcp-0.95.0",
+      "imageId": "sha256:c4c70ddaeaae51234908d7e91808a1908863de6f523b59f27fb239cb230ab337",
+      "build": {
+        "repository": "OpenVTC/verifiable-trust-infrastructure",
+        "commit": "2c5ecbc1757857942c1a1492cfb75634dff3b31f",
+        "features": ["setup", "rest", "didcomm", "tsp", "cli-synthesis", "aws-secrets", "webvh", "hcp"],
+        "dockerfile": "Dockerfile at the repository root at the commit above, sha256 47934be2cad555ec7ba4b3c314b60f9eaec60f4ba5c956c83a735229aadd5fd5",
+        "how": "git archive of the tag vta-service-v0.95.0 (2c5ecbc1757857942c1a1492cfb75634dff3b31f) of the repository into an empty directory, then there: docker build -f Dockerfile --build-arg VTI_REF=2c5ecbc1757857942c1a1492cfb75634dff3b31f --build-arg FEATURES=setup,rest,didcomm,tsp,cli-synthesis,aws-secrets,webvh,hcp -t vta:hcp-0.95.0 . A rebuild gets a new image id: measure it and move imageId in a commit that says why."
+      }
+    },
+    "mediator": {
+      "what": "the messaging mediator, affinidi-messaging-mediator 0.58.0",
+      "image": "mediator:0.58.0-2142e562",
+      "imageId": "sha256:58f51f4cbae9925f154ab9c4e7424530bf3dffd832064403eabc3de69d8490e9",
+      "build": {
+        "repository": "affinidi/affinidi-messaging-mediator",
+        "commit": "2142e5623c816dcd551351365b69a2af23e7e553",
+        "dockerfile": "the image's label org.buildathon.dockerfile-sha256: e83ae85fcfbddc3e70311ac70d243031abefd051cee7f44ea6d42db287cf4035 (a build of the mediator and mediator-setup at the commit above)"
+      }
+    },
+    "vtc": {
+      "what": "the VTC that hosts the lab's rooms (LAB_HCP_ROOMS=1 only, D5), from the VTA's own VTI commit so the room host and the VTA that mints room presentations speak the same rooms/* versions",
+      "image": "vtc:2c5ecbc1",
+      "imageId": "sha256:7589636d2a8e4253a0ff99462b42e116abfcc9a4449868ea8cb645be3853de3b",
+      "build": {
+        "repository": "OpenVTC/verifiable-trust-infrastructure",
+        "commit": "2c5ecbc1757857942c1a1492cfb75634dff3b31f",
+        "version": "vtc-service 0.43.0",
+        "dockerfile": "hcp/vtc.Dockerfile (openvti-starter's docker/vtc.Dockerfile, byte for byte; its default FEATURES setup,website,tsp); the image's label org.buildathon.dockerfile-sha256 is the same sha256",
+        "dockerfileSha256": "7ee48a35fe928fa87b11c4b4a0531bfba503a8129452b3202a3794c5896a28d0",
+        "how": "git archive of the tag vta-service-v0.95.0 (2c5ecbc1757857942c1a1492cfb75634dff3b31f) of the repository into an empty directory, then there: docker build -f <this lab>/hcp/vtc.Dockerfile --build-arg VTI_REF=2c5ecbc1757857942c1a1492cfb75634dff3b31f --build-arg RUST_VERSION=1.100.1 -t vtc:2c5ecbc1 . (the commit rust-toolchain.toml is 1.100.1, the lab Dockerfile defaults to 1.100.0; the built copy ran cargo build with CARGO_BUILD_JOBS=1 to fit an 18 GB cap) A rebuild gets a new image id: measure it and move imageId in a commit that says why."
+      }
+    },
+    "cli": {
+      "what": "the agent's Rust CLI, `vta-agent-memory hcp connect` (0.8.4, hcp feature), from OpenVTI Keyring's fork at the commit below",
+      "repository": "albertoleon7794/vta-agent-memory",
+      "commit": "f00e427048dcc05d37db74aadb044e25876b0d1e",
+      "build": "cargo build --locked --release --features hcp --bin vta-agent-memory (rustc 1.95.0), in a checkout at the commit above; LAB_HCP_CLI_BIN points at it, or copy it to binary",
+      "binary": "hcp-cli/vta-agent-memory",
+      "sha256": "dc61ca12eb44387f12b82f02fef60ad4d135e5638d7167af8fa8a80cd1151ab2"
+    },
+    "project": "lab-hcp",
+    "state": "hcp-stack",
+    "ports": {
+      "vta": 8172,
+      "mediator": 7072,
+      "vtc": 8272
+    },
+    "appId": "org.openvti.keyring.dev",
+    "agentName": "Lab HCP agent",
+    "question": "Where do I like to sit on a plane?",
+    "seeded": "Prefers a window seat",
+    "newMemory": "Allergic to peanuts"
+  },
+  "appium": {
+    "port": 4790,
+    "systemPort": 8290
+  },
+  "pairing": {
+    "agentName": "Lab agent"
+  },
+  "ports": {
+    "vta": 8171,
+    "mediator": 7071,
+    "redis": 6393
+  },
+  "emulator": {
+    "avd": "AgentConnect_Lab_API_33",
+    "port": 5590,
+    "memoryMb": 2048,
+    "pin": "1234",
+    "fingerprint": 1,
+    "promptAnswer": {
+      "what": "How the lab answers OpenVTI Keyring's owner prompt (the system's \"Authenticate to retrieve secret\"): \"pin\" taps its Use PIN button at usePinAt and types pin, then touches the fingerprint only if the prompt is still up; \"fingerprint\" touches the finger only. pin is the default because on some cold boots the emulator's fingerprint token does not match the owner-confirm key (lib/fingerprint.mjs, pinCommands)",
+      "mode": "pin",
+      "usePinAt": [146, 2242]
+    },
+    "gateAvds": ["Pixel_6_API_33", "Pixel_8_API_33", "Signin_API_33", "Lostreq_API_33"],
+    "gatePorts": [5554, 5570, 5572, 5574],
+    "gateAvdEnv": ["AVD", "SIGNIN_AVD", "LOSTREQ_AVD"]
+  },
+  "lock": {
+    "what": "One heavy run at a time. With busyFile null (LAB_BUSY_FILE unset): the e2e gate's own run lock, home/dir, so a lab run and a gate never run at once. With a busy file (a shared Mac's, set by LAB_BUSY_FILE on that machine): that file, claimed no-clobber, after waiting out the gate's mac_busy and a live run lock",
+    "home": "~/.keyring-fleet/gate",
+    "dir": "run.lock.d",
+    "busyFile": null,
+    "waitMinutes": 120
+  },
+  "farm": {
+    "what": "On the local target nothing here calls the Farm: a step naming one of these is refused before anything runs. On a farm target (\"target\": { \"farm\": \"<runner>\" }) the named runner's own hosts, from its entry in runners, are the one exception; the tools and variables stay refused. There is no default runner, and runners has no entry until one is added with the plan owner's approval of the writes (README, \"The target\")",
+    "hosts": ["ic3.dev", "firstperson.dev"],
+    "commands": ["pnm", "pnm-locked", "cnm", "farm-health.sh"],
+    "envKeys": ["GATE_ENV", "RUNNER_MAIN_SLUG", "RUNNER_MAIN_DID", "RUNNER_MAIN_URL", "C_DID", "HV_C_DID", "HV_C_REST"],
+    "vtaFloor": "0.84.0",
+    "runners": {}
+  }
+}

@@ -2,7 +2,7 @@
  * Workflow Architecture Implementation Guide
  * 
  * This file provides a complete implementation guide for the workflow-based
- * architecture in the KeyRing Mobile project.
+ * architecture in the OpenVTI Keyring Mobile project.
  */
 
 import React from 'react'

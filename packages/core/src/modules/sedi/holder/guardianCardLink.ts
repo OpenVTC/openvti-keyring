@@ -1,12 +1,12 @@
 /**
- * The link a state office's QR or pickup page carries for a Guardian card: `keyring://guardian-card?u=<https URL of
+ * The link a state office's QR or pickup page carries for a Guardian card: `openvti://guardian-card?u=<https URL of
  * the card file>`. Reading it is cheap and pure (no verifier, no network), so the link router can claim it without
  * loading anything; what the URL is allowed to be is decided in ./receiveGuardianCard, against K1's fixed card base.
  *
  * @module sedi/holder/guardianCardLink
  */
 
-export const GUARDIAN_CARD_LINK = 'keyring://guardian-card'
+export const GUARDIAN_CARD_LINK = 'openvti://guardian-card'
 
 /** Whether `text` is a Guardian card link (by its prefix only; the URL inside may still be refused). */
 export function isGuardianCardLink(text: string): boolean {

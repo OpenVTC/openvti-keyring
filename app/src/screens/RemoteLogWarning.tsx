@@ -21,7 +21,7 @@ const RemoteLogWarning: React.FC<RemoteLogWarningProps> = ({ onBackPressed, onEn
   }
 
   const onPressPrivacyPolicyLink = () => {
-    // TODO: Replace with KeyRing privacy policy URL
+    // TODO: Replace with OpenVTI Keyring privacy policy URL
     Linking.openURL('https://keyring.app/privacy')
   }
 

@@ -30,7 +30,7 @@ confirmed it. What is still unproven is whether the authorized `CryptoObject`
 reliably survives being held across an entire advertising window; see that
 file's own doc comment.
 
-**iOS** first ran live on 2026-09-13 (keyring-wallet
+**iOS** first ran live on 2026-09-13 (openvti-keyring
 `docs/plans/locality-plan/2026-09-13-al.md`): an iPhone 16 and an Android
 phone against a witness on a Mac using the CoreBluetooth/noble sensor, via
 `yarn e2e:vrc:witnessed:locality:devices`. Both legs confirmed, and both VWCs

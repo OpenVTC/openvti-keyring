@@ -26,6 +26,7 @@ import { BifoldLogger } from './services/logger'
 import { AttestationMonitor } from './types/attestation'
 import { CredentialProvisioningMonitor } from './types/auto-credential'
 import { Config, HistoryEventsLoggerConfig } from './types/config'
+import { AgentContactCardProps } from './types/agent-contact-card'
 import { ContactCardProps } from './types/contact-card'
 import { ContactDetailsFooterProps } from './types/contact-details-footer'
 import { CredentialListFooterProps } from './types/credential-list-footer'
@@ -96,6 +97,8 @@ export const COMPONENT_TOKENS = {
   // How one exchanged R-Card is drawn in the VRC contacts list. Distinct from
   // COMPONENT_CONTACT_LIST_ITEM above, which draws a DIDComm connection.
   COMPONENT_CONTACT_CARD: 'component.contact-card',
+  // How one of the owner's connected AI agents is drawn among the contacts (agent connect, §3.14): not an R-Card.
+  COMPONENT_AGENT_CONTACT_CARD: 'component.agent-contact-card',
   COMPONENT_CONTACT_DETAILS_CRED_LIST_ITEM: 'component.contact-details-cred-list-item',
   // Extra per-contact content at the bottom of the contact details screen —
   // e.g. a demo profile's own contact-scoped action, distinct from
@@ -163,6 +166,11 @@ export const UTILITY_TOKENS = {
   UTIL_ATTESTATION_MONITOR: 'utility.attestation-monitor',
   UTIL_CREDENTIAL_PROVISIONING_MONITOR: 'utility.credential-provisioning-monitor',
   UTIL_APP_VERSION_MONITOR: 'utility.app-version-monitor',
+  /**
+   * The release of the update installed over the store build ("283.4"), for the Menu's version line; undefined with
+   * the store build's own code or when the app cannot tell. The app registers its OTA reading here; core knows none.
+   */
+  UTIL_APP_UPDATE: 'utility.app-update',
   UTIL_AGENT_BRIDGE: 'utility.agent-bridge',
   UTIL_REFRESH_ORCHESTRATOR: 'utility.refresh-orchestrator',
   UTIL_CREDENTIAL_DISPLAY_REGISTRY: 'utility.credential-display-registry',
@@ -257,6 +265,7 @@ export type TokenMapping = {
   [TOKENS.UTIL_ATTESTATION_MONITOR]: AttestationMonitor
   [TOKENS.UTIL_CREDENTIAL_PROVISIONING_MONITOR]: CredentialProvisioningMonitor | undefined
   [TOKENS.UTIL_APP_VERSION_MONITOR]: IVersionCheckService
+  [TOKENS.UTIL_APP_UPDATE]: () => string | undefined
   [TOKENS.FN_LOAD_HISTORY]: FN_HISTORY_MANAGER
   [TOKENS.HISTORY_ENABLED]: boolean
   [TOKENS.HISTORY_EVENTS_LOGGER]: HistoryEventsLoggerConfig
@@ -273,6 +282,7 @@ export type TokenMapping = {
   [TOKENS.COMPONENT_RECORD]: React.FC
   [TOKENS.COMPONENT_CONTACT_LIST_ITEM]: React.FC<ContactListItemProps>
   [TOKENS.COMPONENT_CONTACT_CARD]: React.FC<ContactCardProps>
+  [TOKENS.COMPONENT_AGENT_CONTACT_CARD]: React.FC<AgentContactCardProps>
   [TOKENS.COMPONENT_CONTACT_DETAILS_CRED_LIST_ITEM]: React.FC<ContactCredentialListItemProps>
   [TOKENS.COMPONENT_CONTACT_DETAILS_FOOTER]: React.FC<ContactDetailsFooterProps>
   [TOKENS.INLINE_ERRORS]: InlineErrorConfig

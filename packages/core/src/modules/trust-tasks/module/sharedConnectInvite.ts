@@ -1,5 +1,5 @@
 /**
- * sharedConnectInvite — Keyring as the INVITER of a shared-connect code (relationship-over-tsp plan WP9, §2.8).
+ * sharedConnectInvite — OpenVTI Keyring as the INVITER of a shared-connect code (relationship-over-tsp plan WP9, §2.8).
  *
  * The phone mints a fresh `did:peer:2` for one code, logs in to the inviter relay as that DID, and shows
  *
@@ -615,7 +615,10 @@ const defaultCreateDeps: CreateInviteDeps = {
   createDid: createEncounterDid,
   tspIdentity: tspSessionForManager,
   openRelay: async (agent, myVid, mediator, handlers) =>
-    new VtiMediatorSession(agent, await vtiClientIdentityFromDid(agent, myVid), mediator, handlers) as InviterRelay,
+    new VtiMediatorSession(agent, await vtiClientIdentityFromDid(agent, myVid), mediator, {
+      ...handlers,
+      owner: 'shared-connect-invite',
+    }) as InviterRelay,
   persist: saveInvite,
 }
 

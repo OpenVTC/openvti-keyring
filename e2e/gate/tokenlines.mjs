@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /**
- * Keyring's own Firebase / FCM token lines in an Android logcat, and nobody else's. The one tested answer the
+ * OpenVTI Keyring's own Firebase / FCM token lines in an Android logcat, and nobody else's. The one tested answer the
  * smoke-android leg uses for its no-token rows.
  *
- * The leg grepped the whole logcat, so another app's Firebase start counted against Keyring: in the dry run
+ * The leg grepped the whole logcat, so another app's Firebase start counted against OpenVTI Keyring: in the dry run
  * 1011-0020 the emulator's Google Messages (pid 2272) logged StrictMode frames through FirebaseInstallationsRegistrar
- * while Keyring ran as 3480, 4685 and 5704. Now a line counts only when its pid is one of Keyring's: every
+ * while OpenVTI Keyring ran as 3480, 4685 and 5704. Now a line counts only when its pid is one of OpenVTI Keyring's: every
  * "Start proc <pid>:<bundle id>" in the window (a relaunch is a new pid), plus the pids the leg sampled itself.
  *
  *   node tokenlines.mjs --log <logcat -v time|threadtime file> --bid <bundle id> [--pid <n>]...
- *     prints Keyring's token lines (200 characters each), one per line; exit 0. Its pids go to stderr.
+ *     prints OpenVTI Keyring's token lines (200 characters each), one per line; exit 0. Its pids go to stderr.
  */
 import { readFileSync } from 'node:fs';
 

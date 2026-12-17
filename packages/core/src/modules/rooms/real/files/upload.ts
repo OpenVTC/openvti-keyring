@@ -39,7 +39,7 @@ export const UPLOAD_TASK = {
 } as const
 
 /**
- * The segment Keyring seals with for a host before VTC 0.15. Its chunk document (base64url data and the envelope)
+ * The segment OpenVTI Keyring seals with for a host before VTC 0.15. Its chunk document (base64url data and the envelope)
  * stays under the 64 KiB a host's HTTPS door takes from an unauthenticated caller, which the upload key is
  * (vtc-service `UNAUTH_BODY_SIZE`). From 0.15 an open upload is standing enough for the larger document upstream sends.
  */
@@ -229,7 +229,10 @@ export async function uploadFile(
   if (begun.alreadyCommitted) return { file, blobRef: blobRefOf(blob) }
   try {
     if (begun.mode !== 'proxied')
-      throw new UploadRefusal('directNotBuilt', `the host offered a ${begun.mode} transfer, which Keyring does not do`)
+      throw new UploadRefusal(
+        'directNotBuilt',
+        `the host offered a ${begun.mode} transfer, which OpenVTI Keyring does not do`
+      )
     // 5: the chunks the host already holds count as sent.
     const missing = new Set(begun.missing)
     let sent = chunks.reduce((n, c, i) => (missing.has(i) ? n : n + c.length), 0)

@@ -6,8 +6,8 @@
  * grant). The member answers with one of its own (the acknowledgement): issued
  * by the persona, about the community, binding to that grant by its digest. The
  * community stores it (`member_vmc_received_at`), and join status reports
- * `credentialsDelivered`. Before this module Keyring never sent one, so every
- * Keyring member's edge stayed half formed (241).
+ * `credentialsDelivered`. Before this module OpenVTI Keyring never sent one, so every
+ * OpenVTI Keyring member's edge stayed half formed (241).
  *
  * The contract, at our pins:
  * - wire type `vtc/members/vmc/0.1`, payload `{ vc, requestId? }`, receipt

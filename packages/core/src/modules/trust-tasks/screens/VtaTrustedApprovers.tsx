@@ -68,6 +68,7 @@ import { isStateVerifiedApproversEnabled } from '../module/stateVerifiedApprover
 import { removalNeeds, trustedKeyOf, writableKeys } from '../module/trustedApprovers'
 import { isTrustedApproversEnabled } from '../module/trustedApproversFlag'
 import { vtaAgent, type TrustedApproversState, type VtiApproval } from '../module/vtaAgent'
+import { openRequests } from '../module/vtiLinks'
 import { waitingRequests } from '../module/waitingRequests'
 
 import { localClock, localDate } from './localTime'
@@ -786,7 +787,7 @@ const VtaTrustedApprovers: React.FC = () => {
   }
 
   /**
-   * Box 1, "What Keyring checked", for an approver with a card (none with the state-verified switch off; an approver
+   * Box 1, "What OpenVTI Keyring checked", for an approver with a card (none with the state-verified switch off; an approver
    * with no card gets one plain line instead). Each line keeps the testID it always had:
    * - verified: a tick for the card, and an open ring for what isn't checked yet (that it is their phone's);
    * - a root whose did:webs could not be reached on this open: "Couldn't reach the state", never "Couldn't verify"
@@ -1049,7 +1050,7 @@ const VtaTrustedApprovers: React.FC = () => {
   }
 
   /**
-   * The "State card" section (row E): one line and Details, which opens what Keyring checked and the demo state's
+   * The "State card" section (row E): one line and Details, which opens what OpenVTI Keyring checked and the demo state's
    * box. An approver with no card: the one plain line, nothing to open. None with the state-verified switch off.
    */
   const stateCardSection = (did: string | undefined, name: string) => {
@@ -1269,7 +1270,7 @@ const VtaTrustedApprovers: React.FC = () => {
               ) : null}
             </View>
             <Pressable
-              onPress={() => navigation.navigate(Screens.VtaRequests)}
+              onPress={() => openRequests(navigation as unknown as Parameters<typeof openRequests>[0])}
               accessibilityRole="button"
               accessibilityLabel={t('Approver.OpenRequest', { name: asker, interpolation: { escapeValue: false } })}
               testID={testIdWithKey(TrustedApproversIds.approvingOpen(prompt.connectionId))}

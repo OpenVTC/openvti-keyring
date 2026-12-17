@@ -6,13 +6,13 @@ import { test } from "node:test";
 import { appLogged, withoutShareSheet } from "./appLog.js";
 
 const LINK = "https://wallet.example.org/invite?oob=eyJAdHlwZSI6ImZha2UifQ";
-const js = (text) => `2026-10-25 06:02:26.519 I  KeyRing[75817:55ba8c] [com.facebook.react.log:javascript] ${text}`;
+const js = (text) => `2026-10-25 06:02:26.519 I  OpenVTIKeyring[75817:55ba8c] [com.facebook.react.log:javascript] ${text}`;
 const shareSheet = [
-  "2026-10-25 06:02:26.520 Df KeyRing[75817:55ba4d] [com.apple.ShareSheet:ShareSheet] UIActivityViewController: initialized with activityItems ((",
+  "2026-10-25 06:02:26.520 Df OpenVTIKeyring[75817:55ba4d] [com.apple.ShareSheet:ShareSheet] UIActivityViewController: initialized with activityItems ((",
   `    "${LINK}"`,
   "))",
 ].join("\n");
-const network = "2026-10-25 06:02:26.504 Df KeyRing[75817:55df62] [com.apple.CFNetwork:Default] Task <BD1EB046>.<12> response ended";
+const network = "2026-10-25 06:02:26.504 Df OpenVTIKeyring[75817:55df62] [com.apple.CFNetwork:Default] Task <BD1EB046>.<12> response ended";
 
 test("the share sheet's own entry, link and all, is not the app logging it", () => {
   const log = [network, js("[VRC] invitation link: made (long), share sheet opened"), shareSheet].join("\n");
@@ -31,7 +31,7 @@ test("control: a line continuing the app's own entry still counts", () => {
 });
 
 test("control: another Apple framework logging the link still counts; only the share sheet is set aside", () => {
-  const other = `2026-10-25 06:02:27.000 Df KeyRing[75817:55ba4d] [com.apple.UIKit:Pasteboard] wrote ${LINK}`;
+  const other = `2026-10-25 06:02:27.000 Df OpenVTIKeyring[75817:55ba4d] [com.apple.UIKit:Pasteboard] wrote ${LINK}`;
   assert.equal(appLogged([shareSheet, other].join("\n"), LINK), true);
 });
 

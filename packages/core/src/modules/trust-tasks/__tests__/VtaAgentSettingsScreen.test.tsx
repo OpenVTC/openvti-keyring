@@ -4,6 +4,7 @@
  * on someone else's consent, unlinking this agent, what it did, and Details.
  * What used to unfold at the foot of "Your agent".
  */
+import Clipboard from '@react-native-clipboard/clipboard'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import { act, fireEvent, render } from '@testing-library/react-native'
 import React from 'react'
@@ -57,7 +58,7 @@ describe('Agent settings', () => {
     })
   })
   afterEach(() => {
-    controller.set({ agents: undefined, agentNames: undefined, unlinkingOthers: undefined })
+    controller.set({ agents: undefined, agentNames: undefined, unlinkingOthers: undefined, otherRequests: undefined })
     jest.restoreAllMocks()
     jest.useRealTimers()
   })
@@ -103,7 +104,7 @@ describe('Agent settings', () => {
     walk(tree.toJSON())
     const at = (key: string) => ids.indexOf(testIdWithKey(key))
     const rules = ids.map((id, i) => (id === testIdWithKey('AgentSectionRule') ? i : -1)).filter((i) => i >= 0)
-    for (const section of ['AgentActivity', 'AgentDetailsToggle', 'AgentUnlink']) {
+    for (const section of ['AgentAddressCard', 'AgentActivity', 'AgentDetailsToggle', 'AgentUnlink']) {
       // The line just before each section: none of the others lies between.
       const before = rules.filter((r) => r < at(section)).pop()
       expect(before).toBeDefined()
@@ -124,6 +125,109 @@ describe('Agent settings', () => {
     controller.set({ awaitingConsentFor: 'https://trusttasks.org/spec/vta/contexts/list/1.0' })
     const tree = await show()
     expect(tree.getByTestId(testIdWithKey('AgentAwaitingConsent'))).toHaveTextContent(/MyAgent\.AwaitingConsent/)
+  })
+
+  // Copy the linked agent's address (its DID), to paste into a site that asks for it.
+  describe("copying the agent's address", () => {
+    const setString = Clipboard.setString as jest.Mock
+    beforeEach(() => setString.mockClear())
+
+    // 12-05: a tester checking their VTA's version found the address nowhere; it was only under Details, shut.
+    it('shows the address without opening Details, and Copy address copies it and says so', async () => {
+      const tree = await show()
+      expect(tree.queryByTestId(testIdWithKey('AgentDetails'))).toBeNull()
+      const card = tree.getByTestId(testIdWithKey('AgentAddressCard'))
+      expect(card).toHaveTextContent(/VtaLink\.AddressTitle/)
+      expect(tree.getByTestId(testIdWithKey('AgentAddress'))).toHaveTextContent(HOME)
+      expect(tree.getByTestId(testIdWithKey('AgentAddress')).props.selectable).toBe(true)
+      const copy = tree.getByTestId(testIdWithKey('AgentAddressCopy'))
+      expect(copy).toHaveTextContent(/VtaLink\.CopyAddress/)
+      fireEvent.press(copy)
+      expect(setString).toHaveBeenCalledTimes(1)
+      expect(setString).toHaveBeenCalledWith(HOME)
+      expect(tree.getByTestId(testIdWithKey('AgentAddressCopy'))).toHaveTextContent(/VtaLink\.AddressCopied/)
+      // Control: Details' own Copy is apart, and still offers to copy.
+      fireEvent.press(tree.getByTestId(testIdWithKey('AgentDetailsToggle')))
+      expect(tree.getByTestId(testIdWithKey('AgentDetailsCopyAgent'))).toHaveTextContent(/VtaLink\.CopyKey/)
+    })
+
+    it('says no host: the address alone (its did:webvh host is where its document lives, not the VTA)', async () => {
+      const tree = await show()
+      const card = tree.getByTestId(testIdWithKey('AgentAddressCard'))
+      expect(card).not.toHaveTextContent(/AddressHost/)
+      // Its whole text: the title, the address and the button, nothing else.
+      expect(card).toHaveTextContent(
+        /^\s*VtaLink\.AddressTitle\s*did:webvh:example:settings-home-vta\s*VtaLink\.CopyAddress\s*$/
+      )
+    })
+
+    it('after a switch, the card shows the new agent and offers Copy address again', async () => {
+      const tree = await show()
+      fireEvent.press(tree.getByTestId(testIdWithKey('AgentAddressCopy')))
+      act(() =>
+        controller.set({
+          agents: [
+            { vtaDid: HOME, label: 'Home' },
+            { vtaDid: WORK, label: 'Work' },
+          ],
+          link: {
+            kind: 'linked',
+            vtaDid: WORK,
+            label: 'Work',
+            linkedAt: '2026-09-22T00:00:00Z',
+            connection: { kind: 'online', since: 0 },
+          },
+        })
+      )
+      expect(tree.getByTestId(testIdWithKey('AgentAddress'))).toHaveTextContent(WORK)
+      expect(tree.getByTestId(testIdWithKey('AgentAddressCopy'))).toHaveTextContent(/VtaLink\.CopyAddress/)
+      fireEvent.press(tree.getByTestId(testIdWithKey('AgentAddressCopy')))
+      expect(setString).toHaveBeenLastCalledWith(WORK)
+    })
+
+    it('Copy under the agent in Details puts its DID on the clipboard and says Copied', async () => {
+      const tree = await show()
+      fireEvent.press(tree.getByTestId(testIdWithKey('AgentDetailsToggle')))
+      const copy = tree.getByTestId(testIdWithKey('AgentDetailsCopyAgent'))
+      expect(copy).toHaveTextContent(/VtaLink\.CopyKey/)
+      fireEvent.press(copy)
+      expect(setString).toHaveBeenCalledTimes(1)
+      expect(setString).toHaveBeenCalledWith(HOME)
+      expect(tree.getByTestId(testIdWithKey('AgentDetailsCopyAgent'))).toHaveTextContent(/VtaLink\.KeyCopied/)
+    })
+
+    it('after a switch, Copy is offered again for the new agent and copies its DID', async () => {
+      const tree = await show()
+      fireEvent.press(tree.getByTestId(testIdWithKey('AgentDetailsToggle')))
+      fireEvent.press(tree.getByTestId(testIdWithKey('AgentDetailsCopyAgent')))
+      act(() =>
+        controller.set({
+          agents: [
+            { vtaDid: HOME, label: 'Home' },
+            { vtaDid: WORK, label: 'Work' },
+          ],
+          link: {
+            kind: 'linked',
+            vtaDid: WORK,
+            label: 'Work',
+            linkedAt: '2026-09-22T00:00:00Z',
+            connection: { kind: 'online', since: 0 },
+          },
+        })
+      )
+      const copy = tree.getByTestId(testIdWithKey('AgentDetailsCopyAgent'))
+      expect(copy).toHaveTextContent(/VtaLink\.CopyKey/)
+      fireEvent.press(copy)
+      expect(setString).toHaveBeenLastCalledWith(WORK)
+    })
+
+    it('with no agent linked there is no Copy', async () => {
+      controller.set({ agents: undefined, link: { kind: 'notLinked' } })
+      const tree = await show()
+      expect(tree.getByTestId(testIdWithKey('AgentSettingsScreen'))).toHaveTextContent('VtaLink.NothingToLink')
+      expect(tree.queryByTestId(testIdWithKey('AgentDetailsCopyAgent'))).toBeNull()
+      expect(setString).not.toHaveBeenCalled()
+    })
   })
 
   describe('naming the agent', () => {
@@ -294,6 +398,14 @@ describe('Agent settings', () => {
       fireEvent.press(tree.getByTestId(testIdWithKey('AgentSwitcherUnlink_1')))
       fireEvent.press(tree.getByTestId(testIdWithKey('AgentUnlinkOtherConfirm')))
       expect(unlinkAgent).toHaveBeenCalledWith(expect.anything(), WORK)
+    })
+
+    // Requests no longer lists a gone agent with nothing waiting: its Unlink is here.
+    it('an agent found gone still has its row here, with Unlink', async () => {
+      controller.set({ otherRequests: { [WORK]: { approvals: [], reachable: false, gone: true, at: 0 } } })
+      const tree = await show()
+      expect(tree.getByTestId(testIdWithKey('AgentOtherRow_1'))).toHaveTextContent(/Work/)
+      expect(tree.getByTestId(testIdWithKey('AgentSwitcherUnlink_1'))).toHaveTextContent('VtaLink.UnlinkConfirm')
     })
 
     // IN-379: the row stayed as it was, with nothing on it, for the 5–10 s the unlink took.

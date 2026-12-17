@@ -153,7 +153,7 @@ describe("a post's files", () => {
     expect(tree.queryByTestId(id('RoomFileShare'))).toBeNull()
   })
 
-  test('beside Share, the sheet says the copy leaves Keyring', async () => {
+  test('beside Share, the sheet says the copy leaves OpenVTI Keyring', async () => {
     const tree = show()
     await openSheet(tree)
     expect(tree.queryByText('Rooms.FileShareLeavesKeyring')).toBeNull()

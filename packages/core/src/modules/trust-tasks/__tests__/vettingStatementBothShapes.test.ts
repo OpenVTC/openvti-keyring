@@ -1,6 +1,6 @@
 /**
  * 228: a vetting statement is read in both shapes — the endorsement shape
- * Keyring has always read, and DTG Credentials v1's vetted/1 StatementCredential
+ * OpenVTI Keyring has always read, and DTG Credentials v1's vetted/1 StatementCredential
  * (VTI 0.47.0, #1859) — through the same full check.
  *
  * Old shape: `vti-upstream-signed.json`, the upstream statement and card this

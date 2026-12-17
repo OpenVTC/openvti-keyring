@@ -154,7 +154,7 @@ test("the row is tracked: SKIP without the notice, PASS with it, FAIL only when 
   assert.equal(cardStatusOutcome({ notice: "", observed: "o", strict: true }).status, "FAIL");
   // bifold #386's notice: its testID and its words.
   assert.equal(noticeIn('<android.view.View resource-id="com.ariesbifold:id/CardStatusNotice" />'), 'testID CardStatusNotice');
-  assert.match(noticeIn('<x text="Keyring couldn\'t check this card\'s status, so it isn\'t kept yet. Keyring keeps trying." />'), /couldn't check this card's status/);
+  assert.match(noticeIn('<x text="OpenVTI Keyring couldn\'t check this card\'s status, so it isn\'t kept yet. OpenVTI Keyring keeps trying." />'), /couldn't check this card's status/);
   // A setup that never reached the check: tracked on a build without #386, a FAIL that says so on one with it.
   const setup = cardStatusOutcome({ setup: "no new pending request" });
   assert.equal(setup.status, "SKIP");

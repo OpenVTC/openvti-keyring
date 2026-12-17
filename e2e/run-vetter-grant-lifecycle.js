@@ -43,12 +43,12 @@ import path from "node:path";
 import { createSession, ensureAppium, screenshot, dumpSource, sleep, waitForTestId, byTestId, scrollToTestId, deviceTag } from "./lib/driver.js";
 import { tapCardVettingDoor } from "./lib/keyringRoles.js";
 import { androidCaps, iosCaps } from "./lib/config.js";
-import { unlockIfLocked, dismissTourIfPresent } from "./lib/flows.js";
+import { unlockIfLocked, dismissTourIfPresent, openMyVta } from "./lib/flows.js";
 import { printSuccess, printFailure } from "./lib/banner.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PLATFORM = process.env.PLATFORM || "android";
-const APP_ID = "asml.bkc.harvard.wallet";
+const APP_ID = "org.openvti.keyring";
 const RUNNER_VTA = process.env.RUNNER_VTA || "bob";
 if (RUNNER_VTA === "alice") throw new Error("alice is reserved for the TestFlight phone — use a runner VTA");
 const ADMIN = path.resolve(here, "../tsp-reference/ref-20-local-vetting/vtc-admin.mjs");
@@ -98,7 +98,7 @@ const textOf = async (d, key) => (await byTestId(d, key).getAttribute(PLATFORM =
 // an id that never existed, so the agent-home branch never ran.)
 async function toAgentHome(d) {
   await dismissTourIfPresent(d).catch(() => undefined);
-  await (await waitForTestId(d, "MyAgent", 30000)).click();
+  await openMyVta(d, 30000);
   // A linked phone's My Agent hands over to the agent home by itself (on focus since 09-29, before paint since
   // bifold #484); "Open your agent", once waited on here for 15 s, is gone (bifold #485).
   // The agent home (AgentSeat on the one-agent screen, AgentDoors before it)

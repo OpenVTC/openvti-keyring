@@ -208,12 +208,12 @@ test("tracked: a failing row is a SKIP saying what it waits on, and does not fai
   await rows.row("cards-back-new-install", async () => ({ ok: false, detail: "membership back true · role card back false" }), { tracked: why });
   await rows.row("member-vmc-sent", async () => {
     throw new Error("members list refused\n  at …");
-  }, { tracked: "Keyring does not send the reciprocal member VMC yet" });
+  }, { tracked: "OpenVTI Keyring does not send the reciprocal member VMC yet" });
   await rows.row("tracked but passing", async () => ({ ok: true, detail: "both back" }), { tracked: why });
   await rows.row("tracked, bare false", async () => false, { tracked: "x" });
   assert.deepEqual(lines, [
     `ROW cards-back-new-install SKIP — tracked (${why}): membership back true · role card back false`,
-    "ROW member-vmc-sent SKIP — tracked (Keyring does not send the reciprocal member VMC yet): threw: members list refused",
+    "ROW member-vmc-sent SKIP — tracked (OpenVTI Keyring does not send the reciprocal member VMC yet): threw: members list refused",
     "ROW tracked but passing PASS — both back",
     "ROW tracked, bare false SKIP — tracked (x): failed",
   ]);

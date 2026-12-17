@@ -1,6 +1,6 @@
 /**
  * The state office's entry points, each gated by itself (ac's standing ask: never a parent-only guard): the
- * keyring://guardian-card link route, the Guardian card screen, the codes screen and its entry row on Who approves.
+ * openvti://guardian-card link route, the Guardian card screen, the codes screen and its entry row on Who approves.
  * Each is shown with the switches on (the control) and hidden or inert with either switch off and under the SEDI/KERI
  * kill. And the words: the card's host is named for what it is, never "the state's record".
  */
@@ -37,7 +37,7 @@ import { StateOfficeCodesIds } from '../identity/StateOfficeCodes.ids'
 
 jest.mock('@bifold/credo-tsp-adapter', () => ({}))
 
-const LINK = `keyring://guardian-card?u=${encodeURIComponent('https://example.org/cards/AbCdEfGhIjKlMnOpQrStUv.json')}`
+const LINK = `openvti://guardian-card?u=${encodeURIComponent('https://example.org/cards/AbCdEfGhIjKlMnOpQrStUv.json')}`
 const id = (key: string) => testIdWithKey(key)
 
 const OFF: [string, () => void][] = [
@@ -61,10 +61,10 @@ afterEach(() => {
   setSediDemoSide(null)
 })
 
-describe('the keyring://guardian-card link', () => {
+describe('the openvti://guardian-card link', () => {
   it('L01: claimed as ours by its prefix, so it never reaches the connection flow', () => {
     expect(keyringAgentLinkKind(LINK)).toBe('guardianCard')
-    expect(keyringAgentLinkKind('keyring://guardian-cards?u=x')).toBeUndefined()
+    expect(keyringAgentLinkKind('openvti://guardian-cards?u=x')).toBeUndefined()
   })
 
   it('L02: with the switches on, it opens the Guardian card screen with the link (control for L03)', async () => {

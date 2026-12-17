@@ -21,7 +21,7 @@ const card = (status: OperationStatus | undefined, strip?: boolean) =>
   )
 
 describe('isComingSoon', () => {
-  test('a feature Keyring has not built, or nothing upstream serves yet', () => {
+  test('a feature OpenVTI Keyring has not built, or nothing upstream serves yet', () => {
     expect(isComingSoon(at('comingSoon', 'clientNotBuilt'))).toBe(true)
     expect(isComingSoon(at('comingSoon', 'notBuiltUpstream'))).toBe(true)
   })

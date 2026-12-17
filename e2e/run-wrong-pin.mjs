@@ -89,7 +89,7 @@ const log = (m) => console.log(`[e2e] ${new Date().toISOString().slice(11, 23)}Z
 
 async function main() {
   const PLATFORM = process.env.PLATFORM === "ios" ? "ios" : "android";
-  const BID = process.env.E2E_APP_ID || "asml.bkc.harvard.wallet";
+  const BID = process.env.E2E_APP_ID || "org.openvti.keyring";
   const rows = createRows({ label: "wrong-pin" });
   // Not selected (a rerun of other rows): the row says so and nothing is opened.
   const only = selectedRows();

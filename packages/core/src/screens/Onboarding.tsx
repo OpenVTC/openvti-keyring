@@ -2,7 +2,16 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native'
 import { StackNavigationProp } from '@react-navigation/stack'
 import React, { Ref, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Animated, BackHandler, FlatList, StyleSheet, TouchableOpacity, View, ViewStyle, useWindowDimensions } from 'react-native'
+import {
+  Animated,
+  BackHandler,
+  FlatList,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+  ViewStyle,
+  useWindowDimensions,
+} from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons'
 
@@ -25,7 +34,7 @@ export interface OnboardingStyleSheet {
   pagerNavigationButton: ViewStyle
 }
 
-// Keyring custom onboarding: card-style carousel with arrow overlays and an
+// OpenVTI Keyring custom onboarding: card-style carousel with arrow overlays and an
 // always-visible "Get Started" button (instead of upstream's Next/Back pager).
 const CARD_MARGIN = 20
 const ARROW_HIT_AREA = 64

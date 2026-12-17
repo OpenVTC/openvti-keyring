@@ -41,6 +41,7 @@ import PushStartup from '@/push/PushStartup'
 import { initialState, reducer } from '@/store'
 import { themes } from '@/theme'
 import BCLogger from '@/utils/logger'
+import { configureNetInfo } from '@/utils/net-info-config'
 import tours from '@keyring-theme/features/tours'
 import WebDisplay from '@screens/WebDisplay'
 import { useAppContainer } from './container-compose'
@@ -66,6 +67,11 @@ messaging().onMessage(async (message) => onPushWake('foreground', message, (m, d
 // form that does not depend on how the bundle is built; see
 // bifold trust-tasks/hiddenVettingModules.
 registerHiddenVettingModules()
+
+// Before NetworkProvider reads netinfo: our reachability check (the mediator's host), not netinfo's default one, which
+// left the "No internet connection" banner up on 283.5 (net-info-config.ts). Defined since the first commit and never
+// applied until this call.
+configureNetInfo()
 
 const App = () => {
   const { t } = useTranslation()
@@ -144,7 +150,7 @@ const App = () => {
                       {/*
                        * KeyboardProvider is required by react-native-keyboard-controller,
                        * which ScreenWrapper's keyboardActive branch reaches through
-                       * KeyboardView/KeyboardAwareScrollView. Keyring renders its own root
+                       * KeyboardView/KeyboardAwareScrollView. OpenVTI Keyring renders its own root
                        * instead of @bifold/core's App, so it must mount the provider itself —
                        * without it every keyboardActive screen (PINEnter, PINChange, ...) logged
                        * "Couldn't find real values for KeyboardContext" and ran with the

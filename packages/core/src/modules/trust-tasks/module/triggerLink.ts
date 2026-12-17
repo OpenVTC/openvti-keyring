@@ -4,10 +4,10 @@
  * sender's verified DID document.
  *
  * Written to the reading order of the VTI trigger-link chapter
- * (dtgwg-vti-spec PR #58, `spec/07a-links.md`) and Keyring's own
+ * (dtgwg-vti-spec PR #58, `spec/07a-links.md`) and OpenVTI Keyring's own
  * `docs/specs/keyring-qr-and-links.md` (keyring-wallet #354), and ported from
  * the reference reader that passes every one of that spec's vectors
- * (keyring-wallet `tsp-reference/ref-21-trigger-link-reader`).
+ * (openvti-keyring `tsp-reference/ref-21-trigger-link-reader`).
  *
  * Pure: no network, no storage, and the text is never logged or echoed — a
  * rejection carries only an outcome, a reason and the class of words to show.
@@ -17,7 +17,12 @@
  * @module trust-tasks/module/triggerLink
  */
 
+import { isAgentConnectEnabled } from '../../connected-agents/agentConnectFlag'
+import { isD63PairingEnabled } from '../../connected-agents/d63Flag'
+import { readMediator } from '../../connected-agents/pairClaim/mediators'
+
 import { isSharedConnectEnabled, isSharedConnectLabelEnabled } from './sharedConnectFlag'
+import { isVtaAskEnabled, VTA_ASK_TRIGGER_FLOW } from './vtaAskFlow'
 
 /**
  * Trigger-link sign-in is switched on: the scanner sends a sign-in code to the
@@ -71,13 +76,27 @@ export type TriggerFlow = {
   /** The DID methods (`did:webvh`, …) the flow accepts as its contact, or any. */
   allowedVidTypes: string[] | 'any'
   supported: Record<string, number[] | 'any'>
-  /** Whether Keyring carries the flow through. A known flow it does not is answered `update`. */
+  /** Whether OpenVTI Keyring carries the flow through. A known flow it does not is answered `update`. */
   implemented?: boolean
   testOnly?: boolean
   /** A tighter link length than the reader's, in code points. Over it the link is `too-long`. */
   maxLinkLength?: number
   /** The furthest `_exp` may lie ahead of now, in seconds. Beyond it (plus skew) the link is refused `exp-too-far`. */
   maxLifetimeSeconds?: number
+  /** A link budget in UTF-8 bytes (the producer limit for a QR at level M). Over it the link is `too-long`. */
+  maxLinkBytes?: number
+  /** Whether the flow reads `_label`, the sender's name for itself ("which VTA?", vtaAskFlow.ts). */
+  readsLabel?: boolean
+  /**
+   * Whether the flow reads `_c`, the sender's word for what it is: only `_c=site` (a website) means anything
+   * ("which VTA?", vtaAskFlow.ts). Read on a link that names the flow, as `_label` is.
+   */
+  readsSite?: boolean
+  /**
+   * Whether what this flow allows (a `did:peer` sender, reading `_label`) applies only to a link that names this flow
+   * in its `_type`. Every other link is then read exactly as if this flow were not listed.
+   */
+  ownLinksOnly?: boolean
 }
 
 export type TriggerConfig = {
@@ -86,7 +105,7 @@ export type TriggerConfig = {
   /** Allowance for the phone's clock, in seconds. */
   skew?: number
   maxLinkLength?: number
-  /** Schemes besides https that are this wallet's own (`keyring`). */
+  /** Schemes besides https that are this wallet's own (`openvti`). */
   aliasSchemes?: string[]
   flows?: TriggerFlow[]
 }
@@ -133,15 +152,72 @@ export const SHARED_CONNECT_TRIGGER_FLOW: TriggerFlow = {
 }
 
 /**
- * What Keyring reads. Sign-in is the one flow it carries through; an agent
+ * Agent connect's P0 fallback (docs/plans/agent-connect-plan.md §3.2): the agent's session shows its throwaway
+ * `did:key` `K_t` as `_from`. The type URI is OpenVTI Keyring's proposal (ledger AC-16), not registered; read only behind
+ * the agent-connect developer flag.
+ */
+export const AGENT_CONNECT_FLOW = `https://${TRIGGER_LINK_HOST}/vti/flow/agent-connect`
+
+/** The producer limit for a link shown as a QR at level M (VTI-LNK-081), in bytes: the fallback link is held to it. */
+export const AGENT_CONNECT_MAX_LINK_BYTES = 251
+
+/** The one lifetime agent connect uses for a code (VTI-LNK-100): 5 minutes. */
+export const AGENT_CONNECT_MAX_LIFETIME_SECONDS = 300
+
+/**
+ * The fallback flow, as this reader takes it: a `did:key` contact, an expiry required and at most 5 minutes ahead,
+ * at most 251 bytes, a draft 0.1. Not carried through by the scanner (`implemented: false`): only the connect
+ * screen reads it, inside "Connect an agent" (step 7.7). The VTA's own `auth/oob` link is the sign-in flow and is
+ * not held to the byte limit here: TODO(0.1(h)) once its length with a real VTA DID is measured.
+ */
+export const AGENT_CONNECT_TRIGGER_FLOW: TriggerFlow = {
+  flow: 'agent-connect',
+  typeBase: AGENT_CONNECT_FLOW,
+  status: 'draft',
+  expRequired: true,
+  allowedVidTypes: ['did:key'],
+  supported: { '0': [1] },
+  implemented: false,
+  maxLinkBytes: AGENT_CONNECT_MAX_LINK_BYTES,
+  maxLifetimeSeconds: AGENT_CONNECT_MAX_LIFETIME_SECONDS,
+}
+
+/**
+ * D63 pairing's code (docs/plans/agent-connect-plan/2026-12-01-bam-4.md finding 3): the same flow at 0.2, which adds
+ * `_m` (the mediator both sides meet on) and `_n` (the agent's own name). Read only while the D63 developer switch is
+ * on; with it off, 0.2 is refused as before.
+ */
+export const AGENT_CONNECT_D63_MINOR = 2
+
+/** The agent-connect flow with D63's 0.2 read as well as 0.1. Same limits: 251 bytes, 5 minutes, a `did:key`. */
+export const AGENT_CONNECT_D63_TRIGGER_FLOW: TriggerFlow = {
+  ...AGENT_CONNECT_TRIGGER_FLOW,
+  supported: { '0': [1, AGENT_CONNECT_D63_MINOR] },
+}
+
+/** The most of `_n` kept, in characters (bam-5 R10). */
+export const AGENT_NAME_MAX = 20
+
+/** A string's length in UTF-8 bytes, counted without an encoder. */
+export function utf8ByteLength(text: string): number {
+  let bytes = 0
+  for (const ch of text) {
+    const cp = ch.codePointAt(0) as number
+    bytes += cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4
+  }
+  return bytes
+}
+
+/**
+ * What OpenVTI Keyring reads. Sign-in is the one flow it carries through; an agent
  * claim is known, so it is read and then answered `update` rather than
- * "can't be used". `keyring:` is the app's own scheme, which `isTriggerLink`
+ * "can't be used". `openvti:` is the app's own scheme, which `isTriggerLink`
  * already claims.
  */
 export const KEYRING_TRIGGER_CONFIG: TriggerConfig = {
   skew: 60,
   maxLinkLength: 1536,
-  aliasSchemes: ['keyring'],
+  aliasSchemes: ['openvti'],
   flows: [
     {
       flow: 'sign-in',
@@ -172,8 +248,15 @@ export const KEYRING_TRIGGER_CONFIG: TriggerConfig = {
  * off the flow is unknown and its links are answered `update`, as before.
  */
 export function activeTriggerConfig(): TriggerConfig {
-  if (!isSharedConnectEnabled()) return KEYRING_TRIGGER_CONFIG
-  return { ...KEYRING_TRIGGER_CONFIG, flows: [...(KEYRING_TRIGGER_CONFIG.flows ?? []), SHARED_CONNECT_TRIGGER_FLOW] }
+  const extra = [
+    ...(isSharedConnectEnabled() ? [SHARED_CONNECT_TRIGGER_FLOW] : []),
+    ...(isAgentConnectEnabled()
+      ? [isD63PairingEnabled() ? AGENT_CONNECT_D63_TRIGGER_FLOW : AGENT_CONNECT_TRIGGER_FLOW]
+      : []),
+    ...(isVtaAskEnabled() ? [VTA_ASK_TRIGGER_FLOW] : []),
+  ]
+  if (extra.length === 0) return KEYRING_TRIGGER_CONFIG
+  return { ...KEYRING_TRIGGER_CONFIG, flows: [...(KEYRING_TRIGGER_CONFIG.flows ?? []), ...extra] }
 }
 
 export type TriggerAccept = {
@@ -187,10 +270,25 @@ export type TriggerAccept = {
   /** `fragment.<name>` for each unknown name that begins with `_`, in document order. */
   ignored: string[]
   /**
-   * `_label`, sanitised ({@link sanitizeLabel}), only for a shared-connect link and only while the label flag is
-   * on. Unverified: the sender wrote it, and nothing vouches for it.
+   * `_label`, sanitised ({@link sanitizeLabel}): for a shared-connect link while the label flag is on, and for a
+   * flow that reads one ("which VTA?", vtaAskFlow.ts). Unverified: the sender wrote it, and nothing vouches for it.
    */
   label?: string
+  /**
+   * `_c=site`, for a flow that reads `_c` ({@link TriggerFlow.readsSite}): the sender says it is a website. Exactly one
+   * `_c` whose value is `site`; any other value, or a second `_c`, and it is absent. Unverified, as `label` is.
+   */
+  site?: true
+  /**
+   * `_m` read to the mediator's host (bam-5 R10), only for an agent-connect 0.2 link. The phone signs in there and names
+   * it in its claim (R11).
+   */
+  mediator?: string
+  /**
+   * `_n`, sanitised and cut to {@link AGENT_NAME_MAX} characters, only for an agent-connect 0.2 link that has one. The
+   * agent's own name: nothing vouches for it, and with none the screen says "An agent" (R10).
+   */
+  agentName?: string
 }
 
 export type TriggerReject = { outcome: 'reject'; reason: string; ui: TriggerUi }
@@ -202,6 +300,8 @@ const UI_FOR_REASON: Record<string, TriggerUi> = {
   'unsupported-vid': 'update',
   'unknown-flow': 'update',
   'unsupported-version': 'update',
+  // bam-5 R10: "This code uses a mediator your OpenVTI Keyring doesn't know. Update OpenVTI Keyring."
+  'unknown-mediator': 'update',
   expired: 'expired',
   'no-common-transport': 'unreachable',
   'not-ours': 'pass-on',
@@ -337,7 +437,7 @@ function fromProblem(value: string, readsPeer: boolean): string | undefined {
  * plain space and runs of them collapsed, then cut to {@link SHARED_CONNECT_LABEL_MAX} code points. Returns
  * undefined when nothing is left. It is still unverified text: the screen says so, and nothing logs it.
  */
-export function sanitizeLabel(raw: string): string | undefined {
+export function sanitizeLabel(raw: string, max: number = SHARED_CONNECT_LABEL_MAX): string | undefined {
   const out: string[] = []
   for (const ch of String(raw).normalize('NFC')) {
     const cp = ch.codePointAt(0) as number
@@ -376,7 +476,7 @@ export function sanitizeLabel(raw: string): string | undefined {
     if (!dropped) out.push(ch)
   }
   const collapsed = out.join('').replace(/ {2,}/g, ' ').trim()
-  const cut = [...collapsed].slice(0, SHARED_CONNECT_LABEL_MAX).join('').trim()
+  const cut = [...collapsed].slice(0, max).join('').trim()
   return cut === '' ? undefined : cut
 }
 
@@ -411,7 +511,7 @@ type ParsedType = { uri: string; base: string; path: string; host: string; major
  * pathname of `https://host/vti/flow/shared-connect` is `/vti/flow/shared-connect/` while jest's (Node's) has no
  * trailing `/`. The WP9 live run (2026-11-07) caught a link built that way carrying `_type=…/shared-connect//0.1`.
  *
- * For Keyring's own flow URIs (a flow's `typeBase`, always lower-case, no userinfo, no port), where it reads what
+ * For OpenVTI Keyring's own flow URIs (a flow's `typeBase`, always lower-case, no userinfo, no port), where it reads what
  * Node's `URL` reads (`host`, `pathname`). The `_type` a link carries is not read here but by `parseType`, with
  * its own grammar. Not Node's exact reading: for a URI with no path Node's `pathname` is `/` and this gives `''`
  * (which `parseType`, whose paths all begin with `/`, never equals: the safe side).
@@ -518,23 +618,40 @@ export function readTrigger(
   // 5. Each reserved name at most once, compared after decoding.
   const fields: Record<string, string> = {}
   const ignored: string[] = []
-  const readLabel = isSharedConnectLabelEnabled()
+  // The flow this link names, read ahead (step 8 checks it fully). A flow marked `ownLinksOnly` changes how a link is
+  // read (a did:peer sender, a name) only when the link names it, so every other link reads as if it were not listed.
+  const typeValue = pairs.find(([name]) => name === '_type')?.[1]
+  const namedBase = typeValue !== undefined ? parseType(typeValue, linkHost)?.base : undefined
+  const applies = (f: TriggerFlow) => !f.ownLinksOnly || f.typeBase === namedBase
+  // `_label` is read for shared-connect behind its label switch, and for a link naming a flow that reads one.
+  const sharedLabel = isSharedConnectLabelEnabled()
+  const readLabel = sharedLabel || flows.some((f) => f.readsLabel === true && applies(f))
   let rawLabel: string | undefined
+  // `_c` is read only for a link naming a flow that reads it; on any other it is ignored, as before.
+  const readSite = flows.some((f) => f.readsSite === true && applies(f))
+  const rawSite: string[] = []
+  // `_m` and `_n` are read only on an agent-connect 0.2 link, and the flow is not known yet: kept here, used at step 8a.
+  const d63Params: [string, string][] = []
   for (const [name, value] of pairs) {
     if (name === '_label' && readLabel) {
       if (rawLabel !== undefined) return reject('repeated-param')
       rawLabel = value
+    } else if (name === '_c' && readSite) {
+      rawSite.push(value)
     } else if (RESERVED.includes(name)) {
       if (name in fields) return reject('repeated-param')
       fields[name] = value
     } else if (name.startsWith('_')) {
+      if (name === '_m' || name === '_n') d63Params.push([name, value])
       ignored.push(`fragment.${name}`)
     }
   }
 
   // 6. The contact.
   if (!('_from' in fields)) return reject('missing-from')
-  const readsPeer = flows.some((f) => f.allowedVidTypes !== 'any' && f.allowedVidTypes.includes('did:peer'))
+  const readsPeer = flows.some(
+    (f) => applies(f) && f.allowedVidTypes !== 'any' && f.allowedVidTypes.includes('did:peer')
+  )
   const problem = fromProblem(fields._from, readsPeer)
   if (problem) return reject(problem)
 
@@ -555,7 +672,7 @@ export function readTrigger(
     if (!type) return reject('bad-type')
     flow = flows.find((f) => f.typeBase === type.base)
     if (!flow) {
-      // A flow Keyring knows, served from another host: "update the app" would
+      // A flow OpenVTI Keyring knows, served from another host: "update the app" would
       // be wrong, as no version of it reads that.
       const samePath = flows.some((f) => {
         const base = uriHostAndPath(f.typeBase)
@@ -565,7 +682,24 @@ export function readTrigger(
     }
     if (!versionAccepted(flow, type.major, type.minor)) return reject('unsupported-version')
     if (flow.maxLinkLength !== undefined && [...text].length > flow.maxLinkLength) return reject('too-long')
+    if (flow.maxLinkBytes !== undefined && utf8ByteLength(text) > flow.maxLinkBytes) return reject('too-long')
     task = { uri: type.uri, major: type.major, minor: type.minor }
+  }
+
+  // 8a. D63's members (bam-4 finding 3, bam-5 R10), on an agent-connect 0.2 link only. `_m` must be there: without it
+  // the phone has no mediator to meet the agent on. On any other link both stay ignored, as before.
+  let d63: { mediator: string; agentName?: string } | undefined
+  if (flow?.typeBase === AGENT_CONNECT_FLOW && task?.major === 0 && task.minor === AGENT_CONNECT_D63_MINOR) {
+    const m = d63Params.filter(([name]) => name === '_m').map(([, value]) => value)
+    const n = d63Params.filter(([name]) => name === '_n').map(([, value]) => value)
+    if (m.length > 1 || n.length > 1) return reject('repeated-param')
+    if (m.length === 0) return reject('missing-mediator')
+    const mediator = readMediator(m[0])
+    if (mediator.kind === 'unknownId') return reject('unknown-mediator')
+    if (mediator.kind === 'malformed') return reject('bad-mediator')
+    const agentName = n.length === 1 ? sanitizeLabel(n[0], AGENT_NAME_MAX) : undefined
+    d63 = { mediator: mediator.host, ...(agentName ? { agentName } : {}) }
+    ignored.splice(0, ignored.length, ...ignored.filter((name) => name !== 'fragment._m' && name !== 'fragment._n'))
   }
 
   // 9. The flow's own rules for the contact and the expiry.
@@ -581,7 +715,11 @@ export function readTrigger(
     return reject('exp-too-far')
   }
 
-  if (rawLabel !== undefined && flow?.flow !== SHARED_CONNECT_TRIGGER_FLOW.flow) ignored.push('fragment._label')
+  const takesLabel =
+    (flow?.flow === SHARED_CONNECT_TRIGGER_FLOW.flow && sharedLabel) || (flow !== undefined && flow.readsLabel === true)
+  if (rawLabel !== undefined && !takesLabel) ignored.push('fragment._label')
+  const takesSite = flow !== undefined && flow.readsSite === true
+  if (rawSite.length > 0 && !takesSite) ignored.push('fragment._c')
 
   return {
     outcome: 'accept',
@@ -592,17 +730,18 @@ export function readTrigger(
     flow: flow ? flow.flow : null,
     task,
     ignored,
-    // `_label` belongs to the shared-connect flow only; on any other it is unread.
-    ...(flow?.flow === SHARED_CONNECT_TRIGGER_FLOW.flow && rawLabel !== undefined && sanitizeLabel(rawLabel)
-      ? { label: sanitizeLabel(rawLabel) }
-      : {}),
+    // `_label` belongs to the shared-connect flow and to a flow that reads one; on any other it is unread.
+    ...(takesLabel && rawLabel !== undefined && sanitizeLabel(rawLabel) ? { label: sanitizeLabel(rawLabel) } : {}),
+    // `_c=site`, once, on a flow that reads `_c`: the sender's word that it is a website.
+    ...(takesSite && rawSite.length === 1 && rawSite[0] === 'site' ? { site: true as const } : {}),
+    ...(d63 ?? {}),
   }
 }
 
 /**
- * What Keyring does with a read link: carry a flow it implements through, or
+ * What OpenVTI Keyring does with a read link: carry a flow it implements through, or
  * say one of the five things. A link with no flow named, or a known flow
- * Keyring does not carry through yet (an agent claim), is `update`.
+ * OpenVTI Keyring does not carry through yet (an agent claim), is `update`.
  */
 export function triggerAction(
   result: TriggerResult,
@@ -626,7 +765,7 @@ export type SelectionConfig = {
   consumer?: { supported?: string[]; preference?: string[] }
 }
 
-/** Keyring reaches a sign-in's community over the Trust Task HTTPS binding only, for now. */
+/** OpenVTI Keyring reaches a sign-in's community over the Trust Task HTTPS binding only, for now. */
 export const KEYRING_SELECTION: SelectionConfig = {
   serviceTypeToBinding: { TrustTaskHTTPS: 'https' },
   consumer: { supported: ['https'], preference: ['https'] },
@@ -640,7 +779,7 @@ export type SelectionResult =
 /**
  * Whether a service endpoint may be used: an https URL with no userinfo, no
  * port, and a host that meets the host rules, or a DID. Stricter than #58,
- * which does not mention userinfo; Keyring's spec refuses it, as the link's
+ * which does not mention userinfo; OpenVTI Keyring's spec refuses it, as the link's
  * own authority already does.
  */
 export function isCandidateEndpoint(endpoint: unknown): endpoint is string {
@@ -743,7 +882,7 @@ export const SHARED_CONNECT_CARRIAGE_PREFERENCE: string[] = ['tsp', 'didcomm']
 
 /**
  * The service spellings read as each binding. TSP has no agreed spelling
- * across stacks (companion §2.1): Keyring and the VTA write `TSPTransport`
+ * across stacks (companion §2.1): OpenVTI Keyring and the VTA write `TSPTransport`
  * with a string endpoint (a mediator DID or URL), the TSP reference writes
  * `tsp` with a `{uri}` object. `dm` is numalgo 2's abbreviation of
  * `DIDCommMessaging`. Matched on type, never on id.

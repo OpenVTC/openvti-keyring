@@ -49,9 +49,9 @@ export interface CheckOptions {
 /**
  * Why the presented material is refused before any chain check. Every outcome other than valid REFUSES, and none of
  * these is a statement that the material is genuine or harmless: a destructive edit can land as any of the three (an
- * edited character can make a stream unreadable, or name a code Keyring lacks). They are kept apart, and must never
+ * edited character can make a stream unreadable, or name a code OpenVTI Keyring lacks). They are kept apart, and must never
  * collapse into one, for log fidelity only, not as a safety property: each says what stopped the check.
- * - `unsupportedCesr`: Keyring can't verify this. It uses a code or a KERI feature (a delegated event, a weighted
+ * - `unsupportedCesr`: OpenVTI Keyring can't verify this. It uses a code or a KERI feature (a delegated event, a weighted
  *   threshold, witnesses, a digest code other than E/I) that this package does not verify yet.
  * - `malformedCesr`: this can't be read. A KEL stream does not add up as CESR (cut short, counts wrong, trailing
  *   bytes, empty), a credential's or TEL event's text is not a JSON object, or one registry or credential is
@@ -68,7 +68,7 @@ export type MaterialRefusal =
 type Built = { ok: true; ctx: ChainContext } | MaterialRefusal
 
 // The wording of these details matters: they are refusals, and must never read as "the material was fine".
-const cannotVerify = (what: string) => `Keyring can't verify this (unsupported: ${what})`
+const cannotVerify = (what: string) => `OpenVTI Keyring can't verify this (unsupported: ${what})`
 const cannotRead = (what: string) => `this can't be read (${what})`
 
 /** Raised only by `guarded` below, and caught only by decide(): a SAID in a credential or a TEL event under a digest
@@ -76,7 +76,7 @@ const cannotRead = (what: string) => `this can't be read (${what})`
 class UnsupportedDigestCode extends Error {}
 
 /** The chain checks' digest: a code outside ./codes.ts (a credential's or TEL event's SAID, a nested block's) is a
- * code Keyring can't verify, so it is raised as UnsupportedDigestCode for decide() to refuse as unsupportedCesr, never left to
+ * code OpenVTI Keyring can't verify, so it is raised as UnsupportedDigestCode for decide() to refuse as unsupportedCesr, never left to
  * throw out of an entry point. Wherever the checks compute a SAID, they come through here. */
 const guarded: Digest = (code, bytes) => {
   if (!DIGESTS[code]) throw new UnsupportedDigestCode(`digest code ${code} in a credential or TEL SAID`)
@@ -189,7 +189,7 @@ function decide<R>(
     if (!built.ok) return built
     return check(built.ctx)
   } catch (e) {
-    // Only these two are turned into refusals: material that can't be read, and a SAID under a digest code Keyring
+    // Only these two are turned into refusals: material that can't be read, and a SAID under a digest code OpenVTI Keyring
     // can't verify. Anything else is a bug and still throws.
     if (e instanceof MalformedMaterial) return { ok: false, reason: 'malformedCesr', detail: cannotRead(e.message) }
     if (e instanceof UnsupportedDigestCode)

@@ -29,20 +29,41 @@ export async function deviceCanOwn(): Promise<boolean> {
 }
 
 /**
- * Cancelling is not an error (§7: no message, the button stays). The
- * platforms say it in words, not a shared code: iOS "User canceled the
- * operation" (errSecUserCanceled), Android BiometricPrompt "cancel" or its
- * negative button.
+ * Cancelling is not an error (§7: no message, the button stays). The two platforms say it differently.
+ *
+ * - **Android** reports a prompt's error as `code: <n>, msg: <text>`. The text is the system's, in the phone's
+ *   language, so it cannot be read for a cancel; the number can. A cancel is one of three codes of the system's
+ *   prompt: 5 (the system closed the prompt, for example the app went to the background), 10 (the person
+ *   cancelled) and 13 (the prompt's own cancel button). With a code, the code decides, whatever the text says.
+ * - **iOS**, and an error with no code, are read by their words: "User canceled the operation"
+ *   (errSecUserCanceled), "cancel", or the prompt's negative button.
+ *
+ * This only decides whether the screen says something: a cancel says nothing, any other failure says the check did
+ * not confirm. Neither lets the act go on.
  */
-const CANCELLED = /cancel|negative button/i
+const PROMPT_CODE = /^\s*code:\s*(\d+)\b/
+const CANCEL_CODES: ReadonlySet<number> = new Set([5, 10, 13])
+const CANCELLED_WORDS = /cancel|negative button/i
 
-async function ensureSentinel(): Promise<void> {
+/** Whether a failed confirmation's message says the prompt was cancelled, not that the check failed. */
+export function isCancelled(message: string): boolean {
+  const code = PROMPT_CODE.exec(message)
+  if (code) return CANCEL_CODES.has(Number(code[1]))
+  return CANCELLED_WORDS.test(message)
+}
+
+/**
+ * Store the item the first time. On Android, storing it can show the system prompt too, so it carries the same title
+ * as the read: without one, the library's own default title shows ("Authenticate to retrieve secret").
+ */
+async function ensureSentinel(reason: string): Promise<void> {
   const present = await Keychain.hasGenericPassword({ service: SERVICE }).catch(() => false)
   if (present) return
   await Keychain.setGenericPassword(SENTINEL_USER, 'confirm', {
     service: SERVICE,
     accessControl: Keychain.ACCESS_CONTROL.BIOMETRY_ANY_OR_DEVICE_PASSCODE,
     accessible: Keychain.ACCESSIBLE.WHEN_PASSCODE_SET_THIS_DEVICE_ONLY,
+    authenticationPrompt: { title: reason },
   })
 }
 
@@ -53,7 +74,7 @@ async function ensureSentinel(): Promise<void> {
 export async function confirmOwner(reason: string): Promise<OwnerConfirmation> {
   if (!(await deviceCanOwn())) return { ok: false, reason: 'unavailable' }
   try {
-    await ensureSentinel()
+    await ensureSentinel(reason)
     const read = await Keychain.getGenericPassword({
       service: SERVICE,
       accessControl: Keychain.ACCESS_CONTROL.BIOMETRY_ANY_OR_DEVICE_PASSCODE,
@@ -62,7 +83,7 @@ export async function confirmOwner(reason: string): Promise<OwnerConfirmation> {
     return read ? { ok: true } : { ok: false, reason: 'failed' }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    return { ok: false, reason: CANCELLED.test(message) ? 'cancelled' : 'failed' }
+    return { ok: false, reason: isCancelled(message) ? 'cancelled' : 'failed' }
   }
 }
 

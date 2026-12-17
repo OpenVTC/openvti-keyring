@@ -102,7 +102,14 @@ import {
 import { EnrolmentError, submitEnrolment, waitForGrant } from './vtaEnrolment'
 import { migratePersonaKeys } from './vtaKeyMigration'
 import { forgetKeyCopy, setInMemoryKeyFetcher } from './vtaKeys'
-import { VTA_UNLINKING_EVENT } from './unlinkEvent'
+import {
+  newUnlinkToken,
+  VTA_UNLINK_BEGUN_EVENT,
+  VTA_UNLINK_OVER_EVENT,
+  VTA_UNLINKING_EVENT,
+  type UnlinkPair,
+} from './unlinkEvent'
+import { dropPresenceRegistration } from './vtaPresence'
 import {
   initialLinkState,
   QUIET_DROP_MS,
@@ -130,7 +137,7 @@ import {
 export interface ApprovalRulesState {
   model: ApprovalsModel & { unreadable: boolean }
   view: ApprovalsView
-  /** This phone may write the rules: an unrestricted admin, and a row Keyring reads whole. */
+  /** This phone may write the rules: an unrestricted admin, and a row OpenVTI Keyring reads whole. */
   canChange: boolean
 }
 
@@ -139,6 +146,16 @@ export interface TrustedApproversState {
   view: TrustedApproversView
   /** The row's version, as read or as written. */
   version: number
+}
+
+/**
+ * What a module may do around the approval of one task type (`registerDecideHook`). `before` runs after the owner's
+ * check and before anything is sent: a throw approves nothing and leaves the request waiting, and `{ refuse }` denies
+ * it with that reason. `after` runs once the VTA took the approval; its failure never undoes the approval.
+ */
+export interface DecideHook {
+  before(approval: VtiApproval): Promise<{ refuse: string } | void> | { refuse: string } | void
+  after(approval: VtiApproval): Promise<void> | void
 }
 
 export interface VtiApproval extends VtaConsentRequest {
@@ -161,6 +178,8 @@ export interface VtiApproval extends VtaConsentRequest {
    * that agent, and the person who asked. The decision goes to that agent, not to this phone's own.
    */
   forAgent?: { agentDid: string; asker: string; stopAsked?: true }
+  /** The consent document's `parentThreadId`, when a string: an HCP consent request names the held request's thread. */
+  parentThreadId?: string
 }
 
 export interface VtaAgentState {
@@ -398,6 +417,8 @@ export interface VtaAgentDeps {
   agentHost?: Pick<AgentHostDeps, 'sleep' | 'now'>
   /** How long to wait between sign-in tries once a host says the agent is ready; tests shorten it. */
   hostSignInRetryMs?: number
+  /** How long a call waits on a sign-in before abandoning it (AGENT_SIGN_IN_DEADLINE_MS); tests shorten it. */
+  signInDeadlineMs?: number
 }
 
 /**
@@ -485,6 +506,21 @@ export const GRANT_CONNECT_DEADLINE_MS = 30000
 export const RESUME_RETRY_DELAYS_MS = [5_000, 15_000, 45_000] as const
 /** How long a background sign-in may take before it counts as a drop and is retried (IN-53). */
 export const SESSION_CONNECT_DEADLINE_MS = 30000
+/**
+ * How long a call that needs the agent's session (`signedIn`) waits on a sign-in before it is abandoned. Signing in
+ * is resolving the mediator, opening the socket, a short drain (2 s), possibly settling a pending key swap (two
+ * probes, each a session open and a hello of up to 20 s) and the hello itself (whoami, which the app gives 30 s):
+ * 30 s for the hello and about 60 s for the rest, well past any normal one. A sign-in that never answered was joined by every later call, for good. Past
+ * this the attempt is let go and its client closed, the call fails as unreachable, and the next call signs in afresh.
+ */
+export const AGENT_SIGN_IN_DEADLINE_MS = 90000
+
+/**
+ * A call that waited at least this long for the agent's session (`signedIn`) says so in the log, with the client it
+ * waited for, by its number only. A room offer's accept on a tester's phone had a 4.1 s gap between two steps that the
+ * queue's own lines could not explain (8SGA-SEZ8, 12-05): this line says whether the wait was here.
+ */
+export const SESSION_WAIT_LOG_MS = 100
 /** How long Unlink waits on the agent to hear it (wake cleared, sessions ended), from when it is told, before it unlinks anyway. */
 export const UNLINK_TELL_DEADLINE_MS = 5000
 /** The most Unlink waits in all, from the tap, whether or not the telling left the phone. */
@@ -580,11 +616,17 @@ export function keepManagerMessage(
   plaintext: DidCommV2PlaintextMessage,
   now: number
 ): { approval: VtiApproval } | { granted: true } | undefined {
-  const body = plaintext.body as { id?: string; type?: string; payload?: VtaConsentRequest } | undefined
+  const body = plaintext.body as
+    | { id?: string; type?: string; parentThreadId?: unknown; payload?: VtaConsentRequest }
+    | undefined
   if (body?.type === VTA_TASK.consentRequest && body.payload?.challenge) {
+    // A payload member named parentThreadId never stands in for the document's.
+    const { parentThreadId: _fromPayload, ...payload } = body.payload
     return {
       approval: {
-        ...body.payload,
+        ...payload,
+        // The document's parentThreadId: an HCP consent request names the held request's thread by it.
+        ...(typeof body.parentThreadId === 'string' ? { parentThreadId: body.parentThreadId } : {}),
         id: String(body.id ?? body.payload.challenge),
         receivedAt: new Date(now).toISOString(),
         status: 'pending',
@@ -621,6 +663,19 @@ export const KEY_FETCH_WAIT_MS = 20_000
 export const LOOK_MAX_MS = 12_000
 
 /**
+ * How many consent requests are kept, in memory only, while this phone's identity at their agent is not known yet (a
+ * start from a notification: the request can come before the sign-in has loaded the identity), or while their agent is
+ * not the current one (a late delivery to the client left when the phone moved on). Past this many, the oldest goes.
+ */
+export const MAX_HELD_CONSENT_REQUESTS = 20
+
+/** Whether a request's own expiry, where it can be read, has passed at `now` (the rule `stillWaiting` uses). */
+function expiredAt(approval: VtiApproval, now: number): boolean {
+  const expiry = Date.parse(String(approval.expiresAt ?? ''))
+  return Number.isFinite(expiry) && expiry <= now
+}
+
+/**
  * Tell an agent this phone is leaving it: stop waking it (`device/set-wake`
  * with no handle), then end its sessions (`auth/revoke-session`, all). Best-
  * effort: a refusal or a silence changes nothing. `sent` runs when the first
@@ -640,7 +695,7 @@ export async function tellAgentLeaving(
 }
 
 /**
- * Whether a Credo agent can be used: Keyring's lock shuts it down
+ * Whether a Credo agent can be used: OpenVTI Keyring's lock shuts it down
  * (`isInitialized` false) until the person unlocks and a new one is handed
  * over. An agent that does not say is taken as up.
  */
@@ -681,13 +736,13 @@ export class AgentAlreadyOnPhone extends Error {
 
 /**
  * The agent being linked serves a community: its own VTC lives there (a
- * full_stack stack). Keyring links only to a person's own agent, so the link
+ * full_stack stack). OpenVTI Keyring links only to a person's own agent, so the link
  * stops before it is saved (Alberto, 10-05: "block it"). Its DID document
  * says nothing (only VTARest), so the agent itself is asked, once signed in.
  */
 export class CommunityAgentRefused extends Error {
   constructor(readonly vtaDid: string) {
-    super("This is a community's agent. Link Keyring to your personal agent instead.")
+    super("This is a community's agent. Link OpenVTI Keyring to your personal agent instead.")
     this.name = 'CommunityAgentRefused'
   }
 }
@@ -722,6 +777,9 @@ export function agentTransition(
   return undefined
 }
 
+/** A sign-in in flight: shared by every caller; `abandon` ends it for all of them with `error`. */
+type SignIn = { client: VtaClient; done: Promise<void>; abandon(error: Error): void }
+
 export class VtaAgentController {
   private state: VtaAgentState = {
     status: 'disconnected',
@@ -733,6 +791,15 @@ export class VtaAgentController {
   }
   private listeners = new Set<Listener>()
   private current?: { client: VtaClient; vtaDid: string; store: VtiIdentityStore; agent: Agent }
+  /**
+   * Consent requests that came before this phone's identity at their agent was known, or through the client of an
+   * agent that is not the current one, by agent and request id, oldest first. In memory only, never stored, and never
+   * shown: each is checked once that agent's sign-in finishes (`releaseHeld`), and listed only if it passes.
+   */
+  private readonly heldRequests = new Map<
+    string,
+    { vtaDid: string; approval: VtiApproval; doc: Record<string, unknown> }
+  >()
   /** A recheck of the phone's clock in flight (recheckPhoneClock). */
   private clockCheck?: Promise<void>
   /** The agent the app handed over at restore; the app builds a new one after every lock. */
@@ -759,9 +826,16 @@ export class VtaAgentController {
   /** The next check of a resumed link that went unanswered: a timer, or a wait for the foreground. */
   private resumeRetry?: { timer?: ReturnType<typeof setTimeout>; subscription?: { remove(): void } }
   private reconnecting = false
-  private opening?: { client: VtaClient; done: Promise<void> }
+  private opening?: SignIn
+  /** Clients whose sign-in was abandoned (`abandonSignIn`): nothing they report moves this phone's state. */
+  private readonly abandonedClients = new WeakSet<VtaClient>()
+  /**
+   * Agents the app shut down at a lock and replaced (`client`, `adoptAgent`). A caller still holding one is given the
+   * client of the agent now in use, never a client of its own: two would be two sessions of this phone's one DID.
+   */
+  private readonly retiredAgents = new WeakSet<Agent>()
   /** The sign-in shared by every caller, and `sessionOpening` with it. */
-  private setOpening(opening: { client: VtaClient; done: Promise<void> } | undefined) {
+  private setOpening(opening: SignIn | undefined) {
     this.opening = opening
     if (Boolean(this.state.sessionOpening) !== Boolean(opening)) this.set({ sessionOpening: Boolean(opening) })
   }
@@ -845,8 +919,11 @@ export class VtaAgentController {
       if (!resumableFailure(next.lastError, { manual: true }))
         void this.forgetTemporaryKey(this.agent, next.lastError.vtaDid)
     }
-    if (event.type === 'linked') this.note('linked')
-    else if (event.type === 'accessRevoked') {
+    if (event.type === 'linked') {
+      this.note('linked')
+      // A new link (a re-pair among them) registers this phone again, whatever was registered before it.
+      if (next.kind === 'linked') dropPresenceRegistration(next.vtaDid)
+    } else if (event.type === 'accessRevoked') {
       this.note('revoked')
       // Seen in a report, not only on screen (IN-350: a refused key read as "didn't answer", and nothing said the
       // link had gone).
@@ -857,6 +934,8 @@ export class VtaAgentController {
         // The phone has lost its agent as surely as by an unlink, and most often because it was lost (a revoke from
         // another device): what it keeps for the agent's identities goes too (unlinkEvent; a2's finding, #1130).
         DeviceEventEmitter.emit(VTA_UNLINKING_EVENT, { vtaDid: next.vtaDid, revoked: true })
+        // What this phone registered with it is forgotten: a link made again registers again.
+        dropPresenceRegistration(next.vtaDid)
         // The session the agent no longer accepts is closed, and no screen reads it as connected (IN-350, run
         // 1022-1822: the link moved to revoked while the status stayed 'connected').
         this.set({ status: 'disconnected' })
@@ -916,12 +995,17 @@ export class VtaAgentController {
     // Never a client built for another agent: after a lock the app makes a new
     // one, and the old one's in-memory keys and session are gone with it.
     if (this.current?.vtaDid === vtaDid && this.current.agent === agent) return this.current.client
+    const previous = this.current
+    if (this.retiredAgents.has(agent) && previous?.vtaDid === vtaDid) return previous.client
     const identityStore = store ?? this.identityStore(agent)
     const breaker = this.breakers.get(vtaDid) ?? new TspReplyBreaker()
     this.breakers.set(vtaDid, breaker)
     const client = new VtaClient(agent, vtaDid, identityStore, {
       breaker,
       onError: (error) => {
+        // An abandoned client (a sign-in given up, or the agent replaced at an unlock): nothing it reports moves
+        // this phone's state.
+        if (this.abandonedClients.has(client)) return
         this.set({ error: error.message })
         // A socket that went away while linked is a drop, not a failure to
         // show: go offline quietly and let the backoff bring it back.
@@ -930,8 +1014,15 @@ export class VtaAgentController {
           this.scheduleReconnect(agent)
         }
       },
-      onInbound: (plaintext) => this.inbound(plaintext),
+      // An abandoned client may still deliver late: none of it reaches the phone. Thrown, so the session does not
+      // acknowledge it and the message stays queued for the client in use.
+      onInbound: (plaintext) => {
+        if (this.abandonedClients.has(client))
+          throw new Error('[VTA] this client was abandoned: the message stays queued')
+        this.inbound(plaintext, vtaDid)
+      },
       onConsentPending: ({ taskType, payloadDigest }) =>
+        this.abandonedClients.has(client) ||
         this.set({
           awaitingConsentFor: taskType,
           awaitingConsentCode: consentMatchCode(payloadDigest),
@@ -939,16 +1030,39 @@ export class VtaAgentController {
           consentNotGiven: undefined,
         }),
       onConsentNotGiven: ({ taskType }) =>
+        this.abandonedClients.has(client) ||
         this.set({
           awaitingConsentFor: undefined,
           awaitingConsentCode: undefined,
           consentNotGiven: { taskType, at: Date.now() },
         }),
-      onStepUp: (request, context) => this.askStepUp(request, context),
+      // A step-up reaching an abandoned client is refused before the person is asked, and no answer is sent: the
+      // client sends nothing when this throws, while any answer other than approve is sent as a denial.
+      onStepUp: (request, context): Promise<'approve' | 'deny'> =>
+        this.abandonedClients.has(client)
+          ? Promise.reject(new Error('[VTA] this client was abandoned: the person is not asked'))
+          : this.askStepUp(request, context),
       onRepliesStalled: (stalled) => {
         if (this.current?.client === client) this.set({ repliesStalled: stalled })
       },
+      onSessionRenewed: () => {
+        if (this.current?.client === client && !this.abandonedClients.has(client)) this.sessionRenewed()
+      },
     })
+    // For an agent already replaced and another agent: never kept, and it moves nothing on the phone.
+    if (this.retiredAgents.has(agent)) {
+      this.abandonedClients.add(client)
+      return client
+    }
+    // The client of the agent before an unlock (a screen's effect can build the new agent's first, before `restore`
+    // hands it over): closed now, with its socket and timers, or it lives on beside this one as a second session of
+    // the phone's DID, and the mediator closes one of the two.
+    if (previous && previous.agent !== agent) {
+      this.retiredAgents.add(previous.agent)
+      this.abandonedClients.add(previous.client)
+      releaseWarn('[VTA] the app replaced its agent: the session of the one before is closed')
+      void previous.client.disconnect().catch(() => undefined)
+    }
     // The client replaced for the agent an unlock handed over keeps what the
     // screen shows: the new session opens quietly behind it.
     const handedOver = (this.current?.agent !== agent ? this.current?.vtaDid : undefined) ?? this.handedOver
@@ -968,6 +1082,7 @@ export class VtaAgentController {
       // never sees the session that is already there.
       if (this.state.status !== 'connected')
         this.set({ status: 'connected', managerDid: client.managerDid, error: undefined })
+      this.releaseHeld(client, vtaDid)
       return
     }
     // One session per client: a screen asking while the app reopens it after
@@ -976,9 +1091,14 @@ export class VtaAgentController {
     // A session reopened behind a connected screen (after an unlock, or a
     // drop) does not take the screen over with "Signing in".
     if (this.state.status !== 'connected') this.set({ status: 'connecting', error: undefined })
-    const done = (async () => {
+    let abandoned = false
+    let giveUp: (error: Error) => void = () => undefined
+    const attempt = (async () => {
       try {
         await client.connect()
+        // Abandoned while it was opening (`abandonSignIn`, or its agent replaced): what opened late is closed, not kept.
+        if (abandoned || this.abandonedClients.has(client))
+          return void (await client.disconnect().catch(() => undefined))
         // Say hello to the VTA so it caches a reply route for this DID. Without a
         // round-trip the VTA has never seen this approver and drops a consent
         // request to it as "no mediator route" (VTI-24). whoami is the cheapest
@@ -996,7 +1116,11 @@ export class VtaAgentController {
             if (clock) this.notePhoneClock(clock)
           }
         )
+        if (abandoned || this.abandonedClients.has(client))
+          return void (await client.disconnect().catch(() => undefined))
         this.set({ status: 'connected', managerDid: client.managerDid, sessionOpenedAt: this.now() })
+        // Signed in: this phone's identity here is known, so what came before it is checked now.
+        this.releaseHeld(client, vtaDid)
         // With a name already shown for the agent, asking it again waits behind the session's first work, with the
         // ask of what it serves (agentLastKnownSwitch.ts). With none, or with the switch off: at once, as before.
         if (isAgentLastKnownOn()) {
@@ -1004,6 +1128,7 @@ export class VtaAgentController {
           this.askBehind(agent, client, vtaDid)
         } else this.learnAgentName(client, vtaDid)
       } catch (error) {
+        if (abandoned || this.abandonedClients.has(client)) throw error
         this.set({ status: 'failed', error: error instanceof Error ? error.message : String(error) })
         // Removed here, for every caller: My Agent's own connect drops the throw, and would otherwise wait for the
         // next presence tick (IN-350). Only while linked (`refused`): a key being enrolled is not on the ACL yet.
@@ -1011,7 +1136,14 @@ export class VtaAgentController {
         throw error
       }
     })()
-    this.setOpening({ client, done })
+    const done = new Promise<void>((resolve, reject) => {
+      giveUp = (error) => {
+        abandoned = true
+        reject(error)
+      }
+      attempt.then(resolve, reject)
+    })
+    this.setOpening({ client, done, abandon: (error) => giveUp(error) })
     try {
       await done
     } finally {
@@ -1212,6 +1344,24 @@ export class VtaAgentController {
   }
 
   /**
+   * Which Trust Task types the agent serves, asked live now, past any kept answer (`servedTypes` gives the kept one at
+   * once). For a check that would otherwise tell the person a task is not served from a list that may be out of date.
+   * The answer is kept as a live ask's is, so a different one moves `servedTypesStamp`. Undefined with no agent linked;
+   * an agent that cannot be asked rejects.
+   */
+  async servedTypesNow(agent: Agent): Promise<string[] | undefined> {
+    const vtaDid = this.agentAddress()
+    if (!vtaDid) return undefined
+    const client = await this.signedIn(agent, vtaDid)
+    const live = await client.supportedTypes()
+    if (live && isAgentLastKnownOn()) {
+      this.servedAskedAgain.add(vtaDid)
+      await this.keepServed(agent, vtaDid, live)
+    }
+    return live
+  }
+
+  /**
    * The agent refused a task of the rooms or polls services. When it refused it as a version or a type it does not
    * serve, an answer kept from an earlier launch is out of date (the agent was changed since): the agent is asked
    * again now, not at the end of the wait. Once per agent per app run, as the wait's own ask is, so an agent that
@@ -1328,6 +1478,8 @@ export class VtaAgentController {
     if (this.retryTimer) clearTimeout(this.retryTimer)
     this.retryTimer = undefined
     this.reconnectAttempt = 0
+    // Requests held for the agent being left are dropped with what was live for it.
+    this.heldRequests.clear()
     await this.reset()
     this.set({
       status: 'disconnected',
@@ -1430,7 +1582,7 @@ export class VtaAgentController {
       const store = this.linkStore(agent)
       const links = (await Promise.resolve(store.list?.()).catch(() => undefined)) ?? []
       const current = () => (this.state.link.kind === 'linked' ? this.state.link.vtaDid : undefined)
-      for (const { vtaDid } of links) {
+      for (const { vtaDid, notFoundAt: storedNotFoundAt } of links) {
         // Asked again before each look: a look takes seconds, and the current agent can change under it.
         if (vtaDid === current()) continue
         const known = this.state.otherRequests?.[vtaDid]
@@ -1443,7 +1595,9 @@ export class VtaAgentController {
         const address = await (this.deps.agentAddress ?? agentAddressOf)(agent, vtaDid).catch(() => 'unknown' as const)
         if (address === 'notFound') {
           const at = this.now()
-          const firstAt = known?.notFoundAt ?? at
+          // The first miss is kept with the link, so the hour's confirmation counts across restarts.
+          const firstAt = known?.notFoundAt ?? storedNotFoundAt ?? at
+          if (firstAt !== storedNotFoundAt) await this.keepOtherNotFoundAt(agent, vtaDid, firstAt)
           const gone = at - firstAt >= AGENT_NOT_FOUND_CONFIRM_MS
           releaseWarn(
             gone
@@ -1467,7 +1621,9 @@ export class VtaAgentController {
           continue
         }
         // Found: an earlier "not found" is forgotten. Unknown (the host did not answer): kept, not confirmed.
-        const notFoundAt = address === 'unknown' ? known?.notFoundAt : undefined
+        const notFoundAt = address === 'unknown' ? (known?.notFoundAt ?? storedNotFoundAt) : undefined
+        if (address !== 'unknown' && storedNotFoundAt !== undefined)
+          await this.keepOtherNotFoundAt(agent, vtaDid, undefined)
         const seen = await this.lookAt(agent, vtaDid)
         const now = this.now()
         const before = this.state.otherRequests?.[vtaDid]?.approvals ?? []
@@ -1488,6 +1644,16 @@ export class VtaAgentController {
       this.looking = undefined
     })
     return this.looking
+  }
+
+  /** Keep (or, undefined, forget) the first "not found" seen for an agent that is not current, with its link. */
+  private async keepOtherNotFoundAt(agent: Agent, vtaDid: string, notFoundAt: number | undefined): Promise<void> {
+    await this.changeLink(agent, vtaDid, (link) => {
+      if (link.notFoundAt === notFoundAt) return undefined
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { notFoundAt: _previous, ...rest } = link
+      return notFoundAt !== undefined ? { ...rest, notFoundAt } : rest
+    }).catch(() => undefined)
   }
 
   /** One look: the requests seen, or undefined when the agent could not be reached. */
@@ -1574,9 +1740,16 @@ export class VtaAgentController {
   async unlinkAgent(agent: Agent, vtaDid: string): Promise<void> {
     // Before anything of it is let go: what the phone keeps for its identities goes with it (unlinkEvent).
     DeviceEventEmitter.emit(VTA_UNLINKING_EVENT, { vtaDid })
+    const pair: UnlinkPair = { token: newUnlinkToken(), vtaDid }
+    DeviceEventEmitter.emit(VTA_UNLINK_BEGUN_EVENT, pair)
+    dropPresenceRegistration(vtaDid)
     const link = this.state.link
-    if ((link.kind === 'linked' || link.kind === 'revoked') && link.vtaDid === vtaDid) return this.unlink(agent)
-    if (this.state.unlinkingOthers?.[vtaDid] === 'unlinking') return
+    if ((link.kind === 'linked' || link.kind === 'revoked') && link.vtaDid === vtaDid)
+      return this.unlink(agent, pair.token)
+    if (this.state.unlinkingOthers?.[vtaDid] === 'unlinking') {
+      DeviceEventEmitter.emit(VTA_UNLINK_OVER_EVENT, pair)
+      return
+    }
     this.markUnlinkingOther(vtaDid, 'unlinking')
     let gone = false
     try {
@@ -1584,6 +1757,7 @@ export class VtaAgentController {
       gone = !this.state.agents?.some((a) => a.vtaDid === vtaDid)
     } finally {
       this.markUnlinkingOther(vtaDid, gone ? undefined : 'failed')
+      DeviceEventEmitter.emit(VTA_UNLINK_OVER_EVENT, pair)
     }
   }
 
@@ -1652,9 +1826,11 @@ export class VtaAgentController {
    */
   private async adoptAgent(agent: Agent): Promise<void> {
     const before = this.agent
-    // Keyring was locked meanwhile: a resumed link's further checks end; its card stays.
+    // OpenVTI Keyring was locked meanwhile: a resumed link's further checks end; its card stays.
     this.cancelResumeRetry()
     this.agent = agent
+    if (before && before !== agent) this.retiredAgents.add(before)
+    this.retiredAgents.delete(agent)
     this.fetchKeysThrough(agent)
     if (this.retryTimer) clearTimeout(this.retryTimer)
     this.retryTimer = undefined
@@ -1741,10 +1917,14 @@ export class VtaAgentController {
    * them back. Never throws; a store that fails to clear is retried at the
    * next unlink, and the phone is unlinked either way.
    */
-  async unlink(agent: Agent): Promise<void> {
+  async unlink(agent: Agent, begun?: string): Promise<void> {
     const vtaDid = this.state.link.kind === 'notLinked' ? undefined : this.state.link.vtaDid
     // Before anything of it is let go: what the phone keeps for its identities goes with it (unlinkEvent).
     DeviceEventEmitter.emit(VTA_UNLINKING_EVENT, { vtaDid })
+    // `begun`: the token of an unlinkAgent that came here, which has said its start already.
+    const pair: UnlinkPair = { token: begun ?? newUnlinkToken(), vtaDid }
+    if (!begun) DeviceEventEmitter.emit(VTA_UNLINK_BEGUN_EVENT, pair)
+    if (vtaDid) dropPresenceRegistration(vtaDid)
     // Every state published until the next agent is up says an unlink is under
     // way, so no screen draws "Link your agent" in between (Phase 1).
     this.set({ unlinking: true })
@@ -1752,6 +1932,7 @@ export class VtaAgentController {
       await this.unlinkCurrent(agent, vtaDid)
     } finally {
       this.set({ unlinking: false })
+      DeviceEventEmitter.emit(VTA_UNLINK_OVER_EVENT, pair)
     }
   }
 
@@ -1999,7 +2180,7 @@ export class VtaAgentController {
     let last: unknown
     for (let attempt = 0; attempt < HOST_SIGN_IN_TRIES; attempt++) {
       if (!live()) throw new AgentHostConnectionError('cancelled')
-      // Keyring locked meanwhile (IN-135): its agent is shut down until the
+      // OpenVTI Keyring locked meanwhile (IN-135): its agent is shut down until the
       // person unlocks, when a new one is handed over. Waiting for it spends
       // no try, and each try signs in with the agent in use now — the one
       // this began with may be shut down for good.
@@ -2392,7 +2573,7 @@ export class VtaAgentController {
   }
 
   /**
-   * Pick a link left part-way back up (IN-135): a sleep, Keyring's lock or a
+   * Pick a link left part-way back up (IN-135): a sleep, OpenVTI Keyring's lock or a
    * restart dropped it, or it failed for a reason that was not a refusal
    * (`resumableFailure`). The same temporary key is shown again — the agent
    * may already hold it — and checked once; the person can check again from
@@ -2970,7 +3151,8 @@ export class VtaAgentController {
       try {
         await client.connect()
       } catch (error) {
-        if (connectFailureRevokes(error)) throw this.refused(error)
+        // Worded as this agent's refusal, and kept to it: the current link is another agent's.
+        if (connectFailureRevokes(error)) throw this.refused(error, vtaDid)
         throw new DeviceActionRefused('unreachable', error instanceof Error ? error.message : String(error))
       }
       return await use(client)
@@ -3025,13 +3207,13 @@ export class VtaAgentController {
       const managerDid = client.managerDid
       if (!managerDid) throw new DeviceActionRefused('notLinked')
       // A rule holds only the exact version it names: write one per version the agent dispatches. Unanswered
-      // (undefined), every version Keyring knows.
+      // (undefined), every version OpenVTI Keyring knows.
       const served = await client.supportedTypes()
       for (let attempt = 0; ; attempt++) {
         try {
           const model = await client.readApprovals()
           if (model.unreadable)
-            throw new DeviceActionRefused('failed', 'the approval rules hold something Keyring cannot read')
+            throw new DeviceActionRefused('failed', 'the approval rules hold something OpenVTI Keyring cannot read')
           const next = withPhoneRule(model, taskType, on, managerDid, served)
           const version = await client.writeApprovals(next, model.version)
           releaseWarn(`[VTI] ask me before: rules written, version ${model.version} → ${version}`)
@@ -3105,7 +3287,7 @@ export class VtaAgentController {
         try {
           const model = await client.readApprovals()
           if (model.unreadable)
-            throw new DeviceActionRefused('failed', 'the approval rules hold something Keyring cannot read')
+            throw new DeviceActionRefused('failed', 'the approval rules hold something OpenVTI Keyring cannot read')
           const next = withTrustedApprovers(model, approvers, keys, served)
           const version = await client.writeApprovals(next, model.version)
           releaseWarn(`[VTI] trusted approvers: rules written, version ${model.version} → ${version}`)
@@ -3506,10 +3688,64 @@ export class VtaAgentController {
     return vtaDid
   }
 
+  /**
+   * Open the session, abandoning a sign-in that has not answered by the deadline (AGENT_SIGN_IN_DEADLINE_MS): every
+   * caller of it fails at once, its client is closed and dropped, and the next call opens a session with a new one.
+   */
+  private async connectWithin(agent: Agent, vtaDid: string): Promise<void> {
+    const began = Date.now()
+    try {
+      await this.connectWithinDeadline(agent, vtaDid)
+    } finally {
+      this.saySessionWait(agent, began)
+    }
+  }
+
+  private async connectWithinDeadline(agent: Agent, vtaDid: string): Promise<void> {
+    const pending = this.connect(agent, vtaDid)
+    const opening = this.opening
+    if (!opening || opening.client !== this.current?.client) return pending
+    const ms = this.deps.signInDeadlineMs ?? AGENT_SIGN_IN_DEADLINE_MS
+    const timer = setTimeout(
+      () => this.abandonSignIn(opening, new Error(`the VTA did not answer: signing in took over ${ms / 1000} s`)),
+      ms
+    )
+    try {
+      await pending
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  /**
+   * A call that waited {@link SESSION_WAIT_LOG_MS} or more for the session: how long, and for which client, by its
+   * number only (VtaClient `logName`). Nothing for a session already open. Wall time, so a test's own clock does not
+   * read as a wait.
+   */
+  private saySessionWait(agent: Agent, began: number): void {
+    const waited = Date.now() - began
+    if (waited < SESSION_WAIT_LOG_MS) return
+    const client = this.current?.client.logName ?? 'no client'
+    agent.config?.logger?.info?.(`[TrustTasks:VtaAgent] a call waited ${waited} ms for the session (${client})`)
+  }
+
+  private abandonSignIn(opening: SignIn, error: Error) {
+    if (this.abandonedClients.has(opening.client)) return
+    this.abandonedClients.add(opening.client)
+    opening.abandon(error)
+    if (this.opening === opening) this.setOpening(undefined)
+    // A session reopened behind a connected screen keeps 'connected' (as in `connect`).
+    if (this.state.status !== 'connected') this.set({ status: 'failed', error: error.message })
+    // The next call builds a client of its own: this one may be stuck inside its own connect, which a second call
+    // on it would only join.
+    if (this.current?.client === opening.client) this.current = undefined
+    void opening.client.disconnect().catch(() => undefined)
+  }
+
   /** The session with the linked agent, opened if it must be. */
   private async signedIn(agent: Agent, vtaDid: string): Promise<VtaClient> {
     try {
-      await this.connect(agent, vtaDid)
+      await this.connectWithin(agent, vtaDid)
     } catch (error) {
       if (connectFailureRevokes(error)) throw this.refused(error)
       throw new DeviceActionRefused('unreachable', error instanceof Error ? error.message : String(error))
@@ -3586,12 +3822,17 @@ export class VtaAgentController {
     if (answer?.ok !== true) throw new OwnerNotConfirmed(answer?.reason ?? 'failed')
   }
 
-  /** An owner act's failure, worded; an agent that no longer knows this phone also moves the link. */
-  private refused(error: unknown): DeviceActionRefused {
+  /**
+   * An owner act's failure, worded; an agent that no longer knows this phone also moves the link, when it is the
+   * linked agent. `from` is the agent whose session refused: a refusal from any other agent leaves the link as it is.
+   * Without `from`, the refusal came from the link's own session.
+   */
+  private refused(error: unknown, from?: string): DeviceActionRefused {
     const refusal = deviceRefusalOf(error)
+    const link = this.state.link
     // Only a working link is ended: while a phone is being linked its key is not on the ACL yet, and a refusal then is
     // the link's own business (not yet granted), never a removal.
-    if (refusal.reason === 'accessRevoked' && this.state.link.kind === 'linked') {
+    if (refusal.reason === 'accessRevoked' && link.kind === 'linked' && (from === undefined || from === link.vtaDid)) {
       this.dispatch({ type: 'accessRevoked', reason: refusal.detail ?? refusal.message })
     }
     return refusal
@@ -3615,6 +3856,10 @@ export class VtaAgentController {
         )
     }
     await this.ensureOnline(given)
+    // Asked again once online: a session that came up meanwhile (a new client, or the client's socket replaced) proves
+    // its socket too. After a return such a socket read open and answered nothing, and nothing had asked it to (report
+    // G6FD-X4NA). The same session, its check still running, is left to finish it.
+    if (this.state.link.kind === 'linked') this.current?.client.checkAlive()
   }
 
   /** The app went to the background: a drop found from now until just after the return is a quiet one. */
@@ -3679,6 +3924,7 @@ export class VtaAgentController {
     this.reconnecting = true
     if (this.retryTimer) clearTimeout(this.retryTimer)
     this.retryTimer = undefined
+    let replacedMeanwhile = false
     try {
       await this.signInWithin(agent, link.vtaDid)
       const tries = this.reconnectAttempt
@@ -3688,12 +3934,19 @@ export class VtaAgentController {
         releaseWarn(
           `[VTA] back online ${Math.round((this.now() - this.droppedAt) / 100) / 10} s after the drop (${tries} ${tries === 1 ? 'retry' : 'retries'})`
         )
+      // Back after a drop: a new client's first session renews nothing it knows of, and is said here.
+      if (this.droppedAt !== undefined) this.sessionRenewed()
       this.droppedAt = undefined
       this.dispatch({ type: 'sessionOpened' })
       void this.noteReached(agent, link.vtaDid)
       void this.holdPersonaKeys(agent, link.vtaDid)
       void this.carryApprovers(agent, link.vtaDid)
     } catch (error) {
+      // Signed in with an agent the app replaced meanwhile (an unlock): its client was closed, which is not a drop.
+      if (this.retiredAgents.has(agent)) {
+        replacedMeanwhile = true
+        return
+      }
       const reason = error instanceof Error ? error.message : String(error)
       if (isUnsettledSwap(error) && error.refusedBoth && (await this.onTemporaryKey(agent, link.vtaDid))) {
         // A first link whose swap answer was lost, and the VTA now refuses
@@ -3718,6 +3971,8 @@ export class VtaAgentController {
       void this.markIfGone(agent, link.vtaDid)
     } finally {
       this.reconnecting = false
+      // The agent now in use signs in: its own ask (`adoptAgent`) found this one running and was dropped.
+      if (replacedMeanwhile && this.agent && this.agent !== agent) void this.ensureOnline(this.agent, { reopen: true })
     }
   }
 
@@ -3820,21 +4075,23 @@ export class VtaAgentController {
    * follows.
    */
   private async signInWithin(agent: Agent, vtaDid: string): Promise<void> {
+    const connecting = this.connect(agent, vtaDid)
+    // This sign-in's own, or the one it joined: `connect` sets it before it first waits. Only that one is let go at
+    // the deadline, never one begun since (the next agent's, after an unlock replaced this one).
+    const mine = this.opening
     let timer: ReturnType<typeof setTimeout> | undefined
     const late = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
         // The sign-in in flight is shared by every caller (`opening`): let it
         // go, or the next attempt would wait on the same one.
-        const stuck = this.opening
-        if (stuck) {
-          this.setOpening(undefined)
-          void stuck.client.disconnect().catch(() => undefined)
-        }
-        reject(new Error(`the VTA did not answer: signing in took over ${SESSION_CONNECT_DEADLINE_MS / 1000} s`))
+        const error = new Error(`the VTA did not answer: signing in took over ${SESSION_CONNECT_DEADLINE_MS / 1000} s`)
+        // Abandoned for everyone sharing it, not only this caller: the others fail now, and its client is closed and dropped.
+        if (mine) this.abandonSignIn(mine, error)
+        reject(error)
       }, SESSION_CONNECT_DEADLINE_MS)
     })
     try {
-      await Promise.race([this.connect(agent, vtaDid), late])
+      await Promise.race([connecting, late])
     } finally {
       clearTimeout(timer)
     }
@@ -3884,6 +4141,29 @@ export class VtaAgentController {
     await current?.client.disconnect().catch(() => undefined)
   }
 
+  /** Who hears that the session to the agent was renewed (`onSessionRenewed`): the rooms service, while one runs. */
+  private readonly sessionRenewals = new Set<() => void>()
+
+  /**
+   * Hear each renewal of the session to the agent: its socket reopened, the session replaced, or the link back after a
+   * drop. Nothing asked on the old socket is sent again, so a room's watch asked there may never be answered, and the
+   * room would wait on it (report 4ATE-SXGE). Returns the way to stop hearing them.
+   */
+  onSessionRenewed(listener: () => void): () => void {
+    this.sessionRenewals.add(listener)
+    return () => this.sessionRenewals.delete(listener)
+  }
+
+  private sessionRenewed(): void {
+    for (const listener of [...this.sessionRenewals]) {
+      try {
+        listener()
+      } catch {
+        /* one listener's failure is not the others' */
+      }
+    }
+  }
+
   /** Who hears a room's change signal (`rooms/keys/changed/0.1`): the rooms service, while one runs. */
   private readonly roomSignals = new Set<(payload: Record<string, unknown>) => void>()
 
@@ -3910,7 +4190,8 @@ export class VtaAgentController {
     return () => this.roomReadMarkerMoves.delete(listener)
   }
 
-  private inbound(plaintext: DidCommV2PlaintextMessage) {
+  /** `fromVtaDid`: the agent whose client the message came through, where that is known. */
+  private inbound(plaintext: DidCommV2PlaintextMessage, fromVtaDid?: string) {
     // The answer to a decision sent to another person's agent is that wait's, never a request.
     if (takeForeignReply(plaintext)) return
     const body = plaintext.body as { type?: unknown; payload?: unknown } | undefined
@@ -3943,8 +4224,23 @@ export class VtaAgentController {
       const { approval } = kept
       if (this.state.approvals.some((a) => a.id === approval.id)) return
       const current = this.current
-      if (!current) return
-      void this.listIfChecked(current, approval, plaintext.body as unknown as Record<string, unknown>)
+      const doc = plaintext.body as unknown as Record<string, unknown>
+      if (!current) {
+        // No client is current (the app is handing over its agent): kept for the agent it came from, until a client
+        // for that agent signs in. From an agent not known, or with no agent handed over, it is dropped as before.
+        if (fromVtaDid && this.agent) this.holdRequest({ vtaDid: fromVtaDid, agent: this.agent }, approval, doc)
+        return
+      }
+      // Through the client of an agent other than the current one (a late delivery to the client left when the phone
+      // moved on): kept for the agent it came from, until a client for that agent signs in, whether or not the current
+      // agent's identity is loaded. The current agent's sign-in does not let it go, and its check is not run on it: it
+      // would refuse a request from another agent, and the request would be lost.
+      if (fromVtaDid && fromVtaDid !== current.vtaDid)
+        return this.holdRequest({ vtaDid: fromVtaDid, agent: current.agent }, approval, doc)
+      // Through the current client (or from a client not known), and this phone's identity at the agent is not loaded
+      // yet (a start from a notification): kept until it is.
+      if (!current.client.managerDid) return this.holdRequest(current, approval, doc)
+      void this.listIfChecked(current, approval, doc)
       return
     }
     if (kept && 'granted' in kept) {
@@ -3955,6 +4251,53 @@ export class VtaAgentController {
         consentNotGiven: undefined,
         ...(taskType ? { consentGranted: { taskType, at: Date.now() } } : {}),
       })
+    }
+  }
+
+  /**
+   * Keep a consent request that came before this phone's identity at its agent was known (or through the client of an
+   * agent that is not the current one), in memory only, until that agent's sign-in finishes (`releaseHeld`). Past
+   * {@link MAX_HELD_CONSENT_REQUESTS} the oldest goes, and one past its own expiry is dropped unshown.
+   */
+  private holdRequest(current: { vtaDid: string; agent: Agent }, approval: VtiApproval, doc: Record<string, unknown>) {
+    const log = current.agent.config?.logger
+    const now = this.now()
+    for (const [key, held] of [...this.heldRequests]) if (expiredAt(held.approval, now)) this.heldRequests.delete(key)
+    if (expiredAt(approval, now)) return
+    const key = `${current.vtaDid}\n${approval.id}`
+    if (this.heldRequests.has(key)) return
+    this.heldRequests.set(key, { vtaDid: current.vtaDid, approval, doc })
+    log?.info?.(
+      "[TrustTasks:VtaAgent] a consent request came before this phone's identity at its agent was known: kept until it is"
+    )
+    while (this.heldRequests.size > MAX_HELD_CONSENT_REQUESTS) {
+      const oldest = this.heldRequests.keys().next().value
+      if (oldest === undefined) break
+      this.heldRequests.delete(oldest)
+      log?.warn?.('[TrustTasks:VtaAgent] too many consent requests waiting for an identity: the oldest is dropped')
+    }
+  }
+
+  /**
+   * The sign-in to `vtaDid` finished and this phone's identity there is known: each request held for that agent is
+   * checked once, as one that came now would be, and the held list lets them go. A request past its own expiry is
+   * dropped unshown. Requests held for another agent stay held: only their own agent's identity can check them.
+   */
+  private releaseHeld(client: VtaClient, vtaDid: string) {
+    const current = this.current
+    if (!current || current.client !== client || current.vtaDid !== vtaDid || !client.managerDid) return
+    const now = this.now()
+    for (const [key, held] of [...this.heldRequests]) {
+      if (held.vtaDid !== vtaDid) continue
+      this.heldRequests.delete(key)
+      if (expiredAt(held.approval, now)) {
+        current.agent.config?.logger?.warn?.(
+          '[TrustTasks:VtaAgent] a consent request expired while it waited for an identity: not shown'
+        )
+        continue
+      }
+      if (this.state.approvals.some((a) => a.id === held.approval.id)) continue
+      void this.listIfChecked(current, held.approval, held.doc)
     }
   }
 
@@ -4032,13 +4375,31 @@ export class VtaAgentController {
     return false
   }
 
+  private readonly decideHooks = new Map<string, DecideHook>()
+
+  /**
+   * Register the hook for consent requests of `taskType` (one per type; a later one replaces an earlier one). Returns
+   * the way to take it away again, which removes it only if it is still the registered one.
+   */
+  registerDecideHook(taskType: string, hook: DecideHook): () => void {
+    this.decideHooks.set(taskType, hook)
+    return () => {
+      if (this.decideHooks.get(taskType) === hook) this.decideHooks.delete(taskType)
+    }
+  }
+
   /**
    * Answer a consent request; the decision is signed by this phone's manager
    * identity. Bounded (al-phone, 10-05: an agent's refusal never came back,
    * and Approve and Deny stayed dimmed): past the deadline the answer counts
    * as not taken, and the request waits to be answered again.
    */
-  async decide(id: string, decision: 'approve' | 'deny', reason?: string): Promise<void> {
+  async decide(
+    id: string,
+    decision: 'approve' | 'deny',
+    reason?: string,
+    options?: { skipHook?: boolean }
+  ): Promise<void> {
     const client = this.current?.client
     const approval = this.state.approvals.find((a) => a.id === id)
     if (!client || !approval) return
@@ -4055,6 +4416,14 @@ export class VtaAgentController {
     // Declining grants nothing and stays one tap. Not confirmed: nothing is
     // sent, and the request still waits — it did not fail.
     if (decision === 'approve') await this.confirmOwner(APPROVE_REASON)
+    // A module that keeps its own record of what it approves (HCP) is asked before the approval and told after it.
+    // A caller that writes the record itself (the scan) passes `skipHook`.
+    const hook = decision === 'approve' && !options?.skipHook ? this.decideHooks.get(approval.taskType) : undefined
+    if (hook) {
+      // Throws when the record cannot be written: nothing is sent, and the request still waits.
+      const verdict = await hook.before(approval)
+      if (verdict && 'refuse' in verdict) return this.decide(id, 'deny', verdict.refuse)
+    }
     try {
       const ms = this.deps.decisionDeadlineMs ?? DECISION_DEADLINE_MS
       const other = approval.forAgent
@@ -4078,6 +4447,16 @@ export class VtaAgentController {
       this.update(id, { status: decision === 'approve' ? 'approved' : 'denied' })
       // What this phone's own agent did; a decision for someone else's agent is not that.
       if (!other) this.note(decision === 'approve' ? 'approved' : 'denied')
+      if (hook) {
+        // The approval stands whatever comes of the record: the hook's own record in flight completes it later.
+        try {
+          await hook.after(approval)
+        } catch (error) {
+          releaseWarn(
+            `[VTI] approved, but the record was not completed (${error instanceof Error ? error.message : error})`
+          )
+        }
+      }
     } catch (error) {
       this.update(id, { status: 'failed', error: error instanceof Error ? error.message : String(error) })
       throw error

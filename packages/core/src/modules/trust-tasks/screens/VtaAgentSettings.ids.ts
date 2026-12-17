@@ -5,6 +5,10 @@ export const VtaAgentSettingsIds = {
   nameInput: 'AgentNameInput',
   nameSave: 'AgentNameSave',
   nameReset: 'AgentNameReset',
+  /** "Your VTA's address", in view without opening Details: the current agent's DID and "Copy address" (12-05). */
+  addressCard: 'AgentAddressCard',
+  address: 'AgentAddress',
+  addressCopy: 'AgentAddressCopy',
   others: 'AgentOthers',
   unlinkOtherCard: 'AgentUnlinkOtherCard',
   unlinkOtherConfirm: 'AgentUnlinkOtherConfirm',
@@ -13,6 +17,8 @@ export const VtaAgentSettingsIds = {
   activity: 'AgentActivity',
   detailsToggle: 'AgentDetailsToggle',
   details: 'AgentDetails',
+  /** Copy, under the agent's address in Details: puts the current agent's DID on the clipboard. */
+  detailsCopyAgent: 'AgentDetailsCopyAgent',
   unlink: 'AgentUnlink',
   unlinkCard: 'AgentUnlinkCard',
   unlinkTitle: 'AgentUnlinkTitle',

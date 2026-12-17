@@ -61,7 +61,7 @@ describe('a did: code from the camera', () => {
 
   it('a link read from itself does not claim to be looking anything up', async () => {
     const { notices, navigate } = await open(
-      `keyring://vti/community?d=${encodeURIComponent(community)}&n=${encodeURIComponent('Lab')}`
+      `openvti://vti/community?d=${encodeURIComponent(community)}&n=${encodeURIComponent('Lab')}`
     )
     expect(notices).toEqual([{ kind: 'opened' }])
     expect(navigate).toHaveBeenCalledWith('VtiJoin')

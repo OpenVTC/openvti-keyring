@@ -30,6 +30,7 @@ import {
 import { isBiometricsActive } from '../../services/keychain'
 import { PersistentStorage } from '../../services/storage'
 import { Preferences } from '../../types/state'
+import { confirmOwner, deviceCanOwn } from '../trust-tasks/module/ownerConfirm'
 import { signVrcWithHardwareKey, isHardwareSigningAvailable, VrcHardwareSignature } from './vrc-hardware-signing'
 
 const LOG_PREFIX = '[VRC:Biometric]'
@@ -119,6 +120,50 @@ export async function sendBiometricStatusNotification(
   }
 }
 
+/** What the sheet answered, as a confirmation's result. Logs it; tells the person when nothing could ask (IN-452). */
+function resultOfSheet(
+  response: BiometricConfirmationResponse,
+  logger: Agent['config']['logger']
+): BiometricConfirmationResult {
+  switch (response.status) {
+    case 'confirmed':
+      logger.info(`${LOG_PREFIX} ✓ Confirmed`)
+      return { success: true, reason: 'confirmed', timestamp: response.timestamp }
+
+    case 'cancelled':
+      logger.info(`${LOG_PREFIX} ✗ Cancelled`)
+      return { success: false, reason: 'cancelled', timestamp: response.timestamp }
+
+    case 'error':
+      logger.error(`${LOG_PREFIX} ✗ Error: ${response.error}`)
+      return {
+        success: false,
+        reason: 'error',
+        error: new Error(response.error || 'Unknown error'),
+        timestamp: response.timestamp,
+      }
+
+    // Nothing asked the person: the action does not go ahead, and the person is told, since every caller
+    // returns quietly on a failed confirm and no one cancelled anything here (IN-452).
+    case 'not_available':
+      logger.info(`${LOG_PREFIX} confirm: nothing could ask, so the action stops`)
+      Toast.show({
+        // ToastType.Error: its module pulls in the theme, which this one must not load.
+        type: 'error',
+        text1: i18next.t('Biometry.ConfirmNobodyAsked'),
+      })
+      return { success: false, reason: 'not_available', timestamp: response.timestamp }
+
+    default:
+      return {
+        success: false,
+        reason: 'error',
+        error: new Error(`Unknown status: ${response.status}`),
+        timestamp: response.timestamp,
+      }
+  }
+}
+
 /**
  * Request biometric confirmation via UI modal.
  * @param agent - Credo agent
@@ -134,13 +179,13 @@ export async function requestBiometricConfirmationWithUI(
   const logger = agent.config.logger
 
   try {
-    // A phone with no Face ID or fingerprint set up confirms with the Keyring PIN too: the step
+    // A phone with no Face ID or fingerprint set up confirms with the OpenVTI Keyring PIN too: the step
     // always confirms, it never goes ahead unasked.
     const biometricsOnPhone = await isBiometricsActive()
 
-    // Keyring's own setting, not the phone's: with Biometric Unlock off the app
+    // OpenVTI Keyring's own setting, not the phone's: with Biometric Unlock off the app
     // has removed the key Face ID or a fingerprint would open, so the sheet asks
-    // for the Keyring PIN. An unread setting tries biometrics, and the sheet
+    // for the OpenVTI Keyring PIN. An unread setting tries biometrics, and the sheet
     // offers the PIN if the key is not there (IN-452).
     let useBiometry: boolean | undefined
     try {
@@ -149,9 +194,10 @@ export async function requestBiometricConfirmationWithUI(
       useBiometry = undefined
     }
     const authMode = !biometricsOnPhone ? 'keyringPinNoBiometrics' : useBiometry === false ? 'keyringPin' : 'biometric'
-    if (authMode === 'keyringPin') logger.info(`${LOG_PREFIX} confirm with the Keyring PIN: Biometric Unlock is off`)
+    if (authMode === 'keyringPin')
+      logger.info(`${LOG_PREFIX} confirm with the OpenVTI Keyring PIN: Biometric Unlock is off`)
     if (authMode === 'keyringPinNoBiometrics') {
-      logger.info(`${LOG_PREFIX} confirm with the Keyring PIN: no biometrics set up on the phone`)
+      logger.info(`${LOG_PREFIX} confirm with the OpenVTI Keyring PIN: no biometrics set up on the phone`)
     }
 
     const response: BiometricConfirmationResponse = await requestBiometricConfirmationUI(
@@ -162,43 +208,7 @@ export async function requestBiometricConfirmationWithUI(
       copy
     )
 
-    switch (response.status) {
-      case 'confirmed':
-        logger.info(`${LOG_PREFIX} ✓ Confirmed`)
-        return { success: true, reason: 'confirmed', timestamp: response.timestamp }
-
-      case 'cancelled':
-        logger.info(`${LOG_PREFIX} ✗ Cancelled`)
-        return { success: false, reason: 'cancelled', timestamp: response.timestamp }
-
-      case 'error':
-        logger.error(`${LOG_PREFIX} ✗ Error: ${response.error}`)
-        return {
-          success: false,
-          reason: 'error',
-          error: new Error(response.error || 'Unknown error'),
-          timestamp: response.timestamp,
-        }
-
-      // Nothing asked the person: the action does not go ahead, and the person is told, since every caller
-      // returns quietly on a failed confirm and no one cancelled anything here (IN-452).
-      case 'not_available':
-        logger.info(`${LOG_PREFIX} confirm: nothing could ask, so the action stops`)
-        Toast.show({
-          // ToastType.Error: its module pulls in the theme, which this one must not load.
-          type: 'error',
-          text1: i18next.t('Biometry.ConfirmNobodyAsked'),
-        })
-        return { success: false, reason: 'not_available', timestamp: response.timestamp }
-
-      default:
-        return {
-          success: false,
-          reason: 'error',
-          error: new Error(`Unknown status: ${response.status}`),
-          timestamp: response.timestamp,
-        }
-    }
+    return resultOfSheet(response, logger)
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error)
     logger.error(`${LOG_PREFIX} ✗ Exception: ${errorMessage}`)
@@ -212,6 +222,66 @@ export async function requestBiometricConfirmationWithUI(
   }
 }
 
+/**
+ * The confirmation an approval asks for, every time: the same sheet as {@link requestBiometricConfirmationWithUI},
+ * saying what is approved in the caller's words, then the phone's own lock (`confirmOwner`: face, fingerprint or the
+ * phone's passcode), the check every agent approval uses.
+ *
+ * - The phone can ask for its lock: the sheet's confirm closes it, then the lock is asked. Only its confirmation is a
+ *   success. A cancel says nothing; a failed check is told, and the action does not go ahead.
+ * - The phone cannot ask for its lock (`deviceCanOwn` false): the sheet asks for the OpenVTI Keyring PIN, typed and checked
+ *   there, as it does on a phone with no biometrics.
+ */
+export async function requestOwnerConfirmationWithUI(
+  agent: Agent,
+  counterpartyName: string,
+  connectionId: string,
+  copy: BiometricConfirmationCopy
+): Promise<BiometricConfirmationResult> {
+  const logger = agent.config.logger
+  try {
+    const phoneCanAsk = await deviceCanOwn()
+    if (!phoneCanAsk)
+      logger.info(`${LOG_PREFIX} confirm with the OpenVTI Keyring PIN: the phone cannot ask for its lock here`)
+    const response: BiometricConfirmationResponse = await requestBiometricConfirmationUI(
+      counterpartyName,
+      connectionId,
+      // The sheet's confirm only closes it when the phone's lock is asked next; otherwise it asks for the PIN.
+      phoneCanAsk,
+      phoneCanAsk ? 'biometric' : 'keyringPinFallback',
+      copy
+    )
+    const sheet = resultOfSheet(response, logger)
+    if (!sheet.success || !phoneCanAsk) return sheet
+
+    const owner = await confirmOwner(copy.title)
+    const timestamp = new Date().toISOString()
+    if (owner?.ok === true) {
+      logger.info(`${LOG_PREFIX} ✓ Confirmed with the phone's lock`)
+      return { success: true, reason: 'confirmed', timestamp }
+    }
+    if (owner?.reason === 'cancelled') {
+      logger.info(`${LOG_PREFIX} ✗ Cancelled at the phone's lock`)
+      return { success: false, reason: 'cancelled', timestamp }
+    }
+    const reason = owner?.reason === 'unavailable' ? 'not_available' : 'error'
+    logger.info(`${LOG_PREFIX} ✗ The phone's lock did not confirm (${owner?.reason ?? 'no answer'})`)
+    Toast.show({
+      type: 'error',
+      text1: i18next.t(reason === 'not_available' ? 'Biometry.ConfirmNobodyAsked' : 'CreateAgent.NotConfirmed'),
+    })
+    return { success: false, reason, timestamp }
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : String(error)
+    logger.error(`${LOG_PREFIX} ✗ Exception: ${errorMessage}`)
+    return {
+      success: false,
+      reason: 'error',
+      error: error instanceof Error ? error : new Error(errorMessage),
+      timestamp: new Date().toISOString(),
+    }
+  }
+}
 /**
  * Request biometric confirmation with hardware signing.
  *

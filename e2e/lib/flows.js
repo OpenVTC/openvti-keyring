@@ -245,7 +245,7 @@ export async function pickRCardPhoto(driver) {
     // of label casing/localization, so prefer that.
     try {
       const cropButton = driver.$(
-        'android=new UiSelector().resourceId("asml.bkc.harvard.wallet:id/crop_image_menu_crop")'
+        'android=new UiSelector().resourceId("org.openvti.keyring:id/crop_image_menu_crop")'
       );
       if (await cropButton.isExisting()) {
         await cropButton.click();
@@ -742,7 +742,7 @@ export async function enableDidCommV2(driver) {
 /**
  * Make sure the "wallet mailbox" developer setting is on (ON by default since
  * build 282, wallet #996): at agent start the wallet opens one mailbox at
- * Keyring's mailbox mediator (the build's MAILBOX_MEDIATOR_DID; blank in Test
+ * OpenVTI Keyring's mailbox mediator (the build's MAILBOX_MEDIATOR_DID; blank in Test
  * and OTA-gate builds, which open nothing) and mints its out-of-band/2.0
  * invitations through it. assertWalletMailboxOpen reads the open from the log.
  */
@@ -1146,7 +1146,7 @@ export async function shareLinkFromSheet(driver) {
 
 /** On the receiving wallet: open scan → paste URL → connect. */
 /**
- * Bring Keyring back to the foreground if something else took the screen —
+ * Bring OpenVTI Keyring back to the foreground if something else took the screen —
  * on an attended real-device run a tapped notification opened Mail mid-paste
  * and cost the run (iPhone, 2026-09-15). XCUITest app state 4 = foreground.
  * Returns whether it had to.
@@ -1156,7 +1156,7 @@ export async function ensureAppForeground(driver) {
   try {
     const state = await driver.queryAppState(APP_ID);
     if (state === 4) return false;
-    console.log(`[e2e] ${driver.e2ePlatform}: Keyring was not in the foreground (state ${state}) — reactivating`);
+    console.log(`[e2e] ${driver.e2ePlatform}: OpenVTI Keyring was not in the foreground (state ${state}) — reactivating`);
     await driver.activateApp(APP_ID);
     await sleep(3000);
     await unlockIfLocked(driver);
@@ -1320,7 +1320,7 @@ async function dumpConnectStrategyError(driver) {
 /**
  * The confirm sheet a signing act asks before it goes ahead (join, invitation, vetting step, room offer). See
  * lib/confirmSheet.js for what it can ask.
- * - It asks for the Keyring PIN (every emulator and simulator from bifold #937 on, since they have no biometrics,
+ * - It asks for the OpenVTI Keyring PIN (every emulator and simulator from bifold #937 on, since they have no biometrics,
  *   and a phone with Biometric Unlock off): the run's PIN is typed.
  * - It asks for the phone's biometrics (a real device): Confirm is tapped and the OS prompt is handed to the operator.
  * - With no sheet, nothing happens.
@@ -2033,7 +2033,7 @@ export async function startIosLogCapture(driver, deviceUdid) {
     "xcrun",
     [
       "simctl", "spawn", sim, "log", "stream", "--level", "info", "--style", "compact",
-      "--predicate", 'process == "KeyRing" AND subsystem == "com.facebook.react.log"',
+      "--predicate", 'process == "OpenVTIKeyring" AND subsystem == "com.facebook.react.log"',
     ],
     { stdio: ["ignore", fd, fd] }
   );
@@ -2070,7 +2070,7 @@ async function startIosDeviceLogCapture(driver, udid) {
     const parts = (partial + chunk.toString()).split("\n");
     partial = parts.pop();
     for (const line of parts) {
-      if (/^[A-Z][a-z]{2} +\d+ \d\d:\d\d:\d\d/.test(line)) keeping = /\bKeyRing\(KeyRing/.test(line);
+      if (/^[A-Z][a-z]{2} +\d+ \d\d:\d\d:\d\d/.test(line)) keeping = /\bOpenVTIKeyring\(OpenVTIKeyring/.test(line);
       if (keeping) out.write(line + "\n");
     }
   });
@@ -2153,7 +2153,7 @@ export async function assertTspOverDidCommV2Markers(driver, timeout = 90000) {
 
 /**
  * The wallet-mailbox marker: at agent start the wallet opened its mailbox at
- * Keyring's mailbox mediator and turned forwarding on
+ * OpenVTI Keyring's mailbox mediator and turned forwarding on
  * ([TrustTasks:WalletMailbox] forwarding on for <mailbox DID> at <mediator>).
  * Proves the v2 exchange that follows routes through the mailbox (the
  * invitation carries the mailbox as its service) rather than unmediated.
@@ -2486,7 +2486,7 @@ export async function leaveCommunityInApp(driver, { allowInProgress = false } = 
   // A LINKED phone lands on the agent home (keyring-bifold's one-agent
   // screen): it has no operator panel at all, so read the home directly.
   // AgentSeat is always there on it, and says what the phone is.
-  await (await waitForTestId(driver, "MyAgent", 30000)).click()
+  await openMyVta(driver, 30000)
   await sleep(2000)
   // AgentSeat is the one-agent screen's line; a build before it shows the
   // agent home without it, and cannot show AgentContinueVetting either.
@@ -2672,6 +2672,48 @@ export async function pasteLinkFromHome(driver, link) {
 }
 
 /**
+ * Open My VTA: the Settings tab, then its "My VTA" row (MyVtaRow). With agent
+ * connect on in every build (2026-12-02) the My Agent tab opens AI agents, and
+ * the VTA's screens live here (§7.8). This stands in for the old tap on the My
+ * Agent tab and does what that tap did: it lands on the VTA stack's FIRST
+ * screen (the link panel with no VTA, which hands over to Your agent once
+ * linked), even from inside that stack. From the Settings root that is the two
+ * taps. When Settings' stack is already deep in My VTA, the Settings tap
+ * either pops it to the Settings root (Settings was the focused tab: React
+ * Navigation pops a focused tab's stack to top on a re-tap), or shows the deep
+ * screen (another tab was focused); then MyVtaRow is not there, and a second
+ * tap of the now-focused tab pops to the root. Returns once the row's screen
+ * has opened (MyVtaRow gone); it waits for no VTA id, as callers wait for
+ * what they need.
+ */
+export async function openMyVta(driver, timeoutMs = 30000) {
+  await tapTestId(driver, "Settings", timeoutMs);
+  if (!(await existsTestId(driver, "MyVtaRow", 3000))) await tapTestId(driver, "Settings", timeoutMs);
+  await tapTestId(driver, "MyVtaRow", timeoutMs);
+  const until = Date.now() + timeoutMs;
+  while (await byTestId(driver, "MyVtaRow").isDisplayed().catch(() => false)) {
+    if (Date.now() > until) throw new Error(`[${deviceTag(driver)}] tapped MyVtaRow, and Settings still shows it after ${timeoutMs} ms: My VTA did not open`);
+    await sleep(250);
+  }
+}
+
+/**
+ * Whether the AI agents screen is on screen: the My Agent tab's first screen. Requests lives in the My Agent tab,
+ * where the tab's badge counts what waits, so Back from Requests lands here, not on Your agent. My VTA's Requests
+ * card and banner open that same Requests screen, so they switch to the My Agent tab. The screen shows its
+ * "Connect an agent" button once its list is drawn, and its loading view while it still asks the VTA which lists
+ * it serves.
+ */
+export async function onAiAgents(driver, timeoutMs = 8000) {
+  const until = Date.now() + timeoutMs;
+  while (Date.now() < until) {
+    if (await existsTestId(driver, "AgentListConnect", 500)) return true;
+    if (await existsTestId(driver, "AiAgentsChecking", 500)) return true;
+  }
+  return false;
+}
+
+/**
  * Tap the My Agent tab and land on the OPERATOR PANEL — the screen that
  * carries the `MyAgent*` ids.
  *
@@ -2707,7 +2749,7 @@ export async function openMyAgentSurface(driver) {
 }
 
 export async function openMyAgentPanel(driver) {
-  await (await waitForTestId(driver, "MyAgent", 30000)).click()
+  await openMyVta(driver, 30000)
   await sleep(2500)
   // "No AgentOpenCommunities" is NOT proof of being on the panel — it is also
   // what a linked phone looks like once that button goes away (keyring-bifold
@@ -2738,7 +2780,7 @@ export async function openMyAgentPanel(driver) {
 
 /**
  * After "Linked ✓" → Continue, a build with #10 names this phone and opens the
- * one-time offer when the agent lists another Keyring phone (keyring-bifold
+ * one-time offer when the agent lists another OpenVTI Keyring phone (keyring-bifold
  * #174). Pass it with Done, which keeps every phone: never Remove. A runner
  * agent's other phones can be a peer's live run, and Remove would wipe them.
  * Older builds, and agents with no other phone, go straight on; answers

@@ -45,7 +45,7 @@ const note = (body: string, over: Partial<Note> = {}): Note => ({
 const me = { did: 'did:peer:me', identityWords: 'negative-weird' }
 
 describe('a record as a post', () => {
-  // From 277.8 Keyring writes a post's words as the body; the posts written before stay readable (IN-447).
+  // From 277.8 OpenVTI Keyring writes a post's words as the body; the posts written before stay readable (IN-447).
   test('a post written before 277.8 and one written after read as the same words', () => {
     const before = postOf(note(message('See you Thursday.')), me)
     const after = postOf(note('See you Thursday.'), me)
@@ -106,6 +106,12 @@ describe('a record as a post', () => {
     expect(chatMessageText('')).toBeUndefined()
     expect(chatMessageText('null')).toBeUndefined()
     expect(chatMessageText(message('hi'))).toBe('hi')
+  })
+
+  // The agent chat accepts an agent's opaque id for now (useAgentChat); a room stays strict.
+  test('chatMessageText is undefined for a message whose id is not a ULID, even one an agent chat would take', () => {
+    const body = JSON.parse(message('hi')) as Record<string, unknown>
+    expect(chatMessageText(JSON.stringify({ ...body, eventId: 'q3Xh-9_aZb2LmN0pQrStUv' }))).toBeUndefined()
   })
 })
 

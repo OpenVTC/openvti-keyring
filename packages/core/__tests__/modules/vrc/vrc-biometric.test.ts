@@ -421,9 +421,9 @@ describe('VRC Biometric Confirmation', () => {
   })
 
   describe('requestBiometricConfirmationWithUI', () => {
-    // IN-452: with Biometric Unlock off in Keyring the app has removed the key Face ID would open.
+    // IN-452: with Biometric Unlock off in OpenVTI Keyring the app has removed the key Face ID would open.
     it.each([
-      ['Biometric Unlock off in Keyring', { useBiometry: false }, 'keyringPin'],
+      ['Biometric Unlock off in OpenVTI Keyring', { useBiometry: false }, 'keyringPin'],
       ['Biometric Unlock on', { useBiometry: true }, 'biometric'],
       ['no setting stored', undefined, 'biometric'],
     ])('asks the sheet for the right way to confirm with %s', async (_label, prefs, mode) => {
@@ -455,13 +455,13 @@ describe('VRC Biometric Confirmation', () => {
       await requestBiometricConfirmationWithUI(mockAgent, counterpartyName, connectionId)
 
       const lines = JSON.stringify(mockAgent.config.logger.info.mock.calls)
-      expect(lines).toContain('Keyring PIN')
+      expect(lines).toContain('OpenVTI Keyring PIN')
       expect(lines).not.toContain(counterpartyName)
       expect(lines).not.toContain(connectionId)
     })
 
-    // A phone with no biometrics set up used to go ahead with no confirm at all: it asks for the Keyring PIN now.
-    it('a phone with no biometrics set up still confirms, with the Keyring PIN', async () => {
+    // A phone with no biometrics set up used to go ahead with no confirm at all: it asks for the OpenVTI Keyring PIN now.
+    it('a phone with no biometrics set up still confirms, with the OpenVTI Keyring PIN', async () => {
       mockIsBiometricsActive.mockResolvedValue(false)
       mockFetchPreferences.mockResolvedValue({ useBiometry: true })
       mockRequestBiometricConfirmationUI.mockResolvedValue({ status: 'confirmed', timestamp: 't' })

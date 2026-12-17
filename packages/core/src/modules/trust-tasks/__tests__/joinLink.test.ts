@@ -137,7 +137,7 @@ describe('which links may carry a join code', () => {
       // Not https: a link asked in the clear is not asked.
       'http://vtc.example.org/?iuv=1&_oobid=abc',
       community,
-      'keyring://vti/community?d=did%3Awebvh%3AQmCommunity%3Avtc.example.org',
+      'openvti://vti/community?d=did%3Awebvh%3AQmCommunity%3Avtc.example.org',
     ]) {
       expect(joinLinkShape(link)).toBeUndefined()
     }
@@ -187,7 +187,7 @@ describe('reading an invitation as a join code', () => {
     expect(readJoinInvitation(invitation({ expires_time: 'tomorrow' }), NOW)).toMatchObject({ kind: 'join' })
   })
 
-  it('a join code from anything but a did:webvh or did:webs is a join code Keyring cannot use, never a contact', () => {
+  it('a join code from anything but a did:webvh or did:webs is a join code OpenVTI Keyring cannot use, never a contact', () => {
     for (const from of [
       'did:peer:2.Ez6LSabc',
       'did:key:z6MkswwZ',

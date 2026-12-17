@@ -1,6 +1,6 @@
 # Release flow — from a feature branch to testers' phones
 
-**Roadmap epic:** [keyring-wallet#693](https://github.com/berkmancenter/keyring-wallet/issues/693)
+**Roadmap epic:** [openvti-keyring#693](https://github.com/berkmancenter/keyring-wallet/issues/693)
 
 **Scope.** How a change travels from a branch to a device: the branches that
 exist and what each is for, the three delivery channels and the store track
@@ -12,7 +12,7 @@ listings: the top channel **is** TestFlight external testing and Play open
 testing (§3).
 
 **Relation to other work.** The credential migration — getting the signing and
-publishing secrets into `berkmancenter/keyring-wallet` after the move from the
+publishing secrets into `OpenVTC/openvti-keyring` after the move from the
 private repository — is a prerequisite for §3's staging and release channels and
 is tracked in a private operations document (it names infrastructure), not
 here. The OpenVTC and locality plans are unaffected: they ride on this flow,
@@ -22,7 +22,7 @@ they do not change it.
 
 | Companion | Contents |
 |---|---|
-| [2026-08-21-al.md](./release-flow-plan/2026-08-21-al.md) | The evidence this plan is built on — how the team actually worked in `AdvancedIdentity` (epic branches, the months-open deploy PR, a dead `main`) and in `keyring-wallet` since April; the decisions taken on 2026-08-21 (channels, approvers, review rule, name); and the rejected `development`-branch and build-on-PR-to-staging positions, with the reasons they fail |
+| [2026-08-21-al.md](./release-flow-plan/2026-08-21-al.md) | The evidence this plan is built on — how the team actually worked in `AdvancedIdentity` (epic branches, the months-open deploy PR, a dead `main`) and in `openvti-keyring` since April; the decisions taken on 2026-08-21 (channels, approvers, review rule, name); and the rejected `development`-branch and build-on-PR-to-staging positions, with the reasons they fail |
 
 ---
 
@@ -101,14 +101,14 @@ protocol already works by PR.
 **Short-lived branches** — `feat/`, `fix/`, `docs/`, `plan/`, `chore/`,
 `hotfix/`. One purpose, one PR, deleted on merge. When a change touches
 `bifold/packages/*`, the branch has a **paired branch of the same name** in
-`keyring-bifold`; the bifold PR merges first, and the keyring-wallet PR is the
+`keyring-bifold`; the bifold PR merges first, and the openvti-keyring PR is the
 one that bumps the submodule pointer (§5). Stacked PRs are fine; a branch that
 is open for weeks is not wrong, but it rebases onto `main` rather than
 collecting merges from elsewhere.
 
 **`staging`** — a pointer, not a branch you work on. `git push origin
 main:staging` moves it to what internal testers should have; only the
-`keyring-releasers` team (Alberto, Brendan) can move it (§6). Its ruleset
+`openvti-keyring-releasers` team (Alberto, Brendan) can move it (§6). Its ruleset
 forbids force-push and deletion and requires linear history, so it can only
 ever be fast-forwarded; a hotfix never lands here first (§4). A ruleset cannot
 stop someone committing a single new commit directly on it, so the staging
@@ -227,13 +227,13 @@ testers and external testers converge.
 `bifold/` is pinned by commit, and the pin is the pointer — there is no
 bifold-side `staging` or release branch. The rule that keeps it honest:
 
-> A keyring-wallet PR may only move the submodule to a commit that is
+> A openvti-keyring PR may only move the submodule to a commit that is
 > reachable from `keyring-bifold:main`.
 
 `quality.yml` enforces it (`git -C bifold merge-base --is-ancestor HEAD
 origin/main`), so a PR that points at a feature branch of bifold fails until
 the paired bifold PR has merged. Bifold commits keep their own conventions
-(`Signed-off-by`, SSH-signed). Tags in keyring-wallet pin bifold implicitly
+(`Signed-off-by`, SSH-signed). Tags in openvti-keyring pin bifold implicitly
 through the pointer; a bifold tag is not needed for a release.
 
 ## 6. What GitHub enforces
@@ -243,9 +243,9 @@ Owner in brackets; the repository admins are `bcisgit` and `bmiller59`.
 | Rule | Mechanism | Status |
 |---|---|---|
 | `main`: PR required, **1 approval**, Code Quality checks required, no force-push, no deletion | ruleset `Main` (extend the existing one) | **blocked on an admin** |
-| **Who can deploy**: an org team `keyring-releasers` = Alberto + Brendan | team; named as the bypass actor in the two rules below and as the reviewers of `production` | blocked on an admin |
-| `staging`: updates restricted to `keyring-releasers`; linear history, no force-push, no deletion | ruleset `Staging` | blocked on an admin |
-| Tags `v*`: creation restricted to `keyring-releasers`; no update, no deletion | tag ruleset | blocked on an admin |
+| **Who can deploy**: an org team `openvti-keyring-releasers` = Alberto + Brendan | team; named as the bypass actor in the two rules below and as the reviewers of `production` | blocked on an admin |
+| `staging`: updates restricted to `openvti-keyring-releasers`; linear history, no force-push, no deletion | ruleset `Staging` | blocked on an admin |
+| Tags `v*`: creation restricted to `openvti-keyring-releasers`; no update, no deletion | tag ruleset | blocked on an admin |
 | **Signing and publishing secrets live in environments, not at repository level**: `internal` (staging channel; deployment policy `staging` + `v*` + the preview dispatch) and `production` (release channel; `v*` only). A job only receives them by declaring the environment, and only on an admitted ref | environment secrets + deployment branch/tag policies | blocked on an admin (environments), Alberto (moving the values) |
 | `production` environment: **required reviewers Alberto and Brendan**; only `v*` refs may deploy | environment protection rules | blocked on an admin |
 | `development` environment: the witness dev server variables and key | environment | blocked on an admin |
@@ -282,7 +282,7 @@ is part of the deliverable, written in the same form as
   `MIN_BUILD_NUMBER`, check the bifold pointer, watch a run, what each
   failure step usually means.
 - **Drafts the release.** Given "cut a release", it reads `git log
-  <last-tag>..main` in keyring-wallet *and* in bifold across the pointer
+  <last-tag>..main` in openvti-keyring *and* in bifold across the pointer
   move, groups the conventional-commit subjects into keep-a-changelog
   sections (Added / Changed / Fixed / Security), proposes the semver bump
   from the types, and writes the `CHANGELOG.md` entry and the `release:`
@@ -321,7 +321,7 @@ constraints, not history; the history is in the companion.
   need behind it, "put unfinished work on a phone", is served by the dev
   channel building any `ref`, at no governance cost.
 - **No epic branches, no long-lived release branches.** Every long-lived
-  branch here is two long-lived branches (keyring-wallet + keyring-bifold)
+  branch here is two long-lived branches (openvti-keyring + keyring-bifold)
   and a pointer between them to keep consistent; the cost doubles and the
   ancestor rule in §5 stops being checkable. A stabilisation window, if one is
   ever needed, is a short-lived `release/x.y` that is tagged and deleted.
@@ -357,7 +357,7 @@ in parallel; 0 is the only one blocked on someone else.
 
 | # | Phase | Owner | Done when |
 |---|---|---|---|
-| 0 | **Governance** — team `keyring-releasers`; rulesets for `main`, `staging`, `v*`; environments `internal`, `production` (reviewers Alberto + Brendan, `v*` only) and `development`; `MEDIATOR_URL` and `RELEASERS` as repository variables | admin, from a checklist we hand over | `gh api repos/berkmancenter/keyring-wallet/rulesets` shows the three with the team as bypass actor; the three environments exist with their policies; a test PR without approval cannot merge; a non-releaser's push to `staging` is rejected |
+| 0 | **Governance** — team `openvti-keyring-releasers`; rulesets for `main`, `staging`, `v*`; environments `internal`, `production` (reviewers Alberto + Brendan, `v*` only) and `development`; `MEDIATOR_URL` and `RELEASERS` as repository variables | admin, from a checklist we hand over | `gh api repos/OpenVTC/openvti-keyring/rulesets` shows the three with the team as bypass actor; the three environments exist with their policies; a test PR without approval cannot merge; a non-releaser's push to `staging` is rejected |
 | 1 | **Credentials** — the private migration document, with the values set as **environment** secrets on `internal` and `production` | Alberto (+ admin for the Apple/Google halves) | a `staging` push reaches the TestFlight internal group and the Play internal track; `gh secret list` at repository level shows nothing store-related |
 | 2 | **One workflow, three channels** — `mobile.yml` replaces `staging.yaml`: `channel` (dev/staging/release) from the trigger; dev builds on dispatch/label with no secrets; staging-is-on-`main` pre-check (skipped for previews, which stamp the branch); `RELEASERS` actor check on preview dispatch; `MIN_BUILD_NUMBER` raised; fail-fast secrets check; iOS version suffix stripped; `BIFOLD_REPO_TOKEN` removed; `staging-v*` tag + Slack kept | Alberto | a dev dispatch on a feature branch yields an APK and a simulator build as artifacts; a `staging` push ships both apps; a `staging` pointing off-`main` fails before building; build numbers from a dev run and a staging run are distinct and increasing |
 | 3 | **Release channel** — tag `v*` → ancestor-of-`main` check → `production` approval → **promote** the staging build (TestFlight external group; Play internal → open testing), rebuild-and-upload only when none exists; CHANGELOG section lifted into both stores' release notes | Alberto | `v0.2.0` is installable from the TestFlight public link and the Play open-testing URL with the **same build number** internal testers had; a tag on a non-`main` commit fails before doing anything; the rebuild path is exercised once on purpose |

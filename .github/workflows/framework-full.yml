@@ -80,8 +80,8 @@ jobs:
         run: |
           case "$PART" in
             core\ *) yarn workspace @bifold/core run coverage --ci --shard="${PART#core }" ;;
-            # The root (keyring-wallet) and the app are workspaces of the same install, not the framework's suites.
-            *) yarn workspaces foreach --all --topological-dev --exclude keyring-wallet --exclude keyring-wallet-mobile-app --exclude @bifold/core run coverage --ci ;;
+            # The root (openvti-keyring) and the app are workspaces of the same install, not the framework's suites.
+            *) yarn workspaces foreach --all --topological-dev --exclude openvti-keyring --exclude openvti-keyring-mobile-app --exclude @bifold/core run coverage --ci ;;
           esac
 
   full:

@@ -27,7 +27,7 @@ import { makeDriver } from "./lib/keyringRoles.js";
 import { createRows } from "./lib/rows.js";
 import { crashRolledBack, servedPattern } from "./lib/otaEvidence.js";
 
-const BID = process.env.E2E_APP_ID || "asml.bkc.harvard.wallet";
+const BID = process.env.E2E_APP_ID || "org.openvti.keyring";
 const PLATFORM = process.env.PLATFORM === "android" ? "android" : "ios";
 const CTL = process.env.OTA_CTL || "e2e/gate/ci/ota-ctl.sh";
 const run = promisify(execFile);

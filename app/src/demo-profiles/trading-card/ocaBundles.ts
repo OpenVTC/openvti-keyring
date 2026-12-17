@@ -17,7 +17,7 @@ const meta: IMetaOverlayData = {
   language: 'en',
   name: 'Collector Card',
   description: 'A card someone handed you in person',
-  issuer: 'Keyring Trading Cards',
+  issuer: 'OpenVTI Keyring Trading Cards',
   issuer_description: '',
   issuer_url: '',
   credential_help_text: '',

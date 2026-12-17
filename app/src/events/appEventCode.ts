@@ -1,7 +1,7 @@
 /**
  * Stable, machine-readable event codes attached to AppErrors.
  *
- * Ported from bc-wallet-mobile (trimmed to the codes Keyring uses — the
+ * Ported from bc-wallet-mobile (trimmed to the codes OpenVTI Keyring uses — the
  * upstream file also carries ~150 BCSC/IAS-specific codes we dropped).
  * Codes are snake_case strings so they stay greppable in remote logs.
  */

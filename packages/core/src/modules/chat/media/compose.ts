@@ -67,7 +67,7 @@ export interface PhotoSendHooks {
 }
 
 export interface PhotoSendOptions {
-  /** "📷 Photo — update Keyring to see it", in this phone's language, for a contact without chat. */
+  /** "📷 Photo — update OpenVTI Keyring to see it", in this phone's language, for a contact without chat. */
   fallbackText: string
   /** Asked before a GIF goes, since it is sent as it is; resolves true to send it. */
   confirmGif: () => Promise<boolean>

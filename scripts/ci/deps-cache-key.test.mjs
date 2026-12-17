@@ -36,7 +36,10 @@ function cacheSteps(file) {
 
 test('the two steps that save the dependency cache name the same paths and the same key', () => {
   const steps = ['framework-full.yml', 'framework.yml'].flatMap(cacheSteps)
-  assert.deepEqual(steps.map((s) => s.file), ['framework-full.yml', 'framework.yml'])
+  // framework-full saves the entry once; framework.yml restores it in each job that installs (one on main, more on
+  // feat/agent-connect). Every one of them must name the same key and paths.
+  assert.equal(steps.filter((s) => s.file === 'framework-full.yml').length, 1)
+  assert.ok(steps.some((s) => s.file === 'framework.yml'), 'framework.yml names the dependency cache')
   for (const step of steps) {
     const where = `${step.file}:${step.line}`
     assert.equal(step.key, steps[0].key, where)

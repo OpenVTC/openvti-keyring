@@ -1,11 +1,11 @@
 // node --test scripts/ci/link-schemes.test.mjs
 //
-// The link schemes Keyring tells each phone it opens, so that a link tapped outside the app is handed to it. They are
+// The link schemes OpenVTI Keyring tells each phone it opens, so that a link tapped outside the app is handed to it. They are
 // registered twice, by hand: in the iOS Info.plist (CFBundleURLSchemes) and in the Android manifest (the VIEW
-// intent-filter's <data android:scheme>). A scheme in one and not the other opens Keyring on half the phones, and
+// intent-filter's <data android:scheme>). A scheme in one and not the other opens OpenVTI Keyring on half the phones, and
 // nothing says so until someone taps the link. Both lists are held to the same set here.
 //
-// A scheme is only the hand-over: what Keyring does with the link is in bifold (routeKeyringAgentLink).
+// A scheme is only the hand-over: what OpenVTI Keyring does with the link is in bifold (routeKeyringAgentLink).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -22,7 +22,7 @@ const iosSchemes = () =>
     .flatMap(([, list]) => [...list.matchAll(/<string>([^<]+)<\/string>/g)].map(([, scheme]) => scheme))
     .sort();
 
-/** The body of each intent-filter: what Keyring opens. The <queries> block, what it asks about, is not read. */
+/** The body of each intent-filter: what OpenVTI Keyring opens. The <queries> block, what it asks about, is not read. */
 const filters = () => [...manifest.matchAll(/<intent-filter[^>]*>([\s\S]*?)<\/intent-filter>/g)].map(([, body]) => body);
 const dataOf = (body) => [...body.matchAll(/<data\s+([^>]*?)\/>/g)].map(([, attributes]) => attributes);
 
@@ -32,9 +32,9 @@ const androidSchemes = () =>
     .filter((scheme) => scheme && scheme !== 'https')
     .sort();
 
-const EXPECTED = ['did', 'didcomm', 'keyring', 'openid-credential-offer', 'vetting-ticket', 'web+interaction'];
+const EXPECTED = ['did', 'didcomm', 'openid-credential-offer', 'openvti', 'vetting-ticket', 'web+interaction'];
 
-test('iOS registers exactly the link schemes Keyring opens', () => {
+test('iOS registers exactly the link schemes OpenVTI Keyring opens', () => {
   assert.deepEqual(iosSchemes(), EXPECTED);
 });
 
@@ -52,8 +52,8 @@ test('web+interaction is registered as written: lower case, no slashes, in a bro
 });
 
 test('control: the reads find what is known to be there, and a scheme nobody registered is in neither', () => {
-  assert.ok(iosSchemes().includes('keyring'));
-  assert.ok(androidSchemes().includes('keyring'));
+  assert.ok(iosSchemes().includes('openvti'));
+  assert.ok(androidSchemes().includes('openvti'));
   assert.ok(!iosSchemes().includes('interaction'));
   assert.ok(!androidSchemes().includes('interaction'));
   // https is opened for named hosts only (the invitation links), never as a whole scheme.

@@ -2,8 +2,8 @@
  * Keep the agent's wake channel in step with the phone's notification
  * permission.
  *
- * A person can block Keyring's notifications in the phone's own Settings
- * while Keyring's switch stays on. The agent then still holds a wake channel
+ * A person can block OpenVTI Keyring's notifications in the phone's own Settings
+ * while OpenVTI Keyring's switch stays on. The agent then still holds a wake channel
  * for this phone, and every wake is spent at Apple or Google and dropped on the
  * phone (measured on an iPhone 11 with TestFlight 235: delivered, then
  * "Saving notification: NO"). So, at launch and whenever the app comes back to
@@ -13,7 +13,7 @@
  *   that it was cleared for this reason;
  * - permission granted again after that: make the phone wakeable again.
  *
- * Keyring's own switch is left as the person set it: it says what they want,
+ * OpenVTI Keyring's own switch is left as the person set it: it says what they want,
  * and Settings → Notifications already shows the blocked state.
  */
 import type { PushWakeOutcome } from './pushWake'
@@ -21,7 +21,7 @@ import type { PushWakeOutcome } from './pushWake'
 export type OsPermission = 'granted' | 'denied' | 'unknown'
 
 export interface PermissionWatchDeps {
-  /** Whether the person has Keyring's notifications switch on. */
+  /** Whether the person has OpenVTI Keyring's notifications switch on. */
   optedIn(): boolean
   /** Whether this phone is linked to an agent, with the link up. */
   linked(): boolean
@@ -78,7 +78,7 @@ export async function reconcilePushPermission(
 ): Promise<ReconcileResult> {
   const cleared = await deps.clearedForDenial.get()
   if (!deps.optedIn()) {
-    // Switched off in Keyring: the switch cleared the channel itself, and
+    // Switched off in OpenVTI Keyring: the switch cleared the channel itself, and
     // turning it on again registers anew. Nothing is owed here.
     if (cleared) await deps.clearedForDenial.set(false)
     if (denial) denial.state.mark = undefined
@@ -149,7 +149,7 @@ export type LinkChanges = (listener: () => void) => () => void
  * link comes up (`linked()` turns true); returns the unsubscribe. A check still
  * running when the next one is due is not doubled.
  *
- * The link matters at a cold start. Android kills Keyring when notifications
+ * The link matters at a cold start. Android kills OpenVTI Keyring when notifications
  * are switched off in its settings, so the next open is a cold start, and there
  * the first check runs before the saved link is restored: not linked yet,
  * nothing done. Measured on an Android emulator (10-04): the clear came only on

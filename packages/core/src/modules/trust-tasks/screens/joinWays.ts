@@ -75,14 +75,14 @@ export interface JoinWayRow {
    */
   canStartVetting: boolean
   usable: boolean
-  /** Keyring cannot read this way as published: said so, never offered. */
+  /** OpenVTI Keyring cannot read this way as published: said so, never offered. */
   cannotUse: boolean
   /** With `cannotUse`: why, in the person's terms. Absent if the reader gave no reason. */
   cannotUseBecause?: JoinCannotUse
   /** With `cannotUse`: the reader's own fault and detail, for Details only. */
   cannotUseDetail?: string
   /**
-   * The way asks for a credential, and Keyring cannot present one to join yet
+   * The way asks for a credential, and OpenVTI Keyring cannot present one to join yet
    * (nothing picks a held credential to answer a criterion's query): said so
    * on the row. A property of the app today, not of the criterion.
    */
@@ -111,7 +111,7 @@ export type JoinButton = 'join' | 'ask' | 'start' | 'invited' | 'none'
 
 /**
  * Vetting a way asks for that this version cannot do: `private` (hidden
- * vetting, which refuses the named statements Keyring gathers) or `other` (a
+ * vetting, which refuses the named statements OpenVTI Keyring gathers) or `other` (a
  * critical extension it does not implement). Said plainly, and no such way is
  * offered (IN-264).
  */
@@ -190,8 +190,8 @@ export function joinCard(
 
   const suggested = offer.suggested
   const lacksInvitation = (way: JoinWay) => way.requires.invitation && !holds.invitation
-  // Ways Keyring can read that this phone does not meet yet.
-  // A credential way is left out: Keyring cannot present one, so no step of the person's opens it.
+  // Ways OpenVTI Keyring can read that this phone does not meet yet.
+  // A credential way is left out: OpenVTI Keyring cannot present one, so no step of the person's opens it.
   // A private way this build carries is an ordinary vetting way to the
   // person: "Meet a vetter", the same steps (Alberto, 2026-10-15).
   const open = offer.ways.filter(

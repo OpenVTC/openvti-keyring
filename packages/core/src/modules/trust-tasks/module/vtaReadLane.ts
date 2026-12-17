@@ -58,7 +58,7 @@ export function inReadLane(type: string): boolean {
  */
 export const VTA_HEARTBEAT_BESIDE = true
 /**
- * Every heartbeat version Keyring sends (vtaDevices' ladder), newest first. One added to the ladder and missed here
+ * Every heartbeat version OpenVTI Keyring sends (vtaDevices' ladder), newest first. One added to the ladder and missed here
  * would put the heartbeat back in the queue with nothing else failing, so the version guard holds this to the newest,
  * and vtaClientHeartbeatBeside.test.ts holds it to each `device/heartbeat` in AGENT_DEVICE_TASK.
  *
@@ -71,6 +71,33 @@ export const VTA_BESIDE_TYPES: ReadonlySet<string> = new Set([
 
 export function besideQueue(type: string): boolean {
   return VTA_BESIDE_TYPES.has(type)
+}
+
+/**
+ * The rooms key watch (`rooms/keys/watch`, arming a room's signal) goes beside the queue too, once this session's agent
+ * threads its replies, but one watch at a time among watches: the agent arms the rooms one after another, each a
+ * request to the room's host, so a watch may wait its whole 60 s (WATCH_TIMEOUT_MS) for an answer. Alone in the queue
+ * it held device/list, acl/list and whoami behind it for that time (283.7: the agents list spun until restart). A watch
+ * changes nothing a read depends on, and no task waits on its reply but the rooms' own watcher, which already awaits
+ * it; watches keep their order among themselves, so an arm and the cancel that follows it still go as asked.
+ *
+ * ROLLBACK: set {@link VTA_WATCH_BESIDE} to false (an OTA can ship that alone); the watch then runs alone in the
+ * queue, as before.
+ */
+export const VTA_WATCH_BESIDE = true
+
+/**
+ * Every watch version OpenVTI Keyring sends (roomWatches' `WATCH_TYPES`), newest first.
+ *
+ * @versionCoverage rooms/keys/watch
+ */
+export const VTA_WATCH_TYPES: ReadonlySet<string> = new Set([
+  'https://trusttasks.org/spec/rooms/keys/watch/0.2',
+  'https://trusttasks.org/spec/rooms/keys/watch/0.1',
+])
+
+export function isWatchTask(type: string): boolean {
+  return VTA_WATCH_TYPES.has(type)
 }
 
 /**
@@ -89,7 +116,7 @@ export function besideQueue(type: string): boolean {
 export const VTA_SENDS_FIRST = true
 
 /**
- * Every seal version Keyring sends (`sealType`'s ladder), newest first.
+ * Every seal version OpenVTI Keyring sends (`sealType`'s ladder), newest first.
  *
  * @versionCoverage rooms/keys/seal
  */
@@ -106,6 +133,8 @@ export const VTA_SEND_SEAL_TYPES: ReadonlySet<string> = new Set([
  * @versionCoverage rooms/keys/act
  */
 export const VTA_SEND_ACT_TYPES: ReadonlySet<string> = new Set([
+  'https://trusttasks.org/spec/rooms/keys/act/0.11',
+  'https://trusttasks.org/spec/rooms/keys/act/0.10',
   'https://trusttasks.org/spec/rooms/keys/act/0.9',
   'https://trusttasks.org/spec/rooms/keys/act/0.8',
   'https://trusttasks.org/spec/rooms/keys/act/0.6',
@@ -178,4 +207,31 @@ export const VTA_ROOM_IN_VIEW_FIRST: { on: boolean; remoteOff: boolean } = { on:
 /** Whether the open room's reads may go ahead of the queue now: switched on, and not turned off. */
 export function isRoomInViewFirstOn(): boolean {
   return VTA_ROOM_IN_VIEW_FIRST.on === true && VTA_ROOM_IN_VIEW_FIRST.remoteOff === false
+}
+
+/**
+ * A step of an action the person started and is watching (accepting a room offer, joining a room: VtaClient
+ * `Priority.person`) goes ahead of what is queued, as a member's own write does: never ahead of a task on the wire,
+ * and in order among whatever else goes first. On a tester's phone, accepting a room offer took 8.6 s, about 2.5 s of
+ * it work; its first credential store waited 0.8 s behind a device list queued by a background refresh (8SGA-SEZ8,
+ * 12-05).
+ *
+ * Two values a release (an OTA included) sets, and nothing else, as for {@link VTA_ROOM_IN_VIEW_FIRST}:
+ * - `on`: the release's choice.
+ * - `remoteOff`: the release's kill. Set it to `true` and every task keeps the order asked again, for everyone at the
+ *   next start, whatever `on` says, until a release sets it back.
+ *
+ * KILL RECIPE (no kill PR is kept open): branch from current main, set `remoteOff: true` below (one line), and publish
+ * it by OTA. Both are Alberto's.
+ *
+ * Nothing is saved on the phone and nothing a person does changes either value; it is read at each queueing, never
+ * cached. It fails closed: anything but both values as booleans, `on` true and `remoteOff` false, reads as off.
+ *
+ * Tests flip the entries and must put them back.
+ */
+export const VTA_PERSON_ACTION_FIRST: { on: boolean; remoteOff: boolean } = { on: true, remoteOff: false }
+
+/** Whether a step of an action the person started may go ahead of the queue now: switched on, and not turned off. */
+export function isPersonActionFirstOn(): boolean {
+  return VTA_PERSON_ACTION_FIRST.on === true && VTA_PERSON_ACTION_FIRST.remoteOff === false
 }

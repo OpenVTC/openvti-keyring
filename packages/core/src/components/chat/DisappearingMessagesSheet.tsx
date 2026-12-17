@@ -30,7 +30,7 @@ export interface DisappearingMessagesSheetProps {
 /**
  * The chat's disappearing-messages setting (rich-messaging-plan.md §4.6): Off or one of the timer choices, for
  * messages sent from now on, on both phones. What the choice means is shown before it is saved, in the words the
- * setting promises. A contact whose Keyring does not speak keyring/chat/1.0 cannot honour a timer, so none is
+ * setting promises. A contact whose OpenVTI Keyring does not speak keyring/chat/1.0 cannot honour a timer, so none is
  * offered.
  */
 const DisappearingMessagesSheet: React.FC<DisappearingMessagesSheetProps> = ({ visible, onClose, ...rest }) => (

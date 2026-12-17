@@ -39,7 +39,7 @@ function readMarkers(driver) {
     // alongside the run.
     return execFileSync(
       "xcrun",
-      ["simctl", "spawn", simTarget(driver), "log", "show", "--style", "compact", "--last", "10m", "--predicate", 'process == "KeyRing"'],
+      ["simctl", "spawn", simTarget(driver), "log", "show", "--style", "compact", "--last", "10m", "--predicate", 'process == "OpenVTIKeyring"'],
       { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
     );
   } catch {

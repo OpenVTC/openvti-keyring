@@ -30,8 +30,8 @@ describe('the community link', () => {
   })
 
   it('refuses a link that names no community', () => {
-    expect(() => parseCommunityLink('keyring://vti/community?d=not-a-did')).toThrow('names no community')
-    expect(() => parseCommunityLink('keyring://vti/invitation?c=abc')).toThrow('not a community link')
+    expect(() => parseCommunityLink('openvti://vti/community?d=not-a-did')).toThrow('names no community')
+    expect(() => parseCommunityLink('openvti://vti/invitation?c=abc')).toThrow('not a community link')
   })
 
   it('a link chooses the community; the build only suggests one', () => {

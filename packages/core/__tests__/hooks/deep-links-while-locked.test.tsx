@@ -24,7 +24,7 @@ jest.mock('../../src/contexts/activity', () => ({
 // eslint-disable-next-line import/first
 import { useDeepLinks } from '../../src/hooks/deep-links'
 
-const LINK = 'keyring://vta/approvals'
+const LINK = 'openvti://vta/approvals'
 
 // The `url` listener the module registered when it was imported, for the life
 // of the app. Read now, before any mock is reset.
@@ -49,7 +49,7 @@ describe('a link that arrives while the wallet is locked', () => {
   // Not only the approvals link: any link the system hands a locked wallet.
   it.each([
     ['the approvals link a tapped notification opens', LINK],
-    ['an ordinary keyring:// link', 'keyring://vta/enrol?offer=abc'],
+    ['an ordinary openvti:// link', 'openvti://vta/enrol?offer=abc'],
     ['an invitation link', 'https://example.org/invite?oob=eyJAdHlwZSI6Im91dC1vZi1iYW5kIn0'],
     ['a didcomm:// invitation', 'didcomm://invite?oob=eyJAdHlwZSI6Im91dC1vZi1iYW5kIn0'],
   ])('%s is kept, and becomes the active deep link once the wallet is unlocked', async (_name, link) => {
@@ -68,7 +68,7 @@ describe('a link that arrives while the wallet is locked', () => {
   })
 
   it('delivers only the latest of two links that arrive while locked', async () => {
-    appListener?.({ url: 'keyring://vta/enrol?offer=first' })
+    appListener?.({ url: 'openvti://vta/enrol?offer=first' })
     appListener?.({ url: LINK })
     mockDidAuthenticate = true
     const hook = renderHook(() => useDeepLinks())

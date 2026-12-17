@@ -13,14 +13,18 @@
  * Both come through the VTC's push engine (TSP, then DIDComm, then REST, the
  * same document each time) as operational documents: signed by the community
  * under `authentication`, addressed to the persona, with no reply expected.
- * Keyring ignored both. openvtc checks and applies them
+ * OpenVTI Keyring ignored both. openvtc checks and applies them
  * (openvtc-core operational.rs `check_envelope`, messaging.rs
  * `handle_member_removal_notice`, `handle_join_submit_receipt`).
  *
  * A notice is applied only once and only to the membership it is about: it
  * must be decided after that membership was granted, so a notice replayed
  * after the person joined again changes nothing. openvtc keeps a set of seen
- * notice ids for the same purpose.
+ * notice ids for the same purpose. An identity removed before its card reached
+ * the phone holds no membership: the notice is applied to the approved request
+ * it sent instead, which ends it. The notice names no request, and that request
+ * is matched without relying on the phone's clock: an approved request with no
+ * card, and a notice not already seen.
  *
  * @module trust-tasks/module/vtiCommunityNotices
  */
@@ -30,7 +34,7 @@ import { DeviceEventEmitter } from 'react-native'
 
 import { didPrefix } from './didPrefix'
 import { REQUEST_VMC } from './vtiMemberVmc'
-import { recordStatus } from './joinSubmission'
+import { recordStatus, removalNoticesOf } from './joinSubmission'
 import type { VtiCommunityStore, VtiRemoval } from './VtiCommunityStore'
 
 export const REMOVAL_NOTICE = 'https://trusttasks.org/spec/vtc/members/removal-notice/0.1'
@@ -140,7 +144,25 @@ export async function receiveCommunityNotice(
     if (!removal) return log('malformed')
     if (doc.payload?.did !== personaDid) return log('about someone else')
     const membership = await store.getMembership(community, personaDid)
-    if (!membership || membership.personaDid !== personaDid) return log('no membership for it')
+    // No card held yet: the approved request this identity holds ends with the
+    // removal, so it is not read as approved and waiting for a card forever.
+    // Any other request is left as it is. Matched without relying on the
+    // phone's clock: the notice names no request, and the request's sentAt is
+    // the phone's own time.
+    if (!membership || membership.personaDid !== personaDid) {
+      const submission = await store.getSubmission?.(community, personaDid)
+      if (!submission || submission.personaDid !== personaDid) return log('no membership for it')
+      // A notice already seen is ignored.
+      if (removalNoticesOf(submission).includes(removal.noticeId)) return log('already seen')
+      if (submission.removal) return log('already removed')
+      if (submission.status !== 'approved' || submission.lostAt) return log('the request is not approved')
+      await store.saveSubmission?.({ ...submission, removal })
+      agent.config?.logger?.info?.(
+        `[VTI] applied a removal notice from ${didPrefix(community)} to a request with no card (${removal.code})`
+      )
+      DeviceEventEmitter.emit(VTI_REMOVED_EVENT, { communityDid: community, reason: removal.reason })
+      return 'removed'
+    }
     if (membership.removal) return log('already removed')
     // Decided before this membership was granted: about an earlier one.
     if (Date.parse(removal.decidedAt) < Date.parse(membership.grantedAt)) return log('about an earlier membership')

@@ -1,8 +1,8 @@
 /**
  * VtaClient — the phone as the manager of a personal VTA.
  *
- * Under §2.4 B of `community_vetting_subtask.md` every Keyring user has a VTA
- * of their own, and Keyring is its manager the way upstream's terminal client
+ * Under §2.4 B of `community_vetting_subtask.md` every OpenVTI Keyring user has a VTA
+ * of their own, and OpenVTI Keyring is its manager the way upstream's terminal client
  * and browser plugin are: it enrols once, then asks the agent to mint personas,
  * releases their keys for the moments the phone must act as one, and answers
  * the agent's questions. This is that surface, over the same DIDComm v2
@@ -111,8 +111,11 @@ import {
   besideQueue,
   goesFirst,
   inReadLane,
+  isWatchTask,
   VTA_HEARTBEAT_BESIDE,
+  VTA_WATCH_BESIDE,
   isKeyForSignInFirstOn,
+  isPersonActionFirstOn,
   isRoomInViewFirstOn,
   VTA_READ_LANE_SIZE,
 } from './vtaReadLane'
@@ -140,6 +143,14 @@ const LOG_PREFIX = '[TrustTasks:VtaClient]'
  * A warm mint took 6 s. Two minutes leaves room for a slow host.
  */
 export const MINT_TIMEOUT_MS = 120_000
+
+/**
+ * How long an ask waits for its answer before the session is asked to prove its socket answers (`checkAlive`; report
+ * G6FD-X4NA). After a return from the background the receive socket read open and answered nothing, and every reply
+ * waited behind it for over a minute, until two backstop polls 15 s apart caught it. A socket that answers is left
+ * as it is; one that is silent is reopened 10 s later (`ALIVE_CHECK_MS`). The ask itself still waits its whole time.
+ */
+export const ASK_STALL_CHECK_MS = 5_000
 
 /** How many keyed requests `VtaClient` remembers the attempts of. */
 const MAX_KEYED_REQUESTS_REMEMBERED = 32
@@ -241,6 +252,13 @@ export const VTA_TASK = {
   vaultUpsert04: 'https://trusttasks.org/spec/vault/upsert/0.4',
   vaultSignTrustTask: 'https://trusttasks.org/spec/vault/sign-trust-task/0.1',
   vaultSignTrustTask02: 'https://trusttasks.org/spec/vault/sign-trust-task/0.2',
+  // Step 7.23 (giving a credential to an agent's memory, plan §3.15 "Task versions the memory work uses"): each pinned
+  // to one version, never laddered. put and delete 0.3 and get 0.2 are the highest vta 0.87.2 serves; an agent that
+  // answers `unsupportedVersion` is refused, never asked another version (VtaClient's step 7.23 calls, memoryPut on).
+  memoryPut03: 'https://trusttasks.org/spec/vta/memory/put/0.3',
+  memoryGet02: 'https://trusttasks.org/spec/vta/memory/get/0.2',
+  memoryDelete03: 'https://trusttasks.org/spec/vta/memory/delete/0.3',
+  credentialsPresent01: 'https://trusttasks.org/spec/vault/credentials/present/0.1',
 } as const
 
 /**
@@ -314,7 +332,7 @@ export interface VtaVaultEntry {
 }
 
 /**
- * `vault/_shared` SealedEnvelope, the one variant Keyring makes (vta-service trust_tasks/vault.rs:168-188):
+ * `vault/_shared` SealedEnvelope, the one variant OpenVTI Keyring makes (vta-service trust_tasks/vault.rs:168-188):
  * `didcomm-authcrypt` at 0.1, `didcommAuthcrypt` from 0.2 (vaultPayloadFor spells it for the version sent).
  */
 export type VtaSealedSecret = { envelope: 'didcomm-authcrypt' | 'didcommAuthcrypt'; jwe: string }
@@ -413,7 +431,7 @@ export interface VtaWhoAmI {
   [key: string]: unknown
 }
 
-/** An agent context for Keyring's personas, used when the agent has one (IN-259). */
+/** An agent context for OpenVTI Keyring's personas, used when the agent has one (IN-259). */
 export const PERSONA_CONTEXT_ID = 'keyring'
 /** The context every agent starts with. */
 const DEFAULT_CONTEXT_ID = 'vta'
@@ -473,7 +491,7 @@ export interface VtaMintedDid {
 /**
  * One row of a VTA's access list, as the canonical `AclEntry` spells it
  * (vta-sdk protocols/acl_management/entry.rs:174-233; the published schema is
- * `acl/_shared/0.1/acl-entry`). Only what Keyring reads is typed; the rest of a
+ * `acl/_shared/0.1/acl-entry`). Only what OpenVTI Keyring reads is typed; the rest of a
  * row is ignored. `scopes` absent or empty on an admin row means unrestricted:
  * the agent's full administrator (vti-common acl/mod.rs:868-870).
  */
@@ -512,6 +530,46 @@ export interface VtaAclEntry {
    * everything the role implies.
    */
   capabilityScope?: { stated: 'ceiling' } | { stated: 'none' } | { stated: 'listed'; capabilities: string[] }
+  /**
+   * The key scope, as stated (`acl/_shared` 0.2 and later: `all`, `none` or `listed`). Absent on a 0.1 entry, which
+   * carries none. An agent's entry states `none` when paired (agent connect, §3.3); a room add lists the persona's
+   * signing key (rule A). For `listed`, `keys` holds the key ids named: the VTA's key record ids, matched exactly, the
+   * ids a `keys/sign` request names. Read through {@link keyScopeAllows}.
+   */
+  keys?: { scope: string; keys?: string[] }
+}
+
+/**
+ * Whether a key scope lets key `keyId` through, as the VTA reads it (`KeyScope::allows`, vta-service
+ * `operations/keys/gates.rs` at VTI bf35b6787): `all` every key, `none` none, `listed` exactly the ids it names. A scope
+ * absent or unknown allows nothing.
+ *
+ * **Not proof that the agent can sign with it.** The key scope only narrows the entry's contexts: the VTA accepts an
+ * update listing a key outside them, and then refuses every signature with it (measured on the 0.87.2 lab, d3,
+ * 2026-11-28: `updateListingAKeyOutsideItsContexts: ok`, `aListedKeyOutsideItsContexts: permissionDenied`). Reach needs
+ * this AND the key's context in the entry's `act`; an accepted listed write proves neither.
+ */
+export function keyScopeAllows(keys: VtaAclEntry['keys'], keyId: string): boolean {
+  if (keys?.scope === 'all') return true
+  if (keys?.scope === 'listed') return (keys.keys ?? []).includes(keyId)
+  return false
+}
+
+/**
+ * Whether a key scope lists exactly `keyIds`, as a set: the keep-or-write question ("does the entry already list what
+ * this change would write?"). Order-insensitive on purpose: the VTA reads a listed scope back sorted (`acl/show` 0.3,
+ * `acl/list` 0.4, measured on the 0.87.2 lab), not in the order it was written. Repeated ids count once, as
+ * `agentAccessWrites` sends them. Only a `listed` scope lists anything; `all` is not a list of these keys.
+ *
+ * False whenever either side is empty: an empty listed list is what a MALFORMED listed scope reads as ({@link keysFrom}),
+ * and nothing is "already listed" against an empty wanted set, which `agentAccessWrites` would refuse to write anyway.
+ */
+export function keyScopeListsExactly(keys: VtaAclEntry['keys'], keyIds: readonly string[]): boolean {
+  if (keys?.scope !== 'listed') return false
+  const held = new Set(keys.keys ?? [])
+  const wanted = new Set(keyIds)
+  if (held.size === 0 || wanted.size === 0) return false
+  return held.size === wanted.size && [...wanted].every((id) => held.has(id))
 }
 
 /** Where an entry's capability narrowing travels in the 0.1 shape, the VTA's own extension member. */
@@ -606,7 +664,20 @@ function capabilityScopeFrom(raw: Record<string, unknown>): {
   return fromExt ? { capabilityScope: { stated: 'listed', capabilities: fromExt } } : {}
 }
 
-/** Read an `AclEntry` off the wire, keeping only the members Keyring uses; undefined if it is not one. */
+/**
+ * An entry's stated key scope: `{scope}` with a string scope, or nothing; for `listed`, also the key ids it names. A
+ * listed scope whose list is missing, empty or holds no id (malformed at `acl/_shared` 0.3) reads as naming none, never
+ * as `all`.
+ */
+function keysFrom(value: unknown): { keys?: VtaAclEntry['keys'] } {
+  const stated = statedScope(value)
+  if (!stated) return {}
+  if (stated.scope !== 'listed') return { keys: { scope: stated.scope } }
+  const ids = stringsOf((value as { keys?: unknown }).keys).filter((id) => id.trim() !== '')
+  return { keys: { scope: 'listed', keys: [...new Set(ids)] } }
+}
+
+/** Read an `AclEntry` off the wire, keeping only the members OpenVTI Keyring uses; undefined if it is not one. */
 function aclEntryFrom(value: unknown): VtaAclEntry | undefined {
   if (!value || typeof value !== 'object') return undefined
   const raw = value as Record<string, unknown>
@@ -622,6 +693,7 @@ function aclEntryFrom(value: unknown): VtaAclEntry | undefined {
     ...capabilitiesFrom(raw.ext),
     ...actFrom(raw),
     ...capabilityScopeFrom(raw),
+    ...keysFrom(raw.keys),
     ...text('label'),
     ...text('expiresAt'),
     ...purposesFrom(raw.purposes),
@@ -647,6 +719,239 @@ export function parseAclEntries(raw: unknown): VtaAclEntry[] {
 }
 
 /**
+ * Agent connect (docs/plans/agent-connect-plan.md §3.3, §3.9, step 7.4): the access-list writes an AI agent's entry
+ * needs, at `acl/_shared` 0.3 only. 0.1 and 0.2 have no `purposes` member (and 0.1 no listed capabilities), so an
+ * entry written there grants every purpose but `modelTraining`: wider than the owner chose. A VTA that serves no 0.3
+ * (vta-service 0.79.0 serves acl 0.2 only; 0.84.0 and 0.87.0 serve 0.3, as step 7.1 measured) is refused with this
+ * error, never asked an older version.
+ */
+export class AgentAccessUnsupportedError extends Error {
+  constructor(readonly task: string) {
+    super(`${LOG_PREFIX} the VTA does not serve ${task}, which an agent's entry needs; nothing was written`)
+    this.name = 'AgentAccessUnsupportedError'
+  }
+}
+
+/** The purpose an agent is never granted (§3.3). */
+const MODEL_TRAINING = 'modelTraining'
+
+/** An AI agent's entry as OpenVTI Keyring writes it (§3.3). */
+export type AgentGrant = {
+  subject: string
+  /** The memories it is bound to, by exact context path (at least one). */
+  contexts: string[]
+  /** `memory-read`, `memory-write`, …; at least one (see {@link capabilityScopeOf}). */
+  capabilities: string[]
+  /** `personalisation`, `taskExecution`; never `modelTraining`. */
+  purposes: string[]
+  label?: string
+  /** RFC 3339. */
+  expiresAt?: string
+}
+
+/**
+ * A capability scope in the 0.3 shape: exactly the listed grants, and at least one. The schema also allows
+ * `{ scope: 'none' }`, but a VTA cannot hold it: `acl/grant` and `acl/update` 0.3 answer `malformedRequest`, "this VTA
+ * cannot hold an entry with no capabilities at all; list the ones it should hold, or choose a narrower role"
+ * (vta-service `operations/acl_v0_3.rs` at 0.84.0, 0.87.0 and 0.87.2; measured on a lab VTA 0.87.2, 2026-11-30). So an
+ * empty list is refused here, before anything is sent, with the reason said.
+ */
+export function capabilityScopeOf(capabilities: readonly string[]) {
+  if (capabilities.length === 0)
+    throw new Error(
+      `${LOG_PREFIX} an agent's entry lists at least one capability: a VTA cannot hold an entry with none`
+    )
+  return { scope: 'listed' as const, grants: [...new Set(capabilities)].map((capability) => ({ capability })) }
+}
+
+/** The `acl/grant/0.3` payload for an agent's entry (§3.3): `application`, the named contexts, no keys. */
+export function agentGrantPayload(grant: AgentGrant): Record<string, unknown> {
+  if (grant.contexts.length === 0) throw new Error(`${LOG_PREFIX} an agent's entry names at least one context`)
+  if (grant.purposes.length === 0) throw new Error(`${LOG_PREFIX} an agent's entry lists at least one purpose`)
+  if (grant.purposes.includes(MODEL_TRAINING)) throw new Error(`${LOG_PREFIX} an agent is never granted modelTraining`)
+  const label = grant.label?.trim().slice(0, ACL_LABEL_MAX)
+  return {
+    entry: {
+      subject: grant.subject,
+      role: 'application',
+      act: { scope: 'contexts', contexts: [...new Set(grant.contexts)] },
+      keys: { scope: 'none' },
+      capabilities: capabilityScopeOf(grant.capabilities),
+      purposes: { scope: 'listed', purposes: [...new Set(grant.purposes)] },
+      ...(label ? { label } : {}),
+      ...(grant.expiresAt ? { expiresAt: grant.expiresAt } : {}),
+    },
+  }
+}
+
+/** A change to an agent's entry: its contexts (from what the entry holds to what it should), its capabilities. */
+export type AgentAccessChange = {
+  subject: string
+  /** `from` is what the entry holds now, read from the VTA just before the call, never what an earlier call started from. */
+  act?: { from: readonly string[]; to: readonly string[] }
+  /** The capability set wanted, replacing the entry's (either way). */
+  capabilities?: readonly string[]
+  /**
+   * A new expiry (ISO 8601) for a temporary agent, sent as `acl/update` 0.3's `expiresAt` (Extend, §7.7). Only a time:
+   * the null that would make the entry permanent is a separate act (step 7.28), never sent from here. The schema says
+   * why: an explicit null is "a privilege increase, which a consumer SHOULD gate at least as strictly as the original
+   * grant" (`specs/acl/update/0.3/payload.schema.json`, trust-tasks at `2a66a0351`).
+   */
+  expiresAt?: string
+  /**
+   * The key scope wanted, replacing the entry's wholesale (`acl/update` 0.3's `keys`): the key ids the entry may sign
+   * with, or `'none'`. A room add lists the persona's signing key (rule A), so the list is the WHOLE set wanted, the
+   * ids already listed included. Never `all`: an agent's entry is never given every key.
+   */
+  keys?: readonly string[] | 'none'
+}
+
+/** The longest key id `acl/_shared` 0.3 accepts in a listed key scope. */
+export const ACL_KEY_ID_MAX = 512
+
+/** A key scope to write: `none`, or the ids listed (each non-empty and within {@link ACL_KEY_ID_MAX}, at least one). */
+function keyScopeOf(keys: readonly string[] | 'none'): Record<string, unknown> {
+  if (keys === 'none') return { scope: 'none' }
+  // The type says an array; a JavaScript caller can still pass a string, and `new Set('all')` is ['a', 'l'], a listed
+  // scope of two one-letter keys. Anything but an array is refused, the string 'all' included.
+  if (!Array.isArray(keys))
+    throw new Error(
+      `${LOG_PREFIX} a key scope to write is an array of key ids or 'none', never ${JSON.stringify(keys)}`
+    )
+  const ids = [...new Set(keys)]
+  if (ids.length === 0)
+    throw new Error(`${LOG_PREFIX} a listed key scope names at least one key; ask for 'none' instead`)
+  for (const id of ids)
+    if (typeof id !== 'string' || id.trim() === '' || id.length > ACL_KEY_ID_MAX)
+      throw new Error(
+        `${LOG_PREFIX} a listed key id must be a non-empty string of at most ${ACL_KEY_ID_MAX} characters`
+      )
+  return { scope: 'listed', keys: ids }
+}
+
+/**
+ * The writes a change needs, in the order to send them. At `acl/_shared` 0.3 `acl/update` refuses a narrower `act`
+ * (`narrowingNotPermitted`: "NARROWING THE ACT SCOPE IS A REVOCATION"), so a context removed is `acl/revoke` 0.3
+ * `{kind: "act"}` to the contexts kept (or `none`), and a context added, or a capability change either way, is
+ * `acl/update` 0.3. A change that does both narrows first, so the entry never holds more than either end state.
+ */
+export function agentAccessWrites(change: AgentAccessChange): { type: string; payload: Record<string, unknown> }[] {
+  const writes: { type: string; payload: Record<string, unknown> }[] = []
+  const update: Record<string, unknown> = {}
+  if (change.act) {
+    const from = new Set(change.act.from)
+    const to = [...new Set(change.act.to)]
+    if (to.length === 0) throw new Error(`${LOG_PREFIX} an agent's entry names at least one context`)
+    const kept = to.filter((c) => from.has(c))
+    const removed = [...from].some((c) => !to.includes(c))
+    const added = to.some((c) => !from.has(c))
+    if (removed) {
+      writes.push({
+        // version-pinned: an agent's entry is written at acl 0.3 only, since 0.1 and 0.2 cannot state purposes (AgentAccessUnsupportedError)
+        type: VTA_TASK.aclRevoke03,
+        payload: {
+          subject: change.subject,
+          revocation: {
+            kind: 'act',
+            act: kept.length > 0 ? { scope: 'contexts', contexts: kept } : { scope: 'none' },
+          },
+        },
+      })
+    }
+    if (added) update.act = { scope: 'contexts', contexts: to }
+  }
+  if (change.capabilities) update.capabilities = capabilityScopeOf(change.capabilities)
+  if (change.keys !== undefined) update.keys = keyScopeOf(change.keys)
+  if (change.expiresAt !== undefined) {
+    if (Number.isNaN(Date.parse(change.expiresAt))) throw new Error(`${LOG_PREFIX} an agent's new expiry is not a time`)
+    update.expiresAt = change.expiresAt
+  }
+  if (Object.keys(update).length > 0)
+    // version-pinned: an agent's entry is written at acl 0.3 only, since 0.1 and 0.2 cannot state purposes (AgentAccessUnsupportedError)
+    writes.push({ type: VTA_TASK.aclUpdate03, payload: { subject: change.subject, ...update } })
+  return writes
+}
+
+/**
+ * The device of one subject, from its rows in `device/list`, as agent connect reads it.
+ *
+ * - **Several rows for one subject** (a second registration, or a row left behind): the one taken does not depend on
+ *   the order the VTA lists them in. A live AI agent's row first, else another live row, else the first listed.
+ * - **A disabled or wiped row** still gives its `deviceId`, so an entry is found by it and can be removed; it gives
+ *   no `kind`. A device the VTA refuses does not make its entry a registered agent.
+ */
+export function deviceOf(rows: readonly VtaDeviceRow[]): { deviceId?: string; kind?: VtaDeviceRow['kind'] } {
+  const live = rows.filter((d) => !d.disabled && !d.wiped)
+  const row = live.find((d) => d.kind === 'ai-agent') ?? live[0] ?? rows[0]
+  if (!row) return {}
+  return row.disabled || row.wiped ? { deviceId: row.deviceId } : { deviceId: row.deviceId, kind: row.kind }
+}
+
+/** One device binding, as agent connect reads it (`device/_shared/0.2` DeviceBinding). */
+export type VtaDeviceRow = {
+  deviceId: string
+  /** The key the device authenticates with now: after `acl/swap-key`, the entry's new subject. */
+  consumerDid: string
+  /** `ai-agent` is the wire's `{kind: service, serviceKind: aiAgent}`. */
+  kind: 'ai-agent' | 'mediator' | 'daemon' | 'companion' | 'unknown'
+  disabled: boolean
+  wiped: boolean
+}
+
+/** A device binding off the wire, or undefined when it lacks the members agent connect relies on. */
+export function deviceRowFrom(value: unknown): VtaDeviceRow | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const raw = value as Record<string, unknown>
+  if (typeof raw.deviceId !== 'string' || !raw.deviceId) return undefined
+  if (typeof raw.consumerDid !== 'string' || !raw.consumerDid) return undefined
+  const ck = (raw.consumerKind ?? {}) as { kind?: unknown; serviceKind?: unknown }
+  const kind: VtaDeviceRow['kind'] =
+    ck.kind === 'companion'
+      ? 'companion'
+      : ck.kind === 'service' && ck.serviceKind === 'aiAgent'
+        ? 'ai-agent'
+        : ck.kind === 'service' && ck.serviceKind === 'mediator'
+          ? 'mediator'
+          : ck.kind === 'service' && ck.serviceKind === 'daemon'
+            ? 'daemon'
+            : 'unknown'
+  return {
+    deviceId: raw.deviceId,
+    consumerDid: raw.consumerDid,
+    kind,
+    disabled: typeof raw.disabledAt === 'string',
+    wiped: typeof raw.wipedAt === 'string',
+  }
+}
+
+/**
+ * Whether a listing page leaves more to read, across the versions: 0.3 and later say so with `nextCursor`; 0.1 and
+ * 0.2 with `truncated` and `cursor`. A page that says it is truncated and gives no cursor cannot be continued, so the
+ * listing it ends is incomplete.
+ */
+export function pageContinuation(answer: unknown): { next?: string; complete: boolean } {
+  const a = (answer ?? {}) as { nextCursor?: unknown; cursor?: unknown; truncated?: unknown }
+  if (typeof a.nextCursor === 'string' && a.nextCursor) return { next: a.nextCursor, complete: false }
+  if (a.truncated === true) {
+    return typeof a.cursor === 'string' && a.cursor ? { next: a.cursor, complete: false } : { complete: false }
+  }
+  return { complete: true }
+}
+
+/** The most pages a listing reads before it gives up and says it is incomplete. */
+export const AGENT_LISTING_MAX_PAGES = 100
+
+/**
+ * `device/list` at 0.3, else 0.2 (`device/_shared/0.2` bindings in both), newest first.
+ *
+ * @versionLadder device/list
+ */
+const DEVICE_LIST_VERSIONS = [
+  'https://trusttasks.org/spec/device/list/0.3',
+  'https://trusttasks.org/spec/device/list/0.2',
+] as const
+
+/**
  * How a log line names this phone's agent beside a task type: not at all, for
  * hidden vetting.
  *
@@ -669,6 +974,9 @@ function answeredEntry(task: string, answer: unknown): VtaAclEntry {
 }
 
 const nowSec = () => Math.floor(Date.now() / 1000)
+
+/** A task's type as a log line names it: its path and version, without the spec's address. */
+const taskLogName = (type: string): string => type.replace(/^https?:\/\/[^/]+\/(spec\/)?/, '')
 
 const CONSENT_REQUIRED = 'auth:consent_required'
 
@@ -936,7 +1244,15 @@ export interface Priority {
   raise?: () => void
   /** A read the open room's screen asks (vtaReadLane VTA_ROOM_IN_VIEW_FIRST): goes first where that is on. */
   inView?: boolean
+  /**
+   * A step of an action the person started and is watching, such as accepting a room offer (vtaReadLane
+   * VTA_PERSON_ACTION_FIRST): goes first where that is on.
+   */
+  person?: boolean
 }
+
+/** How many clients this run has made: each is named by its number in the log ("client 3"), never by a DID. */
+let clientsNamed = 0
 
 /** A task dropped from the queue before it was sent ({@link VtaClient.dropQueued}). */
 export class VtaTaskDropped extends Error {
@@ -1099,8 +1415,50 @@ export function vtaTaskRefusal(
   return new VtiRefusal(p?.code ?? 'unknown', p?.message ?? `the VTA refused ${type}`, p?.details, refusalRetryOf(p))
 }
 
+/**
+ * A memory item as `memoryGet` answers it: its text and the context counter value its last write took, which a
+ * conditional `memoryPut` names as `expectedVersion` (`vta/_shared/0.1` MemoryRecord).
+ */
+export interface VtaMemoryItem {
+  value: string
+  version: number
+}
+
+/** `vault/credentials/present/0.1`'s request (its bundle's schema, at vta 0.87.2). */
+export interface CredentialPresentRequest {
+  /** The vault credential's id. */
+  id: string
+  /** The verifier: for agent connect, the agent's DID. */
+  audience: string
+  /** Fresh for every present (16 bytes from the phone's secure generator, base64url: the caller's). */
+  nonce: string
+  /** The claim names to disclose, 1 to 64. */
+  claims: string[]
+  /** The owner's "What it's for": kept in the VTA's consent record, never sent to the verifier. */
+  purpose: string
+}
+
+/** `vault/credentials/present/0.1`'s answer. `disclosed` holds claim names only; the values are in the presentation. */
+export interface CredentialPresentation {
+  /** An SD-JWT-VC's compact form, or a Data Integrity verifiable presentation. */
+  presentation: string | Record<string, unknown>
+  disclosed: string[]
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isMemoryVersion = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 1
+
 export class VtaClient {
+  /**
+   * This client in the log: "client 3", its number among those this run made. Two clients can be live at once (one
+   * reconnecting, one in use), and a task's wait reads only when it says which client it was on. Never a DID or key.
+   */
+  readonly logName = `client ${++clientsNamed}`
   private session?: VtiMediatorSession
+  /** The sessions `openAs` is starting, until each start ends; a disconnect meanwhile stops them (`disconnect`). */
+  private readonly startingSessions = new Set<VtiMediatorSession>()
   private mediator?: VtiMediatorEndpoints
   private identity?: VtiClientIdentity
   /**
@@ -1342,6 +1700,14 @@ export class VtaClient {
     )
   }
 
+  /** Whether a task of `type` is a rooms key watch that goes beside the queue now (vtaReadLane.ts, isWatchTask). */
+  private goesBesideAsWatch(type: string): boolean {
+    return (this.options.watchBeside ?? VTA_WATCH_BESIDE) && this.replyThreading === 'threaded' && isWatchTask(type)
+  }
+
+  /** The watch last asked: the next one starts when it has ended, so watches keep their order among themselves. */
+  private watchTail: Promise<unknown> = Promise.resolve()
+
   /** Grants this client is waiting for, by the payload digest the VTA names. */
   private grantWaiters = new Map<string, () => void>()
   /** Which version of each family this agent was found to serve (taskVersions.ts). */
@@ -1385,6 +1751,11 @@ export class VtaClient {
       breaker?: TspReplyBreaker
       /** Replies stopped reaching this phone (the breaker opened), or came back. */
       onRepliesStalled?: (stalled: boolean) => void
+      /**
+       * The session's socket was reopened, or the session replaced by a new one: nothing asked on the old socket is
+       * sent again, so a room's watch asked there may never be answered (report 4ATE-SXGE). Not called for a first one.
+       */
+      onSessionRenewed?: () => void
       /** Where peer revisions are kept; the wallet's generic records when absent. */
       peerRevisionStore?: TspPeerRevisionStore
       /** Where probe outcomes are kept; the wallet's generic records when absent. */
@@ -1393,6 +1764,8 @@ export class VtaClient {
       readLaneSize?: number
       /** Whether the heartbeat goes beside the queue (vtaReadLane.ts); its default when absent. */
       heartbeatBeside?: boolean
+      /** Whether a rooms key watch goes beside the queue (vtaReadLane.ts); its default when absent. */
+      watchBeside?: boolean
     } = {}
   ) {
     this.breaker = options.breaker ?? new TspReplyBreaker()
@@ -1508,7 +1881,9 @@ export class VtaClient {
       await replaced.stop().catch(() => undefined)
     }
     const session = new VtiMediatorSession(this.agent, this.identity, this.mediator, {
+      owner: 'vta-client',
       onError: (error) => this.options.onError?.(error),
+      onReopened: () => this.options.onSessionRenewed?.(),
       onMessage: (plaintext) => this.deliver(plaintext),
       // The VTA answers the way it was asked, so a request sent over TSP comes
       // back over TSP. Opened here and handed to the same `deliver` a DIDComm
@@ -1528,8 +1903,21 @@ export class VtaClient {
           }
         : {}),
     })
-    await session.start()
+    // Kept while it starts, so a disconnect meanwhile stops it too (`disconnect`): it is not the session yet.
+    this.startingSessions.add(session)
+    try {
+      await session.start()
+    } catch (error) {
+      this.startingSessions.delete(session)
+      throw error
+    }
+    if (!this.startingSessions.delete(session)) {
+      // Disconnected while it started: what started is stopped, and never kept as the session.
+      await session.stop().catch(() => undefined)
+      throw new Error(`${LOG_PREFIX} disconnected while the session to the agent was starting`)
+    }
     this.session = session
+    if (replaced) this.options.onSessionRenewed?.()
     // Live delivery flushes whatever the mediator has queued for this DID —
     // and this DID is persisted, so that backlog can include stale replies from
     // earlier sessions. No reply to any request of ours can exist yet, so a
@@ -1554,17 +1942,21 @@ export class VtaClient {
     if (early)
       this.agent.config.logger.info(
         ended === 'answered'
-          ? `${LOG_PREFIX} connect: the mediator handed over its queue in ${Date.now() - began} ms; going on`
-          : `${LOG_PREFIX} connect: the mediator did not answer the queue request within ${ceilingMs} ms; going on`
+          ? `${LOG_PREFIX} ${this.logName} connect: the mediator handed over its queue in ${Date.now() - began} ms; going on`
+          : `${LOG_PREFIX} ${this.logName} connect: the mediator did not answer the queue request within ${ceilingMs} ms; going on`
       )
   }
 
   /** Ask the session to prove its socket answers (back in the foreground); one that does not is reopened. */
-  checkAlive(): void {
-    this.session?.checkAlive()
+  checkAlive(why?: string): void {
+    this.session?.checkAlive(why)
   }
 
   async disconnect(): Promise<void> {
+    // A session still starting is stopped as well: its start then ends, and nothing of it is kept.
+    const starting = [...this.startingSessions]
+    this.startingSessions.clear()
+    await Promise.all(starting.map((s) => s.stop().catch(() => undefined)))
     await this.session?.stop()
     this.session = undefined
     this.pendings.clear()
@@ -1765,13 +2157,22 @@ export class VtaClient {
         void Promise.resolve().then(() => run().then(resolve, reject))
         return
       }
+      if (this.goesBesideAsWatch(type)) {
+        // Beside the queue, behind earlier watches only: run() ends in resolve/reject, so the tail never rejects.
+        const start = () => run().then(resolve, reject)
+        this.watchTail = this.watchTail.then(start)
+        return
+      }
       const queued: QueuedTask = { ticket, type, start: () => run().then(resolve, reject) }
       // A member's own write goes ahead of what is queued, behind any other part of a write, in the order asked; what
       // is on the wire runs on (vtaReadLane, goesFirst). So does a key a sign-in waits for, where that is on.
       const keyFirst = () => isKeyForSignInFirstOn() && priority?.first === true
       // So does the open room's own read, where that is on: a read-lane task only, never anything else asked so.
       const viewFirst = isRoomInViewFirstOn() && priority?.inView === true && inReadLane(type)
-      if (goesFirst(type, payload) || keyFirst() || viewFirst) this.placeFirst(queued)
+      // So does a step of an action the person started and is watching (joining a room, accepting its offer), where
+      // that is on (VTA_PERSON_ACTION_FIRST): what a background refresh queued waits behind it, not it behind them.
+      const personFirst = isPersonActionFirstOn() && priority?.person === true
+      if (goesFirst(type, payload) || keyFirst() || viewFirst || personFirst) this.placeFirst(queued)
       else this.waiting.push(queued)
       if (priority)
         priority.raise = () => {
@@ -1785,10 +2186,10 @@ export class VtaClient {
       // queue that stalls shows what it stalled on (two-phone gate trial, 09-29).
       // A heartbeat beside the queue holds nothing: what is named is the other task on the wire, if there is one.
       const onWire = [...this.inFlight.values()]
-      const ahead = onWire.find((t) => !besideQueue(t.type)) ?? onWire[0]
+      const ahead = onWire.find((t) => !besideQueue(t.type) && !isWatchTask(t.type)) ?? onWire[0]
       if (ahead && !this.mayStart(type)) {
         this.agent.config.logger.info(
-          `${LOG_PREFIX} ${type} waits behind ${ahead.type} (in flight ${Math.round((Date.now() - ahead.since) / 1000)} s, ${ahead.id})`
+          `${LOG_PREFIX} ${this.logName}: ${type} waits behind ${ahead.type} (in flight ${Math.round((Date.now() - ahead.since) / 1000)} s, ${ahead.id})`
         )
       }
       // Scheduled, not started: nothing of the task runs before the caller has its promise (task(), the OTA blocker).
@@ -1801,7 +2202,9 @@ export class VtaClient {
     queued.first = true
     const at = this.waiting.findIndex((t) => !t.first)
     if (at >= 0) {
-      this.agent.config.logger.info(`${LOG_PREFIX} ${queued.type} goes ahead of ${this.waiting.length - at} queued`)
+      this.agent.config.logger.info(
+        `${LOG_PREFIX} ${this.logName}: ${queued.type} goes ahead of ${this.waiting.length - at} queued`
+      )
       this.waiting.splice(at, 0, queued)
     } else this.waiting.push(queued)
   }
@@ -2049,6 +2452,16 @@ export class VtaClient {
       }
       let timer: ReturnType<typeof setTimeout> | undefined
       let cancel: (() => void) | undefined
+      // No answer yet after a few seconds: the socket is asked to prove it answers (ASK_STALL_CHECK_MS).
+      const stall =
+        timeoutMs > ASK_STALL_CHECK_MS
+          ? setTimeout(() => {
+              this.agent.config.logger.info(
+                `${LOG_PREFIX} no answer to ${type} in ${ASK_STALL_CHECK_MS / 1000} s; asking the socket to prove it answers`
+              )
+              session.checkAlive(`an ask had no answer in ${ASK_STALL_CHECK_MS / 1000} s`)
+            }, ASK_STALL_CHECK_MS)
+          : undefined
       const answer = await Promise.race([
         reply,
         new Promise<undefined>((resolve) => (timer = setTimeout(() => resolve(undefined), timeoutMs))),
@@ -2058,6 +2471,7 @@ export class VtaClient {
         }),
       ])
       clearTimeout(timer)
+      clearTimeout(stall)
       if (cancel) this.cancelInFlight.delete(cancel)
       settle()
       if (answer === 'dropped') throw new VtaTaskDropped(type)
@@ -2121,6 +2535,12 @@ export class VtaClient {
         throw new VtaNoAnswer(type, timeoutMs)
       }
 
+      // How long the answer took, by task name, kept in a release build, to find what makes rooms slow. A hidden vetting task is
+      // named as one, never by its type. No id and no DID.
+      this.agent.config.logger.info(
+        `${LOG_PREFIX} ${this.logName}: answer to ${isHiddenVettingType(type) ? 'a hidden task' : taskLogName(type)} in ${Date.now() - sentAt} ms`
+      )
+
       // An auth/ACL refusal never reaches the task handler: the VTA answers
       // with a DIDComm problem-report (`app_err_to_response`, handlers.rs),
       // not a trust-task-error. Treat it as the refusal it is.
@@ -2129,7 +2549,7 @@ export class VtaClient {
         throw new VtiRefusal(p?.code ?? 'problem-report', p?.comment ?? `the VTA refused ${type}`)
       }
       // vta-sdk's client refuses a reply that is unsigned, does not verify, or
-      // was signed by a key other than this VTA's (verify_reply). Keyring logs
+      // was signed by a key other than this VTA's (verify_reply). OpenVTI Keyring logs
       // the verdict first, off the answer's path, and refuses nothing yet.
       void checkVtaReply(this.agent, (answer.body ?? {}) as Record<string, unknown>, this.vtaDid).then((verdict) => {
         const logger = this.agent.config?.logger
@@ -2574,6 +2994,155 @@ export class VtaClient {
   }
 
   /**
+   * Write an AI agent's entry (§3.3): `acl/grant/0.3` with role `application`, the named contexts, `listed`
+   * capabilities (or none), no keys and `listed` purposes. Sent at 0.3 only; a VTA that serves no 0.3 is refused
+   * with {@link AgentAccessUnsupportedError} and nothing is written. Answers the entry the VTA now holds.
+   */
+  async grantApplication(grant: AgentGrant): Promise<VtaAclEntry> {
+    const payload = agentGrantPayload(grant)
+    // version-pinned: an agent's entry is written at acl 0.3 only, since 0.1 and 0.2 cannot state purposes (AgentAccessUnsupportedError)
+    const answer = await this.agentAccessTask(VTA_TASK.aclGrant03, payload)
+    // version-pinned: an agent's entry is written at acl 0.3 only, since 0.1 and 0.2 cannot state purposes (AgentAccessUnsupportedError)
+    return answeredEntry(VTA_TASK.aclGrant03, answer)
+  }
+
+  /**
+   * Change an agent's contexts, capabilities or key scope (§3.15 "Change memories", §3.6 a room add): the writes of
+   * {@link agentAccessWrites}, narrowing first, at 0.3 only. Answers the entry after the last write.
+   *
+   * Not atomic. If a later write fails after the narrowing landed, the call throws and the entry is left narrowed.
+   * A retry must re-read the entry ({@link findAgentEntries}) and compute `act.from` from what it holds now: the same
+   * change again would ask `acl/revoke` 0.3 to narrow to what the entry already holds, which it refuses ("MUST be
+   * strictly narrower than the stored act scope").
+   */
+  async narrowOrWidenCapabilities(change: AgentAccessChange): Promise<VtaAclEntry> {
+    const writes = agentAccessWrites(change)
+    if (writes.length === 0) throw new Error(`${LOG_PREFIX} nothing to change on the agent's entry`)
+    let entry: VtaAclEntry | undefined
+    for (const write of writes) {
+      entry = answeredEntry(write.type, await this.agentAccessTask(write.type, write.payload))
+    }
+    return entry as VtaAclEntry
+  }
+
+  /** One access-list write for agent connect, mapping "no such version" to {@link AgentAccessUnsupportedError}. */
+  private async agentAccessTask(type: string, payload: Record<string, unknown>): Promise<unknown> {
+    try {
+      return await this.task(type, payload)
+    } catch (error) {
+      if (isUnsupportedVersionRefusal(error)) throw new AgentAccessUnsupportedError(type)
+      throw error
+    }
+  }
+
+  /**
+   * Every page of a listing: the first in the newest version the agent serves (`ladder`), the rest in that one.
+   * Complete only when the last page read says nothing remains; a page that cannot be continued, a cursor seen
+   * twice, or more than {@link AGENT_LISTING_MAX_PAGES} pages leaves it incomplete.
+   */
+  private async allPages(
+    family: string,
+    ladder: readonly string[],
+    payloadFor: (cursor?: string) => Record<string, unknown>,
+    itemsOf: (answer: unknown) => unknown[]
+  ): Promise<{ items: unknown[]; complete: boolean }> {
+    const first = await this.versions.ask(family, ladder, (uri) => this.task(uri, payloadFor()))
+    const items = [...itemsOf(first.answer)]
+    let page = pageContinuation(first.answer)
+    const seen = new Set<string>()
+    for (let n = 1; page.next !== undefined; n++) {
+      if (n >= AGENT_LISTING_MAX_PAGES || seen.has(page.next)) return { items, complete: false }
+      seen.add(page.next)
+      const answer = await this.task(first.uri, payloadFor(page.next))
+      items.push(...itemsOf(answer))
+      page = pageContinuation(answer)
+    }
+    return { items, complete: page.complete }
+  }
+
+  /**
+   * The agent's device bindings (`device/list`, every page, disabled and wiped ones included), of one service kind
+   * when asked. `complete` is false when the listing could not be read to its end: an absent device is then not
+   * proof of anything (§3.9).
+   */
+  async devicesByKind(
+    serviceKind?: 'aiAgent' | 'mediator' | 'daemon'
+  ): Promise<{ devices: VtaDeviceRow[]; complete: boolean }> {
+    const { items, complete } = await this.allPages(
+      'deviceList',
+      DEVICE_LIST_VERSIONS,
+      (cursor) => ({
+        includeDisabled: true,
+        includeWiped: true,
+        ...(serviceKind ? { consumerKindFilter: 'service', serviceKindFilter: serviceKind } : {}),
+        ...(cursor ? { cursor } : {}),
+      }),
+      (answer) => {
+        const devices = (answer as { devices?: unknown } | undefined)?.devices
+        return Array.isArray(devices) ? devices : []
+      }
+    )
+    const devices = items.map(deviceRowFrom).filter((d): d is VtaDeviceRow => d !== undefined)
+    return { devices, complete }
+  }
+
+  /**
+   * The consumer kind of the device a subject authenticates as, from every page of `device/list`. Of several rows
+   * for one subject, and for a disabled or wiped one, as {@link deviceOf} says.
+   */
+  async entryKind(subject: string): Promise<{ kind?: VtaDeviceRow['kind']; deviceId?: string; complete: boolean }> {
+    const { devices, complete } = await this.devicesByKind()
+    return { ...deviceOf(devices.filter((d) => d.consumerDid === subject)), complete }
+  }
+
+  /**
+   * Every access-list entry that is the agent's (§3.9): the one whose device has this `deviceId` (under whatever key
+   * it moved to with `acl/swap-key`), and any whose subject is the stored DID. Both listings are read to their end;
+   * `complete` is false if either was not, so "no match" is only an answer when it is true.
+   */
+  async findAgentEntries(query: { deviceId?: string; subject?: string }): Promise<{
+    complete: boolean
+    matches: { entry: VtaAclEntry; deviceId?: string; kind?: VtaDeviceRow['kind'] }[]
+  }> {
+    const listing = await this.agentListing()
+    const subjects = new Set<string>()
+    if (query.subject) subjects.add(query.subject)
+    if (query.deviceId) for (const d of listing.devices) if (d.deviceId === query.deviceId) subjects.add(d.consumerDid)
+    return { complete: listing.complete, matches: listing.matches.filter((m) => subjects.has(m.entry.subject)) }
+  }
+
+  /**
+   * Every access-list entry, each with the id and kind of the device its subject authenticates as. Both listings are
+   * read to their end; `complete` is false if either was not, so nothing is decided from a part of the list. For the
+   * pairing's re-list (plan §3.2 step 10): after the agent's key swap, the entry is under a key OpenVTI Keyring was never
+   * told, and is found among all of them by what the grant's own answer said of it.
+   */
+  async listAgentEntries(): Promise<{
+    complete: boolean
+    matches: { entry: VtaAclEntry; deviceId?: string; kind?: VtaDeviceRow['kind'] }[]
+  }> {
+    const { complete, matches } = await this.agentListing()
+    return { complete, matches }
+  }
+
+  private async agentListing() {
+    const devices = await this.devicesByKind()
+    const acl = await this.allPages(
+      'aclList',
+      VTA_TASK_VERSIONS.aclList,
+      (cursor) => (cursor ? { cursor } : {}),
+      (answer) => {
+        const entries = (answer as { entries?: unknown } | undefined)?.entries
+        return Array.isArray(entries) ? entries : []
+      }
+    )
+    const rowsOf = new Map<string, VtaDeviceRow[]>()
+    for (const d of devices.devices) rowsOf.set(d.consumerDid, [...(rowsOf.get(d.consumerDid) ?? []), d])
+    const matches = parseAclEntries(acl.items).map((entry) => ({ entry, ...deviceOf(rowsOf.get(entry.subject) ?? []) }))
+    return { complete: devices.complete && acl.complete, devices: devices.devices, matches }
+  }
+
+  /**
    * The agent's approval rules: the reserved `approvals` row read with
    * `policy/get/0.1` (vta-sdk protocols/policy_management.rs GetPolicyBody →
    * `{policy}`). An agent with no row yet answers `not_found`
@@ -2689,7 +3258,7 @@ export class VtaClient {
   async sendTestRequest(): Promise<{ kind: 'held' } | { kind: 'letThrough'; cleanedUp: boolean }> {
     const id = `keyring-test-request-${Date.now()}`
     try {
-      await this.enqueue(VTA_TASK.contextsCreate, { id, name: 'Keyring test request' }, 30000, {})
+      await this.enqueue(VTA_TASK.contextsCreate, { id, name: 'OpenVTI Keyring test request' }, 30000, {})
     } catch (error) {
       const pending = consentPendingOf(error)
       if (!pending) throw error
@@ -2713,8 +3282,129 @@ export class VtaClient {
     return Array.isArray(result) ? result : (result.contexts ?? [])
   }
 
+  /**
+   * Create a context. Sent by this phone about itself (agent connect's memories, plan §3.15), so a create held for
+   * consent is refused at once rather than waited on: `vta/contexts/create` is a task an approval rule can hold, and
+   * the approver the rule names may be this phone, so the wait could never end (approvalRules.ts, PHONE_SENDS). A
+   * held create fails; whether the owner can hold it at all is the 7.7 plan's question.
+   */
   createContext(id: string, name: string) {
-    return this.task<VtaContext>(VTA_TASK.contextsCreate, { id, name })
+    return this.task<VtaContext>(VTA_TASK.contextsCreate, { id, name }, undefined, {}, undefined, {
+      waitForConsent: false,
+    })
+  }
+
+  /*
+   * Step 7.23's calls (plan §3.15, "Credential values"; the 7.23 brief's K23-a), made by the owner's unrestricted
+   * administrator session. Each is pinned to one version and is never stepped down: a VTA that answers
+   * `unsupportedVersion` is refused like any other refusal. A refusal reaches the caller as the VtiRefusal the VTA's
+   * answer is (`vtaTaskRefusal`), its code (`vault/credentials/present:wouldOverDisclose`,
+   * `vta/memory/put:valueTooLarge`, ...) and `details` kept as sent, so the give flow maps each one; nothing here turns
+   * one into a generic failure.
+   *
+   * The three memory calls are the phone's own housekeeping of an agent's memory, so a call held for consent is
+   * refused at once, as held (`consentPendingOf`), rather than waited on, as `createContext` is. `presentCredential`
+   * waits: a hold there is a trusted approver's `shareCredential` rule (trustedApprovers.ts), and waiting for that
+   * approver's yes is the point of the rule.
+   */
+
+  /**
+   * `vta/memory/put/0.3`: write `value` under `key` in the memory `contextId`. With `expectedVersion` the write applies
+   * only over that version (0: only where no live item is); without it, it applies whatever is there. Answers the
+   * version the write took.
+   *
+   * Names no `purpose`: purposes bind reads by the agent's entry (§3.3), and OpenVTI Keyring's own write naming one would record
+   * a use that did not happen (the 7.23 brief, K23-a, "Decided here").
+   */
+  async memoryPut(item: {
+    contextId: string
+    key: string
+    value: string
+    expectedVersion?: number
+  }): Promise<{ version: number }> {
+    const payload = {
+      contextId: item.contextId,
+      key: item.key,
+      value: item.value,
+      ...(item.expectedVersion !== undefined ? { expectedVersion: item.expectedVersion } : {}),
+    }
+    // version-pinned: §3.15 names vta/memory/put/0.3; an older one is never asked
+    const answer = await this.task<unknown>(VTA_TASK.memoryPut03, payload, undefined, {}, undefined, {
+      waitForConsent: false,
+    })
+    const version = isObject(answer) ? answer.version : undefined
+    if (!isMemoryVersion(version)) throw new Error(`${LOG_PREFIX} vta/memory/put answered without a version`)
+    return { version }
+  }
+
+  /**
+   * `vta/memory/get/0.2` for one key: its text and version, or undefined when the memory holds no live item there (the
+   * key is `missing`, or a tombstone). A key the VTA defers to a later request is not an answer, and throws.
+   */
+  async memoryGet(item: { contextId: string; key: string }): Promise<VtaMemoryItem | undefined> {
+    const answer = await this.task<unknown>(
+      // version-pinned: §3.15 names vta/memory/get/0.2; an older one is never asked
+      VTA_TASK.memoryGet02,
+      { contextId: item.contextId, keys: [item.key] },
+      undefined,
+      {},
+      undefined,
+      { waitForConsent: false }
+    )
+    if (!isObject(answer) || !Array.isArray(answer.items) || !Array.isArray(answer.missing))
+      throw new Error(`${LOG_PREFIX} vta/memory/get answered without items and missing`)
+    if (Array.isArray(answer.deferred) && answer.deferred.includes(item.key))
+      throw new Error(`${LOG_PREFIX} vta/memory/get deferred the key it was asked for`)
+    const record = answer.items.find(
+      (r: unknown) => isObject(r) && r.key === item.key && r.contextId === item.contextId
+    )
+    if (!isObject(record) || record.deleted === true) return undefined
+    if (typeof record.value !== 'string' || !isMemoryVersion(record.version))
+      throw new Error(`${LOG_PREFIX} vta/memory/get answered an item without its value or version`)
+    return { value: record.value, version: record.version }
+  }
+
+  /** `vta/memory/delete/0.3`: forget the item under `key` (the VTA keeps a tombstone). Answers whether one was there. */
+  async memoryDelete(item: { contextId: string; key: string }): Promise<{ existed: boolean }> {
+    const answer = await this.task<unknown>(
+      // version-pinned: §3.15 names vta/memory/delete/0.3; an older one is never asked
+      VTA_TASK.memoryDelete03,
+      { contextId: item.contextId, key: item.key },
+      undefined,
+      {},
+      undefined,
+      { waitForConsent: false }
+    )
+    if (!isObject(answer) || typeof answer.existed !== 'boolean')
+      throw new Error(`${LOG_PREFIX} vta/memory/delete answered without existed`)
+    return { existed: answer.existed }
+  }
+
+  /**
+   * `vault/credentials/present/0.1`: present the vault credential `id` to `audience`, disclosing `claims`. The VTA makes
+   * the consent record itself, with `purpose` (the 7.23 brief's fact 1), so nothing is sent before it. Answers the
+   * presentation and the names it disclosed.
+   */
+  async presentCredential(request: CredentialPresentRequest): Promise<CredentialPresentation> {
+    const payload = {
+      id: request.id,
+      audience: request.audience,
+      nonce: request.nonce,
+      claims: [...request.claims],
+      purpose: request.purpose,
+    }
+    // version-pinned: vault/credentials/present is served at 0.1 only (the rung, ref-25's README)
+    const answer = await this.task<unknown>(VTA_TASK.credentialsPresent01, payload)
+    const presentation = isObject(answer) ? answer.presentation : undefined
+    const disclosed = isObject(answer) ? answer.disclosed : undefined
+    const presented =
+      (typeof presentation === 'string' && presentation.length > 0) ||
+      (isObject(presentation) && Object.keys(presentation).length > 0)
+    if (!presented || !Array.isArray(disclosed) || !disclosed.every((name) => typeof name === 'string'))
+      throw new Error(
+        `${LOG_PREFIX} vault/credentials/present answered without a presentation and its disclosed claims`
+      )
+    return { presentation: presentation as CredentialPresentation['presentation'], disclosed: [...disclosed] }
   }
 
   /**
@@ -2859,7 +3549,7 @@ export class VtaClient {
 
   /**
    * The agent context new personas are minted in (IN-259): one named for
-   * Keyring if the agent has it, else the agent's default context ("vta"),
+   * OpenVTI Keyring if the agent has it, else the agent's default context ("vta"),
    * and only then the first it lists. The first was used before, which put a
    * persona beside whatever came first — a tester's was "did-git-sign". The
    * phone does not make a context itself: `vta/contexts/create` is a task the

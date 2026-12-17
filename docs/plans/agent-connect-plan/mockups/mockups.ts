@@ -31,7 +31,7 @@ export const MOCKUPS: Mockup[] = [
       y = s.layerRow('Education', y + 2)
       y = s.layerRow('Healthcare', y)
       y = s.layerRow('New memory', y)
-      y = s.label('Your VTA keeps this agent to these memories. To use different ones in a room, connect another agent for it.', y + 2) + 6
+      y = s.label('Your VTA keeps this agent to these memories.', y + 2) + 6
       y = s.body('What it can use them for', y)
       y = s.layerRow('Personalise its answers for you', y + 2)
       y = s.layerRow('Do the tasks you ask of it', y)
@@ -99,7 +99,7 @@ export const MOCKUPS: Mockup[] = [
       s.primaryButton('Approve', BOTTOM)
       s.tabBar('myAgent')
     },
-    notes: ['Shown after the right number was typed. "Approve" asks for the phone’s face or fingerprint check (§3.2 step 6).', 'HCP\'s checklist as it applies here (D42). With no memory picked the memories line reads "It will have no memory." and the purposes are omitted. The time and the memories are samples. Nothing here elects persistence.', 'The line "It can read a room only after you add it to one." is the P1 form; P0, with no rooms, omits it.'],
+    notes: ['Shown after the right number was typed. "Approve" asks for the phone’s lock: face, fingerprint or passcode (§3.2 step 6).', 'HCP\'s checklist as it applies here (D42). With no memory picked the memories line reads "It will have no memory." and the purposes are omitted. The time and the memories are samples. Nothing here elects persistence.', 'The line "It can read a room only after you add it to one." is the P1 form; P0, with no rooms, omits it.'],
   },
   {
     file: '06-agent-list.svg',
@@ -145,7 +145,7 @@ export const MOCKUPS: Mockup[] = [
       s.tabBar('messages')
       s.bottomSheet((sheet, y) => {
         let yy = sheet.heading('Let "Notes helper" answer other people?', y) + 10
-        yy = sheet.body('Anyone in a room can then ask it to do things by mentioning it. It could be tricked into using your memory or posting for you, and your phone cannot prevent that.', yy) + 14
+        yy = sheet.body('Anyone in a room can then ask it to do things by mentioning it. It could be tricked into posting for you, and your phone cannot prevent that. It could also repeat what you asked it in another room.', yy) + 14
         yy = sheet.primaryButton('Turn on', yy) + 12
         return sheet.secondaryButton('Keep it off', yy)
       })
@@ -164,7 +164,7 @@ export const MOCKUPS: Mockup[] = [
       s.cardRow('Noor Haddad', y, { trailing: 'chevron' })
       s.tabBar('contacts')
     },
-    omits: { primary: 'the Contacts list has no main action; tapping a row opens the contact’s details, for an agent its details screen (11).' },
+    omits: { primary: 'the Contacts list has no main action; tapping a row opens the contact’s details, for an agent its chat.' },
     notes: ['The agent row comes from Keyring’s own agent records, sorted among the people. Its own card: the mark "AI agent", "Your AI agent" in place of badges, no photo, a dashed edge (drawn solid here) (§3.14).', 'Sample names; "AI" marks the card.'],
   },
   {
@@ -194,14 +194,16 @@ export const MOCKUPS: Mockup[] = [
       y = s.primaryButton('Message', y) + 12
       y = s.layerRow('Answers other people', y, { muted: 'Off' }) + 4
       y = s.body('Memories: Education, Healthcare.', y)
-      y = s.label('Can use memory Education, Healthcare in every room it is in.', y + 2)
+      y = s.label('Can use memory Education, Healthcare when you chat with it, never when it answers in a room.', y + 2)
       y = s.label('Your VTA keeps it to these memories.', y)
       y = s.layerRow('Change memories', y + 4) + 6
+      y = s.layerRow('Your memories', y + 4)
+      y = s.label('All the memories on your VTA, for every agent.', y + 2) + 6
       const e = s.tertiaryButton('Extend', y)
       s.tertiaryButton('Revoke', e)
       s.tabBar('myAgent')
     },
-    notes: ['P1 line: "Answers other people", "Mention it as" and "in every room it is in" are the P1 form; P0 omits them (no rooms).', 'From 09 and 06. "Message" opens the chat (§3.14); "Change memories" opens 20. One memory line for every room: the VTA binds the set to the agent (§3.15). Samples.', '"Extend" and "Revoke" are a mockup choice; Revoke opens 17.'],
+    notes: ['P1: "Answers other people", "Mention it as", the D55 clause and "Your memories" (step 7.16, a group of its own); P0 omits them.', 'From 09 and 06. "Message" opens the chat (§3.14); "Change memories" opens 20. One memory line for every room: the VTA binds the set to the agent (§3.15). Samples.', '"Extend" and "Revoke" are a mockup choice; Revoke opens 17.'],
   },
   {
     file: '12-composer-add-sheet.svg',
@@ -227,14 +229,14 @@ export const MOCKUPS: Mockup[] = [
       s.tabBar('messages')
       s.bottomSheet((sheet, y) => {
         let yy = sheet.heading('Add "Notes helper" to this room?', y) + 10
-        yy = sheet.body('Adding an agent gives it read access to this room. It is asked to act only when you mention it, but nothing in the room enforces that.', yy) + 10
-        yy = sheet.body('It can also read and change your memory "Personal", as can any other agent you add to a room.', yy) + 10
+        yy = sheet.body('Adding an agent lets it use every open room you\'re in as Ada, not only this one. It is asked to act only when you mention it, but nothing in a room enforces that.', yy) + 10
+        yy = sheet.body('It won\'t use your memory "Personal" to answer here: it uses it only when you chat with it. Your VTA still lets it read and change that memory, as it does any other agent you add to a room.', yy) + 10
         yy = sheet.body('Members of this room will see that this agent belongs to you.', yy) + 14
         yy = sheet.primaryButton('Add to room', yy) + 12
         return sheet.secondaryButton('Not now', yy)
       })
     },
-    notes: ['From "Agents in this room" (15) or the "+" sheet (12). Both notices are read before "Add to room" is focusable; it confirms both, then the read-only sheet 14 follows (there is no memory to pick). "Personal" is a sample context.', 'A community room that says no, or nothing, never reaches this sheet (§3.8).', ROOMS_FROM_MESSAGES],
+    notes: ['From "Agents in this room" (15) or the "+" sheet (12). Both notices are read before "Add to room" is focusable; it confirms both, then the read-only sheet 14 follows (there is no memory to pick). "Ada" and "Personal" are samples.', 'A community room that says no, or nothing, never reaches this sheet (§3.8).', ROOMS_FROM_MESSAGES],
   },
   {
     file: '14-what-it-remembers.svg',
@@ -244,7 +246,8 @@ export const MOCKUPS: Mockup[] = [
       s.tabBar('messages')
       s.bottomSheet((sheet, y) => {
         let yy = sheet.heading('What Notes helper remembers', y) + 8
-        yy = sheet.body('Notes helper can use only these memories, in every room it is in: Education, Healthcare. Your VTA keeps it to them.', yy) + 8
+        yy = sheet.body('Notes helper can use only these memories: Education, Healthcare. It uses them when you chat with it, never when it answers in a room. Your VTA keeps it to them.', yy) + 8
+        yy = sheet.body('It can use every open room you\'re in as Ada.', yy) + 8
         yy = sheet.body('Memory is stored as text on your VTA. It is not a place for secrets.', yy) + 10
         yy = sheet.primaryButton('Done', yy) + 12
         return sheet.secondaryButton('Connect another agent', yy)
@@ -259,14 +262,14 @@ export const MOCKUPS: Mockup[] = [
       s.header(undefined, { placeholder: ROOM_TITLE, assumed: NO_ROOM_TITLE })
       s.tabBar('messages')
       let y = s.heading('Agents in this room', TOP)
-      y = s.layerRow('Notes helper', y + 4, { muted: 'AI agent. Memory: Education' })
-      y = s.layerRow('Study buddy', y, { muted: 'AI agent. No memory' })
+      y = s.layerRow('Notes helper', y + 4, { muted: 'AI agent. Belongs to Ada' })
+      y = s.layerRow('Study buddy', y, { muted: 'AI agent. Belongs to Ada' })
       y = s.layerRow('Add an agent', y)
-      y = s.label('Agents added here can read everything in this room, not only messages that mention them.', y + 4) + 20
+      y = s.label('Agents added here can use every open room you\'re in as Ada, and read everything in them, not only messages that mention them.', y + 4) + 20
       s.placeholder(y, [CONTENT_W * 0.5, CONTENT_W * 0.7])
     },
     omits: { primary: 'the section’s rows are the actions: an agent’s row opens "What it remembers here" (14, read-only) and "Add an agent" starts the add (13).' },
-    notes: ['A section of the room’s info screen. "Memory: Education" is the agent’s bound set, the same in every room; an agent with none reads "No memory". Grey bars: the rest of the screen.', ROOMS_FROM_MESSAGES],
+    notes: ['A section of the room’s info screen. Each row shows "AI agent" and "Belongs to <owner>" and no memory line: the agent never uses its memories in a room (D55); its details still list them. "Ada" is a sample persona. Grey bars: the rest of the screen.', ROOMS_FROM_MESSAGES],
   },
   {
     file: '16-room-members-agents.svg',
@@ -290,13 +293,13 @@ export const MOCKUPS: Mockup[] = [
       s.tabBar('myAgent')
       s.bottomSheet((sheet, y) => {
         let yy = sheet.heading('Revoke "Notes helper"?', y) + 10
-        yy = sheet.body('It loses access to your memory and rooms. A room permission it already holds can work for up to 4 hours. Past messages stay.', yy) + 8
+        yy = sheet.body('"Notes helper" will stop chatting with you and lose access to your memory and rooms. A room permission it already holds can work for up to 4 hours. Past messages stay. You can connect it again later.', yy) + 8
         yy = sheet.layerRow('Also delete what it remembered', yy) + 8
         yy = sheet.primaryButton('Revoke', yy) + 12
         return sheet.secondaryButton('Keep', yy)
       })
     },
-    notes: ['From the details (11). Never says "instant". If the VTA cannot be reached the agent stays connected and Keyring says so.', '"Also delete what it remembered" is the P2 row (7.18); never "no trace". P0 has no rooms: the body reads "It loses access to your memory. Past messages stay."'],
+    notes: ['From the details (11). Never says "instant". If the VTA cannot be reached the agent stays connected and Keyring says so.', '"Also delete what it remembered" is the P2 row (7.18); never "no trace". P0 has no rooms: the body reads ""<name>" will stop chatting with you and lose access to your memory. Past messages stay. You can connect it again later."'],
   },
   {
     file: '18-pairing-expired.svg',
@@ -317,10 +320,10 @@ export const MOCKUPS: Mockup[] = [
       let y = s.placeholder(TOP, [CONTENT_W * 0.45, CONTENT_W * 0.55, CONTENT_W * 0.4]) + 16
       y = s.layerRow('My VTA', y, { outline: AGENT_EDGE }) + 16
       s.placeholder(y, [CONTENT_W * 0.5, CONTENT_W * 0.35])
-      s.tabBar('menu')
+      s.tabBar('settings')
     },
     omits: { primary: 'Settings is a list of rows; the plan defines no button for it.' },
-    notes: ['The app titles this screen "Menu" (its own string); the row sits in its "App Settings" group. "My VTA" opens the whole stack that was the My Agent tab, unchanged, with "My VTA" as its header (D26, step 5a). The outline only points at the row.'],
+    notes: ['The app titles this screen "Settings" (its own string; "Menu" until IN-1247); the row sits in its "App Settings" group. "My VTA" opens the whole stack that was the My Agent tab, unchanged, with "My VTA" as its header (D26, step 5a). The outline only points at the row.'],
   },
   {
     file: '20-change-memories.svg',
@@ -335,7 +338,7 @@ export const MOCKUPS: Mockup[] = [
         return sheet.secondaryButton('Not now', yy)
       })
     },
-    notes: ['From "Change memories" on the details (11), after the owner ticks a memory the agent lacks. It names every room, because widening applies at once in all of them (§3.15). "Allow" asks for face or fingerprint.', 'Narrowing is this sheet with its own copy ("Stop "Notes helper" using "Healthcare"?", "Stop using", "Keep"): one confirmation, no biometric.', 'Widening is decided (D34). The rooms sentence is the P1 form; P0 omits it.'],
+    notes: ['From "Change memories" on the details (11), after the owner ticks a memory the agent lacks. It names every room, because widening applies at once in all of them (§3.15). "Allow" asks for the phone’s lock.', 'Narrowing is this sheet with its own copy ("Stop "Notes helper" using "Healthcare"?", "Stop using", "Keep"): one confirmation, no phone check.', 'Widening is decided (D34). The rooms sentence is the P1 form; P0 omits it.'],
   },
   {
     file: '21-delete-memory.svg',
@@ -407,7 +410,7 @@ export const MOCKUPS: Mockup[] = [
         return sheet.secondaryButton('Not now', yy)
       })
     },
-    notes: ['P1. "Share" asks for the phone’s face or fingerprint check, which names the agent, the memory, the fields and the purpose (§3.15).', 'The date is a sample. The copy never says the copy is encrypted: memory is text on the VTA.'],
+    notes: ['P1. "Share" asks for the phone’s lock; the approval names the agent, the memory, the fields and the purpose (§3.15).', 'The date is a sample. The copy never says the copy is encrypted: memory is text on the VTA.'],
   },
   {
     file: '26-credential-in-memory.svg',
@@ -449,7 +452,106 @@ export const MOCKUPS: Mockup[] = [
         return sheet.secondaryButton('Not now', yy)
       })
     },
-    notes: ['P2 placeholder. "Join" asks for the phone’s face or fingerprint check. An agent never scans a join code (D31).', ROOMS_FROM_MESSAGES],
+    notes: ['P2 placeholder. "Join" asks for the phone’s lock. An agent never scans a join code (D31).', ROOMS_FROM_MESSAGES],
+  },
+  {
+    file: '29-d63-connect-form.svg',
+    title: `Connect an agent, D63: the form (${PLAN} D63)`,
+    draw: (s) => {
+      s.header('Connect an agent')
+      let y = s.body('Name this agent', TOP)
+      y = s.placeholder(y + 4, [CONTENT_W * 0.55]) + 14
+      y = s.body('Memory it can use', y)
+      y = s.layerRow('Education', y + 2)
+      y = s.layerRow('New memory', y)
+      y = s.label('Your VTA keeps this agent to these memories.', y + 2) + 6
+      y = s.layerRow('For 4 hours', y, { muted: 'After 4 hours it has to ask again.' }) + 6
+      y = s.label("You'll run a command in a terminal on the computer where Claude Code runs. It shows a code to scan.", y)
+      s.tertiaryButton('How to set it up', y + 2)
+      s.primaryButton('Continue', BOTTOM)
+      s.tabBar('myAgent')
+    },
+    notes: ['D1. With D63 on, the form has no Share and no command: the terminal line and "How to set it up" (the getting-started page) stay. With D63 off, today\'s Share row stays the default.', 'The purposes rows are left out here for room; they are as in 01.', 'D63 (sign-in style pairing, behind its switch): the words are the accepted D63 brief\'s of 2 December 2026 (docs/briefs); §6 gains them with their keys.'],
+  },
+  {
+    file: '30-d63-waiting.svg',
+    title: `Connect an agent, D63: waiting for the terminal (${PLAN} D63)`,
+    draw: (s) => {
+      s.header('Connect an agent')
+      s.heading('Waiting for your terminal.', TOP + 120)
+      s.tabBar('myAgent')
+    },
+    omits: { primary: 'nothing to press while the phone waits for the terminal\'s answer (at most 20 s, D63).' },
+    notes: ['D3. After the scan, until the terminal answers; and again after the number is sent, until the verdict. The robot and the spinner of the connecting step are not drawn (the kit has none). A resend at 10 s is not shown; no answer at 20 s is 33.', 'D63 (sign-in style pairing, behind its switch): the words are the accepted D63 brief\'s of 2 December 2026 (docs/briefs); §6 gains them with their keys.'],
+  },
+  {
+    file: '31-d63-number.svg',
+    title: `Connect an agent, D63: six digits (${PLAN} D63)`,
+    draw: (s) => {
+      s.header('Connect an agent')
+      let y = s.heading('Enter the number from your terminal', TOP) + 8
+      y = s.body('Type the six digits your terminal shows. You get one try.', y) + 24
+      s.display('_ _ _ _ _ _', y)
+      const b = s.primaryButton('Continue', BOTTOM - 56)
+      s.secondaryButton('Cancel', b + 12)
+      s.tabBar('myAgent')
+    },
+    notes: ['D4. Six cells. Spaces and hyphens typed or pasted are removed ("004 217" fills them); other characters are not taken; leading zeros are kept; Continue is enabled at exactly six. One send, no retype. The phone never shows the number.', 'D63 (sign-in style pairing, behind its switch): the words are the accepted D63 brief\'s of 2 December 2026 (docs/briefs); §6 gains them with their keys.'],
+  },
+  {
+    file: '32-d63-approve.svg',
+    title: `Connect an agent, D63: approve, with the names to check (${PLAN} D63)`,
+    draw: (s) => {
+      s.header('Connect an agent')
+      let y = s.heading('Connect "Notes helper"?', TOP) + 10
+      y = s.body('Run by you, from your own terminal.', y)
+      y = s.body('It will be able to chat with you.', y)
+      y = s.body('It will be able to read and change the memories Education, and no others.', y)
+      y = s.body('For 4 hours, until 15:30.', y + 4)
+      y = s.body('Approving gives access. It is not signing in.', y) + 6
+      y = s.body('Check that your terminal shows the same: VTA vta.example.org, approved by k3f9a-2pq7d.', y) + 6
+      s.body('Only continue if you ran the command in your own terminal just now.', y)
+      s.primaryButton('Approve', BOTTOM)
+      s.tabBar('myAgent')
+    },
+    notes: ['D5. Today\'s Approve with the names line: the VTA by its host name, the granter by fingerprint (two groups of five), as the terminal prints them. No countdown is shown; under 10 s left, 33\'s "too late" line shows instead. The purposes lines are left out here for room; they are as in 05.', '"vta.example.org" and "k3f9a-2pq7d" are samples.', 'D63 (sign-in style pairing, behind its switch): the words are the accepted D63 brief\'s of 2 December 2026 (docs/briefs); §6 gains them with their keys.'],
+  },
+  {
+    file: '33-d63-no-terminal.svg',
+    title: `Connect an agent, D63: no answer from the terminal (${PLAN} D63)`,
+    draw: (s) => {
+      s.header('Connect an agent')
+      s.errorNotice("Couldn't reach your terminal. Run the command again.", TOP)
+      s.primaryButton('Close', BOTTOM)
+      s.tabBar('myAgent')
+    },
+    notes: ['D9. No valid answer 20 s after a send. Too late to approve (D10) is this layout with "It took too long, so nothing was connected. Run the command again."; a wrong number, a used or expired code, a lockout and an unreadable answer are 04\'s and 18\'s layout with their existing lines. No Try again: only a new pair.', 'D63 (sign-in style pairing, behind its switch): the words are the accepted D63 brief\'s of 2 December 2026 (docs/briefs); §6 gains them with their keys.'],
+  },
+  {
+    file: '34-d63-pin-mismatch.svg',
+    title: `Connect an agent, D63: already connected elsewhere (${PLAN} D63)`,
+    draw: (s) => {
+      s.header('Connect an agent')
+      s.errorNotice('This agent is already connected to another VTA or administrator. Check your terminal.', TOP)
+      s.primaryButton('Close', BOTTOM)
+      s.tabBar('myAgent')
+    },
+    notes: ['D11. The number matched, and the agent is pinned to another VTA or granter. The phone names nothing; the terminal says which.', 'D63 (sign-in style pairing, behind its switch): the words are the accepted D63 brief\'s of 2 December 2026 (docs/briefs); §6 gains them with their keys.'],
+  },
+  {
+    file: '35-d63-waiting-for-agent.svg',
+    title: `AI agents, D63: a grant the agent has not taken up yet (${PLAN} D63, §3.10)`,
+    draw: (s) => {
+      s.header('AI agents')
+      let y = s.layerRow('Notes helper', TOP, { muted: 'Waiting for the agent' })
+      y = s.tertiaryButton('Remove', y - 2) + 14
+      y = s.layerRow('Travel agent', y, { muted: 'Not finished' })
+      y = s.label("It didn't finish connecting.", y - 6)
+      s.tertiaryButton('Remove', y + 2)
+      s.primaryButton('Connect an agent', BOTTOM)
+      s.tabBar('myAgent')
+    },
+    notes: ['D13. Notes helper: approved, its entry is on the VTA, and the agent has not taken it up; inside the ten minutes after the grant. Travel agent: the ten minutes are up; today\'s row (06), unchanged. Remove ends the pairing and its entry, both halves (Q11). Samples.', 'D63 (sign-in style pairing, behind its switch): the words are the accepted D63 brief\'s of 2 December 2026 (docs/briefs); §6 gains them with their keys.'],
   },
 ]
 

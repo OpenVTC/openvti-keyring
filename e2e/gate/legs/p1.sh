@@ -1,6 +1,6 @@
 #!/bin/bash
-# P1 + approvals. The openvtc TUI, seated as a vetter of C, vets a fresh Keyring applicant (Android emulator,
-# push-on build, linked to the main runner): the TUI writes the statement and Keyring must take it. Then the same
+# P1 + approvals. The openvtc TUI, seated as a vetter of C, vets a fresh OpenVTI Keyring applicant (Android emulator,
+# push-on build, linked to the main runner): the TUI writes the statement and OpenVTI Keyring must take it. Then the same
 # phone approves a request held for its consent: #317 owner check (Approve asks; a cancelled check leaves it
 # waiting; Decline does not ask), #321 card words, and pushCapable kept through Approve.
 # The approvals driver runs from this tree (never another checkout): the 236 gate lost three runs to that.

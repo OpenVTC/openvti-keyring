@@ -62,7 +62,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { byTestId, dumpSource, ensureAppium, existsTestId, screenshot, scrollToTestId, sleep, stopAppium, tapTestId, waitForTestId } from "./lib/driver.js";
-import { completeOnboarding, dismissTourIfPresent, handleBiometricConfirmIfPresent, passNewPhoneOfferIfShown } from "./lib/flows.js";
+import { completeOnboarding, dismissTourIfPresent, handleBiometricConfirmIfPresent, passNewPhoneOfferIfShown, openMyVta } from "./lib/flows.js";
 import { makeDriver, startDeviceLog, textOf, unlockToHome } from "./lib/keyringRoles.js";
 import { printFailure, printSuccess } from "./lib/banner.js";
 import { deviceKeys } from "./lib/testIdKeys.js";
@@ -236,16 +236,16 @@ async function answerOwnerPrompt(platform, udid, ms = 20000) {
 }
 
 
-/** The phone names its own entry "Keyring — <device name>" in the background after the swap. */
+/** The phone names its own entry "OpenVTI Keyring — <device name>" in the background after the swap. */
 async function assertLabelled(did, who, ms = 30000) {
   for (const until = Date.now() + ms; Date.now() < until; await sleep(2000)) {
     const row = acl().find((e) => e.subject === did);
-    if (row?.label?.startsWith("Keyring")) {
+    if (row?.label?.startsWith("OpenVTI Keyring")) {
       console.log(`[acl] ${who}: its entry is labelled "${row.label}"`);
       return row.label;
     }
   }
-  throw new Error(`${who}: its access entry was not labelled "Keyring…" within ${ms / 1000} s (label: ${JSON.stringify(acl().find((e) => e.subject === did)?.label)})`);
+  throw new Error(`${who}: its access entry was not labelled "OpenVTI Keyring…" within ${ms / 1000} s (label: ${JSON.stringify(acl().find((e) => e.subject === did)?.label)})`);
 }
 
 /** A phone ready to start: unlocked at home with no agent, or onboarded fresh. */
@@ -264,7 +264,7 @@ async function readyPhone(d, name) {
     await unlockToHome(d);
   }
   await dismissTourIfPresent(d);
-  await (await waitForTestId(d, "MyAgent", 30000)).click();
+  await openMyVta(d, 30000);
   // A linked phone's My Agent hands over to the agent home by itself (on focus since 09-29, before paint since
   // bifold #484), so the agent home alone tells a phone that has an agent; "Open your agent" is gone (bifold #485).
   // Looked for as long as the two old probes together, so a slow hand-over is not read as a fresh phone.
@@ -604,7 +604,7 @@ try {
     };
     const thisRow = await rowWith("This phone");
     if (!thisRow) throw new Error('the device list has no "This phone" row');
-    const otherName = `Keyring — ${OWNER_PLATFORM === "ios" ? "iPhone 17 Pro" : "sdk_gphone64_arm64"}`;
+    const otherName = `OpenVTI Keyring — ${OWNER_PLATFORM === "ios" ? "iPhone 17 Pro" : "sdk_gphone64_arm64"}`;
     const otherRow = await rowWith(otherName);
     if (!otherRow) throw new Error(`the device list has no "${otherName}" row`);
     const thisRemoves = removes.filter((b) => inside(thisRow, b.r)).length;

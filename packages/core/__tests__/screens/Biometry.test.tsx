@@ -432,7 +432,7 @@ describe('Biometry Screen', () => {
   })
 })
 
-// IN-550: a phone with Face ID whose Keyring permission is off read as "biometrics not set up on this device", which
+// IN-550: a phone with Face ID whose OpenVTI Keyring permission is off read as "biometrics not set up on this device", which
 // sent people to the wrong setting. react-native-permissions reads BLOCKED exactly then (Face ID present, the app not
 // allowed); a phone with none reads UNAVAILABLE.
 describe('Biometry Screen, when biometrics read as unavailable', () => {
@@ -451,7 +451,7 @@ describe('Biometry Screen, when biometrics read as unavailable', () => {
     ;(Linking.openSettings as jest.Mock).mockClear()
   })
 
-  test('says Keyring is not allowed to use Face ID, and opens Settings, when the phone has Face ID', async () => {
+  test('says OpenVTI Keyring is not allowed to use Face ID, and opens Settings, when the phone has Face ID', async () => {
     mockedCheck.mockResolvedValue(RESULTS.BLOCKED)
     const tree = open()
 

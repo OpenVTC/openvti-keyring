@@ -6,7 +6,7 @@
  * leaves the list.
  */
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
-import { act, fireEvent, render } from '@testing-library/react-native'
+import { act, fireEvent, render, within } from '@testing-library/react-native'
 import React from 'react'
 import { StyleSheet } from 'react-native'
 
@@ -15,6 +15,7 @@ import { useAgent } from '@bifold/react-hooks'
 import { BasicAppContext } from '../../../../__tests__/helpers/app'
 import { Screens } from '../../../types/navigators'
 import { testIdWithKey } from '../../../utils/testable'
+import { listedAiAgents } from '../../connected-agents/listedAgents'
 import { TAB_BAR_CLEARANCE } from '../screens/aboveTabBar'
 import { vtaAgent } from '../module/vtaAgent'
 import type { AgentDevice } from '../module/vtaDevices'
@@ -22,6 +23,10 @@ import { DeviceActionRefused } from '../module/vtaOwner'
 import VtaDevices, { deviceKey, deviceNameKey } from '../screens/VtaDevices'
 
 jest.mock('@bifold/credo-tsp-adapter', () => ({}))
+// The AI agents this phone lists on its own screen: none, unless a test says otherwise.
+jest.mock('../../connected-agents/listedAgents', () => ({
+  listedAiAgents: jest.fn(async () => ({ deviceIds: new Set(), dids: new Set() })),
+}))
 
 const THIS = 'did:peer:2.Vz6MkThisPhone00000001'
 const OLD = 'did:peer:2.Vz6MkOldPhone000000002'
@@ -68,6 +73,79 @@ beforeEach(() => {
   jest.spyOn(vtaAgent, 'canRotatePersonaKeys').mockResolvedValue('unknown')
 })
 
+describe('an AI agent among the devices', () => {
+  const AGENT = 'did:key:z6MkAiAgent00000000004'
+  const aiAgent = device(AGENT, {
+    deviceId: 'dev-agent',
+    displayName: 'Notes helper',
+    limitedAccess: true,
+    aiAgent: true,
+  })
+  const listing = (deviceIds: string[], dids: string[]) =>
+    (listedAiAgents as jest.Mock).mockResolvedValue({ deviceIds: new Set(deviceIds), dids: new Set(dids) })
+  beforeEach(() => listing([], []))
+
+  test('one this phone lists under AI agents is not repeated on My devices', async () => {
+    jest.spyOn(vtaAgent, 'agentDevices').mockResolvedValue([thisPhone, oldPhone, aiAgent])
+    listing(['dev-agent'], [])
+    const tree = await show()
+    expect(tree.queryByTestId(id(`AgentDevice_${deviceKey(AGENT)}`))).toBeNull()
+    // The owner's own devices are all still there.
+    expect(tree.getByTestId(id(`AgentDevice_${deviceKey(THIS)}`))).toBeTruthy()
+    expect(tree.getByTestId(id(`AgentDevice_${deviceKey(OLD)}`))).toBeTruthy()
+  })
+
+  test('CONTROL: one this phone does not list stays, with its Remove, so it is never shown nowhere', async () => {
+    jest.spyOn(vtaAgent, 'agentDevices').mockResolvedValue([thisPhone, aiAgent])
+    const tree = await show()
+    expect(tree.getByTestId(id(`AgentDevice_${deviceKey(AGENT)}`))).toHaveTextContent(/Notes helper/)
+    expect(tree.getByTestId(id(`AgentDeviceRemove_${deviceKey(AGENT)}`))).toBeTruthy()
+    // Two rows are drawn, so the "only this phone" line is not.
+    expect(tree.queryByTestId(id('AgentDeviceOnlyThis'))).toBeNull()
+  })
+
+  test('a listed AI agent is not another device of yours: with only it beside this phone, "only this phone" shows', async () => {
+    jest.spyOn(vtaAgent, 'agentDevices').mockResolvedValue([thisPhone, aiAgent])
+    listing(['dev-agent'], [])
+    const tree = await show()
+    expect(tree.queryByTestId(id(`AgentDevice_${deviceKey(AGENT)}`))).toBeNull()
+    expect(tree.getByTestId(id('AgentDeviceOnlyThis'))).toHaveTextContent('Devices.OnlyThisPhone')
+  })
+
+  test('one this phone does not list carries the "AI agent" tag beside its name; the owner\'s own devices carry none', async () => {
+    // A browser plugin's registered binding (consumerKind `browser`) as the listing gives it: no aiAgent reading.
+    const BROWSER = 'did:key:z6MkBrowserKind000000005'
+    const browser = device(BROWSER, { deviceId: 'dev-browser', displayName: 'Chrome plugin', platform: 'browser' })
+    // `plugin` is on the access list with no binding at all.
+    jest.spyOn(vtaAgent, 'agentDevices').mockResolvedValue([thisPhone, oldPhone, aiAgent, plugin, browser])
+    const tree = await show()
+    const nameLine = tree.getByTestId(id(`AgentDeviceAiAgent_${deviceKey(AGENT)}`))
+    expect(nameLine).toHaveTextContent(/Notes helper/)
+    expect(within(nameLine).getByTestId(id('AgentTag'))).toHaveTextContent('Rooms.AgentBadge')
+    expect(tree.getAllByTestId(id('AgentTag'))).toHaveLength(1)
+    for (const did of [THIS, OLD, PLUGIN, BROWSER]) {
+      expect(within(tree.getByTestId(id(`AgentDevice_${deviceKey(did)}`))).queryByTestId(id('AgentTag'))).toBeNull()
+    }
+  })
+
+  test('CONTROL: the same row with no AI agent reading carries no tag', async () => {
+    const noKind = device(AGENT, { deviceId: 'dev-agent', displayName: 'Notes helper', limitedAccess: true })
+    jest.spyOn(vtaAgent, 'agentDevices').mockResolvedValue([thisPhone, noKind])
+    const tree = await show()
+    expect(tree.getByTestId(id(`AgentDevice_${deviceKey(AGENT)}`))).toHaveTextContent(/Notes helper/)
+    expect(tree.queryByTestId(id('AgentTag'))).toBeNull()
+    expect(tree.queryByTestId(id(`AgentDeviceAiAgent_${deviceKey(AGENT)}`))).toBeNull()
+  })
+
+  test('CONTROL: the same row with no AI agent reading stays, though a listed agent has its device', async () => {
+    const noKind = device(AGENT, { deviceId: 'dev-agent', displayName: 'Notes helper' })
+    jest.spyOn(vtaAgent, 'agentDevices').mockResolvedValue([thisPhone, noKind])
+    listing(['dev-agent'], [AGENT])
+    const tree = await show()
+    expect(tree.getByTestId(id(`AgentDevice_${deviceKey(AGENT)}`))).toBeTruthy()
+  })
+})
+
 describe('your devices', () => {
   // IN-200b: a key with a narrower role than admin is listed too, and says so.
   test('a key with limited access is listed, marked as such, and can still be renamed and removed', async () => {
@@ -103,7 +181,9 @@ describe('your devices', () => {
   })
 
   test('every admin gets a plain name: its label, the browser plugin, or the kind of key', () => {
-    expect(deviceNameKey({ did: OLD, label: 'Keyring — Ada’s iPhone' })).toEqual({ label: 'Keyring — Ada’s iPhone' })
+    expect(deviceNameKey({ did: OLD, label: 'OpenVTI Keyring — Ada’s iPhone' })).toEqual({
+      label: 'OpenVTI Keyring — Ada’s iPhone',
+    })
     expect(deviceNameKey({ did: 'did:key:z6Mk1', label: 'browser-plugin onboarding' }).key).toBe(
       'Devices.BrowserPlugin'
     )

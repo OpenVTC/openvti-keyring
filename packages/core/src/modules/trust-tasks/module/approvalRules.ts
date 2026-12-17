@@ -3,7 +3,7 @@
  * which it may never set.
  *
  * Upstream keeps the rules in one reserved policy row (approvalsPolicy.ts).
- * Keyring adds one kind of rule only: consent for a task type, from this
+ * OpenVTI Keyring adds one kind of rule only: consent for a task type, from this
  * phone's own approver set, one approval, the requester's own approval
  * counting. Every other rule in the row was set elsewhere (pnm, openvtc,
  * another phone) and is kept exactly as it is.
@@ -60,7 +60,7 @@ export const OLDER_VERSIONS: Readonly<Record<string, readonly string[]>> = {
 /** Every version of an offered task, newest first. */
 export const versionsOf = (taskType: string): readonly string[] => [taskType, ...(OLDER_VERSIONS[taskType] ?? [])]
 
-/** Rules are not written: the agent dispatches none of the versions Keyring knows for `taskType`. */
+/** Rules are not written: the agent dispatches none of the versions OpenVTI Keyring knows for `taskType`. */
 export class NotServed extends Error {
   constructor(readonly taskType: string) {
     super(`Your agent doesn't support asking before this (${taskType}), so it changed nothing.`)
@@ -76,7 +76,7 @@ export class NotServed extends Error {
  * 0.1 and 0.2, policy/upsert 0.2, …), so an agent whose answer names none of
  * them refuses here ({@link NotServed}) rather than send a row it will refuse.
  * With no answer (an agent that serves no discovery, or did not reply), every
- * version Keyring knows: an older agent takes that, and the one it dispatches
+ * version OpenVTI Keyring knows: an older agent takes that, and the one it dispatches
  * is covered. On a current agent whose discovery went unanswered that row can
  * be refused; the person is told and can try again. Refusing there as well was
  * tried (11-10, #1008) and broke the owner's rules on every agent that serves
@@ -140,8 +140,14 @@ export const PHONE_SENDS: readonly string[] = [
   'device/wipe/0.2',
   'vault/credentials/get/0.1',
   'vault/credentials/get/0.2',
+  // Step 7.23's give: the present a trusted approver's `shareCredential` rule holds (the phone waits for the yes), and
+  // the reads and writes the give and its reconcile make in the agent's memory.
+  'vault/credentials/present/0.1',
   'vault/credentials/query/0.1',
   'vault/credentials/receive/0.1',
+  'vta/memory/put/0.3',
+  'vta/memory/get/0.2',
+  'vta/memory/delete/0.3',
   'vault/list/0.1',
   'vault/list/0.2',
   'vault/list/0.3',
@@ -180,6 +186,8 @@ export const PHONE_SENDS: readonly string[] = [
   'rooms/keys/act/0.6',
   'rooms/keys/act/0.8',
   'rooms/keys/act/0.9',
+  'rooms/keys/act/0.10',
+  'rooms/keys/act/0.11',
   'rooms/keys/seal/0.2',
   'rooms/keys/seal/0.3',
   'rooms/keys/profile/read/0.1',
@@ -208,7 +216,7 @@ export const holdsThisPhone = (taskType: string) => PHONE_SENDS.includes(taskTyp
  */
 export const phoneSetName = (managerDid: string) => `keyring-phone:${managerDid}`
 
-/** The approvals row as Keyring reads it: the rules, the sets, and the version to write against. */
+/** The approvals row as OpenVTI Keyring reads it: the rules, the sets, and the version to write against. */
 export interface ApprovalsModel {
   rules: ApprovalRule[]
   sets: ApproverSets
@@ -285,7 +293,7 @@ export function approvalsView(model: ApprovalsModel, managerDid: string, served?
 /** Refused before anything is sent: the screen never sets a rule that is not on offer. */
 export class NotOffered extends Error {
   constructor(readonly taskType: string) {
-    super(`Keyring does not set approval rules for ${taskType}`)
+    super(`OpenVTI Keyring does not set approval rules for ${taskType}`)
     this.name = 'NotOffered'
   }
 }
@@ -398,7 +406,7 @@ const readsAsRule = (r: unknown): r is ApprovalRule => {
 }
 
 /**
- * The rules and sets in an approvals row's `ext`. A row with anything Keyring
+ * The rules and sets in an approvals row's `ext`. A row with anything OpenVTI Keyring
  * cannot read whole is `unreadable`: shown, never written back, since writing
  * it would drop what was set elsewhere.
  */

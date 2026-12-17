@@ -16,7 +16,7 @@
 	<true/>
 	<key>provisioningProfiles</key>
 	<dict>
-		<key>asml.bkc.harvard.wallet</key>
+		<key>org.openvti.keyring</key>
 		<string>ASML Wallet App Store</string>
 	</dict>
 </dict>

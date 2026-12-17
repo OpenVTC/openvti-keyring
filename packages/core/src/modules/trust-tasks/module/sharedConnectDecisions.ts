@@ -10,12 +10,12 @@
 import type { VrcProfile } from '../../vrc/vrc-manager'
 
 /**
- * Decision 2, the TSP revision Keyring packs toward ecosystem peers: `1.0`
+ * Decision 2, the TSP revision OpenVTI Keyring packs toward ecosystem peers: `1.0`
  * (keyring-wallet #853, decided 2026-11-06: both counterparts send 1.0). The
  * codec packs Rev 3 unless told `v1`, and a 1.0 reader (vti-tsp-js,
  * affinidi-tsp) drops a Rev 3 frame without a word, so this path must pass
  * `v1` on every send, the XRFI included. `rev3` stays selectable for a
- * Keyring-to-Keyring test.
+ * OpenVTI Keyring-to-OpenVTI Keyring test.
  */
 export const SHARED_CONNECT_TSP_REVISION: 'rev3' | '1.0' = '1.0'
 
@@ -28,7 +28,7 @@ export const SHARED_CONNECT_TSP_REVISION: 'rev3' | '1.0' = '1.0'
 export const SHARED_CONNECT_PROOF_SIGNER: 'issuer-vid' | 'relationship-did' = 'issuer-vid'
 
 /**
- * Decision 4, the credential profile toward non-Keyring peers, selected by
+ * Decision 4, the credential profile toward non-OpenVTI Keyring peers, selected by
  * path rather than by the peer's RCE announcement (plan D4). Default: VCDM
  * 2.0, Data Integrity, `eddsa-jcs-2022`, no `validUntil`, no hardware
  * `evidence` (smaller frames toward RLTP). Applied by `sharedConnectCredential`.
@@ -67,7 +67,7 @@ export const SHARED_CONNECT_SEND_ATTEMPTS = 2
 export const SHARED_CONNECT_EXP_GRACE_MS = 5 * 60 * 1000
 
 /**
- * Keyring as the inviter (plan WP9), decided by Alberto on 2026-11-07.
+ * OpenVTI Keyring as the inviter (plan WP9), decided by Alberto on 2026-11-07.
  *
  * The relay a code this phone shows names, by DID: the ic3 mediator, where the live interop runs worked
  * (mediator.ic3.dev). The scanner mints its own encounter DID on this same relay, which avoids the cross-operator

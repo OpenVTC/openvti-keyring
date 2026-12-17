@@ -19,7 +19,7 @@ test("fullReset of the production app on a physical phone is refused, with the r
   for (const [platform, udid, key] of [["android", "R5CT30ABCDE", "appium:appPackage"], ["ios", "00008110-001A2B3C4D5E801E", "appium:bundleId"]]) {
     assert.throws(
       () => assertCapsSafe(platform, { "appium:fullReset": true, "appium:udid": udid, [key]: PROD_BUNDLE }, opts()),
-      /refusing to fullReset \(uninstall\) the production app .* physical device .* real Keyring and its data/,
+      /refusing to fullReset \(uninstall\) the production app .* physical device .* real OpenVTI Keyring and its data/,
     );
   }
 });

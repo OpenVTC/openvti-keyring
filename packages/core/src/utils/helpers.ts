@@ -39,13 +39,15 @@ import { i18n } from '../localization/index'
 import { BifoldLogger } from '../services/logger'
 import { Role } from '../types/chat'
 import { BifoldError } from '../types/error'
-import { Screens, Stacks, TabStacks } from '../types/navigators'
+import { Screens, Stacks } from '../types/navigators'
 import {
   keyringAgentLinkKind,
   LinkNotOurs,
-  myAgentLinkParams,
+  myAgentLinkRoute,
   routeKeyringAgentLink,
+  KeyringLinkError,
 } from '../modules/trust-tasks/module/vtiLinks'
+import { AGENT_CODE_BUSY_KEY, openAgentCode } from '../modules/connected-agents/agentCode'
 import {
   CredentialDataForProof,
   ProofCredentialAttributes,
@@ -1293,6 +1295,14 @@ const watchDidExchangeProgress = (agent: BifoldAgent, oobRecordId: string, logge
   }
 }
 
+/** A code for connecting an agent, left because one is being connected: in words, as the scanner and the paste show. */
+const agentCodeBusy = () =>
+  new KeyringLinkError(
+    "You're already connecting an agent, so this code wasn't opened. Scan it again after.",
+    undefined,
+    AGENT_CODE_BUSY_KEY
+  )
+
 export const connectFromScanOrDeepLink = async (
   uri: string,
   agent: BifoldAgent | undefined,
@@ -1309,16 +1319,20 @@ export const connectFromScanOrDeepLink = async (
 
   logger.info(`Attempting to connect from ${isDeepLink ? 'deeplink' : 'qr scan'}`)
 
+  // A code for connecting an agent (agentCode.ts): to the AI agents tab, with nothing sent for it here.
+  const agentCode = openAgentCode(uri, navigation, isDeepLink ? 'outside' : 'person')
+  if (agentCode === 'busy') throw agentCodeBusy()
+  if (agentCode !== 'notOne') return
+
   // An agent enrolment offer or a community invitation: ours, not DIDComm, and
   // needing no mediator — routed before the transport wait below.
   if (keyringAgentLinkKind(uri)) {
     try {
-      await routeKeyringAgentLink(uri, agent, (destination) =>
-        navigation.navigate(Stacks.TabStack as any, {
-          screen: TabStacks.MyAgentStack,
-          params: myAgentLinkParams(destination),
-        })
-      )
+      // The My Agent tab, or "My VTA" under Settings with agent connect on (agent-connect plan §7.8).
+      await routeKeyringAgentLink(uri, agent, (destination) => {
+        const { name, params } = myAgentLinkRoute(destination)
+        navigation.navigate(name as any, params)
+      })
       return
     } catch (error) {
       // A link that had to be asked whether it is a community's join code, and is not one (joinLink): it goes on
@@ -1556,7 +1570,7 @@ export function getSecondaryBackgroundColor(
   }
 }
 
-// Re-export VRC module functions (Keyring)
+// Re-export VRC module functions (OpenVTI Keyring)
 export {
   getOrCreateRelationshipDid,
   setRelationshipDidOnConnection,

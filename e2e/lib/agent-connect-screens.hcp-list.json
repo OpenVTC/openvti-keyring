@@ -1,0 +1,373 @@
+{
+  "about": "Your profile (12-05: the person's notes and every HCP reader, never listed as AI agents), its readers' after-revoke notice lines and the HCP Revoke sheet (step 7.27, backlog Section C part U2). Read with agent-connect-screens.json by the screen catalogue, with the same fields. HCP words are the Hcp.<key> ids of hcp/copy.ts, read back through __tests__/fixtures/hcpWordSource.ts. Agent names and times are data, not words, so no entry lists them.",
+  "canvas": "docs/plans/agent-connect-plan/canvas/",
+  "kit": "docs/plans/agent-connect-plan/mockups/",
+  "states": [
+    {
+      "id": "hcp-list",
+      "step": "7.27",
+      "marker": "YourProfile",
+      "frame": "52-hcp-agent-list.png",
+      "kit": null,
+      "words": [
+        "ConnectedAgents.ProfileOnIt",
+        "ConnectedAgents.ProfileEmpty",
+        "ConnectedAgents.HcpAddNote",
+        "ConnectedAgents.ProfileWhoReads",
+        "ConnectedAgents.ReaderNameUnchecked",
+        "HcpWhatItSaw.WhatItSawAction",
+        "ConnectedAgents.ReaderUntil",
+        "Hcp.Revoke",
+        "ConnectedAgents.ReaderEnded"
+      ],
+      "frameOnly": [
+        {
+          "what": "the canvas note box (\"Canvas note, not on the phone\")",
+          "why": "a canvas note, not on the phone"
+        },
+        {
+          "what": "the band \"HCP lane: behind the flag, off by default\"",
+          "why": "a canvas label for the lane, not on the phone"
+        },
+        {
+          "what": "the robot mark, the \"AI agent\" badge, the dashed edge and \"Memory access\" on the row",
+          "why": "since 12-05 a reader is listed on Your profile with a plain look, never as an AI agent the person paired"
+        },
+        { "what": "the header and the tab bar", "why": "set by the navigator, which the wiring adds" }
+      ],
+      "appOnly": [
+        {
+          "what": "\"On your profile\" with its empty line and \"Add a note\", and the \"Who can read it\" heading",
+          "why": "Your profile's own sections (12-05); the frame drew the AI agents list"
+        }
+      ]
+    },
+    {
+      "id": "hcp-list-revoked-telling",
+      "step": "7.27",
+      "marker": "HcpNoticeLine",
+      "frame": "55-hcp-revoke-states.png",
+      "kit": null,
+      "words": [
+        "ConnectedAgents.ProfileOnIt",
+        "ConnectedAgents.ProfileEmpty",
+        "ConnectedAgents.HcpAddNote",
+        "ConnectedAgents.ProfileWhoReads",
+        "ConnectedAgents.ReaderNameUnchecked",
+        "HcpWhatItSaw.WhatItSawAction",
+        "ConnectedAgents.ReaderEnded",
+        "Hcp.RevokeTelling"
+      ],
+      "frameOnly": [
+        {
+          "what": "the line drawn on the details card (\"Belongs to Ada\", the \"AI agent\" badge)",
+          "why": "drawn on the list row; the details placement comes with the wiring"
+        },
+        {
+          "what": "the other two lines, and the labels \"While it is told\", \"Once it has heard\", \"If telling it is abandoned\"",
+          "why": "the frame shows the three lines at once as a sample; the phone shows the one the notice is in"
+        },
+        {
+          "what": "the canvas note box (\"Canvas note, not on the phone\")",
+          "why": "a canvas note, not on the phone"
+        },
+        {
+          "what": "the band \"HCP lane: behind the flag, off by default\", and the \"<title>\" stand-in",
+          "why": "canvas labels, not on the phone; the header is set by the navigator"
+        },
+        {
+          "what": "the robot mark, the \"AI agent\" badge, the dashed edge and \"Memory access\" on the row",
+          "why": "since 12-05 a reader is listed on Your profile with a plain look, never as an AI agent the person paired"
+        },
+        { "what": "the header and the tab bar", "why": "set by the navigator, which the wiring adds" }
+      ],
+      "appOnly": [
+        {
+          "what": "\"On your profile\" with its empty line and \"Add a note\", and the \"Who can read it\" heading",
+          "why": "Your profile's own sections (12-05); the frame drew the AI agents list"
+        }
+      ]
+    },
+    {
+      "id": "hcp-list-revoked-telling-later",
+      "step": "7.27",
+      "marker": "HcpNoticeLine",
+      "frame": null,
+      "noFrame": "frame 55 does not draw this line: \"Telling…\" with no confirmation 10 s after the revoke says the site will be told when it is next online (12-05), with no spinner",
+      "kit": null,
+      "words": [
+        "ConnectedAgents.ProfileOnIt",
+        "ConnectedAgents.ProfileEmpty",
+        "ConnectedAgents.HcpAddNote",
+        "ConnectedAgents.ProfileWhoReads",
+        "ConnectedAgents.ReaderNameUnchecked",
+        "HcpWhatItSaw.WhatItSawAction",
+        "ConnectedAgents.ReaderEnded",
+        "Hcp.RevokeTellingLater"
+      ],
+      "appOnly": [
+        {
+          "what": "\"On your profile\" with its empty line and \"Add a note\", and the \"Who can read it\" heading",
+          "why": "Your profile's own sections (12-05); the frame drew the AI agents list"
+        }
+      ]
+    },
+    {
+      "id": "hcp-list-revoked-told",
+      "step": "7.27",
+      "marker": "HcpNoticeLine",
+      "frame": "55-hcp-revoke-states.png",
+      "kit": null,
+      "words": [
+        "ConnectedAgents.ProfileOnIt",
+        "ConnectedAgents.ProfileEmpty",
+        "ConnectedAgents.HcpAddNote",
+        "ConnectedAgents.ProfileWhoReads",
+        "ConnectedAgents.ReaderNameUnchecked",
+        "HcpWhatItSaw.WhatItSawAction",
+        "ConnectedAgents.ReaderEnded",
+        "Hcp.RevokeTold"
+      ],
+      "frameOnly": [
+        {
+          "what": "the line drawn on the details card (\"Belongs to Ada\", the \"AI agent\" badge)",
+          "why": "drawn on the list row; the details placement comes with the wiring"
+        },
+        {
+          "what": "the other two lines, and the labels \"While it is told\", \"Once it has heard\", \"If telling it is abandoned\"",
+          "why": "the frame shows the three lines at once as a sample; the phone shows the one the notice is in"
+        },
+        {
+          "what": "the canvas note box (\"Canvas note, not on the phone\")",
+          "why": "a canvas note, not on the phone"
+        },
+        {
+          "what": "the band \"HCP lane: behind the flag, off by default\", and the \"<title>\" stand-in",
+          "why": "canvas labels, not on the phone; the header is set by the navigator"
+        },
+        {
+          "what": "the robot mark, the \"AI agent\" badge, the dashed edge and \"Memory access\" on the row",
+          "why": "since 12-05 a reader is listed on Your profile with a plain look, never as an AI agent the person paired"
+        },
+        { "what": "the header and the tab bar", "why": "set by the navigator, which the wiring adds" }
+      ],
+      "appOnly": [
+        {
+          "what": "\"On your profile\" with its empty line and \"Add a note\", and the \"Who can read it\" heading",
+          "why": "Your profile's own sections (12-05); the frame drew the AI agents list"
+        }
+      ]
+    },
+    {
+      "id": "hcp-list-revoked-not-told",
+      "step": "7.27",
+      "marker": "HcpNoticeLine",
+      "frame": "55-hcp-revoke-states.png",
+      "kit": null,
+      "words": [
+        "ConnectedAgents.ProfileOnIt",
+        "ConnectedAgents.ProfileEmpty",
+        "ConnectedAgents.HcpAddNote",
+        "ConnectedAgents.ProfileWhoReads",
+        "ConnectedAgents.ReaderNameUnchecked",
+        "HcpWhatItSaw.WhatItSawAction",
+        "ConnectedAgents.ReaderEnded",
+        "Hcp.RevokeNotTold"
+      ],
+      "frameOnly": [
+        {
+          "what": "the line drawn on the details card (\"Belongs to Ada\", the \"AI agent\" badge)",
+          "why": "drawn on the list row; the details placement comes with the wiring"
+        },
+        {
+          "what": "the other two lines, and the labels \"While it is told\", \"Once it has heard\", \"If telling it is abandoned\"",
+          "why": "the frame shows the three lines at once as a sample; the phone shows the one the notice is in"
+        },
+        {
+          "what": "the canvas note box (\"Canvas note, not on the phone\")",
+          "why": "a canvas note, not on the phone"
+        },
+        {
+          "what": "the band \"HCP lane: behind the flag, off by default\", and the \"<title>\" stand-in",
+          "why": "canvas labels, not on the phone; the header is set by the navigator"
+        },
+        {
+          "what": "the robot mark, the \"AI agent\" badge, the dashed edge and \"Memory access\" on the row",
+          "why": "since 12-05 a reader is listed on Your profile with a plain look, never as an AI agent the person paired"
+        },
+        { "what": "the header and the tab bar", "why": "set by the navigator, which the wiring adds" }
+      ],
+      "appOnly": [
+        {
+          "what": "\"On your profile\" with its empty line and \"Add a note\", and the \"Who can read it\" heading",
+          "why": "Your profile's own sections (12-05); the frame drew the AI agents list"
+        }
+      ]
+    },
+    {
+      "id": "hcp-list-revoked-nothing-disclosed",
+      "step": "7.27",
+      "marker": "HcpNoticeLine",
+      "frame": null,
+      "noFrame": "frame 55 does not draw this line: \"Revoked.\" alone, when nothing was disclosed, is bare muted text, not a notice",
+      "kit": null,
+      "words": [
+        "ConnectedAgents.ProfileOnIt",
+        "ConnectedAgents.ProfileEmpty",
+        "ConnectedAgents.HcpAddNote",
+        "ConnectedAgents.ProfileWhoReads",
+        "ConnectedAgents.ReaderNameUnchecked",
+        "HcpWhatItSaw.WhatItSawAction",
+        "ConnectedAgents.ReaderEnded",
+        "Hcp.RevokeNothingDisclosed"
+      ],
+      "appOnly": [
+        {
+          "what": "\"On your profile\" with its empty line and \"Add a note\", and the \"Who can read it\" heading",
+          "why": "Your profile's own sections (12-05); the frame drew the AI agents list"
+        }
+      ]
+    },
+    {
+      "id": "your-profile-notes",
+      "step": "12-05",
+      "marker": "YourProfileNote",
+      "frame": null,
+      "noFrame": "Your profile (12-05) has no canvas frame yet; its words are the project lead's",
+      "kit": null,
+      "words": [
+        "ConnectedAgents.ProfileOnIt",
+        "ConnectedAgents.ProfileNoteDelete",
+        "ConnectedAgents.ProfileDeleteAll",
+        "ConnectedAgents.HcpAddNote",
+        "ConnectedAgents.ProfileWhoReads",
+        "ConnectedAgents.ProfileNoReaders"
+      ]
+    },
+    {
+      "id": "your-profile-note-delete-failed",
+      "step": "12-05",
+      "marker": "YourProfileNoteDeleteFailed",
+      "frame": null,
+      "noFrame": "Your profile (12-05) has no canvas frame yet; a note whose delete failed, and a Delete all that left some",
+      "kit": null,
+      "words": [
+        "ConnectedAgents.ProfileOnIt",
+        "ConnectedAgents.ProfileNoteDeleteFailed",
+        "ConnectedAgents.ProfileNoteDelete",
+        "ConnectedAgents.ProfileDeleteAllPartly",
+        "ConnectedAgents.TryAgain",
+        "ConnectedAgents.ProfileDeleteAll",
+        "ConnectedAgents.HcpAddNote",
+        "ConnectedAgents.ProfileWhoReads",
+        "ConnectedAgents.ProfileNoReaders"
+      ]
+    },
+    {
+      "id": "your-profile-note-delete",
+      "step": "12-05",
+      "marker": "ProfileNoteDeleteSheet",
+      "frame": null,
+      "noFrame": "Your profile (12-05) has no canvas frame yet; the question before one note is deleted",
+      "kit": null,
+      "words": [
+        "ConnectedAgents.ProfileNoteDeleteTitle",
+        "ConnectedAgents.ProfileNoteDeleteBody",
+        "Global.Cancel",
+        "ConnectedAgents.ProfileNoteDeleteConfirm"
+      ]
+    },
+    {
+      "id": "your-profile-delete-all",
+      "step": "12-05",
+      "marker": "ProfileNoteDeleteSheet",
+      "frame": null,
+      "noFrame": "Your profile (12-05) has no canvas frame yet; the question before every listed note is deleted",
+      "kit": null,
+      "words": [
+        "ConnectedAgents.ProfileDeleteAllTitle",
+        "ConnectedAgents.ProfileDeleteAllBody",
+        "Global.Cancel",
+        "ConnectedAgents.ProfileDeleteAllConfirm"
+      ]
+    },
+    {
+      "id": "your-profile-kept",
+      "step": "12-05",
+      "marker": "HcpAgentRow",
+      "frame": null,
+      "noFrame": "Your profile (12-05) has no canvas frame yet; a reader kept connected, with no end time",
+      "kit": null,
+      "words": [
+        "ConnectedAgents.ProfileOnIt",
+        "ConnectedAgents.ProfileEmpty",
+        "ConnectedAgents.HcpAddNote",
+        "ConnectedAgents.ProfileWhoReads",
+        "ConnectedAgents.ReaderUnnamed",
+        "ConnectedAgents.ReaderNameUnchecked",
+        "ConnectedAgents.ReaderKept",
+        "HcpWhatItSaw.WhatItSawAction",
+        "Hcp.Revoke"
+      ]
+    },
+    {
+      "id": "your-profile-failed",
+      "step": "12-05",
+      "marker": "YourProfileReadersFailed",
+      "frame": null,
+      "noFrame": "Your profile (12-05) has no canvas frame yet; neither section could be read",
+      "kit": null,
+      "words": [
+        "ConnectedAgents.ProfileOnIt",
+        "ConnectedAgents.MemoriesLoadFailed",
+        "ConnectedAgents.TryAgain",
+        "ConnectedAgents.HcpAddNote",
+        "ConnectedAgents.ProfileWhoReads",
+        "ConnectedAgents.ProfileLoadFailed"
+      ]
+    },
+    {
+      "id": "hcp-revoke",
+      "step": "7.27",
+      "marker": "HcpRevokeSheet",
+      "frame": "54-hcp-revoke.png",
+      "kit": null,
+      "words": ["Hcp.RevokeTitle", "Hcp.RevokeBody", "Hcp.Revoke", "Hcp.Keep"],
+      "frameOnly": [
+        {
+          "what": "the dimmed details behind the sheet, and the bottom sheet's frame",
+          "why": "the contents only: the caller presents them in its bottom sheet"
+        },
+        {
+          "what": "the band \"HCP lane: behind the flag, off by default\", and the \"<title>\" stand-in",
+          "why": "canvas labels, not on the phone; the header is set by the navigator"
+        }
+      ]
+    },
+    {
+      "id": "hcp-revoke-unreachable",
+      "step": "7.27",
+      "marker": "HcpRevokeOutcome",
+      "steps": [{ "press": "HcpRevokeConfirm" }],
+      "frame": "54-hcp-revoke.png",
+      "kit": null,
+      "words": ["Hcp.RevokeTitle", "Hcp.RevokeBody", "Hcp.RevokeUnreachable", "Hcp.Revoke", "Hcp.Keep"],
+      "frameOnly": [
+        {
+          "what": "the dimmed details behind the sheet, and the bottom sheet's frame",
+          "why": "the contents only: the caller presents them in its bottom sheet"
+        },
+        {
+          "what": "the band \"HCP lane: behind the flag, off by default\", and the \"<title>\" stand-in",
+          "why": "canvas labels, not on the phone; the header is set by the navigator"
+        }
+      ],
+      "appOnly": [
+        {
+          "what": "the line Hcp.RevokeUnreachable above the buttons, with \"Revoke\" still there to press again",
+          "why": "the VTA could not be reached; frame 54 draws the sheet before Revoke is pressed"
+        }
+      ]
+    }
+  ]
+}

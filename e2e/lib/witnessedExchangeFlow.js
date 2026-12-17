@@ -91,7 +91,7 @@ async function ensureMetro() {
 async function warmMetroBundle(platform) {
   const url =
     `http://127.0.0.1:8081/index.bundle?platform=${platform}&dev=true&minify=false` +
-    "&inlineSourceMap=false&modulesOnly=false&runModule=true&app=asml.bkc.harvard.wallet";
+    "&inlineSourceMap=false&modulesOnly=false&runModule=true&app=org.openvti.keyring";
   const started = Date.now();
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(300000) });

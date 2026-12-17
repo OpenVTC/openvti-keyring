@@ -138,7 +138,7 @@ export class ChatPhotoRefusedError extends Error {
  * Send one prepared photo (media/prepare.ts), with an optional caption. The descriptor is checked as a receiver
  * would check it before anything is sent or written. To a contact that speaks chat, this phone's copy is written to
  * the chat's media folder first, then the message is sent, then its record is stored. To one that does not,
- * `fallbackText` ("📷 Photo — update Keyring to see it", in this phone's language) goes as a plain message, with the
+ * `fallbackText` ("📷 Photo — update OpenVTI Keyring to see it", in this phone's language) goes as a plain message, with the
  * caption after it.
  *
  * `eventId`, when given, is the event's id: a retry of a send that may have arrived names the same event, so a

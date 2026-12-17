@@ -1,7 +1,7 @@
 // node --test scripts/ota/
 // record-fingerprint.sh in a throwaway repo, with a fake `npx` standing in for
 // `hot-updater fingerprint create` (it injects into the native files the way the
-// real one does). staging.yaml runs the script without continue-on-error, so its
+// real one does). the store-build workflow (removed from this repository) runs the script without continue-on-error, so its
 // exit status is the store build step's: it must fail only when a file was not
 // put back.
 import assert from 'node:assert/strict'

@@ -19,7 +19,7 @@
  * @module trust-tasks/module/classifyDid
  */
 
-/** What a DID is, as far as Keyring can act on it. */
+/** What a DID is, as far as OpenVTI Keyring can act on it. */
 export type DidKind =
   /** A VTA a phone can link to. `label` is reserved: no upstream field names an agent yet. */
   | { kind: 'agent'; did: string; label?: string }

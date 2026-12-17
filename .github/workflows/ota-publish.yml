@@ -37,7 +37,7 @@ run-name: >-
 # probes the server and token, without uploading.
 # Not usable until both of these exist: the hosted update server (OTA_SERVER_URL)
 # and store builds that carry the public key, the channel and the native
-# fingerprint (a change to staging.yaml, in its own PR). Until then the spike
+# fingerprint (a change to the store-build workflow, which was removed from this repository). Until then the spike
 # publishes from a laptop with a throwaway key (deploy/keyring-ota/README.md).
 
 on:
@@ -93,7 +93,7 @@ on:
 
 permissions:
   contents: read
-  # Reading the target store build's recorded fingerprint (an artifact of its staging run).
+  # Reading the target store build's recorded fingerprint (an artifact of its store-build run, found by the --workflow lookup below, which finds nothing in this repository now).
   actions: read
 
 concurrency:
@@ -153,7 +153,7 @@ jobs:
     needs: [approve]
     # Runs after an approval, or straight away for a dry run (approve is skipped).
     if: ${{ !cancelled() && (needs.approve.result == 'success' || inputs.dry_run) }}
-    # One job per platform, on the runner its store build uses (staging.yaml):
+    # One job per platform, on the runner its store build uses (the removed store-build workflow):
     # the native fingerprint depends on the host and on pod install, so a bundle
     # is built where its store build was, or it is offered to no phone.
     strategy:
@@ -228,7 +228,7 @@ jobs:
                   fi ;;
                 *) err "$CHANNEL takes only the publish, disable and promote actions (got $ACTION)" ;;
               esac
-              # staging.yaml writes vars.OTA_CHANNEL (default production) into store builds.
+              # The store-build workflow (removed from this repository) wrote vars.OTA_CHANNEL (default production) into store builds.
               if [ "$CHANNEL" = production ] && [ -n "$STORE_CHANNEL" ] && [ "$STORE_CHANNEL" != production ]; then
                 err "store builds carry channel '$STORE_CHANNEL' (vars.OTA_CHANNEL), not production"
               fi ;;
@@ -298,7 +298,7 @@ jobs:
       - name: Verify workspace linking
         run: node scripts/verify-workspace-linking.js
 
-      # iOS: the store build's own steps before its fingerprint (staging.yaml,
+      # iOS: the store build's own steps before its fingerprint (the removed store-build workflow,
       # build-ios-staging). pod install rewrites a podspec inside node_modules
       # (react-native-permissions' setup_permissions), and the fingerprint
       # hashes it, so a bundle built without these steps matches no store build.
@@ -344,6 +344,8 @@ jobs:
           echo "expected $PLATFORM fingerprint $hash (recorded by build $BUILD)"
           tag=$(git tag --list "staging-v*-$BUILD")
           sha=$(git rev-list -n 1 "$tag")
+          # The store-build workflow was removed from this repository, so this finds no run here and the
+          # notice below says so; the hash comparison above does not depend on it.
           run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow staging.yaml --commit "$sha" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty' || true)
           dir="$RUNNER_TEMP/recorded-$PLATFORM"
           # With backoff, and an egress refusal named (scripts/ci/download-artifact.mjs); a missing record fails at once.
@@ -373,7 +375,7 @@ jobs:
           [ "$DRY_RUN" = true ] && flags+=(--check)
           node scripts/ota/signing-key.mjs --channel "$CHANNEL" --out "$RUNNER_TEMP" "${flags[@]}"
 
-      # The same native settings the store build wrote (staging.yaml), from the
+      # The same native settings the store build wrote (the removed store-build workflow), from the
       # same repository variables: the CLI refuses to publish a signed bundle
       # unless the checkout carries the public key and a fingerprint.json, and
       # the fingerprint must come out as the build's did.

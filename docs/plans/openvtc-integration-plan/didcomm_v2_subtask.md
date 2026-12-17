@@ -1,4 +1,4 @@
-# DIDComm v2 in Keyring — subtask plan
+# DIDComm v2 in OpenVTI Keyring — subtask plan
 
 *Owned by [`../openvtc-integration-plan.md`](../openvtc-integration-plan.md)
 (§5.4 stage 3, §1.6 coexistence, §4.2 envelope selection). Reasoning and the
@@ -315,7 +315,7 @@ favour of Credo-native v2 on both legs; §4 and D15 below are worded
 accordingly. Not exercised in Stage A and carried into V3's acceptance: a
 VTA reply and a TSP frame on the Credo-held socket in one run.
 
-### V1 — The version hop (a branch in Keyring + the bifold fork)
+### V1 — The version hop (a branch in OpenVTI Keyring + the bifold fork)
 
 The hop itself is small. 0.7.0's breaking changes are three mechanical ones
 (`Buffer` → `Uint8Array` with the `TypedArrayEncoder` renames, DIDComm

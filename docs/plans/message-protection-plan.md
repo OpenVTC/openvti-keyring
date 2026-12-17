@@ -1,6 +1,6 @@
 # Message protection — the client half of the Life of a Message
 
-**Roadmap epic:** [keyring-wallet#695](https://github.com/berkmancenter/keyring-wallet/issues/695)
+**Roadmap epic:** [openvti-keyring#695](https://github.com/berkmancenter/keyring-wallet/issues/695)
 
 **Parent and siblings.** This plan is independent of, but sequenced against,
 [`keyring-on-the-vta-farm.md`](./keyring-on-the-vta-farm.md) (its F0 pin advance
@@ -72,7 +72,7 @@ acknowledged stays queued against its *sender* and counts toward that sender's
 limits. This is the mechanism behind VTI-29 and VTI-31, and it means a
 recipient's sloppiness is paid for by somebody else.
 
-## 3. Where Keyring stands, measured
+## 3. Where OpenVTI Keyring stands, measured
 
 Measured on `feat/prague-farm-membership` at `858c2fe`, 2026-09-20.
 

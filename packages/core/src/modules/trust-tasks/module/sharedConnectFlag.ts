@@ -48,7 +48,7 @@ export function isSharedConnectLabelEnabled(): boolean {
 }
 
 /**
- * Keyring as the inviter: showing a code another wallet scans (plan WP9). Its own switch, off by default, turned
+ * OpenVTI Keyring as the inviter: showing a code another wallet scans (plan WP9). Its own switch, off by default, turned
  * on in an update once the live run against an independent scanner passes (Alberto, 2026-11-07).
  */
 export function setSharedConnectInviteEnabled(enabled: boolean): void {

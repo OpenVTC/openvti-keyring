@@ -24,7 +24,7 @@ Each part below removes one of those.
 | `watch.sh` | The auto-start poller: one pin PR (`gate.plist.example`) or main for ever (`gate-main.plist.example`) |
 | `green.mjs` | Is a commit's test build green? The one tested answer every watcher uses (`node --test e2e/gate/green.test.mjs`) |
 | `sleeps.mjs` | Did the Mac sleep during a leg? Read from `pmset -g log` (`node --test e2e/gate/sleeps.test.mjs`) |
-| `tokenlines.mjs` | Keyring's own Firebase / FCM token lines in an Android logcat, by its pids (`node --test e2e/gate/tokenlines.test.mjs`) |
+| `tokenlines.mjs` | OpenVTI Keyring's own Firebase / FCM token lines in an Android logcat, by its pids (`node --test e2e/gate/tokenlines.test.mjs`) |
 | `stable.mjs` | Is the Mac stable enough to start a gate? Lid, external displays, battery, one verdict (`node --test e2e/gate/stable.test.mjs`, fixtures under `fixtures/stable/`) |
 
 The drivers stay where they are (`e2e/run-*.js|mjs`) and use the shared helpers in `e2e/lib/`: `rows.js`,
@@ -212,8 +212,8 @@ runner (the link, the push probe, the agent header) print `SKIP — no Farm in C
 - The job fails only when a ROW says FAIL or the leg broke before its rows; SKIP rows and a driver's exit 3 do not.
 
 ```sh
-gh workflow run gate-smoke.yml -R berkmancenter/keyring-wallet --ref main -f run-id=<test-builds run id>
-gh workflow run gate-smoke.yml -R berkmancenter/keyring-wallet --ref main -f wallet-sha=<sha> -f platform=ios
+gh workflow run gate-smoke.yml -R OpenVTC/openvti-keyring --ref main -f run-id=<test-builds run id>
+gh workflow run gate-smoke.yml -R OpenVTC/openvti-keyring --ref main -f wallet-sha=<sha> -f platform=ios
 ```
 
 It also runs by itself after every green push test build of main (a push-on build the watcher dispatches carries

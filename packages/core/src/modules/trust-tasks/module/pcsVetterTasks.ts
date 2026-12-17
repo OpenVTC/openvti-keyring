@@ -3,7 +3,7 @@
  *
  * The applicant's five are in `pcsVtaPayloads.ts`; these are the other half of
  * the twelve. Same division of labour: the **agent** holds the vetter's root
- * credential, its tokens and its key, and builds every attestation; Keyring
+ * credential, its tokens and its key, and builds every attestation; OpenVTI Keyring
  * carries messages and never sees a secret.
  *
  * Written out by hand for the same reason as the applicant's five — the

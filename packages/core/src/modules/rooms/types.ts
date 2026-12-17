@@ -38,7 +38,7 @@ export type RoomsOperation =
  * their own guess:
  * - `ok`: available.
  * - `sample`: available, on fixture data; show the "Sample data" banner.
- * - `clientNotBuilt`: the person's agent serves it, but Keyring has not built it yet ("Coming soon").
+ * - `clientNotBuilt`: the person's agent serves it, but OpenVTI Keyring has not built it yet ("Coming soon").
  * - `notBuiltUpstream`: nothing anywhere serves it, e.g. group chat ("Not available yet").
  * - `agentDoesNotServe`: this person's agent is too old to serve it ("Your agent needs an update").
  * - `adminOnly`: only a community's administrators may do it.
@@ -54,7 +54,7 @@ export type RoomsOperation =
  *   was asked of it; trying again does not help (IN-517).
  * - `keysNotHeld`: the identity is on the phone but its keys are not yet: the agent hands them over when it next
  *   connects, and trying again then helps.
- * - `tierNotYet`: served, but Keyring does not yet do it in a room of this tier, e.g. writing in an `attributed`
+ * - `tierNotYet`: served, but OpenVTI Keyring does not yet do it in a room of this tier, e.g. writing in an `attributed`
  *   room, whose records are sealed ("not available yet in this kind of room").
  */
 export type RoomsReason =
@@ -163,6 +163,13 @@ export interface Room extends RoomSummary {
   actingAs: Identity
 }
 
+/**
+ * The record kind of a member's name in a room (`rooms/_shared/0.3` `MemberProfileRecord`; VTI `vta-sdk`
+ * `MEMBER_PROFILE_KIND`): the name in `title`, written by the member and naming only its author. Never shown as a
+ * note, a message or a reaction, and never counted as unread (`placeOf`).
+ */
+export const MEMBER_PROFILE_KIND = 'memberProfile'
+
 export interface NoteSummary {
   /** The record's key. Opaque on attributed and private rooms; never shown as a title. */
   key: string
@@ -175,6 +182,12 @@ export interface NoteSummary {
   author?: Identity
   /** Set when an AI agent wrote it under its person's membership. */
   byAgent?: boolean
+  /**
+   * What the record says it is. From a read, its own `kind`. From a listing, only {@link MEMBER_PROFILE_KIND}: an open
+   * room's listing names each record's kind (browse 0.4), and that one is kept so a name record is never drawn as a
+   * note before it is read. Every other kind from a listing is dropped, so those records are placed as before.
+   */
+  kind?: string
   updatedAt?: string
   /** When the host first stored the record; neither an edit nor a curation moves it. Only where an agent serves it. */
   createdAt?: string
@@ -250,7 +263,7 @@ export interface Note extends NoteSummary {
   body: InertText
   flags: InertFlags
   check: HostCheck
-  /** What the record says it is (trust-tasks-tf #1027). An open set: see `placeOf`. Only once it is read. */
+  /** What the record says it is (trust-tasks-tf #1027). An open set: see `placeOf`. */
   kind?: string
   /** The record it answers, in this room. */
   inReplyTo?: { key: string; version?: number }
@@ -431,10 +444,27 @@ export class RoomsUnavailable extends Error {
   public constructor(
     public readonly operation: RoomsOperation,
     public readonly reason: RoomsReason,
-    detail: string
+    detail: string,
+    /** Only because nobody answered: no one said anything of it. */
+    public readonly noAnswer = false
   ) {
     super(`${operation} is not available (${reason}): ${detail}`)
     this.name = 'RoomsUnavailable'
+  }
+}
+
+/**
+ * A room that is not among those listed, when the listing is short only because some community did not answer: none of
+ * those communities said anything of it. Any other reason a listing is short for is a plain error.
+ */
+export class RoomsNoAnswer extends Error {
+  public constructor(
+    detail: string,
+    /** The communities that did not answer. A room of another one is not among what that one listed. */
+    public readonly communities: readonly string[]
+  ) {
+    super(detail)
+    this.name = 'RoomsNoAnswer'
   }
 }
 
@@ -449,7 +479,7 @@ export class RoomsPreviewExpired extends Error {
 /**
  * A community or the person's agent refused the operation, in its own terms. `code` is the refusal's code
  * without its task prefix (`vtc/rooms/offers/accept:alreadyAccepted` → `alreadyAccepted`), plus a few of
- * Keyring's own for a step that went wrong between them (`welcomeMissing`, `joinFailed`). Screens word the
+ * OpenVTI Keyring's own for a step that went wrong between them (`welcomeMissing`, `joinFailed`). Screens word the
  * codes they know and show a generic line for any other. `retryable`: the same request again may succeed.
  * A transport failure (no answer) is not a refusal and arrives as a plain `Error`.
  */
@@ -466,6 +496,9 @@ export class RoomsRefused extends Error {
     this.name = 'RoomsRefused'
   }
 }
+
+/** A refusal from the room's host itself, as opposed to one from the member's agent or from OpenVTI Keyring. */
+export class RoomsHostRefused extends RoomsRefused {}
 
 /**
  * Why the person's agent could not open a record, as it says in a `rooms/keys/read` refusal (`unknownEpoch`,
@@ -498,7 +531,14 @@ export interface HeldBackCommunity {
 /** One thing a member writes. A key is opaque: it never says what a record is, answers or holds. */
 export type RecordWrite =
   /** A message, a reply if it names one. `idempotencyKey`: this send's own, so a retry after a lost answer is one record. */
-  | { type: 'message'; body: string; inReplyTo?: { key: string; version?: number }; idempotencyKey?: string }
+  | {
+      type: 'message'
+      body: string
+      inReplyTo?: { key: string; version?: number }
+      idempotencyKey?: string
+      /** The DIDs of the owner's agents it mentions (P1, fb-P1d): sealed only where the room's profile lists them. */
+      mentions?: string[]
+    }
   /** A new reaction. A writer already holding one with this value and target reuses it: `changeReaction`. */
   | { type: 'reaction'; value: string; target: { key: string; version?: number } }
   /** A new value on this member's own reaction record, in one write. */
@@ -507,6 +547,12 @@ export type RecordWrite =
   | { type: 'withdraw'; key: string }
   /** New words on this member's own message. */
   | { type: 'edit'; key: string; body: string }
+  /**
+   * The member's own name in this room (a `memberProfile` record): created once, then a new version of that same
+   * record. An empty name removes it. Only where the room's profile lists `kind` and `memberProfile`, and only with
+   * `isRoomNameWritingOn()`.
+   */
+  | { type: 'memberName'; name: string }
 
 /** What a room lets this member write now. */
 export interface RecordFeatures {
@@ -521,6 +567,11 @@ export interface RecordFeatures {
    * permitted before (`recordsWereOn`): at `epoch`, where it was known. Absent for every other reason they are off.
    */
   wereOn?: { epoch?: number }
+  /**
+   * An open room whose host has said it takes no replies (`rooms/records/put/0.5`), while the member's agent could send
+   * them: the room's server is what stops them, not the agent.
+   */
+  hostTakesNone?: true
 }
 
 export interface RoomsService {
@@ -664,6 +715,13 @@ export interface RoomsService {
   recordSendingOn?(): boolean
   /** What this room lets its member write: `real/recordWrites.ts`. Absent: the sheet offers less. */
   recordFeaturesIn?(roomId: string): Promise<RecordFeatures>
+  /**
+   * The body of one author's `memberProfile` record in this room, every member kept (plan §3.16: an agent's carries
+   * its `delegation`), or undefined where none is found. Absent: no profile is read (the sample).
+   */
+  memberProfileOf?(roomId: string, authorDid: string): Promise<Record<string, unknown> | undefined>
+  /** Every author's `memberProfile` body in this room, as `memberProfileOf` picks each. Absent: none is read. */
+  memberProfiles?(roomId: string): Promise<{ authorDid: string; profileBody: Record<string, unknown> }[]>
   /** Writes a message, reply or reaction, by the writer's rule. Off in every build until a maintainer says otherwise. */
   sendRecord?(roomId: string, write: RecordWrite): Promise<{ key: string; version: number }>
   openFile(roomId: string, fileId: string, options?: RoomsTransferOptions): Promise<OpenedFile>

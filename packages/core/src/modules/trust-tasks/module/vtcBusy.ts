@@ -7,7 +7,7 @@
  * limiter that is still refusing is reported as busy by the caller.
  *
  * DIDComm and TSP traffic does not pass this limiter (it is HTTP-only), so
- * only Keyring's plain HTTP reads and the invitation redeem go through here.
+ * only OpenVTI Keyring's plain HTTP reads and the invitation redeem go through here.
  *
  * The same one more try answers 421 Misdirected Request, at once: a client
  * reused a connection opened for another host behind the same certificate
