@@ -41,8 +41,8 @@ const Terms: React.FC = () => {
       <ScrollView contentContainerStyle={style.scrollViewContentContainer}>
         {/* TODO: Replace with Keyring terms of service */}
         <Text style={[style.bodyText, { marginTop: 20 }]}>
-          Terms of service coming soon. By accepting, you agree to use {brand.identity.appName} in accordance with applicable
-          laws and regulations.
+          Terms of service coming soon. By accepting, you agree to use {brand.identity.appName} in accordance with
+          applicable laws and regulations.
         </Text>
         <View style={{ marginBottom: 30 }} />
       </ScrollView>

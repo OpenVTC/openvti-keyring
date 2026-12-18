@@ -1013,7 +1013,9 @@ export class AgentRoomsService implements RoomsService {
     const first = await Promise.race([asked, capped]).finally(() => clearTimeout(timer))
     if (first !== 'capped') return first
     this.backend.warn(
-      `rooms: ${logRef(community.did)} did not list this member's rooms within ${HOST_LIST_CAP_MS / 1000} s: its rooms kept as last read, and read again when it answers`
+      `rooms: ${logRef(community.did)} did not list this member's rooms within ${
+        HOST_LIST_CAP_MS / 1000
+      } s: its rooms kept as last read, and read again when it answers`
     )
     kept.push(community)
     silent.add(community.did)
@@ -1625,12 +1627,12 @@ export class AgentRoomsService implements RoomsService {
           ...(again.editedAt ? { editedAt: again.editedAt } : {}),
         }
       : prior
-        ? {
-            kind: MEMBER_PROFILE_KIND,
-            ...(prior.writtenAt ? { writtenAt: prior.writtenAt } : {}),
-            ...(listed.includes('editedAt') ? { editedAt: recordTime(now) } : {}),
-          }
-        : { kind: MEMBER_PROFILE_KIND, ...(listed.includes('writtenAt') ? { writtenAt: recordTime(now) } : {}) }
+      ? {
+          kind: MEMBER_PROFILE_KIND,
+          ...(prior.writtenAt ? { writtenAt: prior.writtenAt } : {}),
+          ...(listed.includes('editedAt') ? { editedAt: recordTime(now) } : {}),
+        }
+      : { kind: MEMBER_PROFILE_KIND, ...(listed.includes('writtenAt') ? { writtenAt: recordTime(now) } : {}) }
     const written =
       room.tier === 'open'
         ? await this.putOpenRecord(
@@ -1804,8 +1806,8 @@ export class AgentRoomsService implements RoomsService {
             held && this.backend.consentHolds
               ? ', and no more batches to this agent for a day'
               : this.batchRefused
-                ? ', and no more batches this session'
-                : ''
+              ? ', and no more batches this session'
+              : ''
           }`
         )
         for (const [key, answer] of await this.readEach(room, roomId, left)) settled.set(key, answer)

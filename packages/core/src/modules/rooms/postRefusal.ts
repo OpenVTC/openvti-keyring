@@ -66,8 +66,8 @@ export function permanentRefusal(e: unknown): PostRefusal | undefined {
 /** Why, in plain words: under a notice that has already said the post did not send. */
 export function postRefusalWhy(t: TFunction, refusal: PostRefusal): string {
   return 'reason' in refusal
-    ? (roomsStatusText(t, { status: 'unavailable', reason: refusal.reason, detail: '' }, 'write') ??
-        (t('Rooms.PostNotTaken') as string))
+    ? roomsStatusText(t, { status: 'unavailable', reason: refusal.reason, detail: '' }, 'write') ??
+        (t('Rooms.PostNotTaken') as string)
     : (t(refusal.twoAuthorities ? 'Rooms.PostTwoAuthorities' : 'Rooms.PostNotTaken') as string)
 }
 

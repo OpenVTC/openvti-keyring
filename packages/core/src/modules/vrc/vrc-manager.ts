@@ -80,10 +80,10 @@ async function logIssuedCredentialSnapshot(
       encoded && typeof encoded.toJSON === 'function'
         ? encoded.toJSON()
         : encoded && typeof encoded === 'object'
-          ? encoded
-          : first && typeof first.toJSON === 'function'
-            ? first.toJSON()
-            : first
+        ? encoded
+        : first && typeof first.toJSON === 'function'
+        ? first.toJSON()
+        : first
     if (!raw || typeof raw !== 'object') return
     logIssuedVrcJson(side, record.id, w3cCredRef.credentialRecordId, raw)
   } catch {
@@ -719,7 +719,9 @@ export async function prepareVrcCredentialWithEvidence(
         if (evidenceResult.success && evidenceResult.evidence) {
           credential.evidence = [evidenceResult.evidence]
           logger.info(
-            `✅ Evidence block added [${evidenceResult.evidence.attestation.certificateChain.length} certs, source=${evidenceResult.attestationSource || 'none'}]`
+            `✅ Evidence block added [${evidenceResult.evidence.attestation.certificateChain.length} certs, source=${
+              evidenceResult.attestationSource || 'none'
+            }]`
           )
         } else {
           logger.warn(`⚠️ Could not build evidence block: ${evidenceResult.error || 'unknown error'}`)
@@ -816,7 +818,9 @@ async function issueVrcCredential(
     // (docs/CRYPTO_SUITE_FOLLOWUP.md, Decision 6).
     const proofOptions = await getVrcJsonLdProofOptions(agent, counterpartyRelationshipDid)
     logger.info(
-      `Offering with proofType=${proofOptions.proofType}${proofOptions.cryptosuite ? `/${proofOptions.cryptosuite}` : ''}`
+      `Offering with proofType=${proofOptions.proofType}${
+        proofOptions.cryptosuite ? `/${proofOptions.cryptosuite}` : ''
+      }`
     )
     await agent.modules.didcomm.credentials.offerCredential({
       connectionId: connectionRecord.id,
@@ -2055,7 +2059,9 @@ export function setupVrcConnectionHandler(agent: Agent) {
                 connectionId: connId,
                 status: 'witness-skipped',
                 witnessName: wName,
-                errorMessage: `Witness verification skipped — ${connection.theirLabel || 'contact'} was not connected to "${wName}"`,
+                errorMessage: `Witness verification skipped — ${
+                  connection.theirLabel || 'contact'
+                } was not connected to "${wName}"`,
               })
             }
 
@@ -2166,7 +2172,9 @@ export function setupVrcConnectionHandler(agent: Agent) {
               // If the counterparty is not on the witness, a timeout shows a dialog
               // giving the user agency to retry or proceed without witness.
               issueLogger.info(
-                `Witness connected: ${witnessState.connectedWitness?.name ?? 'Unknown'} — starting witness flow (useWitnessing=${useWitnessing}, enableReporting=${enableReporting}), VRC issued after completion`
+                `Witness connected: ${
+                  witnessState.connectedWitness?.name ?? 'Unknown'
+                } — starting witness flow (useWitnessing=${useWitnessing}, enableReporting=${enableReporting}), VRC issued after completion`
               )
 
               try {
@@ -2230,7 +2238,9 @@ export function setupVrcConnectionHandler(agent: Agent) {
               // Reporting-only flow: contact witness to record edge, but do NOT wait for VWC.
               // Issue VRC directly after VP submission (no pending issuance waiting for VWC).
               issueLogger.info(
-                `Witness connected: ${witnessState.connectedWitness?.name ?? 'Unknown'} — starting reporting-only flow (useWitnessing=${useWitnessing}, enableReporting=${enableReporting}), VRC issued directly after VP submission`
+                `Witness connected: ${
+                  witnessState.connectedWitness?.name ?? 'Unknown'
+                } — starting reporting-only flow (useWitnessing=${useWitnessing}, enableReporting=${enableReporting}), VRC issued directly after VP submission`
               )
 
               try {
@@ -2755,7 +2765,9 @@ export function setupVrcConnectionHandler(agent: Agent) {
               )
             } catch (pingError) {
               agent.config.logger.warn(
-                `[TrustTasks:v2FirstContact] first-contact ping failed on ${connectionRecord.id}: ${(pingError as Error).message}`
+                `[TrustTasks:v2FirstContact] first-contact ping failed on ${connectionRecord.id}: ${
+                  (pingError as Error).message
+                }`
               )
             }
           }

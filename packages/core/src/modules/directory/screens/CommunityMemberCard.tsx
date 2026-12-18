@@ -63,8 +63,8 @@ const CommunityMemberCard: React.FC = () => {
     value.kind === 'list'
       ? value.items.join(', ')
       : value.kind === 'yesNo'
-        ? (t(value.yes ? 'Directory.Yes' : 'Directory.No') as string)
-        : String(value.text)
+      ? (t(value.yes ? 'Directory.Yes' : 'Directory.No') as string)
+      : String(value.text)
 
   const body = () => {
     if (view.status)

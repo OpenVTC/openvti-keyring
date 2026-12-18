@@ -382,7 +382,7 @@ describe('a bare DID, scanned or pasted', () => {
   const agentDid = 'did:webvh:QmAgent:dids.example:alice'
   const communityDid = 'did:webvh:QmCommunity:dids.example:vtc'
   const doc = (types: string[]) => ({ id: 'x', service: types.map((type) => ({ type })) })
-  const withDoc = (d: unknown) => ({ dids: { resolve: jest.fn(async () => ({ didDocument: d })) } }) as never
+  const withDoc = (d: unknown) => ({ dids: { resolve: jest.fn(async () => ({ didDocument: d })) } } as never)
   const controller = vtaAgent as unknown as { set(next: Record<string, unknown>): void }
 
   beforeEach(() => {

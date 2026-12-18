@@ -125,7 +125,7 @@ const navigation = () => ({
   addListener: jest.fn(() => () => undefined),
 })
 const screenProps = (nav: ReturnType<typeof navigation>, params?: object) =>
-  ({ navigation: nav, route: { key: 'r', name: 'r', params } }) as unknown as { navigation: never; route: never }
+  ({ navigation: nav, route: { key: 'r', name: 'r', params } } as unknown as { navigation: never; route: never })
 
 /** The Entry a tokenless create answers, as VTI's `entries::entry_json` builds it, with the VTA's subject. */
 function createdEntry(write: Record<string, unknown>, at: number) {

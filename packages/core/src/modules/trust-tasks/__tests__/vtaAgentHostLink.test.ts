@@ -88,7 +88,7 @@ function controller(
       set: async (link) => void saved.push(link),
       clear: async () => undefined,
     }),
-    identityStore: () => ({ setManager: async (m: unknown) => void managers.push(m) }) as never,
+    identityStore: () => ({ setManager: async (m: unknown) => void managers.push(m) } as never),
     deviceCanOwn: async () => overrides.canOwn ?? true,
     agentHost: { sleep: overrides.sleep ?? (async () => undefined) },
     hostSignInRetryMs: 1,
@@ -114,7 +114,7 @@ describe('an agent host’s automatic connection', () => {
       now: () => now,
       fetch: host.fetch,
       linkStore: () => ({ get: async () => undefined, set: async () => undefined, clear: async () => undefined }),
-      identityStore: () => ({ setManager: async (m: unknown) => void managers.push(m) }) as never,
+      identityStore: () => ({ setManager: async (m: unknown) => void managers.push(m) } as never),
       deviceCanOwn: async () => true,
       agentHost: { sleep: async () => undefined },
     })
@@ -435,7 +435,7 @@ describe('an agent that never answers after the host set it up', () => {
       now: () => 1_000,
       fetch: host.fetch,
       linkStore: () => ({ get: async () => undefined, set: async () => undefined, clear: async () => undefined }),
-      identityStore: () => ({ setManager: async () => undefined }) as never,
+      identityStore: () => ({ setManager: async () => undefined } as never),
       deviceCanOwn: async () => true,
     })
     const stages: string[] = []

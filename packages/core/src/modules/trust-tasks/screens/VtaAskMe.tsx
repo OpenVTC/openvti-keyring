@@ -115,7 +115,9 @@ const VtaAskMe: React.FC = () => {
 
   const onSwitch = async (taskType: string, on: boolean) => {
     releaseWarn(
-      `[VTI] ask me before: ${on ? 'on' : 'off'} ${taskType.split('/spec/')[1] ?? taskType}${agent ? '' : ' (no agent)'}`
+      `[VTI] ask me before: ${on ? 'on' : 'off'} ${taskType.split('/spec/')[1] ?? taskType}${
+        agent ? '' : ' (no agent)'
+      }`
     )
     if (!agent) return
     setError(undefined)
@@ -337,7 +339,7 @@ const VtaAskMe: React.FC = () => {
             {otherHere.map(({ rule, holdsThisPhone, offered }, i) => (
               <View key={`${rule.taskType}-${i}`} style={styles.card}>
                 <ThemedText>
-                  {offered ? t(`AskMe.Task.${offered}`) : (rule.taskType.split('/spec/')[1] ?? rule.taskType)}
+                  {offered ? t(`AskMe.Task.${offered}`) : rule.taskType.split('/spec/')[1] ?? rule.taskType}
                 </ThemedText>
                 <ThemedText style={styles.muted}>{ruleWords(rule)}</ThemedText>
                 {holdsThisPhone ? (

@@ -99,7 +99,9 @@ describe("OpenVTI Keyring's own reading", () => {
   describe('a did:webs contact (the SEDI VTC)', () => {
     const webs = 'did:webs:webvh.storm.ws:sedi-vtc:EN7G2PZkzjb3TTWBrG3-oE5-A71XwLeX4et38jeh0C-a'
     const from = (contact: string, type: string) =>
-      `https://link.trustoverip.org/t#_from=${encodeURIComponent(contact)}&_id=q3Vn7Zk2Xo9Rt1LwPb4HdA&_exp=${now + 120}&_type=${type}`
+      `https://link.trustoverip.org/t#_from=${encodeURIComponent(contact)}&_id=q3Vn7Zk2Xo9Rt1LwPb4HdA&_exp=${
+        now + 120
+      }&_type=${type}`
 
     it('carries a did:webs sign-in through, naming the community', () => {
       const result = readTrigger(from(webs, '/vti/flow/sign-in/0.1'), { now })

@@ -99,15 +99,15 @@ it after changing anything in `MediatorService.ts`.
 
 All optional except `MEDIATOR_PUBLIC_URL`, which `yarn mediator` sets for you.
 
-| Variable                      | Default                          | Meaning                                                                              |
-| ----------------------------- | -------------------------------- | ------------------------------------------------------------------------------------ |
-| `MEDIATOR_PUBLIC_URL`         | — (required)                     | The address a _phone_ uses to reach the mediator. Baked into the invitation.         |
-| `MEDIATOR_PORT`               | `3010`                           | Port bound locally.                                                                  |
+| Variable                      | Default                  | Meaning                                                                              |
+| ----------------------------- | ------------------------ | ------------------------------------------------------------------------------------ |
+| `MEDIATOR_PUBLIC_URL`         | — (required)             | The address a _phone_ uses to reach the mediator. Baked into the invitation.         |
+| `MEDIATOR_PORT`               | `3010`                   | Port bound locally.                                                                  |
 | `MEDIATOR_LABEL`              | `Keyring Local Mediator` | Name the wallet shows for its mediator.                                              |
-| `MEDIATOR_WALLET_ID`          | `keyring-local-mediator`         | Askar store id; names the sqlite file.                                               |
-| `MEDIATOR_WALLET_KEY`         | `<wallet id>-key`                | Askar store key.                                                                     |
-| `MEDIATOR_WALLET_PATH`        | `./.wallet`                      | Directory holding the sqlite file.                                                   |
-| `MEDIATOR_INVITATION_PATH`    | unset                            | If set, the invitation URL is written here on boot.                                  |
-| `MEDIATOR_DIDCOMM_VERSIONS`   | `v1`                             | `v1,v2` serves DIDComm v2 beside v1 (`--didcomm-v2`); must include `v1`.             |
-| `MEDIATOR_INVITATION_V2_PATH` | unset                            | If set and v2 is served, the out-of-band/2.0 invitation URL is written here on boot. |
-| `MEDIATOR_VERBOSE`            | `false`                          | Credo debug logging.                                                                 |
+| `MEDIATOR_WALLET_ID`          | `keyring-local-mediator` | Askar store id; names the sqlite file.                                               |
+| `MEDIATOR_WALLET_KEY`         | `<wallet id>-key`        | Askar store key.                                                                     |
+| `MEDIATOR_WALLET_PATH`        | `./.wallet`              | Directory holding the sqlite file.                                                   |
+| `MEDIATOR_INVITATION_PATH`    | unset                    | If set, the invitation URL is written here on boot.                                  |
+| `MEDIATOR_DIDCOMM_VERSIONS`   | `v1`                     | `v1,v2` serves DIDComm v2 beside v1 (`--didcomm-v2`); must include `v1`.             |
+| `MEDIATOR_INVITATION_V2_PATH` | unset                    | If set and v2 is served, the out-of-band/2.0 invitation URL is written here on boot. |
+| `MEDIATOR_VERBOSE`            | `false`                  | Credo debug logging.                                                                 |

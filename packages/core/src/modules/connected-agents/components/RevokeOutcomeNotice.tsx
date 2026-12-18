@@ -65,8 +65,8 @@ const RevokeOutcomeNotice: React.FC<RevokeOutcomeNoticeProps> = ({ name, outcome
     outcome.kind === 'unreachable'
       ? t('ConnectedAgents.RevokeUnreachable', { name, ...RAW })
       : outcome.reason === 'otherVta'
-        ? t('ConnectedAgents.RevokeOtherVta', { name, ...RAW })
-        : t('ConnectedAgents.RevokeNotConfirmedBody', { name, ...RAW })
+      ? t('ConnectedAgents.RevokeOtherVta', { name, ...RAW })
+      : t('ConnectedAgents.RevokeNotConfirmedBody', { name, ...RAW })
   return (
     <View style={styles.box} testID={testIdWithKey('RevokeOutcomeNotice')} accessibilityRole="alert">
       <View style={styles.head}>

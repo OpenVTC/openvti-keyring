@@ -637,7 +637,9 @@ export async function upgradeRelationship(
   await sendTrustTaskDocument(agent, connectionId, document)
   proposeSentAt.set(exchangeId, Date.now())
   agent.config.logger.info(
-    `${LOG_PREFIX} upgrade propose sent (exchange ${exchangeId}, ${options.witnessed ? 'witnessed' : 'resign'}) on ${connectionId}`
+    `${LOG_PREFIX} upgrade propose sent (exchange ${exchangeId}, ${
+      options.witnessed ? 'witnessed' : 'resign'
+    }) on ${connectionId}`
   )
   vrcFlowStore.setDialect(connectionId, 'trust-tasks')
   vrcFlowStore.setStatus(connectionId, 'proposed', options.witnessed)
@@ -749,8 +751,8 @@ export async function sendTrustTaskDocument(
     kind === 'didcomm-v2'
       ? createDidCommV2Carriage(agent)
       : kind === 'tsp'
-        ? createTspCarriage(agent)
-        : createDidCommV1Carriage(agent)
+      ? createTspCarriage(agent)
+      : createDidCommV1Carriage(agent)
   await carriage.send(document, { connectionId })
 }
 
@@ -1660,7 +1662,9 @@ async function handleInboundIssue(
     const error = (outcome as { error?: Record<string, unknown> }).error
     if (error) await sendTrustTaskDocument(agent, context.connectionId, error)
     logger.warn(
-      `${LOG_PREFIX} issue refused (exchange ${document.threadId ?? document.id}): ${JSON.stringify((error as { payload?: unknown } | undefined)?.payload)}`
+      `${LOG_PREFIX} issue refused (exchange ${document.threadId ?? document.id}): ${JSON.stringify(
+        (error as { payload?: unknown } | undefined)?.payload
+      )}`
     )
   }
 }
@@ -1707,7 +1711,9 @@ async function handleInboundIssueReceipt(
     )
   } else {
     logger.warn(
-      `${LOG_PREFIX} issue receipt digest matches no delivery of ours (exchange ${document.threadId ?? document.id}) — not acknowledged`
+      `${LOG_PREFIX} issue receipt digest matches no delivery of ours (exchange ${
+        document.threadId ?? document.id
+      }) — not acknowledged`
     )
   }
 }
@@ -1749,7 +1755,9 @@ async function sendWitnessShareForExchange(
   }
   if (supports !== true) {
     logger.info(
-      `${LOG_PREFIX} witness-share skipped — peer ${supports === null ? 'discovery answer never arrived' : 'does not advertise the type'} (exchange ${exchangeId})`
+      `${LOG_PREFIX} witness-share skipped — peer ${
+        supports === null ? 'discovery answer never arrived' : 'does not advertise the type'
+      } (exchange ${exchangeId})`
     )
     return
   }
@@ -1899,7 +1907,9 @@ async function handleInboundWitnessShare(
     const error = (outcome as { error?: Record<string, unknown> }).error
     if (error) await sendTrustTaskDocument(agent, context.connectionId, error)
     logger.warn(
-      `${LOG_PREFIX} witness-share refused (exchange ${document.threadId ?? document.id}): ${JSON.stringify((error as { payload?: unknown } | undefined)?.payload)}`
+      `${LOG_PREFIX} witness-share refused (exchange ${document.threadId ?? document.id}): ${JSON.stringify(
+        (error as { payload?: unknown } | undefined)?.payload
+      )}`
     )
   }
 }
@@ -1926,7 +1936,9 @@ async function handleInboundWitnessShareReceipt(
   })
   if (outcome.kind !== 'handled') {
     logger.warn(
-      `${LOG_PREFIX} witness-share receipt not consumed (${outcome.kind}): ${JSON.stringify((outcome as { error?: { payload?: unknown } }).error?.payload ?? null)}`
+      `${LOG_PREFIX} witness-share receipt not consumed (${outcome.kind}): ${JSON.stringify(
+        (outcome as { error?: { payload?: unknown } }).error?.payload ?? null
+      )}`
     )
     return
   }
@@ -1947,7 +1959,9 @@ async function handleInboundWitnessShareReceipt(
     logger.info(`${LOG_PREFIX} witness-share receipt matched (exchange ${document.threadId ?? document.id})`)
   } else {
     logger.warn(
-      `${LOG_PREFIX} witness-share receipt digest matches no share of ours (exchange ${document.threadId ?? document.id})`
+      `${LOG_PREFIX} witness-share receipt digest matches no share of ours (exchange ${
+        document.threadId ?? document.id
+      })`
     )
   }
 }
@@ -1999,13 +2013,17 @@ async function handleInboundProposeResponse(
     if (mismatch || cancelled) vrcFlowStore.clearFlow(context.connectionId, mismatch ? 'error' : 'cancelled')
     if (mismatch) {
       agent.config.logger.warn(
-        `${LOG_PREFIX} upgrade acceptance refused: not this connection's relationship (exchange ${document.threadId ?? document.id})`
+        `${LOG_PREFIX} upgrade acceptance refused: not this connection's relationship (exchange ${
+          document.threadId ?? document.id
+        })`
       )
       return
     }
     if (cancelled) {
       agent.config.logger.info(
-        `${LOG_PREFIX} upgrade acceptance after it was withdrawn: no card (exchange ${document.threadId ?? document.id})`
+        `${LOG_PREFIX} upgrade acceptance after it was withdrawn: no card (exchange ${
+          document.threadId ?? document.id
+        })`
       )
       return
     }
@@ -2020,7 +2038,9 @@ async function handleInboundProposeResponse(
     const waited = Math.max(queueWaitMs(), sentAt === undefined ? 0 : Date.now() - sentAt)
     if (waited >= LATE_STEP_MS) {
       agent.config.logger.info(
-        `${LOG_PREFIX} acceptance came ${minutesOf(waited)} min after the proposal: held for both people (exchange ${exchangeId})`
+        `${LOG_PREFIX} acceptance came ${minutesOf(
+          waited
+        )} min after the proposal: held for both people (exchange ${exchangeId})`
       )
       lateStepStore.hold({ connectionId: context.connectionId, reason: 'accepted', waitedMs: waited })
       lateStepStore.defer(context.connectionId, async () =>
@@ -2203,7 +2223,9 @@ async function handleInboundCredentialExchangeQuery(
 
   if (outcome.kind === 'rejected') {
     logger.warn(
-      `${LOG_PREFIX} credential-exchange query rejected: ${JSON.stringify((outcome as { error?: { payload?: unknown } }).error?.payload)}`
+      `${LOG_PREFIX} credential-exchange query rejected: ${JSON.stringify(
+        (outcome as { error?: { payload?: unknown } }).error?.payload
+      )}`
     )
     return
   }

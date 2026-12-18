@@ -87,7 +87,7 @@ const createMockAgent = () =>
         },
       },
     },
-  }) as any
+  } as any)
 
 describe('VRC Biometric Confirmation', () => {
   let mockAgent: ReturnType<typeof createMockAgent>

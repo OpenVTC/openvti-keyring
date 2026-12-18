@@ -76,8 +76,8 @@ const PINVerify: React.FC<PINVerifyProps> = ({ setAuthenticated, usage = PINEntr
           outcome.attemptsLeft > 1
             ? t('PINEnter.IncorrectPINTries', { tries: outcome.attemptsLeft })
             : outcome.attemptsLeft === 1
-              ? t('PINEnter.LastTryBeforeTimeout')
-              : t('PINEnter.IncorrectPIN')
+            ? t('PINEnter.LastTryBeforeTimeout')
+            : t('PINEnter.IncorrectPIN')
         // The alert's title already says "Incorrect PIN": its body carries only the count of tries left.
         setWrongPINMessage(outcome.attemptsLeft >= 1 ? message : undefined)
         if (inlineMessages.enabled) {

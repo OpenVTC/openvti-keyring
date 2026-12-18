@@ -157,7 +157,7 @@ describe('shared-connect rungs: OpenVTI Keyring as shipped vs an independent spe
         try {
           return await f(...args)
         } catch (error) {
-          errors.push(`${step}: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`)
+          errors.push(`${step}: ${error instanceof Error ? error.stack ?? error.message : String(error)}`)
           throw error
         }
       }

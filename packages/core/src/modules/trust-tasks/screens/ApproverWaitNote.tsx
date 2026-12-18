@@ -76,7 +76,7 @@ const ApproverWaitNote: React.FC = () => {
   const recent = granted && Date.now() - granted.at < APPROVED_SHOWN_MS ? granted : undefined
   const refused = notGiven && Date.now() - notGiven.at < NOT_GIVEN_SHOWN_MS ? notGiven : undefined
   // The newest of the two, when both are recent: a later hold clears both (vtaAgent).
-  const ended = recent && refused ? (refused.at > recent.at ? refused : recent) : (recent ?? refused)
+  const ended = recent && refused ? (refused.at > recent.at ? refused : recent) : recent ?? refused
   const taskType = held ?? ended?.taskType
   const [names, setNames] = useState<{ taskType: string; names: string[] }>()
 
