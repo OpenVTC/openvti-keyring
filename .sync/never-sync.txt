@@ -1,0 +1,33 @@
+# Paths that never sync between VTI Keyring and Tessero Keyring (the VTI Keyring sync plan, §3.2). An entry here
+# wins over shared-paths.txt. Same syntax; every entry must match a file at the commit, so entries for paths this
+# repository does not have yet (brand/**, app/src/legal/**, store metadata) are added with the paths themselves.
+
+# Native identity: app identity config, icons, Firebase files and link-site files.
+app/app.json
+app/ios/Media.xcassets/AppIcon.appiconset/**
+app/android/app/src/main/res/mipmap-*/**
+app/android/app/google-services.json
+app/ios/GoogleService-Info.plist
+app/universal-link-site/**
+app/witness-link-site/**
+
+# Store-build, OTA, release and push-gateway tooling and workflows.
+app/hot-updater.config.ts
+scripts/release/**
+scripts/testflight/**
+scripts/gpublish/**
+scripts/ota/**
+scripts/bump_ios_build.sh
+.github/workflows/staging-witness.yaml
+.github/workflows/ota-publish.yml
+.github/workflows/ota-fingerprint.yml
+.github/workflows/gate-ota.yml
+.github/workflows/post-release.yml
+.github/workflows/push-gateway-image.yml
+
+# Release notes.
+CHANGELOG.md
+
+# Each repository keeps its own.
+CODEOWNERS
+README.md

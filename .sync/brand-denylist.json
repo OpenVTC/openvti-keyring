@@ -1,0 +1,117 @@
+{
+  "about": "Brand vocabulary that must not appear on VTI Keyring's shared paths: Tessero Keyring's, and the Harvard original's (hosts, app and team ids, the Firebase project, repositories, link scheme, name and palette), for scripts/sync/brand-leak.mjs (the VTI Keyring sync plan, §3.5). VTI Keyring's own vocabulary is not listed: it is this repository's to use. Entries are tried in order and a matched span is not matched again, so the most specific entry for each brand comes first. Each sample must be matched by its own entry; the tests check that. This file is not on a shared path, so it never syncs and is never scanned.",
+  "entries": [
+    {
+      "id": "tessero-host",
+      "brand": "tessero",
+      "category": "host",
+      "pattern": "(?:[a-z0-9-]+\\.)*tessero\\.network\\b",
+      "flags": "i",
+      "sample": "https://relay.keyring.tessero.network/v1"
+    },
+    {
+      "id": "tessero-app-id",
+      "brand": "tessero",
+      "category": "id",
+      "pattern": "\\bnetwork\\.tessero(?:\\.[A-Za-z0-9_-]+)+",
+      "flags": "",
+      "sample": "applicationId 'network.tessero.openvti.keyring'"
+    },
+    {
+      "id": "tessero-repo",
+      "brand": "tessero",
+      "category": "name",
+      "pattern": "\\btessero-pbc\\b",
+      "flags": "i",
+      "sample": "uses: tessero-pbc/actions/setup@v1"
+    },
+    {
+      "id": "tessero-scheme",
+      "brand": "tessero",
+      "category": "scheme",
+      "pattern": "\\btessero://",
+      "flags": "i",
+      "sample": "const link = 'tessero://vti/invitation?c=1'"
+    },
+    {
+      "id": "tessero-name",
+      "brand": "tessero",
+      "category": "name",
+      "pattern": "tessero",
+      "flags": "i",
+      "sample": "Welcome to Tessero Keyring"
+    },
+    {
+      "id": "tessero-palette",
+      "brand": "tessero",
+      "category": "colour",
+      "pattern": "#(?:1E1A16|FAF7F2|E2DBCE|B4A897|E07B4C|3A332C|B4542A|75695B|EFE8DC|2B2621)\\b",
+      "flags": "i",
+      "sample": "backgroundColor: '#E07B4C',"
+    },
+    {
+      "id": "harvard-host",
+      "brand": "harvard",
+      "category": "host",
+      "pattern": "(?:[a-z0-9-]+\\.)*(?:berkmancenter\\.org|harvard\\.edu)\\b",
+      "flags": "i",
+      "sample": "const MEDIATOR = 'https://mediator-v2.asml.berkmancenter.org/'"
+    },
+    {
+      "id": "harvard-app-id",
+      "brand": "harvard",
+      "category": "id",
+      "pattern": "\\b(?:edu\\.harvard|asml\\.bkc\\.harvard)(?:\\.[A-Za-z0-9_-]+)+",
+      "flags": "",
+      "sample": "applicationId 'edu.harvard.seas.atl.keyring'"
+    },
+    {
+      "id": "harvard-apple-team",
+      "brand": "harvard",
+      "category": "id",
+      "pattern": "\\b947XHQ9DVC\\b",
+      "flags": "",
+      "sample": "DEVELOPMENT_TEAM = 947XHQ9DVC;"
+    },
+    {
+      "id": "harvard-firebase-project",
+      "brand": "harvard",
+      "category": "id",
+      "pattern": "\\bhls-asml-identity-[a-z0-9]+\\b",
+      "flags": "",
+      "sample": "\"project_id\": \"hls-asml-identity-ba68\","
+    },
+    {
+      "id": "harvard-repo",
+      "brand": "harvard",
+      "category": "name",
+      "pattern": "\\b(?:berkmancenter|Mickens-Lab)\\b",
+      "flags": "i",
+      "sample": "\"url\": \"https://github.com/berkmancenter/keyring-bifold\""
+    },
+    {
+      "id": "harvard-scheme",
+      "brand": "harvard",
+      "category": "scheme",
+      "pattern": "\\bkeyring://",
+      "flags": "i",
+      "sample": "const link = 'keyring://vti/invitation?c=1'"
+    },
+    {
+      "id": "harvard-name",
+      "brand": "harvard",
+      "category": "name",
+      "pattern": "harvard",
+      "flags": "i",
+      "sample": "const HARVARD_BLUE = BLUE"
+    },
+    {
+      "id": "harvard-palette",
+      "brand": "harvard",
+      "category": "colour",
+      "pattern": "#(?:4D7A8B|EFB243)\\b",
+      "flags": "i",
+      "sample": "focus: '#4D7A8B',"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+# Paths that sync to VTI Keyring (docs/plans/vti-keyring-sync-plan.md §3.2).
+#
+# One glob per line, relative to the repository root. `*` and `?` match within one path segment; `**` (a whole
+# segment) matches any number of segments. An entry in never-sync.txt wins over one here. A path in neither list
+# does not sync. scripts/sync/check-paths.mjs validates both lists; every entry must match a file at the commit.
+
+# The framework.
+packages/**
+
+# The app's shared source and tests. Brand-owned folders and files under app/src are in never-sync.txt.
+app/src/**
+app/__tests__/**
+app/__mocks__/**
+
+# End-to-end tests.
+e2e/**
+
+# Tooling. Store, release and OTA tooling is in never-sync.txt.
+scripts/**
+
+# The TSP reference rungs.
+tsp-reference/**
+
+# Shared docs.
+docs/framework/**
+docs/bifold-origin/**
+docs/upstream/**
+docs/TESTING.md
+docs/HARDWARE_ATTESTATION_FLOW.md
+docs/CRYPTO_SUITE_FOLLOWUP.md
+docs/E2E_REAL_DEVICE_FLAKINESS.md
+docs/ANDROID_E2E_SANDBOX_SETUP.md
+docs/AGENT_CONNECT_GETTING_STARTED.md
+docs/COMMUNITY_ADMIN_INVITING.md
+docs/VTI_UPSTREAM_FINDINGS.md
+docs/VTI_CONFORMANCE_INVENTORY.md
+docs/UPSTREAM_ISSUES.md

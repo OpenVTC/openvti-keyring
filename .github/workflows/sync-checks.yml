@@ -1,0 +1,47 @@
+name: Sync checks
+
+# The VTI Keyring sync's path lists and brand-leak check (docs/plans/vti-keyring-sync-plan.md §3.2, §3.5, step 7.1).
+# The path lists and the scripts' tests must pass. The brand-leak check is report-only in both modes until step 7.3
+# (added lines) and step 7.4 (whole files): it lists hits in the log and the run summary and never fails the run.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sync-checks:
+    runs-on: ubuntu-22.04
+    name: Sync path lists and brand-leak report
+    steps:
+      # Full history, so the added-lines mode can find the merge base with the PR's base branch.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20.19.2"
+
+      - name: Scripts' tests
+        run: node --test scripts/sync/
+
+      - name: Path lists
+        run: node scripts/sync/check-paths.mjs
+
+      - name: Brand leak, added lines on shared paths (report-only)
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          node scripts/sync/brand-leak.mjs added --base "origin/$BASE_REF" --report-only | tee added.txt
+          { echo '### Brand leak, added lines (report-only)'; echo '```'; head -200 added.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Brand leak, every shared file (report-only until step 7.4)
+        run: |
+          node scripts/sync/brand-leak.mjs files --report-only --max 200 | tee files.txt
+          { echo '### Brand leak, every shared file (report-only)'; echo '```'; head -1 files.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
