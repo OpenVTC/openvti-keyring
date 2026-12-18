@@ -59,27 +59,61 @@ export function scanText(path, text, entries) {
 }
 
 /**
+ * A path as git prints it in a `+++` header: C-quoted when it holds a quote, a backslash or a control character
+ * (and non-ASCII, unless core.quotePath is off), and followed by a tab when it holds a space.
+ */
+export function diffPath(raw) {
+  let text = raw.replace(/\t$/, '')
+  if (text.startsWith('"') && text.endsWith('"') && text.length >= 2) {
+    const bytes = []
+    const body = text.slice(1, -1)
+    for (let i = 0; i < body.length; i++) {
+      const c = body[i]
+      if (c !== '\\') {
+        bytes.push(...Buffer.from(c, 'utf8'))
+        continue
+      }
+      const next = body[++i]
+      if (/[0-7]/.test(next)) {
+        bytes.push(parseInt(body.slice(i, i + 3), 8))
+        i += 2
+      } else {
+        bytes.push({ a: 7, b: 8, f: 12, n: 10, r: 13, t: 9, v: 11 }[next] ?? next.charCodeAt(0))
+      }
+    }
+    text = Buffer.from(bytes).toString('utf8')
+  }
+  return text
+}
+
+/**
  * The lines a unified diff adds, with their line numbers in the new file. Only `+` lines count: context lines and
- * removed lines are never scanned, so editing a line next to an existing brand word reports nothing.
+ * removed lines are never scanned, so editing a line next to an existing brand word reports nothing. `---` and `+++`
+ * are file headers only between a `diff --git` line and that file's first hunk: inside a hunk, an added line whose
+ * own text starts with `++` reads `+++…` and is still an added line.
  */
 export function addedLines(diffText) {
   const out = []
   let path = null
   let newLine = 0
+  let inHeader = false
   for (const line of diffText.split('\n')) {
     if (line.startsWith('diff --git ')) {
       path = null
+      inHeader = true
       continue
     }
-    if (line.startsWith('+++ ')) {
-      const target = line.slice(4)
-      path = target === '/dev/null' ? null : target.replace(/^b\//, '')
-      continue
-    }
-    if (line.startsWith('--- ')) continue
     const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line)
     if (hunk) {
+      inHeader = false
       newLine = Number(hunk[1])
+      continue
+    }
+    if (inHeader) {
+      if (line.startsWith('+++ ')) {
+        const target = diffPath(line.slice(4))
+        path = target === '/dev/null' ? null : target.replace(/^b\//, '')
+      }
       continue
     }
     if (path === null) continue
@@ -137,7 +171,7 @@ async function main(argv) {
     rev = head
     const lists = listsAt(head)
     const entries = compileDenylist(JSON.parse(showAt(head, DENYLIST)))
-    const diff = git(['diff', '--no-color', '--no-ext-diff', '--unified=0', '--no-renames', `${base}...${head}`])
+    const diff = git(['-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', '--unified=0', '--no-renames', `${base}...${head}`])
     hits = scanAdded(diff, entries, lists)
     console.log(`Brand-leak check, added lines on shared paths, ${base}...${head}: ${summarise(hits, entries)}`)
   } else if (mode === 'files') {

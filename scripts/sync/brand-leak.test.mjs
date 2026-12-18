@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { addedLines, compileDenylist, scanAdded, scanLine, scanText, summarise } from './brand-leak.mjs'
+import { addedLines, compileDenylist, diffPath, scanAdded, scanLine, scanText, summarise } from './brand-leak.mjs'
 import { validateLists } from './paths.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -130,6 +130,38 @@ describe('added-lines mode', () => {
     const nextTo = diff.split('\n').filter((l) => !l.startsWith(`+  // `)).join('\n')
     assert.deepEqual(scanAdded(nextTo, entries, lists), [])
   })
+  it('counts an added line whose own text starts with "++", and the added lines after it', () => {
+    const plusPlus = [
+      'diff --git a/app/src/a.md b/app/src/a.md',
+      '--- a/app/src/a.md',
+      '+++ b/app/src/a.md',
+      '@@ -1 +1,3 @@',
+      ' intro',
+      '+++ counter',
+      `+${name.sample}`,
+    ].join('\n')
+    assert.deepEqual(
+      addedLines(plusPlus).map((l) => [l.path, l.line, l.text]),
+      [
+        ['app/src/a.md', 2, '++ counter'],
+        ['app/src/a.md', 3, name.sample],
+      ],
+    )
+    assert.deepEqual(
+      scanAdded(plusPlus, entries, lists).map((h) => [h.path, h.line, h.entry.id]),
+      [['app/src/a.md', 3, name.id]],
+    )
+  })
+  it('reads a quoted path and a path followed by a tab', () => {
+    assert.equal(diffPath('"b/app/src/\\303\\274n\\"q\\".md"'), 'b/app/src/\u00fcn"q".md')
+    assert.equal(diffPath('b/app/src/sp ace.md\t'), 'b/app/src/sp ace.md')
+    assert.equal(diffPath('b/app/src/plain.md'), 'b/app/src/plain.md')
+    const quoted = ['diff --git "a/app/src/\\303\\274.md" "b/app/src/\\303\\274.md"', '--- "a/app/src/\\303\\274.md"', '+++ "b/app/src/\\303\\274.md"', '@@ -0,0 +1 @@', `+${name.sample}`].join('\n')
+    assert.deepEqual(
+      scanAdded(quoted, entries, lists).map((h) => [h.path, h.line, h.entry.id]),
+      [['app/src/\u00fc.md', 1, name.id]],
+    )
+  })
   it('ignores a deleted file', () => {
     const deleted = ['diff --git a/app/src/a.ts b/app/src/a.ts', '--- a/app/src/a.ts', '+++ /dev/null', '@@ -1 +0,0 @@', `-${name.sample}`].join('\n')
     assert.deepEqual(scanAdded(deleted, entries, lists), [])
@@ -175,6 +207,19 @@ describe('brand-leak.mjs, on a scratch repository', () => {
 
       // Whole-files mode sees the old brand word too.
       assert.match(run('files', '--report-only'), /2 hit\(s\) in 1 file\(s\)/)
+
+      // A non-ASCII path, a path with a space, and an added line starting with "++" are all read.
+      g('switch', '-q', '-c', 'odd-paths', 'main')
+      writeFileSync(join(dir, 'app/src/\u00fcn\u00ef.md'), `${name.sample}\n`)
+      writeFileSync(join(dir, 'app/src/sp ace.md'), `${name.sample}\n`)
+      writeFileSync(join(dir, 'app/src/f.md'), `intro\n++ counter\n${name.sample}\n`)
+      g('add', '.')
+      g('commit', '-q', '-m', 'odd paths')
+      const out = run('added', '--base', 'main', '--report-only')
+      assert.match(out, /3 hit\(s\) in 3 file\(s\)/)
+      assert.ok(out.includes(`app/src/\u00fcn\u00ef.md:1: ${name.id}`), out)
+      assert.ok(out.includes(`app/src/sp ace.md:1: ${name.id}`), out)
+      assert.ok(out.includes(`app/src/f.md:3: ${name.id}`), out)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

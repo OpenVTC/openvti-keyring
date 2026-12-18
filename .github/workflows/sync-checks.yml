@@ -35,6 +35,8 @@ jobs:
         run: node scripts/sync/check-paths.mjs
 
       - name: Brand leak, added lines on shared paths (report-only)
+        # bash with pipefail, so a crash of the script fails the step even through `| tee`.
+        shell: bash
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
@@ -42,6 +44,8 @@ jobs:
           { echo '### Brand leak, added lines (report-only)'; echo '```'; head -200 added.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Brand leak, every shared file (report-only until step 7.4)
+        # bash with pipefail, so a crash of the script fails the step even through `| tee`.
+        shell: bash
         run: |
           node scripts/sync/brand-leak.mjs files --report-only --max 200 | tee files.txt
           { echo '### Brand leak, every shared file (report-only)'; echo '```'; head -1 files.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
