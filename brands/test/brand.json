@@ -1,0 +1,34 @@
+{
+  "identity": {
+    "appName": "Example Keyring",
+    "shortName": "Example",
+    "publisher": "Example Publisher"
+  },
+  "links": {
+    "urlScheme": "example",
+    "inviteBase": "https://wallet.example.org/invite",
+    "universalLinkHosts": ["wallet.example.org"],
+    "helpUrl": "https://example.org/help",
+    "privacyUrl": "https://example.org/privacy",
+    "termsUrl": "https://example.org/terms",
+    "storeUrls": {
+      "ios": "https://apps.example.org/ios",
+      "android": "https://apps.example.org/android"
+    }
+  },
+  "endpoints": {
+    "defaultMediator": "https://mediator.example.org",
+    "otaHost": "https://ota.example.org",
+    "pushRelay": "https://push.example.org",
+    "witness": "https://witness.example.org",
+    "remoteLogs": "https://logs.example.org"
+  },
+  "native": {
+    "android": { "applicationId": "org.example.keyring" },
+    "ios": {
+      "bundleId": "org.example.keyring",
+      "associatedDomains": ["applinks:wallet.example.org"]
+    },
+    "displayName": "Example"
+  }
+}

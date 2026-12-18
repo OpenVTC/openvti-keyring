@@ -16,6 +16,9 @@
       "@services/*": ["src/services/*"],
       "@types/*": ["src/types/*"],
       "@utils/*": ["src/utils/*"],
+      // The brand pack, as the type checker sees it: brands/index.ts declares the shared contract only. Metro serves
+      // the pack brands/active.json names, and jest serves brands/test/ (app/metro/brandPack.js, jest.config.js).
+      "@keyring/brand": ["../brands/index.ts"],
       // The framework's packages (workspaces at ../packages, one install since Phase 2 of the fold) declare
       // "types": "src/index.ts", so a bare @bifold/* import resolves to source through node_modules with no
       // mapping. The oca subpaths are the exception: `@bifold/oca/build/legacy` is the import spelling the
@@ -33,5 +36,7 @@
       "@openvtc/trust-tasks/runtime": ["../node_modules/@openvtc/trust-tasks/dist/_runtime/index.d.ts"]
     }
   },
+  // Everything under app/ as before (the default), and every brand pack, so a pack that misses a field fails here.
+  "include": ["**/*", "../brands/**/*"],
   "exclude": ["node_modules", "metro.config.js", "babel.config.js", "jest.config.js", "jestSetup.js"]
 }

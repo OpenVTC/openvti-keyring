@@ -5,6 +5,7 @@ const path = require('path')
 const exclusionListModule = require('metro-config/private/defaults/exclusionList')
 const exclusionList = exclusionListModule.default ?? exclusionListModule
 const { isDemoProfilesBarrelImport } = require('./metro/isDemoProfilesImport')
+const { BRAND_MODULE, activeBrandIndex } = require('./metro/brandPack')
 require('dotenv').config()
 
 // The framework's packages (@bifold/*) are workspaces of this repository at packages/*, installed by the one
@@ -42,6 +43,11 @@ const isRoomsSampleImport = (moduleName, originModulePath) =>
   /^\.\/sample\/sampleRooms(\.[jt]sx?)?$/.test(moduleName) && /[\\/]modules[\\/]rooms[\\/]/.test(originModulePath ?? '')
 
 const watchFolders = [repoRoot]
+
+// The brand pack this bundle carries: `@keyring/brand` resolves to brands/<name>/index.ts, where brands/active.json
+// names the pack (app/metro/brandPack.js). Read once, here, so a wrong active.json stops the bundle at config load.
+// brands/ is under repoRoot, so it is already watched.
+const brandIndexPath = activeBrandIndex(repoRoot)
 
 // Should a bare request (`react`, `@scope/name`, or a subpath of either) made from OUTSIDE the app resolve to the
 // app's copy of that package? Yes when the requesting workspace lists it as a peer or dev dependency (the app
@@ -168,6 +174,9 @@ module.exports = (async () => {
       nodeModulesPaths: [path.join(__dirname, 'node_modules'), rootNodeModules],
       // Force specific module imports to use our polyfilled/patched versions
       resolveRequest: (context, moduleName, platform) => {
+        if (moduleName === BRAND_MODULE) {
+          return { filePath: brandIndexPath, type: 'sourceFile' }
+        }
         // ACTIVE_DEMO_PROFILE=none: swap the demo-profiles barrel import for
         // a zero-dependency stub (see demoProfilesStub.ts's own comment).
         // App.tsx is the ONLY file that imports './src/demo-profiles' (no

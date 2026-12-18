@@ -1,0 +1,39 @@
+{
+  "identity": {
+    "appName": "OpenVTI Keyring",
+    "shortName": "OpenVTI Keyring",
+    "publisher": "OpenVTC"
+  },
+  "links": {
+    "urlScheme": "openvti",
+    "inviteBase": "https://wallet.asml.berkmancenter.org/invite",
+    "universalLinkHosts": ["wallet.asml.berkmancenter.org", "witness.asml.berkmancenter.org"],
+    "helpUrl": "https://keyring.app/help",
+    "privacyUrl": null,
+    "termsUrl": null,
+    "storeUrls": {
+      "ios": "https://apps.apple.com/ca/app/keyring-wallet/id1587380443",
+      "android": "https://play.google.com/store/apps/details?id=ca.keyring.wallet&hl=en-CA"
+    }
+  },
+  "endpoints": {
+    "defaultMediator": null,
+    "otaHost": null,
+    "pushRelay": null,
+    "witness": null,
+    "remoteLogs": null
+  },
+  "native": {
+    "android": { "applicationId": "org.openvti.keyring" },
+    "ios": {
+      "bundleId": "org.openvti.keyring",
+      "associatedDomains": [
+        "applinks:wallet.asml.berkmancenter.org",
+        "applinks:wallet.asml.berkmancenter.org?mode=developer",
+        "applinks:witness.asml.berkmancenter.org",
+        "applinks:witness.asml.berkmancenter.org?mode=developer"
+      ]
+    },
+    "displayName": "OpenVTI Keyring"
+  }
+}
