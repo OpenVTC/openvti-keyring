@@ -59,4 +59,9 @@ by the link reader), with the sender's cases marked pending.
 | **Source** | https://github.com/albertoleon7794/vta-agent-memory, PR #124                 |
 | **Path**   | `tests/fixtures/agent-connect/hcp-fetch.json`                                |
 | **Commit** | `57438f74e006015437b2a1bbf0396e5f1b93002c` (the integration tip, after #124) |
-| **Copied** | 2026-12-05                                                                   |
+| **Copied** | 2026-12-17                                                                   |
+
+This copy was written by the generator at that commit (`tests/hcp_await_fetch.rs`) with one change: the request id,
+which is also the code's `_id`, ends `cD3c` rather than `cD3e`. `cD3e` left an unused bit of the base64url non-zero,
+which VTI-LNK-033 does not allow. Its keys are made on each run, so every DID, message id and proof differs from the file
+at that commit. `vta-hcp-client` in OpenVTC/verifiable-trust-infrastructure holds the same file.
