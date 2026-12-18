@@ -112,6 +112,20 @@ export const RULES = [
   ['store', 'native module package (codegen specs included)', /^packages\/react-native-[^/]+\/(?!__tests__\/|README)/],
   ['store', 'font (linked into the binary: react-native.config assets)', /\.(ttf|otf|woff2?)$/i],
   ['store', 'build-time config (react-native-config, app config, babel/metro)', /^app\/(\.env(?!\.sample$)(\.[^/]*)?|app\.json|app\.config\.[cm]?[jt]s|(react-native|babel|metro)\.config\.[cm]?[jt]s)$/],
+  // metro.config.js's own helpers (app/metro/*.js, required by it: which pack, which stubs). Its stubs are .ts and
+  // grade by their own rules.
+  ['store', "build-time config (metro.config.js's helpers)", /^app\/metro\/[^/]+\.[cm]?js$/],
+  // The brand packs (brands/<name>/, read through @keyring/brand). brands/test/ is the tests' pack: Metro refuses to
+  // bundle it (app/metro/brandPack.js), so nothing in it ships. active.json picks which product a build is, and a pack's
+  // brand.json holds its store identity (native: application id, bundle id, associated domains, display name), which
+  // an over-the-air bundle cannot change: both are store, even while only the bundle reads values from them. A pack's
+  // native/ folder is the native projects' own input. Its theme, strings, images and entry are the bundle's (below).
+  ['none', "the tests' brand pack (Metro refuses to bundle it)", /^brands\/test\//],
+  ['store', "brand pack: which pack a build uses, a pack's store identity (brand.json) and its native/ folder", /^brands\/(active\.json|[^/]+\/brand\.json|[^/]+\/native\/)/],
+  // A pack's bundled values: its entry, theme, strings overlay, legal texts and in-app images, which Metro bundles
+  // through @keyring/brand. Here, before the docs and tests rules, so a pack's legal/terms.md is not read as docs. Its
+  // fonts are linked into the binary and graded store by the font rule above. Anything else under brands/ is unknown.
+  ['ota', 'brand pack: theme, strings, legal texts, images and its entry (one JS bundle)', /^brands\/[^/]+\/(index\.ts|theme\.ts|(strings|legal|images)\/.+)$/],
   ['store', 'install config at the root', /^(\.yarnrc\.yml|\.env(\.[^/]*)?|\.npmrc)$/],
   // What the app never ships, by file type.
   ['none', 'docs', /\.(md|txt)$/],
@@ -126,6 +140,12 @@ export const RULES = [
   // them, nothing in src imports them, so they never reach the bundle.
   // packages/tsconfig-base.json is the framework's shared type-check base, at the root of its subtree since the move.
   ['none', "a package's test or type-check config", /^packages\/([^/]+\/)?(jest\.config\.[jt]s|jestSetup[^/]*\.[jt]s|tsconfig[^/]*\.json|\.eslintrc[^/]*|\.prettierrc[^/]*)$/],
+  // The app's type-check and test config: tsc and jest read them, nothing in the bundle does (babel.config.js lists its
+  // own aliases; it does not read tsconfig). jestSetup*.js as for a package, above.
+  ['none', "the app's test or type-check config", /^app\/(jest\.config\.[jt]s|jestSetup[^/]*\.[jt]s|tsconfig[^/]*\.json)$/],
+  // What the type checker sees for @keyring/brand (declarations only; Metro serves the active pack instead) and the
+  // packs' formatting: never bundled.
+  ['none', "the type checker's view of the brand packs, and their formatting config", /^brands\/(index\.ts|\.prettierrc[^/]*)$/],
   // A package's dev-time generators (core: gen-testids, the emoji data). Their OUTPUT lands in src and grades there;
   // nothing the app ships imports scripts/. The two native packages match the native rule above first.
   ['none', "a package's dev-time scripts (generators and their tests; nothing shipped imports them)", /^packages\/[^/]+\/scripts\//],
