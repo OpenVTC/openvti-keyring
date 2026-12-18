@@ -8,6 +8,9 @@ module.exports = {
   // the framework packages' dependencies hoist to the root, so two copies of react and react-native exist on disk.
   modulePaths: ['<rootDir>/node_modules'],
   moduleNameMapper: {
+    // The tests' brand pack, whatever brands/active.json names: a test reads the product's name, links and colours from
+    // @keyring/brand and never types them, so the same test passes in every product built from this code.
+    '^@keyring/brand$': '<rootDir>/../brands/test/index.ts',
     // class-transformer keeps its @Expose metadata in a MODULE-LOCAL store (0.5.1), and
     // this tree carries nested copies under the @credo-ts packages. @bifold/trust-tasks'
     // v2 envelope registers Expose renames that Credo's JsonTransformer must see, so every

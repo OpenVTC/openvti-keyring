@@ -23,6 +23,8 @@ module.exports = {
   ],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node', 'mjs'],
   moduleNameMapper: {
+    // The tests' brand pack, whatever brands/active.json names (the app's jest.config.js maps it the same way).
+    '^@keyring/brand$': '<rootDir>/../../brands/test/index.ts',
     // class-transformer keeps its @Expose metadata in a MODULE-LOCAL store (0.5.1), and
     // this tree carries nested copies under the @credo-ts packages. @bifold/trust-tasks'
     // v2 envelope registers Expose renames that Credo's JsonTransformer must see, so every

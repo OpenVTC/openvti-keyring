@@ -3,6 +3,7 @@ import { initReactI18next } from 'react-i18next'
 import * as RNLocalize from 'react-native-localize'
 import { PersistentStorage } from '../services/storage'
 import { LocalStorageKeys } from '../constants'
+import { brand } from '@keyring/brand'
 
 import en from './en'
 import fr from './fr'
@@ -55,7 +56,9 @@ const initLanguages = (resources: TranslationResources, fallbackLng: Locales = L
     // room", never "Maya&#39;s room". No t() result reaches HTML or script (the sinks are checked by
     // __tests__/localization/noHtmlSinks.test.ts), and i18next's skipOnVariables (on by default) keeps a value from
     // being read as a nested key.
-    interpolation: { escapeValue: false },
+    // `{{appName}}` in any string reads the active brand pack's name, with no call site passing it (a call that passes
+    // its own appName still wins).
+    interpolation: { escapeValue: false, defaultVariables: { appName: brand.identity.appName } },
   })
 }
 

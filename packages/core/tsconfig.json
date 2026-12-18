@@ -4,6 +4,9 @@
     "baseUrl": "src",
     "outDir": "./lib",
     "paths": {
+      // The brand pack, as the type checker sees it (brands/index.ts declares the shared contract only); the app's
+      // tsconfig maps it the same way and type-checks every pack.
+      "@keyring/brand": ["../../../brands/index.ts"],
       // Since Phase 2 of the fold (one install at the repository root) a dependency only this package asks for
       // hoists to the root's node_modules; a version the app pins differently nests here. Both are listed, in
       // that order of likelihood, since tsc takes the first candidate that exists.
