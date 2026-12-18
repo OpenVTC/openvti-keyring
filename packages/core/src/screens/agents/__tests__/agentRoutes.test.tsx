@@ -318,7 +318,7 @@ const focusAgain = (nav: Nav) =>
   })
 // A screen's navigation and route, as far as the containers use them.
 const screenProps = (nav: Nav, params?: object) =>
-  ({ navigation: nav, route: { key: 'r', name: 'r', params } }) as unknown as { navigation: never; route: never }
+  ({ navigation: nav, route: { key: 'r', name: 'r', params } } as unknown as { navigation: never; route: never })
 
 let agentActions: ReturnType<typeof actions>
 
@@ -2590,7 +2590,10 @@ describe('the HCP routes (backlog 4 part 5)', () => {
         })
         await waitFor(() => expect(flow.approve).toHaveBeenCalledTimes(1))
         expect(jest.mocked(confirmOwner).mock.calls[0][0]).toBe(
-          `ConnectedAgents.ApproveTitle ${JSON.stringify({ name: 'Notes helper', interpolation: { escapeValue: false } })}`
+          `ConnectedAgents.ApproveTitle ${JSON.stringify({
+            name: 'Notes helper',
+            interpolation: { escapeValue: false },
+          })}`
         )
       } finally {
         spy.mockRestore()
@@ -3220,7 +3223,9 @@ describe('the HCP routes (backlog 4 part 5)', () => {
         const line = within(view.getByTestId(id('AgentDetailsProfileAccess')))
         expect(
           line.getByText(
-            `ConnectedAgents.ProfileAccessUntil ${JSON.stringify({ time: formatAgentTime(Date.parse(HCP_CONNECTION.expiresAt)) })}`
+            `ConnectedAgents.ProfileAccessUntil ${JSON.stringify({
+              time: formatAgentTime(Date.parse(HCP_CONNECTION.expiresAt)),
+            })}`
           )
         ).toBeTruthy()
         expect(view.getByTestId(id('AgentDetailsStopProfileAccess'))).toBeTruthy()
@@ -5792,7 +5797,10 @@ describe('Remove past agents', () => {
         listOf([{ ...revoked, name: "Ada's laptop" }])
         fireEvent.press(list().getByTestId(id('AgentRowRemove')))
         expect(lastQuestion().title).toBe(
-          `ConnectedAgents.RemovePastTitle ${JSON.stringify({ name: "Ada's laptop", interpolation: { escapeValue: false } })}`
+          `ConnectedAgents.RemovePastTitle ${JSON.stringify({
+            name: "Ada's laptop",
+            interpolation: { escapeValue: false },
+          })}`
         )
       } finally {
         spy.mockRestore()

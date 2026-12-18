@@ -272,7 +272,10 @@ describe('AgentChatView', () => {
       const strip = tree.getByTestId(id('AgentChatKeyChanged'))
       expect(
         within(strip).getByText(
-          `ConnectedAgents.KeyChanged ${JSON.stringify({ name: "Ada's helper", interpolation: { escapeValue: false } })}`
+          `ConnectedAgents.KeyChanged ${JSON.stringify({
+            name: "Ada's helper",
+            interpolation: { escapeValue: false },
+          })}`
         )
       ).toBeTruthy()
       expect(strip.props.accessibilityRole).toBe('alert')

@@ -275,8 +275,8 @@ export function flowStatusKey(flowStatus: VrcFlowStatus, trustTasks: boolean, is
       return trustTasks
         ? 'Chat.Flow.VerifyingWithWitness'
         : isWitnessed
-          ? 'Chat.Flow.WitnessVerifying'
-          : 'Chat.Flow.Reporting'
+        ? 'Chat.Flow.WitnessVerifying'
+        : 'Chat.Flow.Reporting'
     case 'witness-fallback':
       return 'Chat.Flow.WitnessFallback'
     case 'biometric-fallback':
@@ -294,8 +294,8 @@ export function flowStatusKey(flowStatus: VrcFlowStatus, trustTasks: boolean, is
           ? 'Chat.Flow.WitnessedSendingCredential'
           : 'Chat.Flow.PreparingCredential'
         : isWitnessed
-          ? 'Chat.Flow.WitnessedPreparingOffer'
-          : 'Chat.Flow.PreparingOffer'
+        ? 'Chat.Flow.WitnessedPreparingOffer'
+        : 'Chat.Flow.PreparingOffer'
     case 'sharing-witness-record':
       return 'Chat.Flow.SharingWitnessRecord'
     case 'offer-sent':

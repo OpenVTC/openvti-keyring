@@ -317,7 +317,7 @@ describe('a task that needs a step-up', () => {
     const made = () => {
       const controller = new VtaAgentController()
       controller.setOwnerChecks({ confirmOwner: async () => ({ ok: true }), deviceCanOwn: async () => true })
-      const app = () => ({ config: { logger: { info: jest.fn(), warn: jest.fn() } } }) as never
+      const app = () => ({ config: { logger: { info: jest.fn(), warn: jest.fn() } } } as never)
       const start = (vta: VtaClient) => {
         jest.spyOn(vta, 'managerDid', 'get').mockReturnValue(PHONE)
         const send = jest.spyOn(vta as unknown as { sendTask: (...a: unknown[]) => Promise<unknown> }, 'sendTask')
@@ -440,7 +440,9 @@ describe('a task that needs a step-up', () => {
       expect(send.mock.calls.map((c) => c[0])).toEqual([DEVICES_ADD, ladder[0], DEVICES_ADD])
       expect(logger.info).toHaveBeenCalledWith(
         expect.stringContaining(
-          `answering the agent's step-up https://trusttasks.org/spec/auth/step-up/approve-request/${version} (approved), in ${ladder.join(' then ')}`
+          `answering the agent's step-up https://trusttasks.org/spec/auth/step-up/approve-request/${version} (approved), in ${ladder.join(
+            ' then '
+          )}`
         )
       )
       expect(logger.info).toHaveBeenCalledWith(expect.stringContaining(`answered in ${ladder[0]}`))

@@ -108,7 +108,7 @@ function world(vetterDid: string, retainedDigest?: string) {
       to: [signed.applicantDid],
       thid: signed.session.documentId,
       body: { credential_response: { credential } },
-    }) as never
+    } as never)
   const deliver = (credential: Json) =>
     receiveIssue(community as never, signed.applicantDid, issue(credential), {
       acceptStatement: (m) => vti.receiveStatement(m),

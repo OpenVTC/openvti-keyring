@@ -339,7 +339,7 @@ const VtiVetting: React.FC<VtiVettingProps> = ({ config }) => {
     (!knownJoin.membership.personaDid || sameIdentity(knownJoin.membership.personaDid, persona.did))
       ? knownJoin.membership
       : undefined
-  const memberRole = membershipRole ?? (ownMembership ? (ownMembership.role ?? 'member') : undefined)
+  const memberRole = membershipRole ?? (ownMembership ? ownMembership.role ?? 'member' : undefined)
   // Scanned by someone who was a member by then. A person admitted through this ticket was not, and hears nothing.
   const ticketNotNeeded =
     ownMembership !== undefined && ticketTakenAt !== undefined && Date.parse(ownMembership.grantedAt) < ticketTakenAt
@@ -711,13 +711,13 @@ const VtiVetting: React.FC<VtiVettingProps> = ({ config }) => {
           e instanceof VettingTicketError
             ? { words: ticketWords(e) }
             : privately
-              ? {
-                  words: t(privately, {
-                    community: communityLabelOf(communityDid ?? '', t),
-                    interpolation: { escapeValue: false },
-                  }) as string,
-                }
-              : sayFailure(e)
+            ? {
+                words: t(privately, {
+                  community: communityLabelOf(communityDid ?? '', t),
+                  interpolation: { escapeValue: false },
+                }) as string,
+              }
+            : sayFailure(e)
         )
       } finally {
         setBusy(undefined)
@@ -1056,15 +1056,15 @@ const VtiVetting: React.FC<VtiVettingProps> = ({ config }) => {
       ? current.status === 'accepted'
         ? 'request'
         : !(matchConfirmed[current.requestId] || current.matchConfirmedAt)
-          ? 'match'
-          : current.status === 'cardReceived'
-            ? 'check'
-            : 'waitCard'
+        ? 'match'
+        : current.status === 'cardReceived'
+        ? 'check'
+        : 'waitCard'
       : attestedHere
-        ? 'done'
-        : freshTicket
-          ? 'share'
-          : 'ticket'
+      ? 'done'
+      : freshTicket
+      ? 'share'
+      : 'ticket'
     const stepNumber = { ticket: 1, share: 1, request: 2, match: 3, waitCard: 3, check: 4, done: 5 }[vetterStep]
     const deskPrimaryId = deskPrimary(vetterStep)
     const request = vetterStep === 'done' ? attestedHere : current
@@ -1502,18 +1502,18 @@ const VtiVetting: React.FC<VtiVettingProps> = ({ config }) => {
   const applicantStep: ApplicantStep = memberRole
     ? 'member'
     : !application
-      ? 'name'
-      : active
-        ? active.status === 'sent' || active.status === 'accepted'
-          ? 'waiting'
-          : active.status === 'cardSent' || active.status === 'statementRefused'
-            ? 'checking'
-            : !(matchConfirmed[active.vetterDid] || active.matchConfirmedAt)
-              ? 'match'
-              : 'send'
-        : attestedCount > 0 || application.submission
-          ? 'apply'
-          : 'ticket'
+    ? 'name'
+    : active
+    ? active.status === 'sent' || active.status === 'accepted'
+      ? 'waiting'
+      : active.status === 'cardSent' || active.status === 'statementRefused'
+      ? 'checking'
+      : !(matchConfirmed[active.vetterDid] || active.matchConfirmedAt)
+      ? 'match'
+      : 'send'
+    : attestedCount > 0 || application.submission
+    ? 'apply'
+    : 'ticket'
   const applicantNumber = { name: 1, ticket: 2, waiting: 3, match: 3, send: 4, checking: 4, apply: 5, member: 5 }[
     applicantStep
   ]
@@ -2111,10 +2111,10 @@ const VtiVetting: React.FC<VtiVettingProps> = ({ config }) => {
                               (application.submission.needs ?? []).map((need) => needWords(need, t)).join(', ') || '—',
                           })
                         : application.submission.state === 'pending'
-                          ? t('Vetting.SubmissionPending')
-                          : application.submission.state === 'withdrawn'
-                            ? t('Vetting.SubmissionWithdrawn')
-                            : tp('Vetting.SubmissionDecided', { effect: application.submission.effect ?? '—' })}
+                        ? t('Vetting.SubmissionPending')
+                        : application.submission.state === 'withdrawn'
+                        ? t('Vetting.SubmissionWithdrawn')
+                        : tp('Vetting.SubmissionDecided', { effect: application.submission.effect ?? '—' })}
                     </Text>
                     {application.submission.state === 'deferred' || application.submission.state === 'pending' ? (
                       <Pressable

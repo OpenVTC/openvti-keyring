@@ -91,10 +91,10 @@ const BiometricConfirmationModal: React.FC = () => {
         securityNote: pinFallback
           ? t(pinUnavailable ? 'Biometry.ConfirmNobodyAsked' : 'Biometry.ConfirmPinAfterMissingKey')
           : pinUnavailable
-            ? t(noBiometrics ? 'Biometry.ConfirmPinUnavailableNoBiometrics' : 'Biometry.ConfirmPinUnavailable')
-            : pinAfterMissingKey
-              ? t('Biometry.ConfirmPinAfterMissingKey')
-              : t(noBiometrics ? 'Biometry.ConfirmPinNoBiometricsNote' : 'Biometry.ConfirmPinNote'),
+          ? t(noBiometrics ? 'Biometry.ConfirmPinUnavailableNoBiometrics' : 'Biometry.ConfirmPinUnavailable')
+          : pinAfterMissingKey
+          ? t('Biometry.ConfirmPinAfterMissingKey')
+          : t(noBiometrics ? 'Biometry.ConfirmPinNoBiometricsNote' : 'Biometry.ConfirmPinNote'),
         confirmLabel: t('Biometry.ConfirmWithKeyringPIN'),
       }
     }

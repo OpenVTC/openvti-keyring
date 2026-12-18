@@ -20,7 +20,7 @@ import {
 
 jest.mock('react-native-keychain', () => ({ ACCESS_CONTROL: {}, ACCESSIBLE: {}, STORAGE_TYPE: {} }))
 
-const agentWith = (genericRecords = memoryGenericRecords()) => ({ genericRecords }) as unknown as Agent
+const agentWith = (genericRecords = memoryGenericRecords()) => ({ genericRecords } as unknown as Agent)
 
 const AGENT_ID = 'did:key:z6MkAgent'
 const EDUCATION = 'keyring-memory-educat1on'

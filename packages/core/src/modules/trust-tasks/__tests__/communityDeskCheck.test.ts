@@ -77,7 +77,7 @@ describe('a community identity check delivered to the persona', () => {
       type: CREDENTIAL_EXCHANGE_ISSUE,
       from,
       body: { credential_response: { credential } },
-    }) as never
+    } as never)
 
   const setup = () => {
     const saved: Json[] = []

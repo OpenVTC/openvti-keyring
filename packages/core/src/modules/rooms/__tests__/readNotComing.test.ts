@@ -16,7 +16,9 @@ const byHost = (hostCode: string, reason: string) =>
 const hostServes = (asked: string, served: string[]) =>
   byHost(
     'unsupportedVersion',
-    `unsupported version: ${SPEC}rooms/records/list/${asked} — this VTC serves ${served.map((v) => `${SPEC}rooms/records/list/${v}`).join(', ')}`
+    `unsupported version: ${SPEC}rooms/records/list/${asked} — this VTC serves ${served
+      .map((v) => `${SPEC}rooms/records/list/${v}`)
+      .join(', ')}`
   )
 // The agent's own refusal of what Keyring asked, with the framework's details.
 const byAgent = (asked: string, served: string[]) =>

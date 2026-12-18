@@ -713,29 +713,29 @@ const RoomScreen: React.FC = () => {
   // The member's value on the post the sheet is for, in the form the quick reactions are written in.
   const myValue = actionFor ? thread.mine.get(actionFor.key)?.[0]?.value : undefined
   const selectedReaction = myValue
-    ? (thread.reactions.get(actionFor?.key ?? '')?.find((tally) => tally.value === myValue)?.shown ?? myValue)
+    ? thread.reactions.get(actionFor?.key ?? '')?.find((tally) => tally.value === myValue)?.shown ?? myValue
     : undefined
   const composerContext: ComposerContext | undefined = editing
     ? { kind: 'edit', text: String(editing.text), onCancel: () => setEditing(undefined) }
     : replyTo
-      ? {
-          kind: 'reply',
-          name: replyTo.mine
-            ? (t('Rooms.You') as string)
-            : replyTo.author
-              ? (ownAgentNames.get(replyTo.author.did) ??
-                memberText(
-                  t,
-                  replyTo.author,
-                  petnames.get(replyTo.author.did),
-                  directoryNames.get(replyTo.author.did),
-                  roomNames.get(replyTo.author.did)
-                ))
-              : (t('Rooms.QuoteNoAuthor') as string),
-          text: quotedWords(replyTo),
-          onCancel: () => setReplyTo(undefined),
-        }
-      : undefined
+    ? {
+        kind: 'reply',
+        name: replyTo.mine
+          ? (t('Rooms.You') as string)
+          : replyTo.author
+          ? ownAgentNames.get(replyTo.author.did) ??
+            memberText(
+              t,
+              replyTo.author,
+              petnames.get(replyTo.author.did),
+              directoryNames.get(replyTo.author.did),
+              roomNames.get(replyTo.author.did)
+            )
+          : (t('Rooms.QuoteNoAuthor') as string),
+        text: quotedWords(replyTo),
+        onCancel: () => setReplyTo(undefined),
+      }
+    : undefined
   // The member's own message, words or a file: a withdrawal takes the post back whole, so a file with no words may go
   // too (posting the wrong file is the likelier slip). A post with neither is already withdrawn and opens no sheet.
   const changing = actionFor && records.canChange(actionFor) ? actionFor : undefined
@@ -1044,12 +1044,12 @@ const RoomScreen: React.FC = () => {
             records.notChecked
               ? (t('Rooms.RecordsNotChecked') as string)
               : records.wereOn
-                ? (t('Rooms.RecordsTurnedOff') as string)
-                : records.agentCannot
-                  ? (t('Rooms.RepliesAgentCannot') as string)
-                  : records.notOn || nothingToOffer
-                    ? (t('Rooms.RecordsNotOn') as string)
-                    : undefined
+              ? (t('Rooms.RecordsTurnedOff') as string)
+              : records.agentCannot
+              ? (t('Rooms.RepliesAgentCannot') as string)
+              : records.notOn || nothingToOffer
+              ? (t('Rooms.RecordsNotOn') as string)
+              : undefined
           }
         />
         <EmojiPickerSheet

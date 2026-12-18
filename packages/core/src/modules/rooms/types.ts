@@ -298,7 +298,8 @@ export interface WriteDraft {
   /** Replace this note instead of adding one. */
   replaceKey?: string
   /** One file to post with it (`rooms/records/put` 0.2 `blobs`). The service refuses one over its limit. */
-  attachment?: RoomsAttachment /**
+  attachment?: RoomsAttachment
+  /**
    * The post's own id, the same on every retry. The service derives the record's key from it and writes create-only,
    * so a retry of a post that already landed answers with that post instead of writing it twice; within one app run
    * a retried upload resumes rather than starting again. Without it, a retry may post twice.
@@ -513,10 +514,7 @@ export const RECORD_UNOPENED_REASONS: readonly RecordUnopenedReason[] = ['remove
 
 /** The note being replaced changed since the preview. Nothing was sent; re-read it first. */
 export class RoomsConflict extends Error {
-  public constructor(
-    public readonly key: string,
-    public readonly currentVersion: number
-  ) {
+  public constructor(public readonly key: string, public readonly currentVersion: number) {
     super(`note ${key} changed since the preview (now version ${currentVersion})`)
     this.name = 'RoomsConflict'
   }

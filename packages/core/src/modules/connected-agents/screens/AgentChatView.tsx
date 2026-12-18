@@ -530,39 +530,39 @@ const AgentChatView: React.FC<AgentChatViewProps> = ({
               agentItem: item,
             }
           : item.kind === 'readRequest'
-            ? {
-                _id: `q ${item.request.id}`,
-                text: t('ConnectedAgents.OwnReadRequestTitle', {
-                  name,
-                  what: item.request.what,
-                  count: item.request.hours,
-                  ...RAW,
-                }),
-                createdAt: new Date(item.request.at),
-                user: { _id: Role.them },
-                kind: 'system',
-                renderEvent: () => <></>,
-                agentItem: item,
-              }
-            : item.kind === 'suggestion'
-              ? {
-                  _id: `s ${item.suggestion.id}`,
-                  text: item.suggestion.text,
-                  createdAt: new Date(item.suggestion.at),
-                  user: { _id: Role.them },
-                  kind: 'system',
-                  renderEvent: () => <></>,
-                  agentItem: item,
-                }
-              : {
-                  _id: `r ${item.report.id}`,
-                  text: mentionReportLines(item.report, t).join(' '),
-                  createdAt: new Date(item.report.at),
-                  user: { _id: Role.them },
-                  kind: 'system',
-                  renderEvent: () => <></>,
-                  agentItem: item,
-                }
+          ? {
+              _id: `q ${item.request.id}`,
+              text: t('ConnectedAgents.OwnReadRequestTitle', {
+                name,
+                what: item.request.what,
+                count: item.request.hours,
+                ...RAW,
+              }),
+              createdAt: new Date(item.request.at),
+              user: { _id: Role.them },
+              kind: 'system',
+              renderEvent: () => <></>,
+              agentItem: item,
+            }
+          : item.kind === 'suggestion'
+          ? {
+              _id: `s ${item.suggestion.id}`,
+              text: item.suggestion.text,
+              createdAt: new Date(item.suggestion.at),
+              user: { _id: Role.them },
+              kind: 'system',
+              renderEvent: () => <></>,
+              agentItem: item,
+            }
+          : {
+              _id: `r ${item.report.id}`,
+              text: mentionReportLines(item.report, t).join(' '),
+              createdAt: new Date(item.report.at),
+              user: { _id: Role.them },
+              kind: 'system',
+              renderEvent: () => <></>,
+              agentItem: item,
+            }
       ),
     [items, t, theme, name]
   )

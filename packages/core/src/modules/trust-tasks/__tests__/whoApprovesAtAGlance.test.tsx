@@ -43,7 +43,7 @@ const state = (): TrustedApproversState =>
   ({
     view: { approvers: [JORDAN], keys: ['joinCommunity', 'setTrustedApprovers'], heldElsewhere: [] },
     version: 1,
-  }) as unknown as TrustedApproversState
+  } as unknown as TrustedApproversState)
 
 /**
  * Who approves opened on one person's page (design B, 11-14): the same screen under the person route, where a person's
@@ -65,7 +65,7 @@ const pageIdOf = (kind: 'approver' | 'yes' | 'setAside' | 'approving', personId:
     yes: Ids.accepted,
     setAside: Ids.setAsideRow,
     approving: Ids.approvingPerson,
-  })[kind](personId)
+  }[kind](personId))
 /**
  * The page really is that person's (7d, #1078): many rows check that something is ABSENT from it, and a page that
  * found nobody (a wrong kind or id) would pass every one of them for nothing.
@@ -367,7 +367,7 @@ describe('guardianDemoStates: the demo root a kept card names, from the list onl
     },
   })
   const agentWith = (records: unknown[]) =>
-    ({ genericRecords: { findAllByQuery: jest.fn(async () => records) } }) as never
+    ({ genericRecords: { findAllByQuery: jest.fn(async () => records) } } as never)
 
   test('guardianTestStates: the K0 root is marked test (control: the same root unmarked has no entry)', async () => {
     const records = [recordWith(`kel of ${K0_TEST_ROOT.aid}`)]
@@ -730,7 +730,7 @@ describe('rows I2 and I4 (Alberto, 11-17): in I approve for, each person is a ca
       answered: 'accepted',
       inForce: { agentDid, as: 'did:peer:2.me', actions },
       ...over,
-    }) as unknown as approverRole.RoleOfferPrompt
+    } as unknown as approverRole.RoleOfferPrompt)
   const SAM = prompt('c-sam', 'Sam', SAM_AGENT, ['shareCredential', 'addDevice'])
   const RILEY = prompt('c-riley', 'Riley', RILEY_AGENT, ['joinCommunity'])
   const waitingFrom = (agentDid: string, matchCode = '382 540', over = {}) => {

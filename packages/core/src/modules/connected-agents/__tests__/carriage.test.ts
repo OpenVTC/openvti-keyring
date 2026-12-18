@@ -289,7 +289,10 @@ const rotated = (contexts: string[], expiresAt: string): { entry: AccessEntry; d
   kind: 'ai-agent',
 })
 
-describe(`DRAFT #1386 at ${DEVICE_ENROL_DRAFT_COMMIT.slice(0, 9)}: the deviceEnrol ceremony against a fake service`, () => {
+describe(`DRAFT #1386 at ${DEVICE_ENROL_DRAFT_COMMIT.slice(
+  0,
+  9
+)}: the deviceEnrol ceremony against a fake service`, () => {
   it('records the draft commit it was written against', () => {
     expect(readFileSync(join(DIR, 'DRAFT_COMMIT.sha'), 'utf8').trim()).toBe(DEVICE_ENROL_DRAFT_COMMIT)
   })

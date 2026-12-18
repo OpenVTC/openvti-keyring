@@ -176,13 +176,17 @@ export async function ensureV2ConnectionForFirstContact(
   // claim, on any resolution failure or key mismatch.
   if (!(await senderKeyBelongsToClaimedDid(agent, contact.from, contact.senderKey))) {
     agent.config.logger.warn(
-      `[TrustTasks:v2FirstContact] refusing first contact from ${contact.from.slice(0, 32)}… on invitation ${invitationRecord.id} — its DID document does not list the key that authenticated this envelope`
+      `[TrustTasks:v2FirstContact] refusing first contact from ${contact.from.slice(0, 32)}… on invitation ${
+        invitationRecord.id
+      } — its DID document does not list the key that authenticated this envelope`
     )
     return undefined
   }
 
   agent.config.logger.info(
-    `[TrustTasks:v2FirstContact] first message from ${contact.from.slice(0, 32)}… on our invitation ${invitationRecord.id} — creating the inviter-side connection`
+    `[TrustTasks:v2FirstContact] first message from ${contact.from.slice(0, 32)}… on our invitation ${
+      invitationRecord.id
+    } — creating the inviter-side connection`
   )
   return connectionService.createConnection(
     agent.context,

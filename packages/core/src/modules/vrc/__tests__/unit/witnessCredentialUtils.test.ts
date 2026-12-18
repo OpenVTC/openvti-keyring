@@ -398,7 +398,7 @@ describe('witnessCredentialUtils', () => {
             issuer: 'did:example:witness',
             credentialSubject: { id: 'did:example:subject', witnessContext },
           },
-        }) as unknown as W3cCredentialRecord
+        } as unknown as W3cCredentialRecord)
 
       it("reads a confirmed observation's flat members", () => {
         const result = extractWitnessInfo(
@@ -484,7 +484,7 @@ describe('witnessCredentialUtils', () => {
 // the badge key on, as for the old shape.
 describe('witnessCredentialUtils with a witnessed/1 VWC', () => {
   const record = (encoded: Record<string, unknown>, id = 'vwc-v1') =>
-    ({ id, encoded }) as unknown as W3cCredentialRecord
+    ({ id, encoded } as unknown as W3cCredentialRecord)
 
   it("finds the crate-minted VWC under its witnessed VRC's issuer and builds the badge", () => {
     const vwc = minted.witnessStatement as Record<string, unknown>

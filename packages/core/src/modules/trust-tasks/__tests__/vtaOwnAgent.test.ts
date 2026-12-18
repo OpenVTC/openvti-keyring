@@ -226,7 +226,9 @@ jest.mock('../module/VtiMediatorTransport', () => ({
           if (payload.expectedVersion !== undefined && payload.expectedVersion !== current) {
             refuse({
               code: 'taskFailed',
-              message: `conflict: policy \`approvals\` is at version ${current}, not the expected ${String(payload.expectedVersion)}`,
+              message: `conflict: policy \`approvals\` is at version ${current}, not the expected ${String(
+                payload.expectedVersion
+              )}`,
               details: { reason: 'conflict' },
             })
             return
@@ -673,7 +675,7 @@ describe('adding a backup device', () => {
   it.each(['cancelled', 'failed', 'unavailable'] as const)(
     'an owner check that answers %s sends nothing and says why',
     async (reason) => {
-      const confirmOwner = jest.fn(async () => ({ ok: false, reason }) as OwnerConfirmation)
+      const confirmOwner = jest.fn(async () => ({ ok: false, reason } as OwnerConfirmation))
       const { vta } = await linkedPhone({ confirmOwner })
       const failure = await vta.addBackupDevice(agent, BACKUP).catch((e: unknown) => e)
       expect(failure).toBeInstanceOf(OwnerNotConfirmed)
@@ -892,7 +894,7 @@ describe('removing a device', () => {
 
   it('a cancelled owner check removes nothing', async () => {
     mockVta.acl.set(BACKUP, { role: 'admin' })
-    const confirmOwner = jest.fn(async () => ({ ok: false, reason: 'cancelled' }) as OwnerConfirmation)
+    const confirmOwner = jest.fn(async () => ({ ok: false, reason: 'cancelled' } as OwnerConfirmation))
     const { vta } = await linkedPhone({ confirmOwner })
     await expect(vta.removeDevice(agent, BACKUP)).rejects.toMatchObject({
       name: 'OwnerNotConfirmed',
@@ -952,7 +954,7 @@ describe('renaming another device', () => {
 
   it('a cancelled owner check renames nothing', async () => {
     mockVta.acl.set(BACKUP, { role: 'admin', label: 'Another device' })
-    const confirmOwner = jest.fn(async () => ({ ok: false, reason: 'cancelled' }) as OwnerConfirmation)
+    const confirmOwner = jest.fn(async () => ({ ok: false, reason: 'cancelled' } as OwnerConfirmation))
     const { vta } = await linkedPhone({ confirmOwner })
     await expect(vta.renameAgentDevice(agent, BACKUP, 'X')).rejects.toMatchObject({ name: 'OwnerNotConfirmed' })
     expect(mockVta.acl.get(BACKUP)?.label).toBe('Another device')
@@ -1381,7 +1383,7 @@ describe("an identity's key copy used before any session fetched it (TestFlight 
         signing: `vta-copy:${vtaDid}:did:webvh:QmP:dids.example:${name}#key-0`,
         keyAgreement: `vta-copy:${vtaDid}:did:webvh:QmP:dids.example:${name}#key-1`,
       },
-    }) as unknown as VtiPersona
+    } as unknown as VtiPersona)
 
   /** A phone linked to VTA (current) and OTHER, holding the given identities, on an agent with an in-memory backend. */
   async function restartedPhone(personas: VtiPersona[], { waitOnline = true } = {}) {
@@ -1842,7 +1844,7 @@ describe('"Ask me before…": the agent\'s approval rules', () => {
   })
 
   it('a cancelled owner check changes nothing', async () => {
-    const confirmOwner = jest.fn(async () => ({ ok: false, reason: 'cancelled' }) as OwnerConfirmation)
+    const confirmOwner = jest.fn(async () => ({ ok: false, reason: 'cancelled' } as OwnerConfirmation))
     const { vta } = await linkedPhone({ confirmOwner })
     await expect(vta.setApprovalRule(agent, CREATE, true)).rejects.toMatchObject({ name: 'OwnerNotConfirmed' })
     expect(sentOf(POLICY_GET)).toEqual([])

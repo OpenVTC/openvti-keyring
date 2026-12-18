@@ -50,8 +50,8 @@ const About: React.FC = () => {
     <SafeAreaView style={styles.safeArea} edges={['left', 'right', 'bottom']}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <Text style={styles.body}>
-          <Text style={styles.bold}>{brand.identity.appName}</Text> is an open-source digital wallet that gives you full control
-          over your digital identity.
+          <Text style={styles.bold}>{brand.identity.appName}</Text> is an open-source digital wallet that gives you full
+          control over your digital identity.
         </Text>
 
         <Text style={styles.body}>
@@ -91,8 +91,8 @@ const About: React.FC = () => {
         </Text>
 
         <Text style={styles.body}>
-          Built with React Native for iOS and Android, {brand.identity.appName} is Apache 2.0 licensed open source software. It
-          is a fork of the {/* origin:start */}
+          Built with React Native for iOS and Android, {brand.identity.appName} is Apache 2.0 licensed open source
+          software. It is a fork of the {/* origin:start */}
           <Text style={styles.link} onPress={() => openLink('https://github.com/berkmancenter/keyring-wallet')}>
             original project
           </Text>

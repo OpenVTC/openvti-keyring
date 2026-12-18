@@ -46,7 +46,7 @@ const row = (by: string): RoomRow => ({
 const services = () =>
   ({
     listConnections: jest.fn(async () => [agentRecord({ id: AGENT, name: 'Alberto Tutor' })]),
-  }) as unknown as ConnectedAgentsServices
+  } as unknown as ConnectedAgentsServices)
 
 const show = (by: string, given?: ConnectedAgentsServices) =>
   render(

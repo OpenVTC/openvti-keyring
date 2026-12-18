@@ -52,10 +52,7 @@ export function pruneTimes(times: readonly number[], now: number): number[] {
 
 /** The lockout over a store. */
 export class PairingLockout {
-  public constructor(
-    private readonly store: LockoutStore,
-    private readonly clock: () => number
-  ) {}
+  public constructor(private readonly store: LockoutStore, private readonly clock: () => number) {}
 
   public async state(): Promise<LockoutState> {
     return lockoutState(await this.store.load(), this.clock())

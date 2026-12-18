@@ -212,8 +212,8 @@ const VtaCreateAgent: React.FC = () => {
     reason === 'cancelled'
       ? undefined // cancelling is not an error: the button stays, nothing is said
       : reason === 'unavailable'
-        ? needsScreenLock()
-        : t('CreateAgent.NotConfirmed')
+      ? needsScreenLock()
+      : t('CreateAgent.NotConfirmed')
 
   const refusalLine = (reason: DeviceRefusalReason, code?: string) =>
     t(`CreateAgent.Device.${reason}`, { code: code ?? '' })
@@ -431,14 +431,14 @@ const VtaCreateAgent: React.FC = () => {
     link.kind === 'showingKey'
       ? 'ownerCode'
       : link.kind === 'linking'
-        ? 'connecting'
-        : link.kind === 'linked'
-          ? step === 'backupAddress' || step === 'backupCode'
-            ? step
-            : 'ready'
-          : step === 'ready' || step === 'backupAddress' || step === 'backupCode'
-            ? 'address'
-            : step
+      ? 'connecting'
+      : link.kind === 'linked'
+      ? step === 'backupAddress' || step === 'backupCode'
+        ? step
+        : 'ready'
+      : step === 'ready' || step === 'backupAddress' || step === 'backupCode'
+      ? 'address'
+      : step
 
   const errorLine = (key: VtaCreateAgentId) =>
     error ? (
@@ -686,8 +686,8 @@ const VtaCreateAgent: React.FC = () => {
             {link.step === 'connecting'
               ? t('CreateAgent.SigningIn')
               : awaitingConsentFor
-                ? t('VtaLink.StepAwaitingApproval')
-                : t('CreateAgent.GettingReady')}
+              ? t('VtaLink.StepAwaitingApproval')
+              : t('CreateAgent.GettingReady')}
           </ThemedText>
         </View>
         {/* The key swap held for an approval (UX-240-a). */}

@@ -193,7 +193,7 @@ export function accessEnded(record: AgentConnection, now: number): boolean {
  * `createdAt` if it has none). Undefined for any other record: an expiry is not a revoke.
  */
 export function revokedAtOf(record: AgentConnection): string | undefined {
-  return record.state === 'revoked' ? (record.lastReconciledAt ?? record.createdAt) : undefined
+  return record.state === 'revoked' ? record.lastReconciledAt ?? record.createdAt : undefined
 }
 
 /**
@@ -271,10 +271,7 @@ export class AgentConnectDriver {
   /** The waiting row as it should be, while its write has not succeeded: tried again at the next poll or release. */
   private waitingUnwritten: EnrolmentSnapshot | undefined
 
-  private constructor(
-    private readonly ports: DriverPorts,
-    private readonly onState?: (state: PairingState) => void
-  ) {
+  private constructor(private readonly ports: DriverPorts, private readonly onState?: (state: PairingState) => void) {
     const carriage = new PairingCarriage({
       oob: ports.oob ?? unservedOob,
       verify: ports.verify,

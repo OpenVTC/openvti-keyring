@@ -119,7 +119,7 @@ const persona = (did: string) =>
     communityDid: 'did:webvh:c:host',
     kmsKeyIds: { keyAgreement: 'ka', signing: 'sig' },
     vtaKeyIds: { signing: `${did}#key-0`, keyAgreement: `${did}#key-1` },
-  }) as never
+  } as never)
 
 jest.setTimeout(30000)
 

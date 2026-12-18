@@ -62,7 +62,7 @@ function controller(managers: Record<string, unknown>[] = [], options: { linked?
         setManager,
         forgetManager,
         listManagers: async () => [...store.values()],
-      }) as never,
+      } as never),
   })
   return { vta, saved, setManager, forgetManager, store }
 }

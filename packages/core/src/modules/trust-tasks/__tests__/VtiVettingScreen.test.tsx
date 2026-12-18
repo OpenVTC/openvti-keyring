@@ -1132,7 +1132,7 @@ describe('Vetting — a private attestation arriving moves the applicant on to A
       parameters: {},
       held,
       minimum: 1,
-    }) as never
+    } as never)
   const handlers: ((m: unknown) => Promise<void> | void)[] = []
 
   beforeEach(() => {
