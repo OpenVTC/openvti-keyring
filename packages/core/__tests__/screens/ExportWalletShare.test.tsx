@@ -4,13 +4,14 @@
  * a backup nobody took is removed at once. A shared one is left for its share target to read and swept by the next
  * export, which removes earlier backups and nothing else.
  */
+import { brand } from '@keyring/brand'
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import i18next from 'i18next'
 import React from 'react'
 import { Alert, Platform, Share } from 'react-native'
 
 import ExportWallet from '../../src/screens/ExportWallet'
-import { translationResources } from '../../src/localization'
+import { defaultVariables, translationResources } from '../../src/localization'
 import { testIdWithKey } from '../../src/utils/testable'
 
 let mockT: (key: string, options?: Record<string, unknown>) => string
@@ -54,7 +55,12 @@ const exportedTo = () => (mockExportStore.mock.calls[0] as any)[0].exportToStore
 describe('export wallet on iOS', () => {
   beforeAll(async () => {
     const i18n = i18next.createInstance()
-    await i18n.init({ lng: 'en', fallbackLng: 'en', resources: translationResources })
+    await i18n.init({
+      lng: 'en',
+      fallbackLng: 'en',
+      resources: translationResources,
+      interpolation: { defaultVariables },
+    })
     mockT = (key, options) => i18n.t(key, options) as string
   })
   beforeEach(() => {
@@ -75,7 +81,7 @@ describe('export wallet on iOS', () => {
     const path = exportedTo()
     expect(path).toMatch(/^\/caches\/wallet-backup-\d+\/wallet-backup-\d+\.db$/)
     expect(path.startsWith('/documents')).toBe(false)
-    expect(share).toHaveBeenCalledWith({ url: `file://${path}`, title: 'OpenVTI Keyring wallet backup' })
+    expect(share).toHaveBeenCalledWith({ url: `file://${path}`, title: `${brand.identity.appName} wallet backup` })
     expect(Alert.alert).toHaveBeenCalledWith(
       'Success',
       "Your backup was handed over. Keep it with its password: you'll need both to restore your wallet.",
@@ -123,7 +129,7 @@ describe('export wallet on iOS', () => {
     const path = exportedTo()
     expect(share).toHaveBeenCalledWith({
       url: `file://${path.slice(0, path.lastIndexOf('/'))}`,
-      title: 'OpenVTI Keyring wallet backup',
+      title: `${brand.identity.appName} wallet backup`,
     })
   })
 
