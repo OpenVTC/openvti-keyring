@@ -41,8 +41,8 @@ export default defineConfig({
         '../packages/react-native-locality-peripheral/android',
         // Files, not folders: inside android/ and ios/ the loader's ignore
         // rules filter a listed folder's contents away, so each file is named.
-        'android/app/src/main/java/org/openvti/keyring/MainApplication.kt',
-        'android/app/src/main/java/org/openvti/keyring/MainActivity.kt',
+        'android/app/src/main/java/net/openvtc/keyring/MainApplication.kt',
+        'android/app/src/main/java/net/openvtc/keyring/MainActivity.kt',
         'android/app/build.gradle',
         'android/build.gradle',
         'android/settings.gradle',

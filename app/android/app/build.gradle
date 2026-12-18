@@ -99,8 +99,16 @@ def jscFlavor = 'org.webkit:android-jsc:+'
  */
 def nativeArchitectures = project.getProperties().get("reactNativeDebugArchitectures")
 
+/**
+ * The package the app's Kotlin sources, R and BuildConfig live in (src/main/java/net/openvtc/keyring/). It is source
+ * layout, owned by no product and seen by nobody: the store identity is applicationId, below. This line is the one
+ * place gradle names it; the Kotlin package declarations and their folder are the only other places, and
+ * scripts/brand/android-package.test.mjs holds the three together.
+ */
+def keyringSourcePackage = "net.openvtc.keyring"
+
 android {
-    namespace 'org.openvti.keyring'
+    namespace keyringSourcePackage
     ndkVersion rootProject.ext.ndkVersion
     compileSdkVersion rootProject.ext.compileSdkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -114,17 +122,19 @@ android {
 
     defaultConfig {
         applicationId "org.openvti.keyring"
+        // react-native-config (RNCConfigModule.getConstants) loads
+        // <build_config_package>.BuildConfig, and only when that string
+        // resource is missing falls back to the application ID. BuildConfig is
+        // generated in the namespace, which is not the application ID, so
+        // without this every Config value reads as empty in every variant: no
+        // mediator, no push gateway. Name the package it is really in.
+        resValue "string", "build_config_package", keyringSourcePackage
         // The push-test variant (scripts/push-test/build-android.sh,
         // docs/plans/push-notifications-plan.md §6): only a build run with
         // -PkeyringPushTest gets its own application ID and installs beside the
         // release app. Every other build is unchanged.
         if (project.hasProperty("keyringPushTest")) {
             applicationIdSuffix ".pushtest"
-            // react-native-config finds BuildConfig by the application ID. With
-            // the suffix that class does not exist (BuildConfig stays in the
-            // namespace), and every Config value reads as empty: no mediator,
-            // no push gateway. Name the package it is really in.
-            resValue "string", "build_config_package", "org.openvti.keyring"
         }
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
