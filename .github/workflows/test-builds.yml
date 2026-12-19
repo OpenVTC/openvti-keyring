@@ -77,6 +77,13 @@ on:
       # changes the install that every build starts from.
       - "package.json"
       - ".yarnrc.yml"
+      # The brand pack's native identity: gradle reads it, and scripts/brand/apply.mjs (with brandPack.js's
+      # refusals) writes the iOS build settings and copies from it.
+      - "brands/active.json"
+      - "brands/*/brand.json"
+      - "brands/*/native/**"
+      - "scripts/brand/apply.mjs"
+      - "app/metro/brandPack.js"
   workflow_dispatch:
     inputs:
       platform:
@@ -143,6 +150,7 @@ jobs:
           # one by design: no JS-only swap across it (as across the fold before).
           native=$( { git ls-files -s app/ios app/android app/package.json yarn.lock \
                         'packages/react-native-*/ios' 'packages/react-native-*/android' \
+                        brands/active.json 'brands/*/brand.json' 'brands/*/native' scripts/brand/apply.mjs \
                         | grep -vE '\.(md|txt)$'; } | sha256sum | cut -c1-12 )
           echo "wallet=$wallet" >> "$GITHUB_OUTPUT"
           echo "bifold=$bifold" >> "$GITHUB_OUTPUT"
