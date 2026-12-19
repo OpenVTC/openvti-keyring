@@ -3,7 +3,7 @@
  * with the wallet-to-wallet connection on DIDComm v2 instead of the default
  * v1 connection: both wallets have the "DIDComm v2" and "wallet mailbox"
  * settings on (the defaults), so the exchange routes through their mailboxes
- * at OpenVTI Keyring's mailbox mediator; the witness leg is WITNESS_LEG (v1 by
+ * at Keyring's mailbox mediator; the witness leg is WITNESS_LEG (v1 by
  * default, see lib/witness.js), and on "v2" the witness serves v1+v2 so it
  * can reply on whichever carriage it received.
  * Otherwise identical to run-vrc-exchange-witnessed-android-only-devices.js —

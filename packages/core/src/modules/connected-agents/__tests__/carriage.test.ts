@@ -2,7 +2,7 @@
  * The pairing carriage (plan §3.2, §7.5).
  *
  * DRAFT #1386 at ceda53bca: the `deviceEnrol` path runs against a fake `auth/oob` service that follows the open
- * upstream pull request trustoverip/dtgwg-trust-tasks-tf #1386. Every request OpenVTI Keyring sends and every answer the fake
+ * upstream pull request trustoverip/dtgwg-trust-tasks-tf #1386. Every request Keyring sends and every answer the fake
  * gives is checked against that draft's own schemas (`fixtures/auth-oob-draft-1386`). Nothing here is proven against
  * a real service: no VTA serves `auth/oob` today. One difference from the draft is deliberate and stated: the fake
  * takes a two-digit number on `deviceEnrol`, as §7.2 and §11 Q8 have it, where the draft's `MatchNumber` asks four.
@@ -289,7 +289,10 @@ const rotated = (contexts: string[], expiresAt: string): { entry: AccessEntry; d
   kind: 'ai-agent',
 })
 
-describe(`DRAFT #1386 at ${DEVICE_ENROL_DRAFT_COMMIT.slice(0, 9)}: the deviceEnrol ceremony against a fake service`, () => {
+describe(`DRAFT #1386 at ${DEVICE_ENROL_DRAFT_COMMIT.slice(
+  0,
+  9
+)}: the deviceEnrol ceremony against a fake service`, () => {
   it('records the draft commit it was written against', () => {
     expect(readFileSync(join(DIR, 'DRAFT_COMMIT.sha'), 'utf8').trim()).toBe(DEVICE_ENROL_DRAFT_COMMIT)
   })

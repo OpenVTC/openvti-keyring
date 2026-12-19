@@ -12,7 +12,7 @@
  * `TOKENS.COMPONENT_CONTACT_CARD`, skinned via the OCA bundle in
  * trading-card/ocaBundles.ts), not the default contact row.
  *
- * The exchange itself is OpenVTI Keyring's ordinary VRC/Trust-Task flow — this test
+ * The exchange itself is Keyring's ordinary VRC/Trust-Task flow — this test
  * differs from run-vrc-exchange-photo.js only in what it asserts at the end:
  * the trading-card-specific testIDs (`TradingCard`, `TradingCardRarity`,
  * `ContactAvatarImage` on the card face) rather than the default ContactCard.

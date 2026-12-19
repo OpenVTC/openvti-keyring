@@ -128,7 +128,7 @@ export const DIDCOMM_V2_ON_BY_DEFAULT = true
  *
  * ON from 282 (Alberto, 2026-11-25): chat's reactions, disappearing messages and photos ride v1 connections only
  * (modules/chat/capability.ts, `counterpartySpeaksChat`), so a contact made through a v2 invitation had none of them,
- * and was told to update OpenVTI Keyring. The mailbox stays open and v2 invitations are still accepted. Lifted, by OTA, once
+ * and was told to update Keyring. The mailbox stays open and v2 invitations are still accepted. Lifted, by OTA, once
  * chat speaks over v2.
  */
 export const DIDCOMM_V2_MINT_REMOTE_OFF: { off: boolean } = { off: true }
@@ -637,7 +637,9 @@ export async function upgradeRelationship(
   await sendTrustTaskDocument(agent, connectionId, document)
   proposeSentAt.set(exchangeId, Date.now())
   agent.config.logger.info(
-    `${LOG_PREFIX} upgrade propose sent (exchange ${exchangeId}, ${options.witnessed ? 'witnessed' : 'resign'}) on ${connectionId}`
+    `${LOG_PREFIX} upgrade propose sent (exchange ${exchangeId}, ${
+      options.witnessed ? 'witnessed' : 'resign'
+    }) on ${connectionId}`
   )
   vrcFlowStore.setDialect(connectionId, 'trust-tasks')
   vrcFlowStore.setStatus(connectionId, 'proposed', options.witnessed)
@@ -1660,7 +1662,9 @@ async function handleInboundIssue(
     const error = (outcome as { error?: Record<string, unknown> }).error
     if (error) await sendTrustTaskDocument(agent, context.connectionId, error)
     logger.warn(
-      `${LOG_PREFIX} issue refused (exchange ${document.threadId ?? document.id}): ${JSON.stringify((error as { payload?: unknown } | undefined)?.payload)}`
+      `${LOG_PREFIX} issue refused (exchange ${document.threadId ?? document.id}): ${JSON.stringify(
+        (error as { payload?: unknown } | undefined)?.payload
+      )}`
     )
   }
 }
@@ -1707,7 +1711,9 @@ async function handleInboundIssueReceipt(
     )
   } else {
     logger.warn(
-      `${LOG_PREFIX} issue receipt digest matches no delivery of ours (exchange ${document.threadId ?? document.id}) — not acknowledged`
+      `${LOG_PREFIX} issue receipt digest matches no delivery of ours (exchange ${
+        document.threadId ?? document.id
+      }) — not acknowledged`
     )
   }
 }
@@ -1749,7 +1755,9 @@ async function sendWitnessShareForExchange(
   }
   if (supports !== true) {
     logger.info(
-      `${LOG_PREFIX} witness-share skipped — peer ${supports === null ? 'discovery answer never arrived' : 'does not advertise the type'} (exchange ${exchangeId})`
+      `${LOG_PREFIX} witness-share skipped — peer ${
+        supports === null ? 'discovery answer never arrived' : 'does not advertise the type'
+      } (exchange ${exchangeId})`
     )
     return
   }
@@ -1899,7 +1907,9 @@ async function handleInboundWitnessShare(
     const error = (outcome as { error?: Record<string, unknown> }).error
     if (error) await sendTrustTaskDocument(agent, context.connectionId, error)
     logger.warn(
-      `${LOG_PREFIX} witness-share refused (exchange ${document.threadId ?? document.id}): ${JSON.stringify((error as { payload?: unknown } | undefined)?.payload)}`
+      `${LOG_PREFIX} witness-share refused (exchange ${document.threadId ?? document.id}): ${JSON.stringify(
+        (error as { payload?: unknown } | undefined)?.payload
+      )}`
     )
   }
 }
@@ -1926,7 +1936,9 @@ async function handleInboundWitnessShareReceipt(
   })
   if (outcome.kind !== 'handled') {
     logger.warn(
-      `${LOG_PREFIX} witness-share receipt not consumed (${outcome.kind}): ${JSON.stringify((outcome as { error?: { payload?: unknown } }).error?.payload ?? null)}`
+      `${LOG_PREFIX} witness-share receipt not consumed (${outcome.kind}): ${JSON.stringify(
+        (outcome as { error?: { payload?: unknown } }).error?.payload ?? null
+      )}`
     )
     return
   }
@@ -1947,7 +1959,9 @@ async function handleInboundWitnessShareReceipt(
     logger.info(`${LOG_PREFIX} witness-share receipt matched (exchange ${document.threadId ?? document.id})`)
   } else {
     logger.warn(
-      `${LOG_PREFIX} witness-share receipt digest matches no share of ours (exchange ${document.threadId ?? document.id})`
+      `${LOG_PREFIX} witness-share receipt digest matches no share of ours (exchange ${
+        document.threadId ?? document.id
+      })`
     )
   }
 }
@@ -1999,13 +2013,17 @@ async function handleInboundProposeResponse(
     if (mismatch || cancelled) vrcFlowStore.clearFlow(context.connectionId, mismatch ? 'error' : 'cancelled')
     if (mismatch) {
       agent.config.logger.warn(
-        `${LOG_PREFIX} upgrade acceptance refused: not this connection's relationship (exchange ${document.threadId ?? document.id})`
+        `${LOG_PREFIX} upgrade acceptance refused: not this connection's relationship (exchange ${
+          document.threadId ?? document.id
+        })`
       )
       return
     }
     if (cancelled) {
       agent.config.logger.info(
-        `${LOG_PREFIX} upgrade acceptance after it was withdrawn: no card (exchange ${document.threadId ?? document.id})`
+        `${LOG_PREFIX} upgrade acceptance after it was withdrawn: no card (exchange ${
+          document.threadId ?? document.id
+        })`
       )
       return
     }
@@ -2020,7 +2038,9 @@ async function handleInboundProposeResponse(
     const waited = Math.max(queueWaitMs(), sentAt === undefined ? 0 : Date.now() - sentAt)
     if (waited >= LATE_STEP_MS) {
       agent.config.logger.info(
-        `${LOG_PREFIX} acceptance came ${minutesOf(waited)} min after the proposal: held for both people (exchange ${exchangeId})`
+        `${LOG_PREFIX} acceptance came ${minutesOf(
+          waited
+        )} min after the proposal: held for both people (exchange ${exchangeId})`
       )
       lateStepStore.hold({ connectionId: context.connectionId, reason: 'accepted', waitedMs: waited })
       lateStepStore.defer(context.connectionId, async () =>
@@ -2094,7 +2114,7 @@ function registerBuiltinTrustTasks(): void {
     handleResponse: handleInboundWitnessShareReceipt,
   })
 
-  // OpenVTI Keyring's own type (private authority): one phone asks the other to confirm two relationships are one person.
+  // Keyring's own type (private authority): one phone asks the other to confirm two relationships are one person.
   trustTaskRegistry.register({
     typeUri: continuitySpec.TYPE_URI,
     spec: continuitySpec.SPEC as never,
@@ -2104,7 +2124,7 @@ function registerBuiltinTrustTasks(): void {
     handleResponse: handleContinuityResponse,
   })
 
-  // OpenVTI Keyring's own type (private authority): one person asks a contact to be their trusted approver. Its handlers do
+  // Keyring's own type (private authority): one person asks a contact to be their trusted approver. Its handlers do
   // nothing while the trusted-approvers switch is off.
   trustTaskRegistry.register({
     typeUri: approverRoleSpec.TYPE_URI,
@@ -2115,7 +2135,7 @@ function registerBuiltinTrustTasks(): void {
     handleResponse: handleRoleOfferResponse,
   })
 
-  // OpenVTI Keyring's own type (private authority): an approver tells the person they no longer approve for them. One way,
+  // Keyring's own type (private authority): an approver tells the person they no longer approve for them. One way,
   // nothing answers it; its handler does nothing while the trusted-approvers switch is off.
   trustTaskRegistry.register({
     typeUri: approverRoleSpec.STEP_DOWN_TYPE_URI,
@@ -2124,7 +2144,7 @@ function registerBuiltinTrustTasks(): void {
     handleRequest: handleRoleStepDown,
   })
 
-  // OpenVTI Keyring's own type (private authority): the person tells an approver it took them off its agent's approvers, which
+  // Keyring's own type (private authority): the person tells an approver it took them off its agent's approvers, which
   // ends the approver's listening after a step-down. One way; its handler does nothing while the switch is off.
   trustTaskRegistry.register({
     typeUri: approverRoleSpec.REMOVED_TYPE_URI,
@@ -2133,7 +2153,7 @@ function registerBuiltinTrustTasks(): void {
     handleRequest: handleRoleRemoved,
   })
 
-  // OpenVTI Keyring's own type (private authority): one person asks a contact to confirm, with their phone's lock, that a call
+  // Keyring's own type (private authority): one person asks a contact to confirm, with their phone's lock, that a call
   // or message in their name is really them. Its handlers do nothing while the Confirm it's you switch is off.
   trustTaskRegistry.register({
     typeUri: confirmItsYouSpec.TYPE_URI,
@@ -2144,7 +2164,7 @@ function registerBuiltinTrustTasks(): void {
     handleResponse: handleConfirmResponse,
   })
 
-  // OpenVTI Keyring's own type (private authority): an approver's phone sends its state Guardian card after a yes. One way,
+  // Keyring's own type (private authority): an approver's phone sends its state Guardian card after a yes. One way,
   // nothing answers it; its handler does nothing unless both trusted approvers and state-verified approvers are on.
   // Loaded on arrival, so the Guardian check (sedi/guardian) is not loaded with this module.
   // Both versions: 0.1 (a K0 card, as 278.18 sends it) and 0.2 (a K1 card, with its host or Social Authorization).
@@ -2203,7 +2223,9 @@ async function handleInboundCredentialExchangeQuery(
 
   if (outcome.kind === 'rejected') {
     logger.warn(
-      `${LOG_PREFIX} credential-exchange query rejected: ${JSON.stringify((outcome as { error?: { payload?: unknown } }).error?.payload)}`
+      `${LOG_PREFIX} credential-exchange query rejected: ${JSON.stringify(
+        (outcome as { error?: { payload?: unknown } }).error?.payload
+      )}`
     )
     return
   }

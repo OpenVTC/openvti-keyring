@@ -217,7 +217,7 @@ export const SharedConnectFlow: React.FC<{
                   {step.preview.label ?? t('SharedConnect.NoName')}
                 </ThemedText>
               </View>
-              {/* OpenVTI Keyring's own word on that name, in a row of its own under its own label, so a name
+              {/* Keyring's own word on that name, in a row of its own under its own label, so a name
                   that reads like a marker ("Verified") can't pass for one. */}
               {step.preview.label ? (
                 <View style={styles.row}>

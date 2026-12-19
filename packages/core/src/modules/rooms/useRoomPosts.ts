@@ -253,7 +253,7 @@ const prunedPast = (listing: Listing, newer: NoteList): boolean =>
 
 const readKey = (note: NoteSummary) => `${note.key}@${note.version}`
 
-/** The reason a read was refused with, when the agent gave one OpenVTI Keyring knows (`RoomsService.readNote`). */
+/** The reason a read was refused with, when the agent gave one Keyring knows (`RoomsService.readNote`). */
 const unopenedReason = (e: unknown): RecordUnopenedReason | undefined =>
   e instanceof RoomsRefused && e.operation === 'readNote'
     ? RECORD_UNOPENED_REASONS.find((r) => r === e.code)

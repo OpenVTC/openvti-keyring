@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// kit.ts — draws plan mockups from OpenVTI Keyring's real theme tokens and component shapes
+// kit.ts — draws plan mockups from Keyring's real theme tokens and component shapes
 // (docs/plans/CLAUDE.md, "Diagrams and mockups"). A plan's mockups are written by a small spec file,
 // `docs/plans/<plan>/mockups/mockups.ts`, that builds each screen from these fragments and calls `writeMockups`.
 //

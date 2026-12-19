@@ -78,7 +78,7 @@ export function configProblems(config) {
  * - LAB_GRANTER_DID: the agent's granter to declare at pair (`--granter-did`, plan D51), when the lab cannot read the
  *   phone's administrator DID itself (a farm target); a declared lab deviation (chat.mjs);
  * - LAB_CHAT=1, LAB_CHAT_WAIT_MIN: the chat step starts the plugin's serve and waits that long (default 5 min) for
- *   OpenVTI Keyring's introduction (chat.mjs); off, it is skipped as a known gap;
+ *   Keyring's introduction (chat.mjs); off, it is skipped as a known gap;
  * - LAB_KEEP=1: leave the lab running at the end;
  * - DRY=1: print every step, run none.
  */

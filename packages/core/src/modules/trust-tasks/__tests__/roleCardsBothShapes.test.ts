@@ -1,6 +1,6 @@
 /**
  * 228: a community role grant is read in both shapes — the `CommunityRole`
- * endorsement OpenVTI Keyring has always read, and DTG Credentials v1's role VAC
+ * endorsement Keyring has always read, and DTG Credentials v1's role VAC
  * (`role:<name>` actions at the community's DID; VTI 0.47.0, #1859) — by the
  * inbox, the Wallet, a join's verdict and an applicant's eligibility check.
  *

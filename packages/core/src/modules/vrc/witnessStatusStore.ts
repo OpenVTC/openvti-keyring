@@ -131,7 +131,7 @@ export interface RelationshipProposalPrompt {
    */
   upgrade?: 'resign' | 'witness'
   /**
-   * Set when the proposal came to a code this phone showed (shared-connect, OpenVTI Keyring as the inviter): there is no
+   * Set when the proposal came to a code this phone showed (shared-connect, Keyring as the inviter): there is no
    * connection and no name, only the scanner's encounter DID, shortened. `connectionId` is the encounter key
    * (`enc:` + the code's `_id`), and `counterpartyLabel` is empty.
    */

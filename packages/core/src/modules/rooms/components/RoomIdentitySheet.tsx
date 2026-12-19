@@ -3,7 +3,7 @@
  * they act as here with Copy, and for the member themselves, their profile. The raw identifier lives only here,
  * never as a label: the room's words for a person are a name, "You", or "Member …saddle".
  *
- * The member's own name is their OpenVTI Keyring profile's, shown on this phone only: the sheet says that the room's
+ * The member's own name is their Keyring profile's, shown on this phone only: the sheet says that the room's
  * members see the identity, not the name. Another member can be given a name of the member's own ("Name them"), kept
  * on this phone and always shown as theirs; a name can be given or changed here, not left blank.
  *
@@ -75,7 +75,7 @@ export interface RoomIdentitySheetProps {
    */
   onViewCard?: (did: string, standIn: string) => void
   /**
-   * The room, for `useAgentIdentity` (step 7.14). Without it an own agent is still found from OpenVTI Keyring's records, but no
+   * The room, for `useAgentIdentity` (step 7.14). Without it an own agent is still found from Keyring's records, but no
    * delegation is read, so another party's agent is never `verified`.
    */
   roomId?: string

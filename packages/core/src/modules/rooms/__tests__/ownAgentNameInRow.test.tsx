@@ -1,5 +1,5 @@
 /**
- * The Messages row's preview names the owner's own agent by its OpenVTI Keyring name, from the phone's own record, as the room
+ * The Messages row's preview names the owner's own agent by its Keyring name, from the phone's own record, as the room
  * screen does (T6GD-RSA4): "Alberto Tutor: …", not "Member …{tail}: …". Another member is named as before.
  */
 import { render, waitFor } from '@testing-library/react-native'

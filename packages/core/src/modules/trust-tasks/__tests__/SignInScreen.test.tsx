@@ -4,6 +4,7 @@
  * the browser, Approve or Decline, and every way it can end — against fake
  * steps, so no protocol runs here.
  */
+import { brand } from '@keyring/brand'
 import { useNavigation } from '@react-navigation/native'
 import { act, fireEvent, render } from '@testing-library/react-native'
 import i18n from 'i18next'
@@ -14,6 +15,9 @@ import { useAgent } from '@bifold/react-hooks'
 
 import { BasicAppContext } from '../../../../__tests__/helpers/app'
 import en from '../../../localization/en/en.json'
+
+// The raw English with {{appName}} as the screen reads it: the brand pack's name (under jest, the tests' pack).
+const appNamed = (words: string) => words.split('{{appName}}').join(brand.identity.appName)
 import fr from '../../../localization/fr/fr.json'
 import ptBr from '../../../localization/pt-br/pt-br.json'
 import { hasOtaApplyBlockers, otaApplyBlockerReasons, resetOtaApplyBlockers } from '../../../utils/otaApply'
@@ -590,7 +594,7 @@ describe('5. the request, as the community reports it', () => {
       const offered = ['vtc/directory', 'tasks/new-thing', 'other-family', 'constructor', '__proto__']
       const line = await reviewIn('en', en, offered)
       expect(line).toBe(
-        `For that time it also lets that browser act as you in: ${en.SignIn.ScopeDirectory}, ${en.SignIn.ScopeOther}.`
+        `For that time it also lets that browser act as you in: ${en.SignIn.ScopeDirectory}, ${appNamed(en.SignIn.ScopeOther)}.`
       )
       expect(lastShort).toBe('It can also act as you in the member directory and other parts of the community.')
     })
@@ -599,7 +603,7 @@ describe('5. the request, as the community reports it', () => {
       const line = await reviewIn('en', en, ['tasks/new-thing', 'vtc/directory', 'vtc/groups'])
       const { ScopeDirectory, ScopeGroups, ScopeOther } = en.SignIn
       expect(line).toBe(
-        `For that time it also lets that browser act as you in: ${ScopeDirectory}, ${ScopeGroups}, ${ScopeOther}.`
+        `For that time it also lets that browser act as you in: ${ScopeDirectory}, ${ScopeGroups}, ${appNamed(ScopeOther)}.`
       )
       expect(lastShort).toBe('It can also act as you in the member directory, groups and other parts of the community.')
     })

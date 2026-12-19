@@ -1,8 +1,8 @@
 /**
- * The base path's chat row (plan D51, §3.2 step 13): what the pairing has to declare so the agent can take OpenVTI Keyring's
+ * The base path's chat row (plan D51, §3.2 step 13): what the pairing has to declare so the agent can take Keyring's
  * introduction, and the step that starts the plugin's `serve` to take it.
  *
- * **The granter, a declared lab deviation.** The agent accepts OpenVTI Keyring's introduction only from its ACL entry's granter.
+ * **The granter, a declared lab deviation.** The agent accepts Keyring's introduction only from its ACL entry's granter.
  * On the P0 fallback the phone writes that entry with `acl/grant`, so the granter is the phone's administrator DID
  * (`createdBy`). The plugin at the pin cannot read it from the VTA (vta-sdk 0.94.0's rotation does not hand back the
  * `acl/swap-key` answer), so it is declared by hand: `pair --granter-did <the phone's administrator DID>`. The lab reads
@@ -11,8 +11,8 @@
  * `pair-result.json` and the run log as declared by hand.
  *
  * **The chat step** (`chat`), after the pairing: with LAB_CHAT=1 it starts the plugin's own `serve` in the pairing's
- * home, as Claude Code would (MCP over stdio), and waits a bounded time for the plugin to accept OpenVTI Keyring's introduction
- * (`connect-introduction.json` beside its config). OpenVTI Keyring's introduction sender is keyring #1298, not merged yet, so
+ * home, as Claude Code would (MCP over stdio), and waits a bounded time for the plugin to accept Keyring's introduction
+ * (`connect-introduction.json` beside its config). Keyring's introduction sender is keyring #1298, not merged yet, so
  * until it is, the step is a known gap: skipped with its reason, never failed. Without LAB_CHAT=1 it is skipped the same
  * way and starts nothing.
  *
@@ -25,7 +25,7 @@ import { pathToFileURL } from "node:url";
 
 import { pickPhoneAdmin } from "./hcp.mjs";
 
-/** OpenVTI Keyring's introduction sender: until it is in the build, the chat row cannot round-trip. */
+/** Keyring's introduction sender: until it is in the build, the chat row cannot round-trip. */
 export const INTRODUCTION_SENDER = "keyring #1298";
 
 /** The deviation the granter is, as the run log and the README name it. */
@@ -138,7 +138,7 @@ export function chatSkip(s, ctx) {
 
 /**
  * The step's end, from what it saw: `serve` must answer MCP's `initialize` (else it failed); an introduction accepted
- * passes; none within the wait is a known gap while OpenVTI Keyring's sender is unmerged.
+ * passes; none within the wait is a known gap while Keyring's sender is unmerged.
  */
 export function chatOutcome({ initialized, introduced, granter, waitMin }) {
   if (!initialized) return { failed: "the plugin's serve did not answer MCP initialize" };

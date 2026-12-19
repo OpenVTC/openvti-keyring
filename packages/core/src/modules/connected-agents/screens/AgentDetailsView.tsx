@@ -83,7 +83,7 @@ export interface AgentDetailsViewProps {
   /**
    * "Your memories" (step 7.16; canvas frame 57): a group of its own right after the memories group, one row with the
    * helper "All the memories on your VTA, for every agent." under its label, that opens the memories list. Not inside
-   * the memories group, so it does not read as this agent's list (plan §6; OpenVTI Keyring's room-copy brief, item 2).
+   * the memories group, so it does not read as this agent's list (plan §6; Keyring's room-copy brief, item 2).
    * P1 (plan §7.0): the caller gives it only when `isAgentRoomsEnabled()`. Left out, the details are as before.
    */
   onOpenMemories?: () => void
@@ -269,7 +269,7 @@ const AgentDetailsView: React.FC<AgentDetailsViewProps> = ({
           <View style={{ paddingTop: 4 }}>{chip}</View>
         </View>
       </View>
-      {/* What revoking did, in the one fact OpenVTI Keyring checks: the VTA no longer lists the agent (F11, 12-01). */}
+      {/* What revoking did, in the one fact Keyring checks: the VTA no longer lists the agent (F11, 12-01). */}
       {agent.status === 'revoked' ? (
         <ThemedText style={styles.line} accessibilityRole="alert" testID={testIdWithKey('AgentDetailsRevokedOutcome')}>
           {t('ConnectedAgents.RevokedOutcome', { name: agent.name, ...RAW })}

@@ -1,5 +1,5 @@
 /**
- * Reading a relationship-forming control frame (§7.2, §9.3): what OpenVTI Keyring needs to ANSWER an invite, which it must
+ * Reading a relationship-forming control frame (§7.2, §9.3): what Keyring needs to ANSWER an invite, which it must
  * do as a shared-connect inviter (relationship-over-tsp plan WP9): a scanner sends `XRFI` before its `propose`, and
  * an affinidi-based scanner holds its application frames until the accept comes back.
  *

@@ -723,7 +723,7 @@ describe('writing to an attributed room', () => {
   const bodyOf = (seal: Record<string, unknown>) =>
     JSON.parse(Buffer.from(String(seal.plaintext), 'base64url').toString('utf8')) as Record<string, unknown>
 
-  // IN-447 (277.7): every other client showed an OpenVTI Keyring post as an untitled record whose text was raw JSON. The body is
+  // IN-447 (277.7): every other client showed a Keyring post as an untitled record whose text was raw JSON. The body is
   // the room schema's `SealedRecordBody` (dtgwg-trust-tasks-tf specs/rooms/_shared/0.1/room.schema.json:111-191),
   // which the browser wallet, the community's web page and pnm refuse with any member it does not name
   // (vta-browser-plugin packages/core/src/rooms/files.ts:265-267, 403-405).

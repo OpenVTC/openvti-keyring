@@ -2,7 +2,7 @@
  * Step 7.13's views (docs/plans/agent-connect-plan.md §3.6, §3.8, §3.10; canvas frames 34 to 37): room info's "Agents
  * in this room", the agent picker, the add sheet with what an add came to, and "What it remembers".
  *
- * Built views-first (backlog 3, Section B, Part T1, on OpenVTI Keyring's interim of 11-28): fb's `useRoomAgents` and
+ * Built views-first (backlog 3, Section B, Part T1, on Keyring's interim of 11-28): fb's `useRoomAgents` and
  * `useAddAgentToRoom` have not merged, so every state here is drawn from fixtures typed with the seam's own types
  * (`RoomAgents`, `AddRoomOutcome`), with no hook, fake or container. The add flow's own steps (the picker skipped for
  * one agent, "What it remembers" after `'added'`) come with that container, and are tested there.

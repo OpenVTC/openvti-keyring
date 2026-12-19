@@ -1,6 +1,6 @@
 /**
  * 228: a witness credential is read in both shapes — the `WitnessCredential`
- * OpenVTI Keyring's witness has always issued, and DTG Credentials v1's witnessed/1
+ * Keyring's witness has always issued, and DTG Credentials v1's witnessed/1
  * statement (VTI 0.47.0, #1859; tf witness/session/submit as recast by #691),
  * which carries its task citation at the top level and no `parties`.
  *
@@ -84,7 +84,7 @@ describe('the task citation, in either place', () => {
 
   it("reproduces with OpenVTI Keyring's own digest over the session document the crate cited", () => {
     // The binder the ceremony and the outcome-evidence check rely on: the
-    // digest dtg-credentials 0.12.0 wrote must be the one OpenVTI Keyring computes.
+    // digest dtg-credentials 0.12.0 wrote must be the one Keyring computes.
     const cited = taskCitationOf(vwc).taskDigestMultibase as string
     expect(digestBytesEqual(cited, taskDigestMultibase(minted.witnessSession as Json))).toBe(true)
   })

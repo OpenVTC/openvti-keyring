@@ -394,7 +394,7 @@ const ChatScreen: React.FC<ChatProps> = ({ route }) => {
 
   // A chat event to a contact that speaks chat, a plain BasicMessage otherwise (sendChatText decides). gifted-chat
   // attaches the reply target it was showing, and clears it after this.
-  // With disappearing messages on, a contact whose OpenVTI Keyring cannot honour them would get a plain message that never
+  // With disappearing messages on, a contact whose Keyring cannot honour them would get a plain message that never
   // disappears: the person is asked first, and their text and reply are put back if they would rather not.
   const chatEvents = useChatEvents(connectionId)
   const timerOn = useMemo(() => (chatEvents ? (timerOf(chatEvents)?.expiresIn ?? 0) > 0 : false), [chatEvents])

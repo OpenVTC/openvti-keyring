@@ -1,6 +1,6 @@
 /**
  * TSP **Rev 2** direct-mode messaging over the three ports (`./ports`) —
- * frozen. Rev 3 (`./rev3`) is what OpenVTI Keyring packs; this codec exists so a
+ * frozen. Rev 3 (`./rev3`) is what Keyring packs; this codec exists so a
  * Rev 2 message is still *read* correctly and reported as Rev 2, and so the
  * Rev 2 fixtures in `tsp-reference/ref-00…04` keep a packer that reproduces
  * them. `pack`/`unpack` in `./direct` are the public entry points; nothing

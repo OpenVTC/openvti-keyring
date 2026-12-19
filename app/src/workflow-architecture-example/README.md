@@ -1,6 +1,6 @@
 # Workflow-Based Architecture for React Native Applications
 
-This document outlines a comprehensive workflow-based architecture approach for structuring user flows in React Native applications, specifically designed for the OpenVTI Keyring Mobile project.
+This document outlines a comprehensive workflow-based architecture approach for structuring user flows in React Native applications, specifically designed for the Keyring Mobile project.
 
 ## Overview
 
@@ -60,7 +60,7 @@ Helper functions and builders:
 ```typescript
 const onboardingWorkflow: WorkflowDefinition = {
   id: 'onboarding',
-  name: 'Welcome to OpenVTI Keyring',
+  name: 'Welcome to Keyring',
   steps: [
     {
       id: 'splash',
@@ -162,7 +162,7 @@ const App: React.FC = () => {
 }
 ```
 
-## Integration with Existing OpenVTI Keyring Architecture
+## Integration with Existing Keyring Architecture
 
 ### 1. Onboarding Enhancement
 

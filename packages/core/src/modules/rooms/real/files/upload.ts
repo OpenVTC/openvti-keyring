@@ -39,7 +39,7 @@ export const UPLOAD_TASK = {
 } as const
 
 /**
- * The segment OpenVTI Keyring seals with for a host before VTC 0.15. Its chunk document (base64url data and the envelope)
+ * The segment Keyring seals with for a host before VTC 0.15. Its chunk document (base64url data and the envelope)
  * stays under the 64 KiB a host's HTTPS door takes from an unauthenticated caller, which the upload key is
  * (vtc-service `UNAUTH_BODY_SIZE`). From 0.15 an open upload is standing enough for the larger document upstream sends.
  */

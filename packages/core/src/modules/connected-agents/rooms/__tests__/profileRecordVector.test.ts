@@ -1,8 +1,8 @@
 /**
- * The plugin's own profile record (`vectors/profile-record.json`, RM6; plan step 7.15, §3.16), read by OpenVTI Keyring's
+ * The plugin's own profile record (`vectors/profile-record.json`, RM6; plan step 7.15, §3.16), read by Keyring's
  * {@link verifyDelegationRecord}. The vector is produced on the plugin's side (albertoleon7794/vta-agent-memory,
  * `tests/fixtures/agent-connect/profile-record.json`) from `vectors/vdc.json`'s pair, and carried here unchanged by
- * the rolling plugin pin: the record the plugin writes is the record OpenVTI Keyring reads.
+ * the rolling plugin pin: the record the plugin writes is the record Keyring reads.
  */
 import { createHash } from 'crypto'
 import { readFileSync } from 'fs'

@@ -38,7 +38,7 @@ sequenceDiagram
     A->>B: issue#response (receipt)
 ```
 
-## Fidelity to OpenVTI Keyring's real witnessed exchange
+## Fidelity to Keyring's real witnessed exchange
 
 The skeleton is the app's ceremony, message for message (with the chat-regex
 handshake replaced by `propose` — that *is* the recast). Deliberate

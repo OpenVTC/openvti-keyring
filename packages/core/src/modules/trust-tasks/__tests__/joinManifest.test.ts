@@ -4,7 +4,7 @@
  * The 0.3 manifests are the specification's own examples, with the digests it
  * prints for them, and its invalid examples; the 0.2 one is what a running
  * vtc-service 0.49.0 published (see fixtures/join-0.3/README.md). So the
- * digest and the reading are checked against values OpenVTI Keyring did not compute.
+ * digest and the reading are checked against values Keyring did not compute.
  */
 import {
   criterionDigest,
@@ -241,7 +241,7 @@ describe('the ways in, at manifest/0.2', () => {
 })
 
 // IN-149: a community that runs hidden vetting leaves its operational
-// parameters out of the digest (VTI #1977). OpenVTI Keyring digested them, so the
+// parameters out of the digest (VTI #1977). Keyring digested them, so the
 // vetting way of every such community read as changed and was hidden.
 describe('requirementsDigest of a community that runs hidden vetting', () => {
   const first = readManifest(firstVtc.manifest03.payload as Partial<VtiManifest>, '0.3')
@@ -289,10 +289,10 @@ describe('requirementsDigest of a community that runs hidden vetting', () => {
 })
 
 // IN-264: a community that runs hidden (private) vetting refuses named
-// statements (VTI #2051). OpenVTI Keyring gathered them anyway, and the join was
+// statements (VTI #2051). Keyring gathered them anyway, and the join was
 // turned down with no reason the person could see. Such a way is now said to
 // be one this version cannot do, and never offered as named vetting; so is a
-// way that marks critical an extension OpenVTI Keyring does not implement.
+// way that marks critical an extension Keyring does not implement.
 describe('vetting this wallet cannot do fails closed', () => {
   // The specification's example criterion, as named vetting: its extension taken out.
   const [specCriterion] = example('A criterion whose vetting parameters').criteria

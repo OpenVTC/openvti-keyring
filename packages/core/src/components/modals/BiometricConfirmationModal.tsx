@@ -55,7 +55,7 @@ const BiometricConfirmationModal: React.FC = () => {
   // Outside an AuthProvider (a test, a host that mounts none) there is no PIN to check.
   const walletSecret = useAuth()?.walletSecret
   const [logger] = useServices([TOKENS.UTIL_LOGGER])
-  // The biometric key was not there: the sheet stays and offers the OpenVTI Keyring PIN.
+  // The biometric key was not there: the sheet stays and offers the Keyring PIN.
   const [pinAfterMissingKey, setPinAfterMissingKey] = useState(false)
   const [pinOpen, setPinOpen] = useState(false)
   const [pinUnavailable, setPinUnavailable] = useState(false)
@@ -69,8 +69,8 @@ const BiometricConfirmationModal: React.FC = () => {
 
   const isPasscodeMode = pendingRequest?.authMode === 'passcode'
   const isHardwareSigningFlow = pendingRequest?.skipNativeBiometric === true
-  // With Biometric Unlock off in OpenVTI Keyring the app has removed the key Face ID or
-  // a fingerprint would open, so the person confirms with the OpenVTI Keyring PIN (IN-452).
+  // With Biometric Unlock off in Keyring the app has removed the key Face ID or
+  // a fingerprint would open, so the person confirms with the Keyring PIN (IN-452).
   const isKeyringPinMode =
     !isHardwareSigningFlow &&
     (pendingRequest?.authMode === 'keyringPin' ||

@@ -1,7 +1,7 @@
 /**
  * The `vetting-ticket:` link a vetter shows as a QR or pastes — a port of
  * `vta-sdk::vetting::ticket_uri` (VTI-Eucalyptus-RC-0) with the same rules,
- * so a link the reference client emits is one OpenVTI Keyring reads, and vice versa.
+ * so a link the reference client emits is one Keyring reads, and vice versa.
  *
  *   vetting-ticket:?v=1&community=<did>&vetter=<did>&ticket=<id>&secret=<b64url>
  *   vetting-ticket:?v=1&community=<did>&vetter=<did>&code=XXXX-XXXX
@@ -67,7 +67,9 @@ function pctDecode(value: string): string {
 
 /** Render a ticket as a URI; the inverse of `parseTicketUri`. */
 export function encodeTicketUri(uri: TicketUri): string {
-  let out = `${TICKET_URI_SCHEME}:?v=${TICKET_URI_VERSION}&community=${pctEncode(uri.community)}&vetter=${pctEncode(uri.vetter)}`
+  let out = `${TICKET_URI_SCHEME}:?v=${TICKET_URI_VERSION}&community=${pctEncode(uri.community)}&vetter=${pctEncode(
+    uri.vetter
+  )}`
   if ('qr' in uri.presentation) {
     out += `&ticket=${pctEncode(uri.presentation.qr.ticketId)}&secret=${pctEncode(uri.presentation.qr.secret)}`
   } else {

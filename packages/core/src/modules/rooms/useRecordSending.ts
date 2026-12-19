@@ -5,7 +5,7 @@
  *
  * - the build: `RoomsService.recordSendingOn`, which the release's switch decides (`recordSendingSwitch.ts`: on, unless a
  *   release turns it off remotely). Off, the room's profile isn't even read.
- * - the room: OpenVTI Keyring writes these only in an attributed room the member has joined.
+ * - the room: Keyring writes these only in an attributed room the member has joined.
  * - the room's profile: a writer may use a member only when the profile lists it and the member's agent seals it.
  *
  * With sending on and a room that doesn't take them, the screen says so ("aren't on in this room yet"), or, for a room
@@ -20,7 +20,7 @@ import type { RoomPost } from './roomPosts'
 import type { RecordFeatures, RecordWrite, Room, RoomsService } from './types'
 
 export interface RecordSending {
-  /** Sending is on, in a room OpenVTI Keyring writes these to: the sheet may offer more than Copy. */
+  /** Sending is on, in a room Keyring writes these to: the sheet may offer more than Copy. */
   on: boolean
   /** On, and the room's profile has been read (or couldn't be). */
   ready: boolean
@@ -37,7 +37,7 @@ export interface RecordSending {
    * room's host that takes none (`hostTakesNone`): the sheet says they aren't on here, as any room.
    */
   agentCannot: boolean
-  /** On, and the room's profile could not be read: the sheet says OpenVTI Keyring couldn't check, not that they aren't on. */
+  /** On, and the room's profile could not be read: the sheet says Keyring couldn't check, not that they aren't on. */
   notChecked: boolean
   /** Whether the member may edit or withdraw this post of theirs. */
   canChange: (post: RoomPost) => boolean

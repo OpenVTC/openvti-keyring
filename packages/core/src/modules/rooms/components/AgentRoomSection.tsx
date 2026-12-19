@@ -5,7 +5,7 @@
  *
  * A view: it draws what it is given and calls back, and it is not reachable yet. The container that feeds it from
  * fb's `useRoomAgents(roomId)` and mounts it in RoomInfo, behind `isAgentRoomsEnabled()`, is a follow-up once that
- * hook merges (backlog 3, Section B, Part T1, built views-first on OpenVTI Keyring's interim of 11-28).
+ * hook merges (backlog 3, Section B, Part T1, built views-first on Keyring's interim of 11-28).
  *
  * @module rooms/components/AgentRoomSection
  */

@@ -177,7 +177,7 @@ describe('a room whose host does not serve the version the agent asks it in', ()
         servedVersions: served.map((v) => `${SPEC}${task}/${v}`),
       })
     const cases: [Error, string][] = [
-      // The agent's own refusal of what OpenVTI Keyring asked.
+      // The agent's own refusal of what Keyring asked.
       [details('unsupportedVersion', 'rooms/keys/browse', '0.6', ['0.4', '0.5']), 'agentNeedsUpdate'],
       [details('unsupportedVersion', 'rooms/keys/browse', '0.6', ['0.7']), 'appNeedsUpdate'],
       // A host's refusal passed on with details: no agent sends this today.

@@ -1,5 +1,5 @@
 /**
- * Plan §7.14, clause 9: "the plugin, which holds the agent's key, writes the record: 7.15; OpenVTI Keyring never signs as the
+ * Plan §7.14, clause 9: "the plugin, which holds the agent's key, writes the record: 7.15; Keyring never signs as the
  * agent". A static check, in the style of the release gate's walk (`../../__tests__/releaseGate.test.ts`): no non-test
  * file under `connected-agents/` makes a signature or a proof whose signer is the agent's DID or key.
  *

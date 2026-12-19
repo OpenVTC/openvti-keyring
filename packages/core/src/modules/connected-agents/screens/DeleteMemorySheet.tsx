@@ -33,7 +33,7 @@ const RAW = { interpolation: { escapeValue: false } }
 
 // Canvas frame 23 (docs/plans/agent-connect-plan/canvas/23-delete-memory.png), drawn at 2x like frame 19's Revoke
 // sheet: 16 pt sides, a 22 pt title, a 17 pt body, and two full-width 52 pt buttons, "Delete" filled in the danger red
-// and "Keep" outlined in OpenVTI Keyring's purple.
+// and "Keep" outlined in Keyring's purple.
 const styles = StyleSheet.create({
   sheet: { gap: 16, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 16 },
   title: { fontFamily: 'SourceSans3-Bold', fontSize: 22, lineHeight: 28, color: AGENT_COLORS.text },

@@ -1,5 +1,5 @@
-// The hv leg's driver: OpenVTI Keyring applies by HIDDEN vetting (PCS) on a community we administer (keyring-hv-lab1).
-// The vetter is the openvtc TUI seated there (--vetter tui) or a second OpenVTI Keyring seated there as a hidden vetter
+// The hv leg's driver: Keyring applies by HIDDEN vetting (PCS) on a community we administer (keyring-hv-lab1).
+// The vetter is the openvtc TUI seated there (--vetter tui) or a second Keyring seated there as a hidden vetter
 // (--vetter keyring; seat-hv-keyring-vetter.mjs, once per vetter phone). The applicant phone is linked and unlocked
 // by the leg (run-vta-link.js, the gate's own admin grant, so its identity derives pcs-applicant); both phones are
 // driven as installed, never reset. Android emulator or iOS simulator, each side.
@@ -15,7 +15,7 @@
 //   hv-vetting-private-shown  "Meet a vetter" → the persona step → the vetting screen, badged (VettingPrivate)
 //   hv-application-created    "Start my application": the phone's own agent creates the PCS application
 //                             (`asked its agent …/vta/pcs/applications/create/0.1`, then `reply verified`)
-//   hv-refused-bad-ticket     (OpenVTI Keyring vetter) the applicant first presents the vetter's ticket with one character of
+//   hv-refused-bad-ticket     (Keyring vetter) the applicant first presents the vetter's ticket with one character of
 //                             its secret changed: the vetter's app refuses it (vetting/request:invalidTicket, the real
 //                             ticket left unspent) and the request reads "Refused" (fr Refusée, pt-BR Recusado), never
 //                             stuck at "Request sent". Coverage of the refusal path, not of one trust-task-error version.
@@ -146,7 +146,7 @@ try {
       await dumpSource(app, 'hv-persona-step').catch(() => undefined);
       await tapTestIdByCoordinates(app, 'JoinAsContinue', 10000).catch((e) => console.log(`[e2e] JoinAsContinue by coordinates: ${e.message}`));
     }
-    // From bifold #937 on, a phone with no biometrics (every emulator) confirms the new identity with the OpenVTI Keyring PIN
+    // From bifold #937 on, a phone with no biometrics (every emulator) confirms the new identity with the Keyring PIN
     // ("Make your identity"); the other vetting drivers answer it the same way (wallet #857).
     await handleBiometricConfirmIfPresent(app, { appearWithin: CONFIRM_APPEARS_WITHIN_MS });
   }
@@ -183,7 +183,7 @@ try {
   mark('hv-application-created', verdict.status, verdict.detail);
   if (verdict.status !== 'PASS') throw new Error('no application');
 
-  // The vetter's half. OpenVTI Keyring as vetter drives keyringRoles' vetter (the named flow's desk); the hidden attestation
+  // The vetter's half. Keyring as vetter drives keyringRoles' vetter (the named flow's desk); the hidden attestation
   // is what its 261 desk sends for a hidden criterion. The TUI as vetter: tuiRoles' desk.
   let ticketUri;
   if (a.vetter === 'keyring') {

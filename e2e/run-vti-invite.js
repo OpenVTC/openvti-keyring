@@ -24,7 +24,7 @@
  *   - console-push: "Send" (channel message). Nothing is opened on the phone;
  *     the invitation must arrive in the flow by itself.
  *   - console-qr: "QR offer" (channel offer), an openid-credential-offer:// link
- *     with the community's DID as issuer, scanned in OpenVTI Keyring (the app claims no
+ *     with the community's DID as issuer, scanned in Keyring (the app claims no
  *     openid-credential-offer scheme from the OS, so a person scans it in the
  *     app, as on 2026-09-25). First the state a person was stuck in that night:
  *     an ordinary OpenID offer scanned in the app ends on the OpenID flow's
@@ -73,7 +73,7 @@ const IOS_UDID = process.env.IOS_UDID || "";
 const INVITE_VIA = process.env.INVITE_VIA || "my-agent";
 // INVITE_OPEN=os (console-qr only): the offers are opened by the system, as the
 // phone's camera app opens a QR (simctl openurl / adb am start), instead of
-// scanned in OpenVTI Keyring. Needs a build that claims openid-credential-offer.
+// scanned in Keyring. Needs a build that claims openid-credential-offer.
 const OPEN_BY_OS = process.env.INVITE_OPEN === "os";
 // INVITE_COLD=1 (console-push only): the invitation is delivered while the app
 // is closed, as a tester's phone in a pocket, and must be there once it opens —
@@ -140,7 +140,7 @@ function communityWrite(...args) {
 const CONSOLE = INVITE_VIA.startsWith("console-")
 // The OpenID flow's full-screen error: its raw keys, as a build without its
 // words shows them, and its words ("That couldn't be opened … Back to
-// OpenVTI Keyring") since keyring-bifold#138.
+// Keyring") since keyring-bifold#138.
 const OPENID_ERROR = /Error\.GenericError|FullScreenErrorModal\.PrimaryCTA|Something went wrong|couldn.t be opened|Back to OpenVTI Keyring/
 
 /** Issue an invitation to `personaDid` and deliver it on `channel`, as the console does; returns the offer link for `offer`. */

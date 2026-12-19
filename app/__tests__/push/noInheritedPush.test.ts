@@ -1,5 +1,5 @@
 /**
- * OpenVTI Keyring has one push path: a push wake-up gateway holds the token, and the
+ * Keyring has one push path: a push wake-up gateway holds the token, and the
  * phone's agent provisions it (docs/plans/push-notifications-plan.md §1, step
  * 1.2). The inherited BC Wallet path handed the FCM token to the DIDComm
  * mediator through Credo's push module instead; this fails if any of it comes

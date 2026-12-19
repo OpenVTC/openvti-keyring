@@ -236,7 +236,7 @@ async function answerOwnerPrompt(platform, udid, ms = 20000) {
 }
 
 
-/** The phone names its own entry "OpenVTI Keyring — <device name>" in the background after the swap. */
+/** The phone names its own entry "Keyring — <device name>" in the background after the swap. */
 async function assertLabelled(did, who, ms = 30000) {
   for (const until = Date.now() + ms; Date.now() < until; await sleep(2000)) {
     const row = acl().find((e) => e.subject === did);

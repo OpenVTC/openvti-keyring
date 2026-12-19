@@ -115,7 +115,9 @@ const VtaAskMe: React.FC = () => {
 
   const onSwitch = async (taskType: string, on: boolean) => {
     releaseWarn(
-      `[VTI] ask me before: ${on ? 'on' : 'off'} ${taskType.split('/spec/')[1] ?? taskType}${agent ? '' : ' (no agent)'}`
+      `[VTI] ask me before: ${on ? 'on' : 'off'} ${taskType.split('/spec/')[1] ?? taskType}${
+        agent ? '' : ' (no agent)'
+      }`
     )
     if (!agent) return
     setError(undefined)
@@ -167,7 +169,7 @@ const VtaAskMe: React.FC = () => {
     rule.requires === 'reauth' ? t('AskMe.RuleReauth') : t('AskMe.RuleConsent', { count: effectiveMinApprovals(rule) })
 
   const canChange = state?.canChange ?? false
-  // Rules from trusted approvers (the one set OpenVTI Keyring writes for them), apart from rules set anywhere else.
+  // Rules from trusted approvers (the one set Keyring writes for them), apart from rules set anywhere else.
   const trustedOn = isTrustedApproversEnabled()
   const isTrustedRule = (rule: { approverSet?: string; requires: string }) =>
     rule.requires === 'consent' && rule.approverSet === TRUSTED_SET
@@ -263,7 +265,7 @@ const VtaAskMe: React.FC = () => {
         {state?.view.canTest ? (
           <View style={styles.card}>
             <ThemedText style={styles.muted}>{t('AskMe.TestHint')}</ThemedText>
-            {/* The request is made while OpenVTI Keyring is open, so its notification
+            {/* The request is made while Keyring is open, so its notification
                 arrives then, if the agent asks at all (it may let the request
                 through, said below and by the card above). iOS shows an
                 approval wake as a banner in the foreground (wallet #528), and

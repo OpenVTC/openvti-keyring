@@ -5,7 +5,7 @@ import Svg, { Circle, Line, Path, Rect, SvgProps } from 'react-native-svg'
 /**
  * The picture on the notifications onboarding step and in Settings →
  * Notifications: a phone with a banner that says only that something waits
- * (OpenVTI Keyring's notifications carry no content), and a bell. It replaces bifold's
+ * (Keyring's notifications carry no content), and a bell. It replaces bifold's
  * picture, which was another wallet's artwork.
  *
  * Drawn from the theme's colours, so it follows the theme; the backdrop is the

@@ -5,12 +5,12 @@
  * The agent's own name record in a room, its `memberProfile` record (`rooms/_shared/0.3` `MemberProfileRecord`),
  * carries a member `delegation`: the VDC grant and the acceptance of §3.4, as `{ grant, acceptance }`. The plugin
  * writes it (7.15, RM6), at the first room offer and again when the VDC is re-issued, and only where the room's
- * profile lists `delegation` in `recordMembers`. OpenVTI Keyring never writes it.
+ * profile lists `delegation` in `recordMembers`. Keyring never writes it.
  *
  * Any reader checks the pair with {@link verifyVdcPair} (`vdc.ts`), with `ownerPersonaDid` set to the grant's
  * `issuer` and `agentDid` set to the record's author: the grant's issuer is the owner's persona, its subject is the
  * author, and the acceptance is signed by the author. On `ok` the owner is the grant's issuer, which the caller
- * resolves to a name the way OpenVTI Keyring resolves any member. A room whose profile does not list `delegation` is
+ * resolves to a name the way Keyring resolves any member. A room whose profile does not list `delegation` is
  * `notListed`, and the record is not read.
  *
  * Every check before the proofs only refuses, so nothing is believed unverified. The order: the room's listing, the
@@ -64,7 +64,7 @@ export type DelegationCheck =
  *
  * **What `ok` does not say:** that `ownerDid` is a persona anyone knows. It says the pair is genuine: `ownerDid`
  * signed a grant to the author, and the author accepted it. An agent that controls a second DID can issue itself such a
- * grant. So the caller resolves `ownerDid` to a member the way OpenVTI Keyring resolves any member, and draws "Belongs to
+ * grant. So the caller resolves `ownerDid` to a member the way Keyring resolves any member, and draws "Belongs to
  * <owner>" only with that name, never from `ownerDid` alone.
  */
 export async function verifyDelegationRecord(input: {

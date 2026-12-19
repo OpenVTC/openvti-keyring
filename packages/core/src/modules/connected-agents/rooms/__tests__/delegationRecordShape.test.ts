@@ -8,10 +8,10 @@
  *
  * Two pairs carry them:
  *
- * - A pair built here with OpenVTI Keyring's own builders and a fake signer (as in `vdc.test.ts`). Each defect is re-signed,
+ * - A pair built here with Keyring's own builders and a fake signer (as in `vdc.test.ts`). Each defect is re-signed,
  *   and a grant's defect gets an acceptance of that very grant, so the pair otherwise verifies and the shape is the
  *   only thing that can refuse it. The control shows the same pair, undefected, is `ok`.
- * - The shared vectors' good pair (`vectors/vdc.json`, read, never edited), with OpenVTI Keyring's real proof check. The
+ * - The shared vectors' good pair (`vectors/vdc.json`, read, never edited), with Keyring's real proof check. The
  *   defect is not re-signed, so its proof would fail too: the answer is still the shape's, as shape comes first.
  *
  * In both, no proof is checked: the record is refused before any.

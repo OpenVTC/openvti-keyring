@@ -3,6 +3,7 @@
  * with Share and links to the getting-started page, where it is drawn (the connect form and the scan view's paste step), and the hook that fills it from
  * the VTA this phone administers and this phone's own key.
  */
+import { brand } from '@keyring/brand'
 import { act, fireEvent, render, renderHook, within } from '@testing-library/react-native'
 import i18n from 'i18next'
 import React from 'react'
@@ -78,7 +79,7 @@ describe('pairShareText: three numbered steps', () => {
     await t.init({ lng: 'en', resources: { en: { translation: en } } })
     expect(pairShareText(COMMAND, t.t.bind(t))).toBe(
       [
-        '1. Pair it with OpenVTI Keyring:',
+        `1. Pair it with ${brand.identity.appName}:`,
         COMMAND,
         '',
         "2. When that finishes, start your agent in the folder where you added the plugin to Claude Code (not the plugin's own folder), then say hi:",

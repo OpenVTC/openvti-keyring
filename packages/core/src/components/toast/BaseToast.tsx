@@ -39,7 +39,7 @@ const BaseToast: React.FC<BaseToastProps> = ({ title, body, toastType, onPress =
   let textColor = ''
   const styles = StyleSheet.create({
     // A toast floats over the screen, so whatever is behind it must not show through, even where a theme's
-    // notification colour is a translucent tint (OpenVTI Keyring's warn is): the tint sits on an opaque base.
+    // notification colour is a translucent tint (Keyring's warn is): the tint sits on an opaque base.
     base: {
       marginTop: 25,
       borderRadius,

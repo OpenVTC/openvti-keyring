@@ -449,7 +449,9 @@ export class WitnessService {
         console.log(`[${this.name}] BLE locality sensor: ${bleProvider.name}`)
       } catch (error) {
         console.warn(
-          `[${this.name}] BLE locality sensor (${bleProvider.name}) unavailable, continuing without it: ${(error as Error).message}`
+          `[${this.name}] BLE locality sensor (${bleProvider.name}) unavailable, continuing without it: ${
+            (error as Error).message
+          }`
         )
       }
     }
@@ -2285,7 +2287,7 @@ export class WitnessService {
           domain: sessionData.domain,
           // Credo 0.7's holder-must-authenticate-subject check cannot hold for a
           // VRC (the presenter is its issuer); party checks happen below. Option
-          // from OpenVTI Keyring's core patch (W3cJsonLdCredentialService).
+          // from Keyring's core patch (W3cJsonLdCredentialService).
           verifyCredentialSubjectAuthentication: false,
         } as any)
 
@@ -2492,7 +2494,9 @@ export class WitnessService {
         const senderRelDid = this.getRelationshipDidForConnection(senderConnectionId)
         const recipientRelDid = this.getRelationshipDidForConnection(recipientConnectionId)
         console.log(
-          `[${this.name}] VWC: ${senderRelDid?.substring(0, 20) ?? 'unknown'}... → ${recipientRelDid?.substring(0, 20) ?? 'unknown'}...`
+          `[${this.name}] VWC: ${senderRelDid?.substring(0, 20) ?? 'unknown'}... → ${
+            recipientRelDid?.substring(0, 20) ?? 'unknown'
+          }...`
         )
         console.log(`[${this.name}]   Registered in credential registry: ${witnessCredential.id}`)
       }

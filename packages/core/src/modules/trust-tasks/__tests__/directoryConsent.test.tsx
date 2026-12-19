@@ -52,7 +52,7 @@ describe('directory consent', () => {
 
   it('names the community, and tells the person what they can do later: ask the admin', () => {
     expect(en.Registry.ListMe).toContain('{{community}}')
-    expect(en.Registry.Note).toMatch(/can't change this in OpenVTI Keyring later/)
+    expect(en.Registry.Note).toMatch(/can't change this in \{\{appName\}\} later/)
     expect(en.Registry.Note).toMatch(/ask the community's admin/)
   })
 

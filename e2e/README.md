@@ -10,7 +10,7 @@ this folder is a small standalone npm package.
 | `yarn e2e:vrc` | Two-device VRC exchange on the **Android emulator + iOS simulator** | No |
 | `yarn e2e:vrc:android-only` | Same exchange on **two Android emulators** (no macOS/Xcode needed; see below for the two-AVD setup) | No |
 | `yarn e2e:vrc:tsp` | Same exchange, but the VRC/witness Trust Task documents are carried over the real TSP envelope stack (HPKE-Auth, Askar custody, CESR framing) instead of the default DIDComm-v1 binding — both **Android emulators** (logcat-based marker assertion needs it; see below for the two-AVD setup). Wallet-to-wallet only, not an ecosystem-interop test — see `docs/plans/openvtc-integration-plan/2026-09-02-bam.md` | No |
-| `yarn e2e:vrc:didcomm-v2` | Same exchange over **DIDComm v2**: the "DIDComm v2" and "wallet mailbox" developer settings are confirmed on (both on by default; a switch found off is tapped), each wallet's mailbox at OpenVTI Keyring's mailbox mediator is asserted open (`[TrustTasks:WalletMailbox] forwarding on`), and the wallets exchange over an out-of-band/2.0 invitation on `did:peer:2` routed through the two mailboxes — both **Android emulators** (logcat markers). The APK's `app/.env` must carry `MAILBOX_MEDIATOR_DID` (the store configuration; Test and OTA-gate builds write it blank). Gated on the mailbox marker before the invitation is minted. | No |
+| `yarn e2e:vrc:didcomm-v2` | Same exchange over **DIDComm v2**: the "DIDComm v2" and "wallet mailbox" developer settings are confirmed on (both on by default; a switch found off is tapped), each wallet's mailbox at Keyring's mailbox mediator is asserted open (`[TrustTasks:WalletMailbox] forwarding on`), and the wallets exchange over an out-of-band/2.0 invitation on `did:peer:2` routed through the two mailboxes — both **Android emulators** (logcat markers). The APK's `app/.env` must carry `MAILBOX_MEDIATOR_DID` (the store configuration; Test and OTA-gate builds write it blank). Gated on the mailbox marker before the invitation is minted. | No |
 | `yarn e2e:vrc:witnessed:didcomm-v2` | The witnessed exchange over DIDComm v2 on an **Android emulator + iOS simulator**: both wallets on their mailboxes (asserted open), the peer exchange through the mailboxes, the witness leg per `WITNESS_LEG` (`v1` by default: the witness serves v1 only and the wallets take its v1 invitation; `v2`: the witness on `WITNESS_DIDCOMM_VERSIONS=v1,v2` and its out-of-band/2.0 invitation). Ends on the Witnessed shield on both contact screens. | No |
 | `yarn e2e:vrc:didcomm-v2:tsp` | Same exchange as `e2e:vrc:didcomm-v2` with "Enable TSP envelope carriage" also on: every Trust Task document is a TSP envelope delivered on the DIDComm v2 connection. Asserts `[TrustTasks:TspCarriage] envelope sent/received on v2 connection` and no plain v2 binding line — both **Android emulators**. | No |
 | `yarn e2e:vrc:witnessed:didcomm-v2:tsp` | The witnessed exchange on an **Android emulator + iOS simulator** with DIDComm v2 (through the mailboxes) and TSP carriage on both wallets; the witness replies on the carriage it received, so the ceremony and witness share are TSP too (over v2 when `WITNESS_LEG=v2`). iOS markers come from a live `log stream` capture. | No |
@@ -18,11 +18,11 @@ this folder is a small standalone npm package.
 | `yarn e2e:vrc:photo:android-only` | Same photo-exchange test on **two Android emulators** | No |
 | `yarn e2e:vrc:trading-card` | Same exchange with the `trading-card` demo profile (`app/src/demo-profiles/trading-card/`) active — asserts the exchanged R-Card renders as a `TradingCard` (rarity badge, photo) on **both** sides, not the default `ContactCard` | No |
 | `yarn e2e:vrc:trading-card:android-only` | Same trading-card test on **two Android emulators** | No |
-| `yarn e2e:plain-build` | Same exchange on a build with no demo profile (`ACTIVE_DEMO_PROFILE` unset or `none`, the shipped default) — proves the built app is a plain OpenVTI Keyring build: the exchanged R-Card renders as the default `ContactCard`, not `TradingCard`, and no Approver-demo testID appears anywhere in the Wallet tab, on **both** sides. Requires the APK be built with `ACTIVE_DEMO_PROFILE=none` already set — see `run-plain-build-smoke.js`'s header comment | No |
+| `yarn e2e:plain-build` | Same exchange on a build with no demo profile (`ACTIVE_DEMO_PROFILE` unset or `none`, the shipped default) — proves the built app is a plain Keyring build: the exchanged R-Card renders as the default `ContactCard`, not `TradingCard`, and no Approver-demo testID appears anywhere in the Wallet tab, on **both** sides. Requires the APK be built with `ACTIVE_DEMO_PROFILE=none` already set — see `run-plain-build-smoke.js`'s header comment | No |
 | `yarn e2e:plain-build:android-only` | Same plain-build negative test on **two Android emulators** | No |
 | `yarn e2e:vrc:devices` | Same exchange on a **physical Android phone + iPhone**, proving hardware attestation + biometric signing | **Yes** — you authenticate on the phones |
 | `yarn e2e:vrc:devices:android-only` | Same hardware-attested exchange on **two physical Android phones** (no macOS/Xcode needed; two *physical* phones are required — emulators can't do hardware attestation) | **Yes** |
-| `yarn e2e:vrc:devices:android-only:didcomm-v2` | Same hardware-attested exchange as `yarn e2e:vrc:devices:android-only`, but with the "DIDComm v2" and "wallet mailbox" settings confirmed on (the defaults), so the wallets exchange over an out-of-band/2.0 invitation on `did:peer:2` through their mailboxes at OpenVTI Keyring's mailbox mediator — proves a real hardware-attested signature carries over the DIDComm v2 stack, not just the emulator pair in `yarn e2e:vrc:didcomm-v2`. The APK must carry `MAILBOX_MEDIATOR_DID`. | **Yes** |
+| `yarn e2e:vrc:devices:android-only:didcomm-v2` | Same hardware-attested exchange as `yarn e2e:vrc:devices:android-only`, but with the "DIDComm v2" and "wallet mailbox" settings confirmed on (the defaults), so the wallets exchange over an out-of-band/2.0 invitation on `did:peer:2` through their mailboxes at Keyring's mailbox mediator — proves a real hardware-attested signature carries over the DIDComm v2 stack, not just the emulator pair in `yarn e2e:vrc:didcomm-v2`. The APK must carry `MAILBOX_MEDIATOR_DID`. | **Yes** |
 | `yarn e2e:migration` | Askar 0.2→0.6 store migration: old app → exchange → in-place upgrade (Android emulator + iOS simulator peer) | No |
 | `yarn e2e:migration:android-only` | Same migration test, **two Android emulators** (no macOS/Xcode needed) | No |
 | `yarn e2e:smoke` | Single device: install → onboarding → main tabs | No |
@@ -595,7 +595,7 @@ ANDROID_UDID=<phone-a-serial> ANDROID_UDID2=<phone-b-serial> \
 
 Same two-physical-phone hardware attestation as `yarn e2e:vrc:devices:android-only`,
 but the connection is DIDComm v2 (OOB 2.0, `did:peer:2`, one mailbox per phone
-at OpenVTI Keyring's mailbox mediator) instead of the default v1 connection — the
+at Keyring's mailbox mediator) instead of the default v1 connection — the
 real-device counterpart to the emulator-pair `yarn e2e:vrc:didcomm-v2`. Both
 settings are on by default; the runner only taps a switch it finds off.
 
@@ -1154,9 +1154,9 @@ xcodebuild -project WebDriverAgent.xcodeproj -scheme WebDriverAgentRunner \
 - **"Open settings" lands on the Settings root on an iOS simulator**: the
   simulator is not a valid surface for `Linking.openSettings()`. On iOS 26.3
   simulators it opened the Settings root, both with Settings cold and already
-  running, though OpenVTI Keyring's own page existed (Settings → Apps → OpenVTI Keyring), and
+  running, though Keyring's own page existed (Settings → Apps → Keyring), and
   `simctl openurl <udid> app-settings:` is refused (LSApplicationWorkspaceErrorDomain
-  115). On a real iPhone the same button lands on OpenVTI Keyring's own page (checked on
+  115). On a real iPhone the same button lands on Keyring's own page (checked on
   a TestFlight build, 2026-10-26). Check any "Open settings" behaviour on a device;
   a simulator run can prove only that the button opens Settings.
 - **Wallet locks mid-test**: expected — flows call `unlockIfLocked` between

@@ -1,5 +1,6 @@
 import i18n from 'i18next'
 
+import { defaultVariables } from '../../src/localization'
 import en from '../../src/localization/en/en.json'
 import fr from '../../src/localization/fr/fr.json'
 import ptBr from '../../src/localization/pt-br/pt-br.json'
@@ -16,6 +17,7 @@ export async function speak(lng: 'en' | 'fr' | 'pt-BR'): Promise<void> {
       fallbackLng: 'en',
       resources: { en: { translation: en }, fr: { translation: fr }, 'pt-BR': { translation: ptBr } },
       initAsync: false,
+      interpolation: { defaultVariables },
     })
   }
   await i18n.changeLanguage(lng)

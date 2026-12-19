@@ -4,7 +4,7 @@
 // screenshot and page source, which is how a change to the rule is re-proved
 // against the known-bad evidence without the build that produced it.
 //
-// THE RULE, from the OpenVTI Keyring theme's button variants (app/src/keyring-theme/
+// THE RULE, from the Keyring theme's button variants (app/src/keyring-theme/
 // theme.ts, Buttons): only two variants are filled — Primary (brand purple
 // #622C62; disabled, the same at 70% over the page, luminance ≈ 0.45) and
 // Critical (red #D8292F, ≈ 0.31). Secondary is outlined (a 2 pt border on the

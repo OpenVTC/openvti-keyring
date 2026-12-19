@@ -35,11 +35,11 @@ const Preface: React.FC = () => {
   }
 
   const onPressInfoLink = () => {
-    // TODO: Add OpenVTI Keyring link functionality later
+    // TODO: Add Keyring link functionality later
   }
 
   const onPressShowcaseLink = () => {
-    // TODO: Add OpenVTI Keyring showcase link functionality later
+    // TODO: Add Keyring showcase link functionality later
   }
 
   const style = StyleSheet.create({

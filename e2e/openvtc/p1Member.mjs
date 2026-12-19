@@ -1,7 +1,7 @@
 // Which member of C the p1 leg's own run added, for its cleanup (p1.sh, lib.sh c_members_remove). W5 of
 // docs/plans/farm-test-footprint-plan.md, narrowed on ac's review of #873.
 //
-// p1 cannot name its applicant directly: the TUI vets it without printing the applicant's DID, OpenVTI Keyring's screen is not
+// p1 cannot name its applicant directly: the TUI vets it without printing the applicant's DID, Keyring's screen is not
 // read for it, and the community's member record names no vetter (vtc-service routes/members/read.rs MemberResponse,
 // external/verifiable-trust-infrastructure fc157f76f). The exact route would be the join request's vetting record,
 // whose statements carry their `issuer` (routes/join_requests/read.rs JoinRequestVettingStatement) — the TUI persona —

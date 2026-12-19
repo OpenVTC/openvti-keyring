@@ -1,14 +1,14 @@
 /**
  * The member's half of the membership pair (vtc/members/vmc/0.1, 241).
  *
- * Before: a community admitted an OpenVTI Keyring member, issued its grant, and never
- * received the member's acknowledgement — OpenVTI Keyring sent none, so every OpenVTI Keyring
+ * Before: a community admitted a Keyring member, issued its grant, and never
+ * received the member's acknowledgement — Keyring sent none, so every Keyring
  * member's edge stayed half formed (`member_vmc_received_at` unset,
  * `credentialsDelivered` false).
  *
  * Golden parity: `fixtures/member-vmc-golden.json` is what dtg-credentials
  * 0.13.0 — the library VTI 49f5f1be verifies member acknowledgements with —
- * mints for a fixed grant (`fixtures/member-vmc-golden.rs.txt`). OpenVTI Keyring's
+ * mints for a fixed grant (`fixtures/member-vmc-golden.rs.txt`). Keyring's
  * builder must produce the same credential, and the same digest, byte for byte.
  */
 const mockApply = jest.fn()

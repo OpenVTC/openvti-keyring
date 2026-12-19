@@ -72,7 +72,7 @@ const CommunityCard: React.FC = () => {
   const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: ColorPalette.brand.primaryBackground },
     content: { flexGrow: 1, paddingHorizontal: 16, paddingVertical: 20, gap: 16 },
-    // The screen and a filled card are the same grey in OpenVTI Keyring's theme: the border is what shows the card.
+    // The screen and a filled card are the same grey in Keyring's theme: the border is what shows the card.
     card: { borderRadius: 10, borderWidth: 1, borderColor: ColorPalette.grayscale.lightGrey, padding: 16, gap: 8 },
     name: { ...TextTheme.headingFour, fontSize: 22, color: ColorPalette.brand.text },
     field: { gap: 2, minHeight: 44, justifyContent: 'center' },

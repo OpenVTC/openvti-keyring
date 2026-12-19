@@ -25,7 +25,7 @@ import { useToastAboveTabBar } from '../modules/trust-tasks/screens/aboveTabBar'
 export type ScanProps = StackScreenProps<ConnectStackParams>
 
 /**
- * What the scanner shows for a code that failed. An OpenVTI Keyring link that cannot be
+ * What the scanner shows for a code that failed. A Keyring link that cannot be
  * used says why, in words, as the headline — "This link has expired", "This is
  * a mediator's code" — instead of "Invalid QR code" with the reason nowhere a
  * person could read it. Anything else keeps the generic headline.

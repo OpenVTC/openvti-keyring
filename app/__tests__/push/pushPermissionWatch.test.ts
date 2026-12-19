@@ -1,5 +1,5 @@
 /**
- * Notifications blocked in the phone's own Settings while OpenVTI Keyring's switch is
+ * Notifications blocked in the phone's own Settings while Keyring's switch is
  * on: the agent's wake channel follows the permission (push/pushPermissionWatch.ts).
  */
 import {

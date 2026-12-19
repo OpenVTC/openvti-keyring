@@ -10,7 +10,7 @@
  * on the VTA this phone is connected to, and the newest binding wins. With no VTA known, nothing matches.
  *
  * Never a name, a label or anything the request says of itself: a request has nothing but its key here. The name shown
- * is the one the person gave the agent in OpenVTI Keyring.
+ * is the one the person gave the agent in Keyring.
  *
  * Read only: the records are listed and nothing is written. Requests lists them when it opens and, while a request it
  * drew in the last minute matches no binding, every few seconds (`awaitsOwnAgentBinding`): the binding can arrive just

@@ -118,7 +118,7 @@ class FakeTransport implements PairingTransport {
 /**
  * A reader over a whole listing, as a VTA answers one. An entry is found only by its subject, or by a deviceId the
  * asker already knows; `all` gives every entry and whether every page was read. Unlike {@link FakeEntries}, it never
- * hands over an entry it was not asked for, so it shows whether OpenVTI Keyring can find an entry at all.
+ * hands over an entry it was not asked for, so it shows whether Keyring can find an entry at all.
  */
 class ListingEntries implements EntryReader {
   public entries: ListedEntry[] = []
@@ -143,7 +143,7 @@ class ListingEntries implements EntryReader {
 }
 
 /**
- * The entry OpenVTI Keyring can already find: handed over whatever is asked, as when its deviceId was learned while it was
+ * The entry Keyring can already find: handed over whatever is asked, as when its deviceId was learned while it was
  * still under `K_t`. It does not model the lookup; {@link ListingEntries} does.
  */
 class FakeEntries implements EntryReader {

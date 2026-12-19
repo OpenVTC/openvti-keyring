@@ -226,7 +226,9 @@ jest.mock('../module/VtiMediatorTransport', () => ({
           if (payload.expectedVersion !== undefined && payload.expectedVersion !== current) {
             refuse({
               code: 'taskFailed',
-              message: `conflict: policy \`approvals\` is at version ${current}, not the expected ${String(payload.expectedVersion)}`,
+              message: `conflict: policy \`approvals\` is at version ${current}, not the expected ${String(
+                payload.expectedVersion
+              )}`,
               details: { reason: 'conflict' },
             })
             return
@@ -1723,7 +1725,7 @@ describe('trusted approvers: another person approves for this agent', () => {
   })
 
   it("an action the agent's answer names no version of is refused as notServed, and nothing is written (control: with it)", async () => {
-    // The lab run, 11-10: an answer without acl/grant/0.3 had OpenVTI Keyring write retired versions, and the agent refused
+    // The lab run, 11-10: an answer without acl/grant/0.3 had Keyring write retired versions, and the agent refused
     // the whole row. Now the write never goes out.
     mockVta.discovery = [PRESENT, MINT, 'https://trusttasks.org/spec/policy/upsert/0.3']
     const { vta } = await linkedPhone()
