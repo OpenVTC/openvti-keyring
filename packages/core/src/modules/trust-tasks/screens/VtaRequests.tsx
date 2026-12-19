@@ -98,7 +98,7 @@ const cardStyles = StyleSheet.create({
 
 /**
  * An earlier or expired memory-access request's state, as a chip, by the approval's own status: green once approved,
- * grey otherwise, amber when the answer did not reach the agent. A status not here (`pending`, or one OpenVTI Keyring does not
+ * grey otherwise, amber when the answer did not reach the agent. A status not here (`pending`, or one Keyring does not
  * know) has no chip: never a word it did not say.
  */
 const STATE_CHIP: Readonly<Record<string, { key: string; bg: string; fg: string }>> = {
@@ -135,7 +135,7 @@ const markOf = (kept: KeptReader | undefined, ownAgent: boolean): { icon: string
  * handle, as the request card's do.
  *
  * From the person's own agent (`ownAgent`: its verified HCP binding names the requester's key, `./ownAgentReaders.ts`),
- * the title is "<its OpenVTI Keyring name> (your AI agent) asks to read your profile" with the robot: the name is the person's
+ * the title is "<its Keyring name> (your AI agent) asks to read your profile" with the robot: the name is the person's
  * own, so nothing says it is unchecked. Nothing the request says of itself can make it so.
  */
 export const MemoryAccessRequestCard: React.FC<{
@@ -147,7 +147,7 @@ export const MemoryAccessRequestCard: React.FC<{
   now?: number
   /** The names this phone kept for requester keys, by key. */
   names?: Readonly<Record<string, KeptReader>>
-  /** The OpenVTI Keyring name of the person's own agent whose verified binding names the requester's key (`ownAgentNameOf`). */
+  /** The Keyring name of the person's own agent whose verified binding names the requester's key (`ownAgentNameOf`). */
   ownAgent?: string
 }> = ({ approval, shows = 'waiting', onOpen, now, names, ownAgent }) => {
   const { t } = useTranslation()

@@ -63,7 +63,7 @@ export type Replay =
       /** Set when the stream holds CESR this package does not read: never replayed as if it were absent. */
       cesr?: 'unsupportedCesr' | 'malformedCesr'
       /** Set when the stream read but uses a code or KERI feature this package cannot verify. Refused all the same: it
-       * says only why OpenVTI Keyring cannot verify it, nothing about whether the stream is genuine or undamaged. */
+       * says only why Keyring cannot verify it, nothing about whether the stream is genuine or undamaged. */
       limit?: true
       /** The identifier prefix the stream's first event claims; absent only when the stream did not read. */
       pre?: string
@@ -93,7 +93,7 @@ export function replayKel(dig: Digest, bytes: Uint8Array): Replay {
       history,
     })
 
-    // A code outside ./codes.ts is one OpenVTI Keyring cannot verify, reported (and refused) before anything uses it: an unknown key code would
+    // A code outside ./codes.ts is one Keyring cannot verify, reported (and refused) before anything uses it: an unknown key code would
     // otherwise count as a missing signature (and read as an edited KEL), and an unknown digest code would throw.
     const badDigest = [b.said, ...b.ndigs].find((x) => !DIGESTS[x[0]])
     if (badDigest !== undefined) return fail(`digest code ${badDigest[0]}`, true)

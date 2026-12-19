@@ -2,7 +2,7 @@
  * A client over a VTA's or a community's operation budget (VTI-TRN-029) is answered "busy, ask again soon": a
  * trust-task-error `unavailable`, "temporarily unavailable", `retryable: true`, with a `retryAfter` time
  * (vti-trust-task-server `spine.rs` step 3a''; on communities since VTI #2860, merged as 70a7616b3; a VTA at
- * VTI-Fig, bf35b6787, already answers so). Before this, OpenVTI Keyring dropped `retryable` and `retryAfter` when it read
+ * VTI-Fig, bf35b6787, already answers so). Before this, Keyring dropped `retryable` and `retryAfter` when it read
  * the document, and showed it as "doesn't know why", or as a final refusal in the directory.
  *
  * The fixture is written from trust-tasks-rs 0.43's own types, the version 70a7616b3 locks: `TrustTask`'s members in

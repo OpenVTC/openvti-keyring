@@ -6,7 +6,7 @@
  * Person to person: no agent or VTA is involved, and nothing here grants anything. The answer is evidence for the
  * asker to act on (or not), signed by the key the relationship established.
  *
- * Minted under the private authority OpenVTI Keyring's own types use (`keyring.appliedtechnologylab.org`, as
+ * Minted under the private authority Keyring's own types use (`keyring.appliedtechnologylab.org`, as
  * `approver/role-offer/0.1` and the continuity check are), per trust_tasks_subtask.md §1 point 5.
  *
  * Both legs are signed under the sender's relationship DID and verified under the one the relationship established;

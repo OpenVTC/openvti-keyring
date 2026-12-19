@@ -75,7 +75,7 @@ export interface ConnectNumberViewProps {
 /**
  * "Enter the number from your terminal" (§6 "Number step"; canvas frame 3): a cell per digit over one numeric field
  * labelled "Number from your terminal", each digit announced as it is typed, "Continue" once every cell is filled,
- * and "Cancel". The number is never shown by OpenVTI Keyring: the person types what their terminal shows. Those are the base
+ * and "Cancel". The number is never shown by Keyring: the person types what their terminal shows. Those are the base
  * pairing's words; the memory-access connect passes its own title, body and label, true for a site and a terminal alike.
  */
 const ConnectNumberView: React.FC<ConnectNumberViewProps> = ({

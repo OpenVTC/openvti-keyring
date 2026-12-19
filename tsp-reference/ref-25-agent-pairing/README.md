@@ -350,7 +350,7 @@ in `fixtures/vta-signed-as-persona-<version>.json`, and `proof.test.mjs` verifie
 `keys/sign-document` 0.1 is also served at the pinned 0.79.0. The case itself cannot run there, because its agent
 entries need `acl/grant` 0.3.
 
-### Step 7.5, the fallback pairing: the entry as OpenVTI Keyring reads it back
+### Step 7.5, the fallback pairing: the entry as Keyring reads it back
 
 One case, `pairing-readback`, for the lab half of step 7.5's fallback: the administrator plays Keyring, the rung
 plays the agent. It is not one of step 0.1's items.

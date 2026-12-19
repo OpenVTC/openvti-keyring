@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The phone's camera opens OpenVTI Keyring for a did: code (219, p217-did-scheme).
+ * The phone's camera opens Keyring for a did: code (219, p217-did-scheme).
  *
  * A QR that carries a bare DID is a URL in the `did` scheme; the camera hands
  * it to the app that registered the scheme. This runner hands it over the same
@@ -8,7 +8,7 @@
  * checks what the person then sees, on a fresh phone with NO agent linked:
  *
  *   1. a community's code → Join, which says an agent is needed and offers to link one
- *   2. a code nobody has → "OpenVTI Keyring can't use this code" + "No agent or community has this code."
+ *   2. a code nobody has → "Keyring can't use this code" + "No agent or community has this code."
  *   3. another DID method (did:key) → the same toast, with its own reason (keyring-bifold#92)
  *   4. an agent's code → linking starts (the key is shown); cancelled, nothing granted
  *   5. a cold start behind the PIN → after unlocking, the code is acted on (Join)
@@ -47,7 +47,7 @@ function openUrl(d, url) {
   if (d.e2ePlatform === "ios") execFileSync("xcrun", ["simctl", "openurl", simTarget(d), url], { stdio: "inherit" });
   else {
     const serial = process.env.ANDROID_UDID || process.env.ANDROID_SERIAL || "emulator-5554";
-    // No package named: the scheme alone must find OpenVTI Keyring.
+    // No package named: the scheme alone must find Keyring.
     execFileSync("adb", ["-s", serial, "shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", `'${url}'`], { stdio: "inherit" });
   }
   console.log(`[e2e] opened ${url.slice(0, 40)}… through the OS`);

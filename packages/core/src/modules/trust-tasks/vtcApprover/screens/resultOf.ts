@@ -45,7 +45,7 @@ export type ApprovalResult =
   | { kind: 'unknownCommunity' }
   /** Face ID was cancelled: back to the request, not a refusal. */
   | { kind: 'cancelled' }
-  /** `theirWords`: the community's own reason, when it gave one. Shown as theirs, never as OpenVTI Keyring's. */
+  /** `theirWords`: the community's own reason, when it gave one. Shown as theirs, never as Keyring's. */
   | { kind: 'refused'; words: RefusalKey; next?: NextStep; theirWords?: string }
 
 const refused = (words: RefusalKey, next?: NextStep): ApprovalResult =>

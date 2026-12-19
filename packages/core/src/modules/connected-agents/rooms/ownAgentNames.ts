@@ -3,7 +3,7 @@
  *
  * An agent the person connected posts in a room under its own DID. Other members' phones name it from the room (its
  * profile record), but the owner's phone has a better source: its own record, with the name the person gave it in
- * OpenVTI Keyring. Without this, the owner saw their own agent's replies as "Member …{tail} · AI agent" whenever the agent's
+ * Keyring. Without this, the owner saw their own agent's replies as "Member …{tail} · AI agent" whenever the agent's
  * profile record was missing from the room (report T6GD-RSA4).
  *
  * Only the phone's own records are read: nothing the room says can put a name here.
@@ -35,7 +35,7 @@ export function readOwnAgentNames(services: ConnectedAgentsServices): Promise<Re
 }
 
 /**
- * Each own agent's OpenVTI Keyring name by its first key (`id`) and its current key (`agentDid`), since a post may carry
+ * Each own agent's Keyring name by its first key (`id`) and its current key (`agentDid`), since a post may carry
  * either. A record still pairing or not finished names nothing: it never posted. Where two records claim one key, a
  * record not revoked wins, so a revoked record's name never hides the working one. Exported for tests.
  */

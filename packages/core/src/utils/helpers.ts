@@ -1570,7 +1570,7 @@ export function getSecondaryBackgroundColor(
   }
 }
 
-// Re-export VRC module functions (OpenVTI Keyring)
+// Re-export VRC module functions (Keyring)
 export {
   getOrCreateRelationshipDid,
   setRelationshipDidOnConnection,

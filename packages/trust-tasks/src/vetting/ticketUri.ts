@@ -1,7 +1,7 @@
 /**
  * The `vetting-ticket:` link a vetter shows as a QR or pastes — a port of
  * `vta-sdk::vetting::ticket_uri` (VTI-Eucalyptus-RC-0) with the same rules,
- * so a link the reference client emits is one OpenVTI Keyring reads, and vice versa.
+ * so a link the reference client emits is one Keyring reads, and vice versa.
  *
  *   vetting-ticket:?v=1&community=<did>&vetter=<did>&ticket=<id>&secret=<b64url>
  *   vetting-ticket:?v=1&community=<did>&vetter=<did>&code=XXXX-XXXX

@@ -228,7 +228,7 @@ describe('an agent host’s automatic connection', () => {
     expect(vta.getState().link.kind).toBe('linked')
   })
 
-  // IN-135: OpenVTI Keyring locked while the host worked. Its agent is shut down
+  // IN-135: Keyring locked while the host worked. Its agent is shut down
   // until the person unlocks, when a new one is handed over. Waiting for that
   // spends no sign-in try, and the link goes on with the new agent.
   it('a lock while signing in waits without spending tries, and links with the agent handed over on unlock', async () => {
@@ -290,7 +290,7 @@ describe('an agent host’s automatic connection', () => {
     mockClient.whoAmI.mockImplementation(async () => {
       if (!handedOver) {
         handedOver = true
-        // Signed in on `before`; OpenVTI Keyring locks and unlocks before the link is finished.
+        // Signed in on `before`; Keyring locks and unlocks before the link is finished.
         before.isInitialized = false
         ;(vta as unknown as { agent: unknown }).agent = after
       }
@@ -324,7 +324,7 @@ describe('an agent host’s automatic connection', () => {
     expect(saved).toEqual([])
   })
 
-  // Alberto, 10-05: "block it". The portal offers "Connect with OpenVTI Keyring" for
+  // Alberto, 10-05: "block it". The portal offers "Connect with Keyring" for
   // a community's own agent too (a full_stack stack); its DID says only VTARest.
   it("a community's own agent the host set up is refused once signed in: nothing kept, the host told nothing", async () => {
     const host = mockHost({

@@ -1,10 +1,10 @@
 /**
- * Proofs made by UPSTREAM code, verified by OpenVTI Keyring's. The card and the
+ * Proofs made by UPSTREAM code, verified by Keyring's. The card and the
  * statement in `fixtures/vti-upstream-signed.json` were signed by vta-sdk's own
  * `vetting::card::sign_card` and `vetting::statement::sign_statement` (wallet
  * `scripts/openvtc/card-verify sign-fixtures`, VTI a96fe02f), with fixed-seed
- * did:key keys — never by OpenVTI Keyring. The other direction (vta-sdk verifying what
- * OpenVTI Keyring signs) is the vti-conformance workflow.
+ * did:key keys — never by Keyring. The other direction (vta-sdk verifying what
+ * Keyring signs) is the vti-conformance workflow.
  */
 import { DidKey } from '@credo-ts/core'
 

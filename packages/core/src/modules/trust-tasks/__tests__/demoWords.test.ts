@@ -1,7 +1,7 @@
 /**
  * What a demo audience reads on Ask me and Who approves says "practice" or names the demo state, never "test"
  * (Alberto, 2026-11-11: "remove the word test and just make sure it looks good"). Two exceptions, each named here:
- * - the name of the context the practice request makes on the agent, "OpenVTI Keyring test request": it is the agent's own
+ * - the name of the context the practice request makes on the agent, "Keyring test request": it is the agent's own
  *   label, quoted so a person can find it there, and VtaClient sends it as is;
  * - the K0 preload's own label and words (TEST_KEYS): Alberto said "Yes" on 2026-11-13 to showing the Developer test
  *   card as "Example State" with a grey "Test" label, so it can never pass for K1, the state office's "State of Utah"

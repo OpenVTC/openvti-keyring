@@ -100,7 +100,7 @@ describe('which identities a sign-in can use', () => {
   })
 
   // Gate 1019-1815: a fresh phone joined through a runner earlier phones had signed in through, and the picker
-  // listed their leftover "OpenVTI Keyring sign-in · <community>" entries beside its own persona.
+  // listed their leftover "Keyring sign-in · <community>" entries beside its own persona.
   it("the phone's persona, its own sign-in entry and another persona's OpenVTI Keyring entry: one identity, no picker", () => {
     const persona = {
       communityDid: VTC,
@@ -150,7 +150,7 @@ describe('which identities a sign-in can use', () => {
     expect(found).toMatchObject({ source: 'agent', label: undefined })
   })
 
-  // 276.10: an admin console invited the agent's own DID; an earlier sign-in made its OpenVTI Keyring entry. The phone no
+  // 276.10: an admin console invited the agent's own DID; an earlier sign-in made its Keyring entry. The phone no
   // longer holds the agent as an identity, so the entry is the only way to it, and the agent signs as itself.
   it("the agent's own DID, in an entry OpenVTI Keyring made: offered, where another persona's OpenVTI Keyring entry is not", () => {
     const keyringLabel = `OpenVTI Keyring sign-in · ${VTC}`

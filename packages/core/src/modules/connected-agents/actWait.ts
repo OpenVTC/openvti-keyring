@@ -1,7 +1,7 @@
 /**
  * How long a sheet waits on its act (Extend, Keep it connected), and one run per act at a time (Alberto, 283.14:
  * "Yes, ~25 s limit"). On his phone a Keep it connected sat behind the VTA session's reconnect for about a minute, and
- * the sheet with it, with no way out but to restart OpenVTI Keyring (report G6FD-X4NA).
+ * the sheet with it, with no way out but to restart Keyring (report G6FD-X4NA).
  *
  * - {@link withinSheetWait}: the act raced against {@link ACT_SHEET_WAIT_MS}. Past it the sheet closes with a line
  *   that says the act is still being done, and the act runs on: what it writes first (Keep it connected's intent) and

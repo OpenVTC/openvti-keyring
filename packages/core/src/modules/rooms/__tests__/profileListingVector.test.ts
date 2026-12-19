@@ -1,8 +1,8 @@
 /**
- * The room profile's `recordMembers`, as OpenVTI Keyring reads it (`parseProfileRead`), against the agent-connect plugin's
+ * The room profile's `recordMembers`, as Keyring reads it (`parseProfileRead`), against the agent-connect plugin's
  * `room-offer-1.2.json`: a listing that is not a list, or that holds any entry that is not a string, is void on both
- * sides, so OpenVTI Keyring and the agent never act on different listings of one room. Lists of strings OpenVTI Keyring reads as they
- * are; the plugin's own trimming and limits apply on its side to what OpenVTI Keyring sends (`control.test.ts`).
+ * sides, so Keyring and the agent never act on different listings of one room. Lists of strings Keyring reads as they
+ * are; the plugin's own trimming and limits apply on its side to what Keyring sends (`control.test.ts`).
  */
 import { readFileSync } from 'fs'
 import { join } from 'path'

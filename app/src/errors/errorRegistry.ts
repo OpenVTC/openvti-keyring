@@ -49,9 +49,9 @@ export interface ErrorDefinition {
 }
 
 /**
- * Master registry of OpenVTI Keyring app errors.
+ * Master registry of Keyring app errors.
  *
- * Ported from bc-wallet-mobile and trimmed to the codes OpenVTI Keyring uses (upstream
+ * Ported from bc-wallet-mobile and trimmed to the codes Keyring uses (upstream
  * also carries BCSC/IAS account, token and native-module bands). The code
  * ranges are kept aligned with upstream so support references stay comparable:
  *

@@ -1,5 +1,5 @@
 /**
- * The HCP demo script's Android driver (lib/hcpScript.mjs's interface): the lab emulator's installed OpenVTI Keyring Dev build,
+ * The HCP demo script's Android driver (lib/hcpScript.mjs's interface): the lab emulator's installed Keyring Dev build,
  * through Appium's UiAutomator2 and adb, the way e2e/run-agent-connect-pair.mjs drives the pairing: the e2e harness's
  * session and testIDs (e2e/lib/driver.js), the developer switches (e2e/lib/flows.js), and the emulator's fingerprint
  * at the system's prompt (lib/fingerprint.mjs). Nothing in the product is skipped: the number is typed, Approve asks for

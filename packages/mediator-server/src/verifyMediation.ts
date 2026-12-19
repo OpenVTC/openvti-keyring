@@ -11,7 +11,7 @@
 //
 //   yarn verify   → exits 0 when mediation is granted, 1 with a reason if not
 //
-// The recipient is configured the way OpenVTI Keyring's own agent is
+// The recipient is configured the way Keyring's own agent is
 // (`app/src/utils/bc-agent-modules.ts`): PickUpV2, an invitation URL, HTTP
 // outbound. If this passes, the MEDIATOR_URL that `yarn mediator` writes into
 // app/.env is a working value for the app.

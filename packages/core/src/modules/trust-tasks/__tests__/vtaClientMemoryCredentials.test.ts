@@ -128,7 +128,7 @@ describe('memoryPut', () => {
         payload: { contextId: MEMORY, key: KEY, value: '{"type":"keyring/credential-copy"}' },
       },
     ])
-    // OpenVTI Keyring's own write names no purpose (the brief, K23-a, "Decided here").
+    // Keyring's own write names no purpose (the brief, K23-a, "Decided here").
     expect(sent[0].payload).not.toHaveProperty('purpose')
     // control: a first write sends no expectedVersion at all, not an undefined one.
     expect(Object.keys(sent[0].payload)).toEqual(['contextId', 'key', 'value'])

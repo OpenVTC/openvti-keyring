@@ -30,7 +30,7 @@ Native's Hermes engine, and five upstream modules construct one at import time
 — so the package cannot be imported on a phone without the patch. The patch
 adds `src/cesr/utf8.ts` (feature-detect `fatal`; fall back to a lenient decode
 verified by re-encoding, which rejects the same inputs) and points the five
-sites at it. Same fix OpenVTI Keyring carried against 0.1.0 as a `.yarn/patches` entry;
+sites at it. Same fix Keyring carried against 0.1.0 as a `.yarn/patches` entry;
 it is a standing request to upstream.
 
 ## Rebuilding

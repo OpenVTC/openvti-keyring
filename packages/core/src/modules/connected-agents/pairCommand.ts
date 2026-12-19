@@ -6,7 +6,7 @@
  * first-time AI agents tab (`AgentListView`); the `SetupStepCommand` key goes with it.
  *
  * The plugin needs `--granter-did` for now: no VTA answer names the agent entry's granter yet (AC-36), and without it
- * the agent refuses OpenVTI Keyring's chat introduction. The granter is the key this phone manages the VTA with, the DID My
+ * the agent refuses Keyring's chat introduction. The granter is the key this phone manages the VTA with, the DID My
  * devices marks "This phone".
  *
  * @module connected-agents/pairCommand

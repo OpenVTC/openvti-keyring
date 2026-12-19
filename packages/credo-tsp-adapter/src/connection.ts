@@ -1,6 +1,6 @@
 /**
  * Opening a TSP envelope that arrived on a DIDComm connection — the receive
- * rule every OpenVTI Keyring party applies (the wallet's TspCarriage and the
+ * rule every Keyring party applies (the wallet's TspCarriage and the
  * witness-server), whichever DIDComm version delivered the envelope.
  *
  * - **Our identity** is the DID the envelope was sealed to among the

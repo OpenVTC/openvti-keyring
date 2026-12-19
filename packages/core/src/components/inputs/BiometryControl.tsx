@@ -28,7 +28,7 @@ import { confirmBiometricKeychainAccess } from '../../services/keychain'
 const BIOMETRY_PERMISSION = PERMISSIONS.IOS.FACE_ID
 
 /**
- * Whether the phone has Face ID but OpenVTI Keyring is not allowed to use it. react-native-permissions reads BLOCKED exactly
+ * Whether the phone has Face ID but Keyring is not allowed to use it. react-native-permissions reads BLOCKED exactly
  * then: the device reports Face ID as its biometry, and evaluating it fails with "biometry not available" (the app's
  * permission is off). A phone with no Face ID, or none enrolled, reads UNAVAILABLE. iOS only: Android has no
  * per-app biometrics permission. Read only when biometrics read as unavailable, to explain why.
@@ -59,7 +59,7 @@ const BiometryControl: React.FC<BiometryControlProps> = ({
   const { t } = useTranslation()
   const { isBiometricsActive } = useAuth()
   const [biometryAvailable, setBiometryAvailable] = useState(false)
-  // The phone has Face ID, but OpenVTI Keyring is not allowed to use it (iOS Settings › OpenVTI Keyring › Face ID is off). Without
+  // The phone has Face ID, but Keyring is not allowed to use it (iOS Settings › Keyring › Face ID is off). Without
   // this the screen said biometrics were not set up on the device, which sent people to the wrong setting (IN-550).
   const [faceIdNotAllowed, setFaceIdNotAllowed] = useState(false)
   // action: the popup's button. The "allow Face ID" popups are iOS-only and name iOS's Settings app; the "set up

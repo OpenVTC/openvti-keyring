@@ -1,4 +1,4 @@
-// Seat an OpenVTI Keyring as a hidden vetter of the hv community (keyring-hv-lab1), once per vetter phone. The phone is linked
+// Seat a Keyring as a hidden vetter of the hv community (keyring-hv-lab1), once per vetter phone. The phone is linked
 // first to a FRESH runner agent that has never been on the hv community (run-vta-link.js, the gate's own grant), and
 // unlocked. Then, through the app and the harness admin credential (community-admin there; no passkey):
 //   hvk-vetter-asked     the phone asks to join by the review way (JoinAsk) and the request is sent
@@ -6,7 +6,7 @@
 //   hvk-vetter-granted   the harness admin grants that member a vetter credential
 //   hvk-vetter-enrolled  the phone's vetter desk opens, and the community's own count of hidden vetters enrolled
 //                        under the live label grows by one (vtc/vetting/hidden/show); the app enrols by itself once it
-//                        holds the grant and reads the published parameters (OpenVTI Keyring 261: tokens on the community's ticks)
+//                        holds the grant and reads the published parameters (Keyring 261: tokens on the community's ticks)
 //
 //   node e2e/openvtc/seat-hv-keyring-vetter.mjs --platform ios --udid <sim> --device-name "iPhone 17 HV Vetter" \
 //     --wda-port 8132 --mjpeg-port 9132 --community-did <did> --vtc-base <https://…/v1> --admin-credential <json> \

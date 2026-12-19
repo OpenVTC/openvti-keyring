@@ -1,5 +1,5 @@
 /**
- * A Guardian card from a state office, opened from its link (a scan of the office's QR, or "Open in OpenVTI Keyring" on the
+ * A Guardian card from a state office, opened from its link (a scan of the office's QR, or "Open in Keyring" on the
  * pickup page). It checks the card first and keeps nothing until the person taps Keep; Keep checks it again, so what is
  * kept is what was checked at that moment (sedi/holder/receiveGuardianCard).
  *

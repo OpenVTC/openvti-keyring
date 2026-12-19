@@ -176,7 +176,7 @@ describe('Scan Screen', () => {
 })
 
 /**
- * An OpenVTI Keyring link that cannot be used says why as the headline. The reason was
+ * A Keyring link that cannot be used says why as the headline. The reason was
  * wrapped twice on its way here and never reached a person — not even "This
  * link has expired".
  */

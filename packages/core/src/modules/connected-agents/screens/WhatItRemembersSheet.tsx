@@ -37,7 +37,7 @@ const nameKey = (name: string) => name.normalize('NFC').trim().replace(/\s+/g, '
 const contextIsPersona = (context: string, persona: string) => nameKey(context) === nameKey(persona)
 
 // Canvas frame 36, drawn at 2x like the other agent sheets: 16 pt sides, a 22 pt title, a 17 pt body, the memories in
-// a bordered card, a grey note, and two full-width 52 pt buttons, "Done" filled in OpenVTI Keyring's purple and "Connect
+// a bordered card, a grey note, and two full-width 52 pt buttons, "Done" filled in Keyring's purple and "Connect
 // another agent" outlined.
 const styles = StyleSheet.create({
   sheet: { gap: 16, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 16 },

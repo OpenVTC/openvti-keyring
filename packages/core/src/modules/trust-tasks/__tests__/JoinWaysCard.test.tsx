@@ -48,7 +48,7 @@ const show = (offer: JoinAsks) => {
   )
 }
 const id = (key: string) => testIdWithKey(key)
-/** The card with the ways OpenVTI Keyring can't use yet opened, as "See them" does. */
+/** The card with the ways Keyring can't use yet opened, as "See them" does. */
 const showAll = (offer: JoinAsks) => {
   const tree = show(offer)
   const toggle = tree.queryByTestId(testIdWithKey('JoinWaysOthersToggle'))
@@ -57,7 +57,7 @@ const showAll = (offer: JoinAsks) => {
 }
 
 // Alberto, 238: only the ways this person can use, each with what it needs
-// and what follows; the ones OpenVTI Keyring can't use yet are one quiet line, the
+// and what follows; the ones Keyring can't use yet are one quiet line, the
 // ways themselves behind "See them". No "more than one way in", no "You can
 // use this one now": the list and its buttons say so.
 test('the three defaults: the ways this phone can use, and one line for the rest', () => {
@@ -69,7 +69,7 @@ test('the three defaults: the ways this phone can use, and one line for the rest
   // A way that asks nothing is named by what the person does (276.10, option B).
   expect(tree.getByTestId(id('JoinWay_review'))).toHaveTextContent(/Join\.Ways\.ButtonAsk/)
   expect(tree.getByTestId(id('JoinWayFollows_review'))).toHaveTextContent('Join.Ways.FollowsReview')
-  // The credential way: OpenVTI Keyring can't present one yet, so it is behind the line.
+  // The credential way: Keyring can't present one yet, so it is behind the line.
   expect(tree.queryByTestId(id('JoinWay_member-credential'))).toBeNull()
   expect(tree.getByTestId(id('JoinWaysOthers'))).toHaveTextContent('Join.Ways.OthersNotYet')
   fireEvent.press(tree.getByTestId(id('JoinWaysOthersToggle')))
@@ -92,7 +92,7 @@ test('nothing this phone can meet: says what is missing', () => {
   const tree = showAll({ wire: '0.3', accepting: true, ways: defaults.ways.slice(0, 2) })
   const missing = tree.getByTestId(id('JoinWaysMissing'))
   expect(missing).toHaveTextContent(/Join\.Ways\.MissingInvitation/)
-  // The credential way says on its own row that OpenVTI Keyring cannot present one yet.
+  // The credential way says on its own row that Keyring cannot present one yet.
   expect(tree.getByTestId(id('JoinWay_member-credential'))).toHaveTextContent(/Join\.Ways\.CredentialNotYet/)
   expect(tree.queryByTestId(id('JoinWaySuggested'))).toBeNull()
 })

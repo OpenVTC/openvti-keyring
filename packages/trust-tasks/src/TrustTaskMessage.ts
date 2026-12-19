@@ -4,7 +4,7 @@
  * The DIDComm v1 carriage for a Trust Task document, per
  * `bindings/didcomm-v1/0.2` §2: the binding's own message `@type` with the
  * document riding a `~attach` entry under the reserved id `trust-task`.
- * Adopted upstream from OpenVTI Keyring's own carrier measurement (binding 0.2 §2.1);
+ * Adopted upstream from Keyring's own carrier measurement (binding 0.2 §2.1);
  * proven against Credo 0.6.3 in reference rungs ref-06v1c/ref-06x.
  *
  * @module trust-tasks/messages/TrustTaskMessage
@@ -38,7 +38,7 @@ export interface TrustTaskMessageOptions {
 /**
  * RFC 0008 thread-id shape: `[-_./a-zA-Z0-9]{8,64}`. A correlator that cannot
  * satisfy it is omitted from `~thread`, never rewritten (binding §4, the omit
- * rule adopted from OpenVTI Keyring's #208).
+ * rule adopted from Keyring's #208).
  */
 export function isTransportRepresentable(value: string): boolean {
   return value.length >= 8 && value.length <= 64 && /^[-_./a-zA-Z0-9]+$/.test(value)

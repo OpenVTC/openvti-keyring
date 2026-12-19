@@ -1,13 +1,13 @@
 /**
- * Every Trust Task family OpenVTI Keyring knows at more than one version is sent at a version picked from what the other
- * side serves, or by stepping down from the newest OpenVTI Keyring knows: never one version written at the call site. The
+ * Every Trust Task family Keyring knows at more than one version is sent at a version picked from what the other
+ * side serves, or by stepping down from the newest Keyring knows: never one version written at the call site. The
  * sign-in port sent `device/heartbeat/0.2` alone, an agent from vta-service 0.67 serves only 0.3, and every sign-in
  * on one ended at "the agent needs an update" before its grant was sent (IN-390, #823). This finds the next one.
  *
  * Deliberately dumb, and loud:
  * - A construct that picks a version carries `@versionLadder` in its doc comment, naming the families it ladders
  *   (`@versionLadder rooms/keys/act`) or none for every family in it. A function, method, const or member may.
- * - In one, a list holding two or more versions of a family runs newest first from the newest version OpenVTI Keyring
+ * - In one, a list holding two or more versions of a family runs newest first from the newest version Keyring
  *   knows, and the construct names that version somewhere.
  * - Outside one, a version of such a family passed as an argument, or as a document's `type`, carries
  *   `// version-pinned: <reason>` on its line or a comment line just above: the other side serves that one version only. A
@@ -45,7 +45,7 @@ const COVERAGE = 'versionCoverage'
 
 /**
  * The families the 276.11 fixes ladder, and the file each one's ladder is in: held whatever else changes, so a
- * resolution that quietly finds nothing fails here rather than passing everything. `null`: OpenVTI Keyring knows one version
+ * resolution that quietly finds nothing fails here rather than passing everything. `null`: Keyring knows one version
  * (`device/register/0.2`, all an agent serves from 04a96cd9); a second makes it a family held like the rest.
  */
 const FLOOR: Record<string, string | null> = {

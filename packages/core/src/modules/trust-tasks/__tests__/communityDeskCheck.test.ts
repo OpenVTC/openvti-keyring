@@ -4,7 +4,7 @@
  * #697). It carries none of the vetter-only members — identityCommitment,
  * cardDigestMultibase, declaredRelationship: all three or none (the schema's
  * dependentRequired) — and cites the request in which the community recorded
- * the check, not a vetting session. It is not a vetter's statement: OpenVTI Keyring
+ * the check, not a vetting session. It is not a vetter's statement: Keyring
  * keeps it as evidence, as it keeps a community's other cards, and never runs
  * the vetter's checks on it.
  *

@@ -57,7 +57,7 @@ export type CreateMemoryResult =
 export type AgentConnectionState = 'pairing' | 'active' | 'expired' | 'revoking' | 'revoked' | 'notFinished'
 
 /**
- * What OpenVTI Keyring keeps per agent (§3.11), as a Credo generic record. Members of §3.11 that later steps own (the chat's
+ * What Keyring keeps per agent (§3.11), as a Credo generic record. Members of §3.11 that later steps own (the chat's
  * `chatDid` and `chatConnectionId`, the VDC pair, `rooms`, `answersOthers`) are optional here and filled by them.
  * No private key of the agent is ever held.
  */
@@ -160,7 +160,7 @@ export type AgentConnection = {
   /**
    * What the agent last said it runs on: the `host` member of its heartbeat at 1.1 (`hostClaim.ts`). Display only, its
    * own claim, never used to decide anything. `chat/control.ts` stores it cleaned (`readHostClaim`) from a heartbeat at
-   * 1.1, and a newer heartbeat without a usable `host` (at 1.0 or 1.1) clears it. OpenVTI Keyring cleans it again when it is
+   * 1.1, and a newer heartbeat without a usable `host` (at 1.0 or 1.1) clears it. Keyring cleans it again when it is
    * drawn, so whatever a record holds is read through `readHostClaim`.
    */
   hostClaim?: HostClaim

@@ -2,7 +2,7 @@
  * IN-259: a new persona was minted in the agent's FIRST context, whatever it
  * was. A tester's agent listed "did-git-sign" first, so a community identity
  * landed beside their git-signing key. New personas go in a context named for
- * OpenVTI Keyring if there is one, else the agent's default ("vta"); a persona already
+ * Keyring if there is one, else the agent's default ("vta"); a persona already
  * recorded stays where it is. The phone makes no context itself: contexts/create
  * is an offered task it never sends (approvalRules.test.ts holds that).
  */

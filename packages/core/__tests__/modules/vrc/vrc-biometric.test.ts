@@ -421,7 +421,7 @@ describe('VRC Biometric Confirmation', () => {
   })
 
   describe('requestBiometricConfirmationWithUI', () => {
-    // IN-452: with Biometric Unlock off in OpenVTI Keyring the app has removed the key Face ID would open.
+    // IN-452: with Biometric Unlock off in Keyring the app has removed the key Face ID would open.
     it.each([
       ['Biometric Unlock off in OpenVTI Keyring', { useBiometry: false }, 'keyringPin'],
       ['Biometric Unlock on', { useBiometry: true }, 'biometric'],
@@ -460,7 +460,7 @@ describe('VRC Biometric Confirmation', () => {
       expect(lines).not.toContain(connectionId)
     })
 
-    // A phone with no biometrics set up used to go ahead with no confirm at all: it asks for the OpenVTI Keyring PIN now.
+    // A phone with no biometrics set up used to go ahead with no confirm at all: it asks for the Keyring PIN now.
     it('a phone with no biometrics set up still confirms, with the OpenVTI Keyring PIN', async () => {
       mockIsBiometricsActive.mockResolvedValue(false)
       mockFetchPreferences.mockResolvedValue({ useBiometry: true })

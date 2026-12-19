@@ -5,7 +5,7 @@
  * required before the shared-connect switch is turned on for anyone). Before it, a proof naming
  * `<issuer>#does-not-exist` matched no key, fell back to the issuer's first signing key, and verified: the sender
  * chose that outcome. The credentials here are signed by the independent spec fixture (its own eddsa-jcs-2022),
- * not by OpenVTI Keyring, and the issuer's did:peer:0 is resolved by a real agent.
+ * not by Keyring, and the issuer's did:peer:0 is resolved by a real agent.
  */
 import '../../helpers/realAskar'
 

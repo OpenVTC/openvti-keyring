@@ -12,7 +12,7 @@ export const MEDIATOR_REGISTRY: Readonly<Record<string, string>> = {
 
 export type MediatorReading =
   | { kind: 'host'; host: string }
-  /** "This code uses a mediator your OpenVTI Keyring doesn't know. Update OpenVTI Keyring." No claim is sent. */
+  /** "This code uses a mediator your Keyring doesn't know. Update Keyring." No claim is sent. */
   | { kind: 'unknownId' }
   /** "This code can't be read." No claim is sent. */
   | { kind: 'malformed' }

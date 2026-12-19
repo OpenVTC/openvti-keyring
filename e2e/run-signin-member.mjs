@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * A member signs in to a community website with OpenVTI Keyring (auth/oob), end to end. The phone (Android emulator on the
- * dedicated Signin_API_33 AVD: device PIN plus an enrolled fingerprint, since OpenVTI Keyring's UV key is biometric-only) is
+ * A member signs in to a community website with Keyring (auth/oob), end to end. The phone (Android emulator on the
+ * dedicated Signin_API_33 AVD: device PIN plus an enrolled fingerprint, since Keyring's UV key is biometric-only) is
  * linked to an agent already (the leg runs run-vta-link.js first). This driver:
  *   1. joins the community by its review way, and the harness admin approves (the community lists the phone);
  *   2. plays the community's member portal (openvtc/signinPortal.js): auth/oob/request, then the trigger link the
@@ -189,7 +189,7 @@ try {
     return { ok: fits && read, detail: `"${words.slice(0, 120)}" · x ${x}, width ${width} of ${win.width}` };
   });
 
-  // 4. Approve with the fingerprint: OpenVTI Keyring's UV key prompts for biometrics.
+  // 4. Approve with the fingerprint: Keyring's UV key prompts for biometrics.
   await tapBelow(d, "SignInApprove");
   let touched = 0;
   for (const until = Date.now() + 30000; Date.now() < until; await sleep(1000)) {

@@ -1,11 +1,11 @@
 // node --test scripts/ci/link-schemes.test.mjs
 //
-// The link schemes OpenVTI Keyring tells each phone it opens, so that a link tapped outside the app is handed to it. They are
+// The link schemes Keyring tells each phone it opens, so that a link tapped outside the app is handed to it. They are
 // registered twice, by hand: in the iOS Info.plist (CFBundleURLSchemes) and in the Android manifest (the VIEW
-// intent-filter's <data android:scheme>). A scheme in one and not the other opens OpenVTI Keyring on half the phones, and
+// intent-filter's <data android:scheme>). A scheme in one and not the other opens Keyring on half the phones, and
 // nothing says so until someone taps the link. Both lists are held to the same set here.
 //
-// A scheme is only the hand-over: what OpenVTI Keyring does with the link is in bifold (routeKeyringAgentLink).
+// A scheme is only the hand-over: what Keyring does with the link is in bifold (routeKeyringAgentLink).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -22,7 +22,7 @@ const iosSchemes = () =>
     .flatMap(([, list]) => [...list.matchAll(/<string>([^<]+)<\/string>/g)].map(([, scheme]) => scheme))
     .sort();
 
-/** The body of each intent-filter: what OpenVTI Keyring opens. The <queries> block, what it asks about, is not read. */
+/** The body of each intent-filter: what Keyring opens. The <queries> block, what it asks about, is not read. */
 const filters = () => [...manifest.matchAll(/<intent-filter[^>]*>([\s\S]*?)<\/intent-filter>/g)].map(([, body]) => body);
 const dataOf = (body) => [...body.matchAll(/<data\s+([^>]*?)\/>/g)].map(([, attributes]) => attributes);
 

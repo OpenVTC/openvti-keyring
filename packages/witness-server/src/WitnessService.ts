@@ -2285,7 +2285,7 @@ export class WitnessService {
           domain: sessionData.domain,
           // Credo 0.7's holder-must-authenticate-subject check cannot hold for a
           // VRC (the presenter is its issuer); party checks happen below. Option
-          // from OpenVTI Keyring's core patch (W3cJsonLdCredentialService).
+          // from Keyring's core patch (W3cJsonLdCredentialService).
           verifyCredentialSubjectAuthentication: false,
         } as any)
 

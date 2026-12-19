@@ -56,7 +56,7 @@ const OUTCOME_WORDS: Record<Exclude<MemoryItemSaveOutcome, 'saved'>, string> = {
 }
 
 // As "Add to my profile?" (canvas frame 51's field, frame 23's sheet): 16 pt sides, a 22 pt title, a 17 pt body, and
-// two full-width 52 pt buttons; the save filled in OpenVTI Keyring's purple, the delete in the danger red.
+// two full-width 52 pt buttons; the save filled in Keyring's purple, the delete in the danger red.
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   sheet: { gap: 16, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 16 },

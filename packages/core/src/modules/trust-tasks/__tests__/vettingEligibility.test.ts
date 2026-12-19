@@ -2,20 +2,20 @@
  * The vetter's eligibility presentation, both seats, as the spec and the VTI
  * SDK make and judge it.
  *
- * Measured 2026-09-25: an openvtc applicant refused an OpenVTI Keyring vetter's
+ * Measured 2026-09-25: an openvtc applicant refused a Keyring vetter's
  * acceptance — "vetter eligibility presentation did not verify … nonce does
  * not match", and the response "breaks its published schema: \"authentication\"
- * was expected". OpenVTI Keyring's vetter bound the presentation to its own desk uuid
+ * was expected". Keyring's vetter bound the presentation to its own desk uuid
  * and signed it for assertionMethod; the spec binds it to the request
  * document's `id` and the applicant's `joinDid`, signed for authentication
  * (dtgwg-trust-tasks-tf specs/vetting/request/0.1/spec.md:105-113,
- * payload.schema.json:216-220). OpenVTI Keyring's applicant demanded assertionMethod,
+ * payload.schema.json:216-220). Keyring's applicant demanded assertionMethod,
  * so it refused every spec-correct presentation in turn.
  *
  * Everything here is really signed: did:key signers, eddsa-jcs-2022 through
  * the shipping signDocumentProof. The upstream vector
  * (fixtures/vti-upstream-eligibility.json) was signed by vta-sdk
- * build_eligibility_vp — never by OpenVTI Keyring's code — and is judged by OpenVTI Keyring's
+ * build_eligibility_vp — never by Keyring's code — and is judged by Keyring's
  * applicant: the two-way check.
  */
 const sent: { to: string; type: string; body: Record<string, unknown>; options?: unknown }[] = []
@@ -276,7 +276,7 @@ describe("OpenVTI Keyring's vetter accepting a request", () => {
     // Threaded on the request document, as trust-tasks-rs respond_with does.
     expect(sent[0].body.threadId).toBe(REQUEST_DOC_ID)
 
-    // …and OpenVTI Keyring's own applicant takes it as eligible.
+    // …and Keyring's own applicant takes it as eligible.
     const { deliver, request } = applicant({ now: realNow() })
     await deliver({ requestId: payload.requestId, eligibilityVp: vp })
     expect(request()).toMatchObject({ status: 'accepted', eligibilityOk: true })
@@ -483,7 +483,7 @@ describe("OpenVTI Keyring's applicant judging an eligibility presentation", () =
 })
 
 // ---------------------------------------------------------------------------
-// The upstream vector: built by vta-sdk build_eligibility_vp, judged by OpenVTI Keyring
+// The upstream vector: built by vta-sdk build_eligibility_vp, judged by Keyring
 // ---------------------------------------------------------------------------
 
 describe('an eligibility presentation signed by the VTI SDK', () => {

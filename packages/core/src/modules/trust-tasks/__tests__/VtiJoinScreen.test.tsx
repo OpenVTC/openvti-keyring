@@ -121,7 +121,7 @@ describe('I want to join a community', () => {
   }
 
   // A community's code can arrive before any agent is linked — the phone's
-  // camera opens OpenVTI Keyring on it. Join says what is missing and offers the way.
+  // camera opens Keyring on it. Join says what is missing and offers the way.
   it('with no agent linked: says so and offers to link one, as "I was invited" does', async () => {
     const controller = vtaAgent as unknown as Setter
     controller.set({ link: { kind: 'notLinked' } })

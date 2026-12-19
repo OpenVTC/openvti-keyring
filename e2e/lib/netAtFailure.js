@@ -1,7 +1,7 @@
 /**
  * What the network looked like at the moment a link run failed (11-08, the coordinator after 02's trace).
  *
- * "OpenVTI Keyring couldn't reach its message service" fires only when Credo's DIDComm start fails on the network to the
+ * "Keyring couldn't reach its message service" fires only when Credo's DIDComm start fails on the network to the
  * build's MEDIATOR_URL, our own credo-mediator. On 11-08 at 10:33–10:39Z (refused, the Mac mini, emulator-5572) and on
  * 11-07 at about 19:17Z (a smoke-android, the Mac mini, emulator-5570), that mediator logged no request at all. The
  * gate's pre-onboarding probe (lib.sh emu_net_ready) said "NOT reached" before the first one, and "reached" 3 s in

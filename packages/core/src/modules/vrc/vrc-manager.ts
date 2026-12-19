@@ -351,7 +351,7 @@ export async function buildVrcCredential(
   // DataIntegrityProof terms, nothing is appended during signing —
   // docs/CRYPTO_SUITE_FOLLOWUP.md, Level 0 spike check 4).
   // An explicit profile (the shared-connect path) selects the shape by path,
-  // not by the RCE version a peer announced: peers outside OpenVTI Keyring never announce one.
+  // not by the RCE version a peer announced: peers outside Keyring never announce one.
   const useVc20 = profile ? profile.vc20 : await counterpartySpeaksVc20(agent, counterpartyRelationshipDid)
   const useDi = profile ? profile.dataIntegrity : useVc20
 

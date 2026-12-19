@@ -88,7 +88,7 @@ describe('the trading-card demo profile', () => {
   })
 
   it('still draws a card when the running app has no bundle for the R-Card', async () => {
-    // A profile can be installed into an app whose OCA resolver is OpenVTI Keyring's
+    // A profile can be installed into an app whose OCA resolver is Keyring's
     // remote one. The card must degrade to its own colours rather than vanish.
     const container = buildContainer(false)
     const { findByText, getByText } = render(

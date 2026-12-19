@@ -142,7 +142,7 @@ export function buildWitnessCredentialJson(
     issuerDid,
     // VSC migration (plan §6 V4): `issuer` becomes a bare string in BOTH
     // shapes (both WD02 and WD 0.4.0 require a string; ref-07e found
-    // OpenVTI Keyring emitting `{id, name}` as a real divergence against
+    // Keyring emitting `{id, name}` as a real divergence against
     // `dtg-credentials` 0.7.0), which left no spec-conforming home for the
     // witness's display name on `issuer` itself. Restored as
     // `credentialSubject.witnessName` instead — a distinct term, hoisted as
@@ -204,7 +204,7 @@ export function buildWitnessCredentialJson(
     // only the profile's three members (event, sessionId, method);
     // hardwareAttestationIncluded/localityVerification/locality* become
     // siblings of witnessContext, inside credentialSubject, under the
-    // OpenVTI Keyring namespace @bifold/vrc-contexts already defines for them.
+    // Keyring namespace @bifold/vrc-contexts already defines for them.
     //
     // VSC is inherently a VC 2.0 / WD 0.4.0 concept, so this branch always
     // emits VC 2.0 form regardless of the observed VRC's version — there is

@@ -4,7 +4,7 @@
  * every name arrives as the words to draw, and nothing here resolves a DID or reads a record. The sheet's wiring (the
  * hook call, inside the sheet, only when `isAgentRoomsEnabled()`) is a follow-up once fb's logic part merges.
  *
- * - **own** (frame 14): the owner's own agent, from OpenVTI Keyring's local records: the mark, "Belongs to <owner>" from the
+ * - **own** (frame 14): the owner's own agent, from Keyring's local records: the mark, "Belongs to <owner>" from the
  *   VDC, "Mention it as", then "Answers other people".
  * - **verified** (frame 39): another member's agent with a verified delegation (§3.16 layer 2): the mark, the owner,
  *   the ✓ line, "Not a member of this community…", then its identity and its verified name, or "No verified name".
@@ -167,7 +167,7 @@ const OwnBody: React.FC<{
   // A repair (backlog 3 Section B, part T4): an own agent the owner has revoked, still found because fb's
   // `markOwnAgents` keeps marking its past posts as the owner's. It is still the owner's agent, so it is drawn as one,
   // with "Revoked" under the owner line, and without "Mention it as" or "Answers other people": a mention would reach
-  // nothing, and the setting no longer applies. "OpenVTI Keyring can't tell who this belongs to." would be false here.
+  // nothing, and the setting no longer applies. "Keyring can't tell who this belongs to." would be false here.
   const revoked = identity.revoked === true
   return (
     <View style={styles.body}>
@@ -250,7 +250,7 @@ const VerifiedBody: React.FC<{ identity: Extract<AgentIdentityShown, { kind: 've
 
 const UnverifiedBody: React.FC<{ identity: Extract<AgentIdentityShown, { kind: 'unverified' }> }> = ({ identity }) => {
   const { t } = useTranslation()
-  // No mark and no robot (PLAN:861): with no proof, OpenVTI Keyring can't even say this is an agent.
+  // No mark and no robot (PLAN:861): with no proof, Keyring can't even say this is an agent.
   return (
     <View style={styles.body}>
       <View style={styles.head}>

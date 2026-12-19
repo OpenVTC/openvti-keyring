@@ -1,6 +1,6 @@
 /**
  * A rooms feature that is on its way: the feature's icon, its name, one line on what it will do, and a "Coming soon"
- * badge shaped as the tier badge is. It shows only for a status that says the feature is coming (OpenVTI Keyring has not built
+ * badge shaped as the tier badge is. It shows only for a status that says the feature is coming (Keyring has not built
  * it, or nothing upstream serves it yet); for any other status it shows nothing, and the screen keeps its plain line
  * ("Your agent needs an update", "You can't post here"), since nothing is on its way there. When a feature ships,
  * its status turns available and the card stops showing: nothing to remove.

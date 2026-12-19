@@ -1,7 +1,7 @@
 /**
  * What a request card says about who asks and what for (Alberto's approval
  * loop on al-signer, 10-06: "Someone asks your agent to run
- * vta/contexts/create/1.0", and "OpenVTI Keyring couldn't tell what this would do").
+ * vta/contexts/create/1.0", and "Keyring couldn't tell what this would do").
  */
 import { fireEvent, render, within } from '@testing-library/react-native'
 import i18n from 'i18next'
@@ -57,7 +57,7 @@ describe('the words', () => {
     expect(taskWords(`${SPEC}did-management/did/publish/0.1`, t)).toBe('add to its identities (DIDs)')
     expect(taskWords(`${SPEC}vta/seeds/rotate/1.0`, t)).toBe('change its key seeds')
     expect(taskWords(`${SPEC}persona/attribute/delete/0.1`, t)).toBe('remove from your identity details')
-    // A word OpenVTI Keyring does not know for the action: no guess.
+    // A word Keyring does not know for the action: no guess.
     expect(taskWords(`${SPEC}keys/frobnicate/0.1`, t)).toBeUndefined()
   })
 

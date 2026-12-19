@@ -62,7 +62,7 @@ describe('opening a room file', () => {
   it.each(vectors.cases.map((c) => [c.plaintextLength, c.padding, c] as const))(
     "opens upstream's %i-byte case (padding %s)",
     (length, _padding, vector) => {
-      // OpenVTI Keyring seals no padding, so the padded case is its plaintext zero-padded to the sealed length.
+      // Keyring seals no padding, so the padded case is its plaintext zero-padded to the sealed length.
       const sealedLength = vector.blobManifest.size - 16 * vector.blobManifest.chunks.chunkCount
       const padded = new Uint8Array(sealedLength)
       padded.set(plaintextOf(length))

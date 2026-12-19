@@ -64,7 +64,7 @@ const ApprovalResultView: React.FC<ApprovalResultViewProps> = ({ result, communi
   const words = useApprovalCopy()
   const { t } = useTranslation()
   const { title, lines } = wordsOf(result, words, communityName)
-  // OpenVTI Keyring couldn't read the links: trying again is the way on, as for a refusal that says to.
+  // Keyring couldn't read the links: trying again is the way on, as for a refusal that says to.
   const next: NextStep | undefined =
     result.kind === 'refused' ? result.next : result.kind === 'linksUnread' ? 'tryAgain' : undefined
   const nextTitle =

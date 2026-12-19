@@ -257,7 +257,7 @@ const expectPage = (
 ) => expect(tree.getByTestId(testIdWithKey(pageIdOf(kind, personId)))).toBeTruthy()
 
 /**
- * Row E (Alberto, 11-16): an approver's state card shows one line until Details opens what OpenVTI Keyring checked. Rows that
+ * Row E (Alberto, 11-16): an approver's state card shows one line until Details opens what Keyring checked. Rows that
  * read the checks open it first; with no card, or the state-verified switch off, there is nothing to open.
  */
 const openDetails = async (tree: { queryByTestId: (testId: string) => unknown }, did: string = JORDAN) => {

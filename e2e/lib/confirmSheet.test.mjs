@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { answerConfirmSheet } from "./confirmSheet.js";
 
 // From bifold #937 on, the confirm sheet a signing act asks shows on every emulator and simulator (no biometrics
-// there), and Confirm opens an OpenVTI Keyring PIN entry. Before, the confirm was skipped there and this helper never saw
+// there), and Confirm opens a Keyring PIN entry. Before, the confirm was skipped there and this helper never saw
 // the sheet; a sheet it does not fill stalls the leg (join, invitation, vetting).
 
 /** The sheet as the app shows it: Confirm and Cancel. */
