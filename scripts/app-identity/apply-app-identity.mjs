@@ -8,7 +8,13 @@
 //
 //   node scripts/app-identity/apply-app-identity.mjs                      → no config: changes nothing, exit 0
 //   node scripts/app-identity/apply-app-identity.mjs --config <file.json> → applies it; exit 1 and NOTHING written if any
-//                                                                    part cannot be applied
+//                                                                    part cannot be applied, with one exception: the
+//                                                                    brand apply step (scripts/brand/apply.mjs) runs
+//                                                                    after the writes, so if it refuses there (a check
+//                                                                    the plan could not make first, such as a pack
+//                                                                    file gone missing), the edited pack and signing
+//                                                                    files stay written and the iOS copies are not
+//                                                                    refreshed; it says so, and exits 1
 //     [--root <dir>]   the checkout to rewrite (default: this repository)
 //     [--dry-run]      say what would change, write nothing
 //   APP_IDENTITY_CONFIG=<file.json> is read when --config is absent.
@@ -383,8 +389,11 @@ export const planIdentity = ({ root, config, configDir }) => {
     if (files.length === 0) fail(`"android.res": ${from} is empty`)
     for (const rel of files) {
       // The pack's res/ holds the icons and colours; src/main/res the rest. A file replaces the one it names.
-      const to = [`${pack.res}/${rel}`, `${FILES.res}/${rel}`].find((candidate) => fs.existsSync(path.join(root, candidate)))
-      if (!to) fail(`"android.res": ${rel} replaces nothing (no ${pack.res}/${rel} or ${FILES.res}/${rel})`)
+      const found = [`${pack.res}/${rel}`, `${FILES.res}/${rel}`].filter((candidate) => fs.existsSync(path.join(root, candidate)))
+      if (found.length === 0) fail(`"android.res": ${rel} replaces nothing (no ${pack.res}/${rel} or ${FILES.res}/${rel})`)
+      // A values file both hold (strings.xml) has different keys in each: replacing either is a guess.
+      if (found.length > 1) fail(`"android.res": ${rel} is in both ${pack.res} and ${FILES.res}, so which one it replaces is unclear`)
+      const [to] = found
       copies.push({ from: path.join(from, rel), to })
     }
     notes.push(`${pack.res} and ${FILES.res}: ${files.length} files replaced`)

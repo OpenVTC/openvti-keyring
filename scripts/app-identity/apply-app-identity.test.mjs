@@ -227,18 +227,22 @@ test('one part that cannot be applied stops everything, and nothing is written',
   }
 })
 
-test("a res file that replaces nothing is refused; one replaces the pack's file or src/main/res's, where it is", (t) => {
+test("a res file that replaces nothing is refused, so is one both res folders hold; one replaces the file where it is", (t) => {
   const fx = fixture(t)
   fs.writeFileSync(path.join(fx.inputs, 'res', 'mipmap-hdpi', 'ic_typo.webp'), 'x')
   assert.throws(() => planIdentity({ root: fx.root, config: { android: { res: 'res' } }, configDir: fx.inputs }), /ic_typo\.webp replaces nothing/)
   fs.rmSync(path.join(fx.inputs, 'res', 'mipmap-hdpi', 'ic_typo.webp'))
-  // The icons are the pack's; strings.xml is src/main/res's. (The app name is the pack's display name, not a
-  // strings.xml entry, so no res file can overwrite an edit this script makes.)
+  // strings.xml is in the pack's res/ (the product's words) and in src/main/res (the rest): which one is meant is unclear.
   fs.mkdirSync(path.join(fx.inputs, 'res', 'values'))
   fs.writeFileSync(path.join(fx.inputs, 'res', 'values', 'strings.xml'), '<resources/>')
+  assert.throws(() => planIdentity({ root: fx.root, config: { android: { res: 'res' } }, configDir: fx.inputs }), /values\/strings\.xml is in both/)
+  fs.rmSync(path.join(fx.inputs, 'res', 'values'), { recursive: true })
+  // The icons are the pack's; network_security_config.xml is src/main/res's alone.
+  fs.mkdirSync(path.join(fx.inputs, 'res', 'xml'))
+  fs.writeFileSync(path.join(fx.inputs, 'res', 'xml', 'network_security_config.xml'), '<network-security-config/>')
   const plan = planIdentity({ root: fx.root, config: { android: { appName: 'Example', res: 'res' } }, configDir: fx.inputs })
   const pack = packFiles(fx.root)
-  assert.deepEqual(plan.copies.map(({ to }) => to).sort(), [`${FILES.res}/values/strings.xml`, `${pack.res}/mipmap-hdpi/ic_launcher.webp`].sort())
+  assert.deepEqual(plan.copies.map(({ to }) => to).sort(), [`${FILES.res}/xml/network_security_config.xml`, `${pack.res}/mipmap-hdpi/ic_launcher.webp`].sort())
 })
 
 test('a file this script edits that has changed shape is named, not half-applied', (t) => {
