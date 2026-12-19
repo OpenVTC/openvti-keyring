@@ -84,7 +84,7 @@ describe('the words', () => {
     )
     // Never the task's URI in the sentence (10-06: "…to run vta/contexts/get/1.0").
     const unknown = requestLine({ requester: COMPUTER, taskType: `${SPEC}vta/something/new/0.1` }, context, t)
-    expect(unknown).toBe("al-mac asks your agent to do something OpenVTI Keyring can't describe yet.")
+    expect(unknown).toBe("al-mac asks your agent to do something {{appName}} can't describe yet.")
     expect(unknown).not.toMatch(/vta\//)
   })
 
@@ -135,7 +135,7 @@ describe('a memory access request', () => {
 
   it('CONTROL: with no name to read, it is said as any other request', () => {
     expect(requestLine(hcpApproval({ effects: [] }), context, t)).toBe(
-      "A computer or other app asks your agent to do something OpenVTI Keyring can't describe yet."
+      "A computer or other app asks your agent to do something {{appName}} can't describe yet."
     )
   })
 

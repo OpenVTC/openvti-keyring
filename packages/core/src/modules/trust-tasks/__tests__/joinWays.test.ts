@@ -514,7 +514,7 @@ describe('vetting this version cannot do', () => {
       }
     }
     expect((enCopy as unknown as { Join: { Ways: Record<string, string> } }).Join.Ways.PrivateVetting).toMatch(
-      /this version of OpenVTI Keyring doesn't support yet/
+      /this version of \{\{appName\}\} doesn't support yet/
     )
   })
 })

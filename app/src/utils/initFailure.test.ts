@@ -88,7 +88,7 @@ describe('what the start-up error card says', () => {
     const t = (key: string) =>
       key.split('.').reduce<unknown>((at, part) => (at as Record<string, unknown>)[part], enWords) as string
     expect(initFailureShown(initFailureWords(didcommTimedOut()), t)).toBe(
-      "OpenVTI Keyring couldn't reach its message service. Your wallet and everything in it are fine. The service that carries OpenVTI Keyring's messages didn't answer. Check that this phone is online, then try again. If it is, the service may be down for a while."
+      "{{appName}} couldn't reach its message service. Your wallet and everything in it are fine. The service that carries {{appName}}'s messages didn't answer. Check that this phone is online, then try again. If it is, the service may be down for a while."
     )
     expect(initFailureShown(initFailureWords(new Error('boom')), t)).toBe(
       'Oops! Something went wrong. The app has encountered a problem. Try restarting the app.'

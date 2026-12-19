@@ -15,6 +15,7 @@ import path from 'path'
 import React from 'react'
 
 import { BasicAppContext } from '../../../../__tests__/helpers/app'
+import { defaultVariables } from '../../../localization'
 import en from '../../../localization/en/en.json'
 import fr from '../../../localization/fr/fr.json'
 import ptBr from '../../../localization/pt-br/pt-br.json'
@@ -152,13 +153,16 @@ describe("every t() call in core's src that leaves a {{…}} unfilled", () => {
     })
   }
 
+  /** Whether a string has a placeholder the app's init does not fill: {{appName}} is filled by defaultVariables. */
+  const unfilledIn = (s: string) => [...s.matchAll(/\{\{\s*([\w.]+)/g)].some(([, name]) => !(name in defaultVariables))
+
   /** Every one-argument call whose English has a placeholder, as { file (relative to src), line, key }. */
   const unfilledCalls = () =>
     sources(SRC).flatMap((file) =>
       oneArgCalls(fs.readFileSync(file, 'utf8')).flatMap(({ line, arg }) =>
         [...arg.matchAll(/'([A-Za-z][\w.]+)'/g)]
           .map((k) => k[1])
-          .filter((key) => /\{\{/.test(String(lookup(key) ?? '')))
+          .filter((key) => unfilledIn(String(lookup(key) ?? '')))
           .map((key) => ({ file: path.relative(SRC, file), line, key }))
       )
     )

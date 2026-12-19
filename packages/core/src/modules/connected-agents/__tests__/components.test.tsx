@@ -107,6 +107,12 @@ describe('ConnectedAgents words', () => {
   // settled one). Derived, not kept by hand, so the list cannot drift from the plan in either direction.
   const PLAN = readFileSync(path.resolve(__dirname, '../../../../../../docs/plans/agent-connect-plan.md'), 'utf8')
   const SECTION_6 = PLAN.slice(PLAN.indexOf('\n## 6. UX'), PLAN.indexOf('\n## 7. Steps'))
+  // The plan quotes the words as this product reads them: {{appName}} is the active brand pack's name there, read from
+  // disk (jest's @keyring/brand is the tests' pack, which the plan never names).
+  const BRANDS = path.resolve(__dirname, '../../../../../../brands')
+  const ACTIVE = JSON.parse(readFileSync(path.join(BRANDS, 'active.json'), 'utf8')).brand
+  const PRODUCT = JSON.parse(readFileSync(path.join(BRANDS, ACTIVE, 'brand.json'), 'utf8')).identity.appName
+  const asProduct = (text: string) => text.split('{{appName}}').join(PRODUCT)
   const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   // "{{name}}" in a locale string is "<name>" (or "<n>", "<time>") in the plan's prose, and "{{name}}" itself in its
   // key list, which quotes the i18n strings as they are written.
@@ -125,7 +131,8 @@ describe('ConnectedAgents words', () => {
    * Quoted in `section` with the same words AND the same placeholder names in the same order (after the alias), so a
    * string whose plan line has "<time>" where it has "{{name}}" does not read as settled.
    */
-  const quotedIn = (section: string, text: string, alias: Readonly<Record<string, string>> = PLAN_NAME_ALIAS) => {
+  const quotedIn = (section: string, words: string, alias: Readonly<Record<string, string>> = PLAN_NAME_ALIAS) => {
+    const text = asProduct(words)
     const names = placeholderNames(text)
     const capture = text
       .split(/{{\s*\w+\s*}}/)
@@ -137,7 +144,7 @@ describe('ConnectedAgents words', () => {
     })
   }
   const quotedIn6 = (text: string) => quotedIn(SECTION_6, text)
-  const partOf6 = (text: string) => new RegExp(asPlan(text)).test(SECTION_6)
+  const partOf6 = (text: string) => new RegExp(asPlan(asProduct(text))).test(SECTION_6)
   // A plural's "_one" stands or falls with its "_other", which is the form the plan quotes.
   const settled = (key: string) => quotedIn6(EN[key.endsWith('_one') ? `${key.slice(0, -4)}_other` : key])
 
