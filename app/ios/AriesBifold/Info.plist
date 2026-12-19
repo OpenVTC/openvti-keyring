@@ -62,6 +62,8 @@
 	<false/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>KeyringURLScheme</key>
+	<string>$(BRAND_URL_SCHEME)</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>ca.bc.gov.id.servicescard</string>

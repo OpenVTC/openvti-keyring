@@ -8,7 +8,7 @@
 // A scheme is only the hand-over: what OpenVTI Keyring does with the link is in bifold (routeKeyringAgentLink).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -62,6 +62,28 @@ test("the product's scheme and link hosts are the brand pack's, not literals", (
   const slots = [...new Set([...rawManifest.matchAll(/\$\{brandLinkHost(\d+)\}/g)].map(([, n]) => Number(n)))].sort();
   assert.deepEqual(slots, brand.links.universalLinkHosts.map((_, i) => i + 1), 'one manifest slot per pack host');
   for (const host of brand.links.universalLinkHosts) assert.ok(!rawManifest.includes(`"${host}"`), `the manifest names ${host}`);
+});
+
+// A tapped push wake opens the app's own link (AppDelegate.mm). The scheme it writes must be the one Info.plist registers,
+// so it is read at run time from Info.plist's KeyringURLScheme, which the build fills in from the pack. A literal
+// "<scheme>://" in native code would open a link the app does not answer under a pack with another scheme.
+test("the iOS wake links take the pack's scheme from Info.plist, never a literal", () => {
+  const delegate = readFileSync(path.join(root, 'app/ios/AriesBifold/AppDelegate.mm'), 'utf8');
+  assert.match(rawPlist, /<key>KeyringURLScheme<\/key>\s*<string>\$\(BRAND_URL_SCHEME\)<\/string>/);
+  assert.match(plist, new RegExp(`<key>KeyringURLScheme</key>\\s*<string>${SCHEME.replace(/[.+]/g, '\\$&')}</string>`));
+  assert.ok(!delegate.includes(`${SCHEME}://`), `AppDelegate.mm writes ${SCHEME}:// literally`);
+  // No other scheme written as a literal either: the only "://" in code is the one that joins scheme and path.
+  const code = delegate.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1');
+  assert.deepEqual([...code.matchAll(/@"[^"]*:\/\/[^"]*"/g)].map(([m]) => m), ['@"%@://%@"']);
+  assert.match(delegate, /objectForInfoDictionaryKey:@"KeyringURLScheme"/);
+});
+
+// Android writes no link of its own in native code: a tapped wake is handled in JavaScript (pushHandlers.ts).
+test('no Kotlin or Java source writes the scheme literally', () => {
+  const dir = path.join(root, 'app/android/app/src');
+  const sources = readdirSync(dir, { recursive: true }).filter((f) => /\.(kt|java)$/.test(f));
+  assert.ok(sources.length >= 4, sources.join(', '));
+  for (const f of sources) assert.ok(!readFileSync(path.join(dir, f), 'utf8').includes(`${SCHEME}://`), f);
 });
 
 test('web+interaction is registered as written: lower case, no slashes, in a browsable VIEW filter', () => {
