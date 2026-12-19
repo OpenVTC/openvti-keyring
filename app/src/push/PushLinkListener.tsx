@@ -9,11 +9,11 @@ import { useAgent } from '@bifold/react-hooks'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import React, { useEffect, useRef } from 'react'
 import { AppState } from 'react-native'
-import { Config } from 'react-native-config'
 
 import BCLogger from '@/utils/logger'
 
 import { watchLinkForPush } from './pushAfterLink'
+import { pushGatewayUrl } from './pushMessaging'
 import {
   appPushWakeDeps,
   clearPushWake,
@@ -42,7 +42,7 @@ const PushLinkListener: React.FC = () => {
   optedIn.current = store.preferences.usePushNotifications
 
   useEffect(() => {
-    if (!agent || !Config.PUSH_GATEWAY_URL?.trim()) return
+    if (!agent || !pushGatewayUrl()) return
     return watchLinkForPush({
       source: vtaAgent,
       since: Date.now(),
@@ -56,7 +56,7 @@ const PushLinkListener: React.FC = () => {
   }, [agent])
 
   useEffect(() => {
-    if (!agent || !Config.PUSH_GATEWAY_URL?.trim()) return
+    if (!agent || !pushGatewayUrl()) return
     return watchPushPermission(
       {
         optedIn: () => optedIn.current,
