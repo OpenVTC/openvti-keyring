@@ -52,7 +52,7 @@
         <category android:name="android.intent.category.DEFAULT" />
         <category android:name="android.intent.category.BROWSABLE" />
         <data android:scheme="didcomm" />
-        <data android:scheme="openvti" />
+        <data android:scheme="${brandUrlScheme}" />
         <!-- A bare DID (did:webvh:…) from the phone's own camera: an agent's or
              a community's code, routed like a scan from the QR tab. -->
         <data android:scheme="did" />
@@ -80,16 +80,16 @@
         <action android:name="android.intent.action.VIEW" />
         <category android:name="android.intent.category.DEFAULT" />
         <category android:name="android.intent.category.BROWSABLE" />
-        <data android:scheme="https" android:host="wallet.asml.berkmancenter.org" android:pathPrefix="/invite" />
+        <data android:scheme="https" android:host="${brandLinkHost1}" android:pathPrefix="/invite" />
         <!-- The short invitation link, /i/<id>, when the links service makes one (bifold #466). -->
-        <data android:scheme="https" android:host="wallet.asml.berkmancenter.org" android:pathPrefix="/i/" />
+        <data android:scheme="https" android:host="${brandLinkHost1}" android:pathPrefix="/i/" />
       </intent-filter>
 
       <intent-filter android:autoVerify="true">
         <action android:name="android.intent.action.VIEW" />
         <category android:name="android.intent.category.DEFAULT" />
         <category android:name="android.intent.category.BROWSABLE" />
-        <data android:scheme="https" android:host="witness.asml.berkmancenter.org" android:pathPrefix="/connect" />
+        <data android:scheme="https" android:host="${brandLinkHost2}" android:pathPrefix="/connect" />
       </intent-filter>
     </activity>
   </application>

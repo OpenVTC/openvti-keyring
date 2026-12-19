@@ -100,6 +100,60 @@ def jscFlavor = 'org.webkit:android-jsc:+'
 def nativeArchitectures = project.getProperties().get("reactNativeDebugArchitectures")
 
 /**
+ * The product this build is: brands/active.json names its brand pack (brands/<name>/), and the pack's brand.json holds
+ * its store identity (application id, display name) and links (URL scheme, app-link hosts). Read when gradle configures
+ * the project, with the refusals app/metro/brandPack.js makes for the bundle, so a build never ships without a brand:
+ * active.json missing or not JSON, a name that is not a folder name, the tests' pack ("test"), a pack with no
+ * brand.json. scripts/brand/apply.test.mjs holds these refusals to brandPack.js's.
+ */
+def brandRepoRoot = new File(rootDir, "../..").canonicalFile
+def brandActiveFile = new File(brandRepoRoot, "brands/active.json")
+def brandName
+try {
+    brandName = new groovy.json.JsonSlurper().parse(brandActiveFile).brand
+} catch (Exception e) {
+    throw new GradleException("[brand] ${brandActiveFile} could not be read: ${e.message}")
+}
+if (!(brandName instanceof String) || !(brandName ==~ /^[a-z0-9-]+$/)) {
+    throw new GradleException("[brand] ${brandActiveFile} must name a pack, as { \"brand\": \"<folder under brands/>\" }")
+}
+// brands/test/ is the shared tests' neutral pack: it carries no product's name, links or identity.
+if (brandName == "test") {
+    throw new GradleException("[brand] ${brandActiveFile} names \"test\", the tests' pack, which no build carries")
+}
+def brandDir = new File(brandRepoRoot, "brands/${brandName}")
+def brandJsonFile = new File(brandDir, "brand.json")
+if (!brandJsonFile.isFile()) {
+    throw new GradleException("[brand] ${brandActiveFile} names \"${brandName}\", but ${brandJsonFile} does not exist")
+}
+def brand = new groovy.json.JsonSlurper().parse(brandJsonFile)
+def brandApplicationId = brand['native']?.android?.applicationId
+if (!(brandApplicationId instanceof String) || !(brandApplicationId ==~ /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/)) {
+    throw new GradleException("[brand] ${brandJsonFile}: native.android.applicationId is not an application id: ${brandApplicationId}")
+}
+// Written into a string resource as is: no character aapt or XML would read as markup or a reference.
+def brandDisplayName = brand['native']?.displayName
+if (!(brandDisplayName instanceof String) || brandDisplayName.trim() != brandDisplayName || brandDisplayName.isEmpty()
+        || brandDisplayName =~ /['"\\<>&\n]/ || brandDisplayName =~ /^[@?]/) {
+    throw new GradleException("[brand] ${brandJsonFile}: native.displayName cannot be the Android app name as is: ${brandDisplayName}")
+}
+def brandUrlScheme = brand.links?.urlScheme
+if (!(brandUrlScheme instanceof String) || !(brandUrlScheme ==~ /^[a-z][a-z0-9+.-]*$/)) {
+    throw new GradleException("[brand] ${brandJsonFile}: links.urlScheme is not a URL scheme: ${brandUrlScheme}")
+}
+// The app-link hosts, in the pack's order: the manifest's ${brandLinkHost1} serves the invitation links (/invite, /i/),
+// ${brandLinkHost2} the witness's connect links (/connect). A slot the pack does not fill stops the manifest merge.
+def brandLinkHosts = brand.links?.universalLinkHosts
+if (!(brandLinkHosts instanceof List) || brandLinkHosts.isEmpty()
+        || brandLinkHosts.any { !(it instanceof String) || !(it ==~ /^([a-z0-9-]+\.)+[a-z]{2,}$/) }) {
+    throw new GradleException("[brand] ${brandJsonFile}: links.universalLinkHosts is not a list of hosts: ${brandLinkHosts}")
+}
+def brandManifestPlaceholders = [brandUrlScheme: brandUrlScheme]
+brandLinkHosts.eachWithIndex { host, i -> brandManifestPlaceholders["brandLinkHost${i + 1}".toString()] = host }
+// The pack's own Android files: launcher and notification icons and colours (res/), and the Firebase config.
+def brandAndroidDir = new File(brandDir, "native/android")
+
+/**
  * The package the app's Kotlin sources, R and BuildConfig live in (src/main/java/net/openvtc/keyring/). It is source
  * layout, owned by no product and seen by nobody: the store identity is applicationId, below. This line is the one
  * place gradle names it; the Kotlin package declarations and their folder are the only other places, and
@@ -117,11 +171,20 @@ android {
             version "3.22.1"
         }
     }
+    sourceSets {
+        // The pack's icons and colours, merged with src/main/res. A resource lives in one of the two, never both: the
+        // merge refuses a duplicate.
+        main.res.srcDirs += new File(brandAndroidDir, "res")
+    }
     // Java/Kotlin toolchain + jvmTarget are managed by the RN 0.81 gradle
     // plugin; setting them here now fails ("languageVersion is final")
 
     defaultConfig {
-        applicationId "org.openvti.keyring"
+        // The store identity, from the brand pack (above). Installed apps update in place only while it is unchanged.
+        applicationId brandApplicationId
+        // The home-screen name (the manifest's @string/app_name) and the links the app is opened by.
+        resValue "string", "app_name", brandDisplayName
+        manifestPlaceholders.putAll(brandManifestPlaceholders)
         // react-native-config (RNCConfigModule.getConstants) loads
         // <build_config_package>.BuildConfig, and only when that string
         // resource is missing falls back to the application ID. BuildConfig is
@@ -201,6 +264,25 @@ android {
             pickFirsts += ['META-INF/androidx/annotation/annotation/LICENSE.txt']
         }
     }
+}
+
+// The google-services plugin reads app/google-services.json (git-ignored): a copy of the pack's, made before each
+// variant's process<Variant>GoogleServices task, so a build never uses another pack's or a stale one. A file under
+// src/<variant>/ still comes first (the push-test build's, scripts/push-test/build-android.sh). One file in, one file
+// out: declaring the whole project folder as the output would overlap every other task's inputs.
+def brandGoogleServices = new File(brandAndroidDir, "google-services.json")
+def brandGoogleServicesCopy = file("google-services.json")
+def copyBrandGoogleServices = tasks.register("copyBrandGoogleServices") {
+    description = "Copies the active brand pack's google-services.json to the app module"
+    inputs.file(brandGoogleServices)
+    outputs.file(brandGoogleServicesCopy)
+    doLast {
+        java.nio.file.Files.copy(brandGoogleServices.toPath(), brandGoogleServicesCopy.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+}
+tasks.configureEach { task ->
+    if (task.name ==~ /^process.+GoogleServices$/) task.dependsOn(copyBrandGoogleServices)
 }
 
 // Fix the task dependency issue between lint and React Native Vector Icons

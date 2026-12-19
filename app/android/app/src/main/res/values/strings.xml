@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">OpenVTI Keyring</string>
+    <!-- app_name is the brand pack's display name: app/android/app/build.gradle writes it as a resValue. -->
     <!-- The one line a push wake shows (docs/plans/push-notifications-plan.md §3):
          the gateway sends only this key, never text. The same line for every wake. -->
     <string name="OPENVTI_KEYRING_WAKE">Something is waiting for you in OpenVTI Keyring.</string>
