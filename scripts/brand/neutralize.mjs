@@ -66,6 +66,12 @@ export const NEVER = [
 ]
 // Areas another maintainer owns: the same rules run there in that maintainer's own change.
 export const OWNED = /(^|\/)(hcp|chat)\/|trust-tasks\/module\/|(^|\/)(services|pairing|addToRoom)\.ts$/
+// The top-level groups of the localization files whose words that maintainer's module reads: listed, not rewritten,
+// so that maintainer's tests and words change in the same change as the module.
+export const OWNED_STRINGS = ['Chat']
+// A value the app sends on the wire that carries the name, quoted by a string or a comment (the context a VTA is asked to
+// create for a test request): the name followed by one of these is kept as it is, and listed.
+export const PROTOCOL_SUFFIXES = [' test request']
 
 const globRx = (glob) =>
   new RegExp(
@@ -166,8 +172,36 @@ function placeAt(t, sf, comments, pos) {
 const lineOf = (text, pos) => text.slice(0, pos).split('\n').length
 
 /** The name, as the comment and docs rule writes it: "Keyring", with "an" before it made "a". */
-const neutralWord = (text, name) =>
-  text.replace(new RegExp(`\\b([Aa])n ${escape(name)}`, 'g'), '$1 Keyring').replaceAll(name, 'Keyring')
+/** Whether the name at `index` is part of a value the app sends on the wire (PROTOCOL_SUFFIXES). */
+const isProtocol = (text, index, name) =>
+  PROTOCOL_SUFFIXES.some((suffix) => text.startsWith(suffix, index + name.length))
+
+/** The [start, end) of each top-level key's value in a JSON object's text. */
+export function topLevelSpans(text) {
+  const spans = {}
+  let depth = 0
+  let key = null
+  let start = -1
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (c === '"') {
+      let j = i + 1
+      while (text[j] !== '"') j += text[j] === '\\' ? 2 : 1
+      if (depth === 1) {
+        let k = j + 1
+        while (/\s/.test(text[k])) k++
+        if (text[k] === ':') (key = JSON.parse(text.slice(i, j + 1))), (start = k + 1)
+        else if (key !== null) (spans[key] = [start, j + 1]), (key = null)
+      }
+      i = j
+    } else if (c === '{' || c === '[') depth++
+    else if (c === '}' || c === ']') {
+      depth--
+      if (depth === 1 && key !== null) (spans[key] = [start, i + 1]), (key = null)
+    }
+  }
+  return spans
+}
 
 /**
  * Files a release grades store whatever changes in them: scripts/release/tier.mjs's stored-data migrations, read from
@@ -200,8 +234,15 @@ export function rewrite(file, text, vocab, root = ROOT, { frozen = false } = {})
   if (frozen) {
     for (const m of text.matchAll(nameRx)) note('name in a stored-data migration file', m.index)
   } else if (file.endsWith('.md')) {
-    for (const m of text.matchAll(nameRx)) changes.push({ rule: 'docs', line: lineOf(text, m.index) })
-    out = neutralWord(text, name)
+    const edits = []
+    for (const m of text.matchAll(new RegExp(`(?:\\b([Aa])n )?${escape(name)}`, 'g'))) {
+      const at = m.index + m[0].length - name.length
+      if (isProtocol(text, at, name)) note('name in a protocol value', at)
+      else
+        edits.push([m.index, m.index + m[0].length, m[1] ? `${m[1]} Keyring` : 'Keyring']),
+          changes.push({ rule: 'docs', line: lineOf(text, at) })
+    }
+    for (const [start, end, by] of edits.reverse()) out = out.slice(0, start) + by + out.slice(end)
   } else if (isStrings(file) && file.endsWith('.json')) {
     // Values only: a key that held the name would be a different key afterwards, so that is refused, not rewritten.
     const keys = (o, acc = []) => {
@@ -209,8 +250,16 @@ export function rewrite(file, text, vocab, root = ROOT, { frozen = false } = {})
       return acc
     }
     if (keys(JSON.parse(text)).some((k) => k.includes(name))) throw new Error(`${file}: a key holds "${name}"`)
-    for (const m of text.matchAll(nameRx)) changes.push({ rule: 'strings', line: lineOf(text, m.index) })
-    out = text.replaceAll(name, '{{appName}}')
+    const owned = Object.entries(topLevelSpans(text))
+      .filter(([k]) => OWNED_STRINGS.includes(k))
+      .map(([, span]) => span)
+    const edits = []
+    for (const m of text.matchAll(nameRx)) {
+      if (owned.some(([s, e]) => m.index >= s && m.index < e)) note("name in another maintainer's strings", m.index)
+      else if (isProtocol(text, m.index, name)) note('name in a protocol value', m.index)
+      else edits.push(m.index), changes.push({ rule: 'strings', line: lineOf(text, m.index) })
+    }
+    for (const at of edits.reverse()) out = out.slice(0, at) + '{{appName}}' + out.slice(at + name.length)
   } else if (SOURCE.test(file)) {
     const t = typescript(root)
     const kind = /\.(tsx|jsx)$/.test(file)
@@ -225,7 +274,9 @@ export function rewrite(file, text, vocab, root = ROOT, { frozen = false } = {})
     for (const m of text.matchAll(nameRx)) {
       const place = placeAt(t, sf, comments, m.index)
       const line = lineOf(text, m.index)
-      if (place === 'comment') {
+      if (isProtocol(text, m.index, name)) {
+        note('name in a protocol value', m.index)
+      } else if (place === 'comment') {
         // "an <name>" becomes "a Keyring"; the "an" must be a word of its own ("can <name>" is not an article).
         const article = /(?:^|[^A-Za-z])([Aa])n $/.exec(text.slice(Math.max(0, m.index - 4), m.index))
         if (article) edits.push([m.index - 3, m.index + name.length, `${article[1]} Keyring`])

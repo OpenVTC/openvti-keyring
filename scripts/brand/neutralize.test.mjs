@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { frozenPaths, inScope, isStrings, rewrite, ROOT, vocabulary } from './neutralize.mjs'
+import { frozenPaths, inScope, isStrings, rewrite, ROOT, topLevelSpans, vocabulary } from './neutralize.mjs'
 
 // A product that is not a real one, so the rules are seen to come from the pack and not from a typed name.
 const vocab = {
@@ -184,4 +184,32 @@ test('a stored-data migration file is listed, not rewritten, so comments alone n
   assert.deepEqual(kinds(r), ['name in a stored-data migration file'])
   // The list is the repository's own: tier.mjs's stored-data migrations.
   assert.ok((await frozenPaths(ROOT)).includes('app/src/hooks/useBCAgentSetup.ts'))
+})
+
+test("strings: another maintainer's group and a protocol value are listed, not rewritten", () => {
+  const json =
+    '{\n  "Chat": { "Update": "Ask them to update Acme Keyring." },\n  "AskMe": { "Kept": "It made \\"Acme Keyring test request\\", which Acme Keyring kept." }\n}\n'
+  const r = run('packages/core/src/localization/en/en.json', json)
+  assert.equal(
+    r.text,
+    '{\n  "Chat": { "Update": "Ask them to update Acme Keyring." },\n  "AskMe": { "Kept": "It made \\"Acme Keyring test request\\", which {{appName}} kept." }\n}\n'
+  )
+  assert.deepEqual(kinds(r), ["name in another maintainer's strings", 'name in a protocol value'])
+})
+
+test('a protocol value keeps the name in comments and docs too', () => {
+  const src = '// Creates the "Acme Keyring test request" context for Acme Keyring.\nexport const x = 1\n'
+  assert.equal(
+    run('packages/core/src/z.ts', src).text,
+    '// Creates the "Acme Keyring test request" context for Keyring.\nexport const x = 1\n'
+  )
+  assert.equal(run('docs/TESTING.md', 'An Acme Keyring test request.\n').text, 'An Acme Keyring test request.\n')
+})
+
+test('topLevelSpans: each top-level value, nested braces and escaped quotes included', () => {
+  const text = '{ "A": { "x": "}\\"{" }, "B": "b", "C": [1, { "d": 2 }] }'
+  const spans = topLevelSpans(text)
+  assert.deepEqual(Object.keys(spans), ['A', 'B', 'C'])
+  assert.equal(JSON.parse(text.slice(...spans.A).trim()).x, '}"{')
+  assert.equal(text.slice(...spans.B).trim(), '"b"')
 })
