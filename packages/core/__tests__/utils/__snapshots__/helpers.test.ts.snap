@@ -7,7 +7,7 @@ Object {
       "calls": Array [
         Array [
           Object {
-            "domain": "https://wallet.asml.berkmancenter.org/invite",
+            "domain": "https://wallet.example.org/invite",
           },
         ],
       ],
@@ -36,7 +36,7 @@ Object {
         "calls": Array [
           Array [
             Object {
-              "domain": "https://wallet.asml.berkmancenter.org/invite",
+              "domain": "https://wallet.example.org/invite",
             },
           ],
         ],

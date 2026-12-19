@@ -62,7 +62,7 @@ find "$DD" -name GeneratedInfoPlistDotEnv.h -delete 2>/dev/null || true
 # with the team the device runs use (IOS_TEAM_ID).
 SDK="${TESTFLIGHT_SDK:-iphonesimulator}"
 SIGN=()
-[ "$SDK" = iphoneos ] && SIGN=(-allowProvisioningUpdates DEVELOPMENT_TEAM="${IOS_TEAM_ID:-947XHQ9DVC}" CODE_SIGN_STYLE=Automatic)
+[ "$SDK" = iphoneos ] && SIGN=(-allowProvisioningUpdates DEVELOPMENT_TEAM="${IOS_TEAM_ID:?set IOS_TEAM_ID to your Apple team id for an iphoneos build}" CODE_SIGN_STYLE=Automatic)
 (cd "$APP/ios" && xcodebuild -workspace AriesBifold.xcworkspace -scheme AriesBifold -configuration Release \
   -sdk "$SDK" -derivedDataPath "$DD" ONLY_ACTIVE_ARCH=YES ARCHS=arm64 ${SIGN[@]+"${SIGN[@]}"} >"$DD.log" 2>&1) || {
   echo "build-testflight-sim: xcodebuild failed — see $DD.log" >&2

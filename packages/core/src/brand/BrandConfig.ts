@@ -55,7 +55,15 @@ export interface BrandEndpoints {
 /** The identity the stores and the phone know the app by. */
 export interface BrandNative {
   android: { applicationId: string }
-  ios: { bundleId: string; associatedDomains: string[] }
+  ios: {
+    bundleId: string
+    associatedDomains: string[]
+    /**
+     * The Apple developer team that signs the app (DEVELOPMENT_TEAM), or null: each developer then signs with their
+     * own (passing DEVELOPMENT_TEAM to xcodebuild, or choosing it in Xcode). scripts/brand/apply.mjs writes it.
+     */
+    teamId?: string | null
+  }
   /** The name under the icon on the home screen. */
   displayName: string
 }

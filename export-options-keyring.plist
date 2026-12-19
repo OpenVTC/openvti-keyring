@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>teamID</key>
-	<string>947XHQ9DVC</string>
+	<string></string>
 	<key>method</key>
 	<string>app-store</string>
 	<key>signingStyle</key>
@@ -17,7 +17,7 @@
 	<key>provisioningProfiles</key>
 	<dict>
 		<key>org.openvti.keyring</key>
-		<string>ASML Wallet App Store</string>
+		<string></string>
 	</dict>
 </dict>
 </plist>

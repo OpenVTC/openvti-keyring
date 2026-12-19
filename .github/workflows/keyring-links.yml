@@ -12,7 +12,6 @@ on:
       - deploy/keyring-links/**
       - deploy/keyring-ota/Caddyfile
       - deploy/keyring-ota/docker-compose.yml
-      - app/universal-link-site/**
   push:
     branches: [main]
     paths:
@@ -20,7 +19,6 @@ on:
       - deploy/keyring-links/**
       - deploy/keyring-ota/Caddyfile
       - deploy/keyring-ota/docker-compose.yml
-      - app/universal-link-site/**
 
 permissions:
   contents: read
@@ -37,13 +35,6 @@ jobs:
       - name: Unit tests
         working-directory: deploy/keyring-links
         run: npm test
-      - name: AASA and assetlinks are valid JSON
-        run: |
-          set -euo pipefail
-          for f in app/universal-link-site/.well-known/apple-app-site-association app/universal-link-site/.well-known/assetlinks.json; do
-            node -e "JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8'))" "$f"
-            echo "ok  $f"
-          done
       - name: Caddyfile validates (OTA host and wallet host)
         run: |
           docker run --rm \
