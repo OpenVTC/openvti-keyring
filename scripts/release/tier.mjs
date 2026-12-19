@@ -130,6 +130,9 @@ export const RULES = [
   // through @keyring/brand. Here, before the docs and tests rules, so a pack's legal/terms.md is not read as docs. Its
   // fonts are linked into the binary and graded store by the font rule above. Anything else under brands/ is unknown.
   ['ota', 'brand pack: theme, strings, legal texts, images and its entry (one JS bundle)', /^brands\/[^/]+\/(index\.ts|theme\.ts|(strings|legal|images)\/.+)$/],
+  // A pack's own published-identity test (node --test, found by scripts/ci/find-tests.mjs): Metro bundles only what the
+  // pack's index.ts imports, and the native builds read brand.json and native/ alone.
+  ['none', "a brand pack's own test (node --test; never bundled or built)", /^brands\/[^/]+\/[^/]+\.test\.mjs$/],
   ['store', 'install config at the root', /^(\.yarnrc\.yml|\.env(\.[^/]*)?|\.npmrc)$/],
   // What the app never ships, by file type.
   ['none', 'docs', /\.(md|txt)$/],

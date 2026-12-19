@@ -128,7 +128,7 @@ test('brand packs: identity is store, bundled values are ota, the tests pack and
   // A pack's bundled values: ota.
   for (const f of ['brands/openvti/index.ts', 'brands/openvti/theme.ts', 'brands/openvti/strings/fr.json', 'brands/openvti/images/logo.svg', 'brands/openvti/legal/terms.md', 'brands/openvti/legal/versions.json']) assert.equal(tierOf(f), 'ota', f);
   // The tests' pack (never bundled), the type checker's view and the packs' formatting: none.
-  for (const f of ['brands/test/brand.json', 'brands/test/theme.ts', 'brands/test/index.ts', 'brands/index.ts', 'brands/.prettierrc']) assert.equal(tierOf(f), 'none', f);
+  for (const f of ['brands/test/brand.json', 'brands/test/theme.ts', 'brands/test/index.ts', 'brands/index.ts', 'brands/.prettierrc', 'brands/openvti/published-identity.test.mjs', 'brands/acme/published-identity.test.mjs']) assert.equal(tierOf(f), 'none', f);
   // CONTROL: anything else under brands/ is unknown, so store, never ota by default.
   for (const f of ['brands/zzz.js', 'brands/openvti/zzz.ts', 'brands/openvti/config/x.json']) {
     assert.equal(tierOf(f), 'store', f);

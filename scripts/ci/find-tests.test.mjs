@@ -23,10 +23,23 @@ const tree = (files, needInstall) => {
   return root
 }
 
-test('a new test file anywhere under e2e/ or scripts/ is found, .mjs and .sh alike, without naming it', () => {
-  const root = tree(['e2e/lib/brandNew.test.mjs', 'e2e/gate/ci/new.test.sh', 'scripts/x/deep/y.test.mjs', 'e2e/lib/helper.mjs', 'app/src/a.test.mjs'])
+test('a new test file anywhere under e2e/, scripts/ or brands/ is found, .mjs and .sh alike, without naming it', () => {
+  const root = tree([
+    'e2e/lib/brandNew.test.mjs',
+    'e2e/gate/ci/new.test.sh',
+    'scripts/x/deep/y.test.mjs',
+    'brands/acme/published-identity.test.mjs',
+    'brands/acme/fixture.mjs',
+    'e2e/lib/helper.mjs',
+    'app/src/a.test.mjs',
+  ])
   try {
-    assert.deepEqual(findTests(root, {}).tests, ['e2e/gate/ci/new.test.sh', 'e2e/lib/brandNew.test.mjs', 'scripts/x/deep/y.test.mjs'])
+    assert.deepEqual(findTests(root, {}).tests, [
+      'brands/acme/published-identity.test.mjs',
+      'e2e/gate/ci/new.test.sh',
+      'e2e/lib/brandNew.test.mjs',
+      'scripts/x/deep/y.test.mjs',
+    ])
   } finally {
     fs.rmSync(root, { recursive: true, force: true })
   }
@@ -72,6 +85,9 @@ test('in this repo: the tests the workflow used to name are all still found, and
     'scripts/openvtc/fetch-binaries.test.mjs',
     'e2e/scripts/check-testids.test.mjs',
     'scripts/ci/find-tests.test.mjs',
+    'scripts/brand/apply.test.mjs',
+    'scripts/brand/android-identity.test.mjs',
+    'brands/openvti/published-identity.test.mjs',
   ]) assert.ok(tests.includes(f), f)
   assert.ok(!tests.some((f) => f.startsWith('scripts/ota/')), 'the OTA step runs those')
   assert.ok(fs.existsSync(path.join(repoRoot, 'scripts', 'ci', 'tests-need-install.json')))

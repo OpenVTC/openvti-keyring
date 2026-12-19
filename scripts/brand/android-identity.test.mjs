@@ -1,55 +1,40 @@
 // node --test scripts/brand/android-identity.test.mjs
 //
 // The Android app's identity as app/android/app/build.gradle builds it from the active brand pack: the application
-// id, the home-screen name, the manifest's link scheme and hosts, the pack's res/ beside src/main/res, and the Firebase
-// config. Gradle cannot run here, so this reads what it reads and fills in the manifest the way the merge does. The
-// values must be the ones the app was published with before the brand split: an installed app updates in place only
-// while its application id is unchanged. Node built-ins only: scripts/ci/find-tests.mjs runs it without an install.
+// id, the home-screen name, the manifest's link scheme and hosts, the pack's res/ beside src/main/res, the Firebase
+// config and the push wake's strings. Gradle cannot run here, so this reads what it reads and fills in the manifest
+// the way the merge does. These are the rules every pack meets, checked on the active one against its own brand.json;
+// the values a product was published with are pinned in that pack's own test (brands/<name>/published-identity.test.mjs),
+// since an installed app updates in place only while its application id is unchanged. Node built-ins only:
+// scripts/ci/find-tests.mjs runs it without an install.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { test } from 'node:test'
-import { fileURLToPath } from 'node:url'
 
-const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
+import { REPO, androidString, mergedManifest } from './fixture.mjs'
+
 const { activeBrandDir } = createRequire(import.meta.url)('../../app/metro/brandPack.js')
 const PACK = activeBrandDir(REPO, 'android-identity')
 const brand = JSON.parse(fs.readFileSync(path.join(PACK, 'brand.json'), 'utf8'))
 const MAIN = path.join(REPO, 'app/android/app/src/main')
 const PACK_RES = path.join(PACK, 'native/android/res')
-const manifest = fs.readFileSync(path.join(MAIN, 'AndroidManifest.xml'), 'utf8')
+const merged = mergedManifest(brand)
 
-// Written out here, not read from the pack, on purpose: what the store app was before the split.
-const PUBLISHED = {
-  applicationId: 'org.openvti.keyring',
-  appName: 'OpenVTI Keyring',
-  scheme: 'openvti',
-  appLinks: [
-    '<data android:scheme="https" android:host="wallet.asml.berkmancenter.org" android:pathPrefix="/invite" />',
-    '<data android:scheme="https" android:host="wallet.asml.berkmancenter.org" android:pathPrefix="/i/" />',
-    '<data android:scheme="https" android:host="witness.asml.berkmancenter.org" android:pathPrefix="/connect" />',
-  ],
-}
-
-/** The manifest as the merge fills it in from gradle's manifestPlaceholders. */
-const placeholders = {
-  brandUrlScheme: brand.links.urlScheme,
-  ...Object.fromEntries(brand.links.universalLinkHosts.map((host, i) => [`brandLinkHost${i + 1}`, host])),
-}
-const merged = manifest.replace(/\$\{([A-Za-z0-9_]+)\}/g, (whole, key) => placeholders[key] ?? whole)
-
-test("the pack's Android identity is the published one", () => {
-  assert.equal(brand.native.android.applicationId, PUBLISHED.applicationId)
-  assert.equal(brand.native.displayName, PUBLISHED.appName)
-  assert.equal(brand.links.urlScheme, PUBLISHED.scheme)
+test("the pack's Android identity is well formed", () => {
+  assert.match(brand.native.android.applicationId, /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/, 'an Android application id')
+  assert.ok(brand.native.displayName?.trim(), 'a home-screen name')
+  assert.match(brand.links.urlScheme, /^[a-z][a-z0-9+.-]*$/, 'a URL scheme')
+  assert.ok(brand.links.universalLinkHosts.length > 0, 'at least one app-link host')
 })
 
-test('the merged manifest names the published scheme and app links, and leaves no placeholder unfilled', () => {
+test("the merged manifest names the pack's scheme and hosts, and leaves no placeholder unfilled", () => {
   assert.doesNotMatch(merged, /\$\{/, 'every ${…} in the manifest has a value from the pack')
-  assert.match(merged, new RegExp(`<data android:scheme="${PUBLISHED.scheme}" />`))
-  const https = [...merged.matchAll(/<data android:scheme="https" android:host=[^>]*\/>/g)].map(([line]) => line)
-  assert.deepEqual(https, PUBLISHED.appLinks)
+  assert.ok(merged.includes(`<data android:scheme="${brand.links.urlScheme}" />`), brand.links.urlScheme)
+  const hosts = [...merged.matchAll(/<data android:scheme="https" android:host="([^"]*)"[^>]*\/>/g)].map(([, host]) => host)
+  assert.ok(hosts.length > 0, 'the manifest has https app links')
+  assert.deepEqual([...new Set(hosts)].sort(), [...brand.links.universalLinkHosts].sort())
   assert.match(merged, /android:label="@string\/app_name"/)
 })
 
@@ -89,45 +74,43 @@ test('every resource the manifest names for the app and its notifications exists
   }
 })
 
-test("the pack's Firebase config lists the application id (and the push-test one)", () => {
+test("the pack's Firebase config lists its application id", () => {
   const config = JSON.parse(fs.readFileSync(path.join(PACK, 'native/android/google-services.json'), 'utf8'))
   const ids = config.client.map((c) => c.client_info.android_client_info.package_name)
-  assert.ok(ids.includes(PUBLISHED.applicationId), ids.join(', '))
-  assert.ok(ids.includes(`${PUBLISHED.applicationId}.pushtest`), ids.join(', '))
+  assert.ok(ids.includes(brand.native.android.applicationId), ids.join(', '))
 })
 
 // The words that name the product in the app's Android strings are the pack's; the rest stay in src/main/res. The push
-// gateway sends only the key KEYRING_WAKE, so it keeps that name in every pack. A pack's older keys (identity.legacyWakeKeys)
-// have the same line, so a gateway still sending one shows it for one release.
-const WAKE = {
-  values: 'Something is waiting for you in OpenVTI Keyring.',
-  'values-fr': 'Quelque chose vous attend dans OpenVTI Keyring.',
-  'values-pt-rBR': 'Algo está esperando por você no OpenVTI Keyring.',
-}
-const stringIn = (file, key) =>
-  fs.existsSync(file) ? fs.readFileSync(file, 'utf8').match(new RegExp(`<string name="${key}">([^<]*)</string>`))?.[1] : undefined
+// gateway sends the key KEYRING_WAKE, so every pack has a line for it, in every language the app has. A pack's older
+// keys (identity.legacyWakeKeys) have the same line, so a gateway still sending one shows it for one release.
+const LANGUAGES = fs.readdirSync(path.join(MAIN, 'res')).filter((d) => /^values(-|$)/.test(d) && fs.existsSync(path.join(MAIN, 'res', d, 'strings.xml')))
+const WAKE_KEY = /^[A-Z][A-Z0-9_]*$/
 
-test("the wake line and the channel's description are the pack's, in every language, with the published words", () => {
-  for (const [dir, line] of Object.entries(WAKE)) {
+test("the wake line and the channel's description are the pack's, in every language, and each older key has the same line", () => {
+  assert.ok(LANGUAGES.includes('values'), LANGUAGES.join(', '))
+  const legacy = brand.identity.legacyWakeKeys ?? []
+  assert.ok(Array.isArray(legacy), 'identity.legacyWakeKeys is a list')
+  for (const key of legacy) assert.ok(WAKE_KEY.test(key) && key !== 'KEYRING_WAKE', `${key} is an older wake key`)
+  for (const dir of LANGUAGES) {
     const pack = path.join(PACK_RES, dir, 'strings.xml')
     const main = path.join(MAIN, 'res', dir, 'strings.xml')
-    assert.equal(stringIn(pack, 'KEYRING_WAKE'), line, dir)
-    assert.deepEqual(brand.identity.legacyWakeKeys, ['OPENVTI_KEYRING_WAKE'])
-    for (const key of brand.identity.legacyWakeKeys) {
-      assert.equal(stringIn(pack, key), line, `${dir} ${key}`)
-      assert.equal(stringIn(main, key), undefined, `${dir} ${key}`)
+    const line = androidString(pack, 'KEYRING_WAKE')
+    assert.ok(line?.trim(), `${dir}: the pack has a KEYRING_WAKE line`)
+    for (const key of legacy) {
+      assert.equal(androidString(pack, key), line, `${dir} ${key}`)
+      assert.equal(androidString(main, key), undefined, `${dir} ${key}`)
     }
-    assert.match(stringIn(pack, 'notification_channel_wake_description') ?? '', /OpenVTI Keyring/, dir)
+    assert.ok(androidString(pack, 'notification_channel_wake_description')?.includes(brand.identity.appName), dir)
     // The channel's name has no product in it: src/main/res keeps it, and neither moved key is left there.
-    assert.ok(stringIn(main, 'notification_channel_wake_name'), dir)
-    assert.equal(stringIn(main, 'KEYRING_WAKE'), undefined, dir)
-    assert.equal(stringIn(main, 'notification_channel_wake_description'), undefined, dir)
+    assert.ok(androidString(main, 'notification_channel_wake_name'), dir)
+    assert.equal(androidString(main, 'KEYRING_WAKE'), undefined, dir)
+    assert.equal(androidString(main, 'notification_channel_wake_description'), undefined, dir)
   }
-  // No string the app's own res/ holds names the product any more.
+  // No string the app's own res/ holds names the product.
   for (const dir of fs.readdirSync(path.join(MAIN, 'res')).filter((d) => d.startsWith('values'))) {
     for (const file of fs.readdirSync(path.join(MAIN, 'res', dir))) {
       const xml = fs.readFileSync(path.join(MAIN, 'res', dir, file), 'utf8').replace(/<!--[\s\S]*?-->/g, '')
-      assert.doesNotMatch(xml, new RegExp(brand.identity.appName), `${dir}/${file}`)
+      assert.ok(!xml.includes(brand.identity.appName), `${dir}/${file}`)
     }
   }
 })
