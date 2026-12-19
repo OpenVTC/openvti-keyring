@@ -14,7 +14,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { OUT, main, planBrand, readActivePack } from './apply.mjs'
+import { LAUNCH_LOGO, OUT, main, planBrand, readActivePack } from './apply.mjs'
 
 const SCRIPT = fileURLToPath(new URL('./apply.mjs', import.meta.url))
 const REPO = path.resolve(path.dirname(SCRIPT), '..', '..')
@@ -142,6 +142,35 @@ test('an icon set left from another pack is removed', (t) => {
   fs.writeFileSync(path.join(stale, 'Contents.json'), '{}')
   assert.equal(run(root).code, 0)
   assert.ok(!fs.existsSync(stale))
+})
+
+test("a pack's launch logo is copied as an ignored copy; a pack without one leaves none", (t) => {
+  const root = fixture(t)
+  const copy = path.join(root, OUT.assetCatalog, LAUNCH_LOGO)
+  // The pack as published has none: nothing is copied, and a copy left from another pack is removed.
+  assert.equal(run(root).code, 0)
+  assert.ok(!fs.existsSync(copy))
+  fs.mkdirSync(copy, { recursive: true })
+  fs.writeFileSync(path.join(copy, 'Contents.json'), '{}')
+  assert.equal(run(root, ['--check']).code, 1)
+  assert.equal(run(root).code, 0)
+  assert.ok(!fs.existsSync(copy))
+  // A pack with one: copied file for file, current for --check, and put back when a copy differs.
+  const logo = path.join(root, 'brands/openvti/native/ios', LAUNCH_LOGO)
+  fs.mkdirSync(logo, { recursive: true })
+  fs.writeFileSync(path.join(logo, 'Contents.json'), '{"images":[]}')
+  fs.writeFileSync(path.join(logo, 'logo@2x.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47]))
+  assert.equal(run(root, ['--check']).code, 1)
+  assert.equal(run(root).code, 0)
+  assert.deepEqual(fs.readdirSync(copy).sort(), ['Contents.json', 'logo@2x.png'])
+  assert.equal(run(root, ['--check']).code, 0)
+  fs.writeFileSync(path.join(copy, 'logo@2x.png'), 'edited')
+  assert.equal(run(root, ['--check']).code, 1)
+  // And the copy is one git ignores.
+  const ignored = spawnSync('git', ['-C', REPO, 'check-ignore', '--no-index', `${OUT.assetCatalog}/${LAUNCH_LOGO}/Contents.json`], {
+    encoding: 'utf8',
+  })
+  assert.equal(ignored.status, 0)
 })
 
 test('refusals: each stops before anything is written', async (t) => {

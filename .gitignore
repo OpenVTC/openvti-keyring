@@ -117,6 +117,7 @@ app/android/app/google-services.json
 app/ios/GoogleService-Info.plist
 app/ios/Brand.xcconfig
 app/ios/Media.xcassets/*.appiconset/
+app/ios/Media.xcassets/LaunchLogo.imageset/
 
 # Python bytecode (the agent-connect vector generator and any other script)
 __pycache__/

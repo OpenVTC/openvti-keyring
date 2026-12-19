@@ -8,6 +8,8 @@
 //                                         associated domains and the icon set's name. app/ios/AriesBifold.*.xcconfig
 //                                         include it, and Info.plist and AriesBifold.entitlements read its $(BRAND_…)
 //   app/ios/Media.xcassets/<set>.appiconset   the pack's icon set (any other icon set there is removed)
+//   app/ios/Media.xcassets/LaunchLogo.imageset   the pack's launch logo, the image LaunchScreen.storyboard can name
+//                                         LaunchLogo, when the pack has one (removed when it has none)
 //   app/ios/GoogleService-Info.plist      the pack's Firebase config for iOS
 //   app/android/app/google-services.json  the pack's Firebase config for Android. Gradle copies it again before each
 //                                         build (copyBrandGoogleServices); this copy is for tools that read it first
@@ -49,6 +51,9 @@ export const PACK = {
   googleServiceInfo: 'native/ios/GoogleService-Info.plist',
   googleServices: 'native/android/google-services.json',
 }
+/** The launch logo's image set, in the pack's native/ios/ and in the app's asset catalog. */
+export const LAUNCH_LOGO = 'LaunchLogo.imageset'
+
 
 export class BrandError extends Error {}
 const fail = (message) => {
@@ -209,6 +214,22 @@ export const planBrand = (root) => {
   const have = fs.existsSync(toSet) ? walk(toSet) : []
   const same = want.length === have.length && want.every((rel, i) => rel === have[i] && sameBytes(path.join(fromSet, rel), path.join(toSet, rel)))
   if (!same) actions.push({ kind: 'copyDir', from: fromSet, to: `${OUT.assetCatalog}/${set}` })
+
+  // The launch logo, when the pack has one: native/ios/LaunchLogo.imageset, copied file for file, under the name a launch
+  // screen reads (LaunchLogo). The catalog's LaunchLogo.imageset is always a git-ignored copy, so a pack without one
+  // leaves none, rather than another pack's.
+  const fromLogo = path.join(pack.dir, PACK.ios, LAUNCH_LOGO)
+  const toLogo = path.join(catalog, LAUNCH_LOGO)
+  if (fs.existsSync(fromLogo)) {
+    const wantLogo = walk(fromLogo)
+    const haveLogo = fs.existsSync(toLogo) ? walk(toLogo) : []
+    const sameLogo =
+      wantLogo.length === haveLogo.length &&
+      wantLogo.every((rel, i) => rel === haveLogo[i] && sameBytes(path.join(fromLogo, rel), path.join(toLogo, rel)))
+    if (!sameLogo) actions.push({ kind: 'copyDir', from: fromLogo, to: `${OUT.assetCatalog}/${LAUNCH_LOGO}` })
+  } else if (fs.existsSync(toLogo)) {
+    actions.push({ kind: 'remove', to: `${OUT.assetCatalog}/${LAUNCH_LOGO}` })
+  }
 
   return { pack, settings, actions }
 }
