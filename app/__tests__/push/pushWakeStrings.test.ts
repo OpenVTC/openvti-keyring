@@ -1,8 +1,11 @@
 /**
  * The one line a push wake shows (push notifications plan §3, step 1.6): the
- * gateway sends only the key `OPENVTI_KEYRING_WAKE`, and the phone shows its own string
+ * gateway sends only the key `KEYRING_WAKE`, and the phone shows its own string
  * for it. It must exist, non-empty, in every language the app ships, on both
- * platforms, and the iOS strings must be in the app bundle. A tap opens the
+ * platforms, and the iOS strings must be in the app bundle. The pack's older
+ * keys (identity.legacyWakeKeys), which a gateway may still send for one
+ * release, have the same line, and the iOS delegate takes them as a wake too.
+ * A tap opens the
  * waiting approvals, and only in a build that names a push gateway.
  */
 /* eslint-disable @typescript-eslint/no-var-requires */
@@ -16,11 +19,13 @@ import { MESSAGE_WAKE_PREFIX, openApprovalsOnTap, tapKind } from '@/push/pushHan
 const { activeBrandDir } = require('../../metro/brandPack')
 
 const APP = path.join(__dirname, '..', '..')
-const KEY = 'OPENVTI_KEYRING_WAKE'
+const KEY = 'KEYRING_WAKE'
 // The line names the product, so it is the active brand pack's: its Android res/ merges with src/main/res
 // (app/android/app/build.gradle), and scripts/brand/apply.mjs copies its Localizable.strings into app/ios/AriesBifold/.
 const PACK = activeBrandDir(path.join(APP, '..'))
-const SCHEME: string = JSON.parse(fs.readFileSync(path.join(PACK, 'brand.json'), 'utf8')).links.urlScheme
+const PACK_JSON = JSON.parse(fs.readFileSync(path.join(PACK, 'brand.json'), 'utf8'))
+const SCHEME: string = PACK_JSON.links.urlScheme
+const LEGACY: string[] = PACK_JSON.identity.legacyWakeKeys ?? []
 
 const ANDROID = ['values', 'values-fr', 'values-pt-rBR'].map((d) =>
   path.join(PACK, 'native', 'android', 'res', d, 'strings.xml')
@@ -36,6 +41,19 @@ describe('the wake line', () => {
   it.each(IOS)('is an iOS localized string in %s', (file) => {
     const match = fs.readFileSync(file, 'utf8').match(new RegExp(`"${KEY}" = "([^"]+)";`))
     expect(match?.[1].trim()).toBeTruthy()
+  })
+
+  const androidLine = (file: string, key: string) =>
+    fs.readFileSync(file, 'utf8').match(new RegExp(`<string name="${key}">([^<]+)</string>`))?.[1]
+  const iosLine = (file: string, key: string) =>
+    fs.readFileSync(file, 'utf8').match(new RegExp(`"${key}" = "([^"]+)";`))?.[1]
+
+  it.each(ANDROID)("is the same for each of the pack's older keys in %s", (file) => {
+    for (const key of LEGACY) expect([key, androidLine(file, key)]).toEqual([key, androidLine(file, KEY)])
+  })
+
+  it.each(IOS)("is the same for each of the pack's older keys in %s", (file) => {
+    for (const key of LEGACY) expect([key, iosLine(file, key)]).toEqual([key, iosLine(file, KEY)])
   })
 
   it('is in the iOS app bundle in every language', () => {
@@ -146,6 +164,14 @@ describe('the iOS notification delegate', () => {
 
   it('recognises the wake by the same string key', () => {
     expect(delegate).toContain(`isEqual:@"${KEY}"`)
+  })
+
+  it("takes the pack's older keys from Info.plist, and names none of them itself", () => {
+    expect(delegate).toContain('objectForInfoDictionaryKey:@"KeyringLegacyWakeKeys"')
+    expect(delegate).toContain('[KeyringLegacyWakeKeys() containsObject:key]')
+    const plist = fs.readFileSync(path.join(APP, 'ios', 'AriesBifold', 'Info.plist'), 'utf8')
+    expect(plist).toMatch(/<key>KeyringLegacyWakeKeys<\/key>\s*<string>\$\(BRAND_LEGACY_WAKE_KEYS\)<\/string>/)
+    for (const key of LEGACY) expect(delegate).not.toContain(key)
   })
 
   it("opens bifold's approvals link: the pack's scheme from Info.plist, then the same path", () => {

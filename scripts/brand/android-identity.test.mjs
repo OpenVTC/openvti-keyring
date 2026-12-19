@@ -97,7 +97,8 @@ test("the pack's Firebase config lists the application id (and the push-test one
 })
 
 // The words that name the product in the app's Android strings are the pack's; the rest stay in src/main/res. The push
-// gateway sends only the key OPENVTI_KEYRING_WAKE, so it keeps that name in every pack.
+// gateway sends only the key KEYRING_WAKE, so it keeps that name in every pack. A pack's older keys (identity.legacyWakeKeys)
+// have the same line, so a gateway still sending one shows it for one release.
 const WAKE = {
   values: 'Something is waiting for you in OpenVTI Keyring.',
   'values-fr': 'Quelque chose vous attend dans OpenVTI Keyring.',
@@ -110,11 +111,16 @@ test("the wake line and the channel's description are the pack's, in every langu
   for (const [dir, line] of Object.entries(WAKE)) {
     const pack = path.join(PACK_RES, dir, 'strings.xml')
     const main = path.join(MAIN, 'res', dir, 'strings.xml')
-    assert.equal(stringIn(pack, 'OPENVTI_KEYRING_WAKE'), line, dir)
+    assert.equal(stringIn(pack, 'KEYRING_WAKE'), line, dir)
+    assert.deepEqual(brand.identity.legacyWakeKeys, ['OPENVTI_KEYRING_WAKE'])
+    for (const key of brand.identity.legacyWakeKeys) {
+      assert.equal(stringIn(pack, key), line, `${dir} ${key}`)
+      assert.equal(stringIn(main, key), undefined, `${dir} ${key}`)
+    }
     assert.match(stringIn(pack, 'notification_channel_wake_description') ?? '', /OpenVTI Keyring/, dir)
     // The channel's name has no product in it: src/main/res keeps it, and neither moved key is left there.
     assert.ok(stringIn(main, 'notification_channel_wake_name'), dir)
-    assert.equal(stringIn(main, 'OPENVTI_KEYRING_WAKE'), undefined, dir)
+    assert.equal(stringIn(main, 'KEYRING_WAKE'), undefined, dir)
     assert.equal(stringIn(main, 'notification_channel_wake_description'), undefined, dir)
   }
   // No string the app's own res/ holds names the product any more.

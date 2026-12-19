@@ -1,3 +1,6 @@
 /* The one line a push wake shows (docs/plans/push-notifications-plan.md §3):
    the gateway sends only this key, never text. The same line for every wake. */
+"KEYRING_WAKE" = "Something is waiting for you in OpenVTI Keyring.";
+/* The key this product's gateways sent before KEYRING_WAKE (brand.json identity.legacyWakeKeys), accepted for one
+   release: the same line. */
 "OPENVTI_KEYRING_WAKE" = "Something is waiting for you in OpenVTI Keyring.";

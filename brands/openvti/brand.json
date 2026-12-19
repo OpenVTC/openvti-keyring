@@ -2,7 +2,8 @@
   "identity": {
     "appName": "OpenVTI Keyring",
     "shortName": "OpenVTI Keyring",
-    "publisher": "OpenVTC"
+    "publisher": "OpenVTC",
+    "legacyWakeKeys": ["OPENVTI_KEYRING_WAKE"]
   },
   "links": {
     "urlScheme": "openvti",

@@ -18,6 +18,12 @@ export interface BrandIdentity {
   shortName: string
   /** Who publishes it. */
   publisher: string
+  /**
+   * Push wake keys this product's gateways sent before the shared `KEYRING_WAKE`, still read as a wake for one
+   * release, so a gateway deployed with an older key keeps working until it is switched. Each needs a line in the
+   * pack's native strings, iOS and Android, the same as `KEYRING_WAKE`'s. Absent or empty: none.
+   */
+  legacyWakeKeys?: string[]
 }
 
 /** Where the product's links point. */
