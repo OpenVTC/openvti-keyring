@@ -1,6 +1,6 @@
 /**
  * v2Binding — the consumer-side rules of the framework's `binding/didcomm 0.2`
- * that every OpenVTI Keyring party (wallet, witness-server) applies the same way,
+ * that every Keyring party (wallet, witness-server) applies the same way,
  * kept beside the envelope message so both run one implementation:
  *
  *   - thread correlation (§3.1): `thid`/`threadId` and `pthid`/`parentThreadId`
@@ -10,7 +10,7 @@
  *     the inviter's connection when the invitee's first authenticated message
  *     arrives ONLY with `connections.autoCreateConnectionOnFirstMessage: true`
  *     (default false — which is what tsp-reference/ref-15 finding 1 and ref-17
- *     finding 3 observed). Every OpenVTI Keyring party sets that option; this helper
+ *     finding 3 observed). Every Keyring party sets that option; this helper
  *     is the fallback for a party that does not, minting the same record
  *     Credo's `DidCommMessageReceiver` would (role Responder: the inviter
  *     answers), through the public `DidCommConnectionService`.

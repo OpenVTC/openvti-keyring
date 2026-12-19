@@ -1,5 +1,5 @@
 /**
- * IN-135: a link left part-way — the phone slept, OpenVTI Keyring locked, the app
+ * IN-135: a link left part-way — the phone slept, Keyring locked, the app
  * restarted, or a check failed for a reason that was not a refusal — picks
  * back up with the same temporary key, which the agent may already hold.
  * A new key would leave that grant unused.
@@ -116,7 +116,7 @@ describe('a link left part-way picks back up with the same key', () => {
     expect(mockMint).not.toHaveBeenCalled()
   })
 
-  // linkwait's create-window-paused: the code is out, then OpenVTI Keyring locks and the unlock hands over a new agent. The
+  // linkwait's create-window-paused: the code is out, then Keyring locks and the unlock hands over a new agent. The
   // key is still the one shown, with nothing failed: "Continue linking" picks it up, no Try again or error.
   it('a key showing when OpenVTI Keyring locks: after the unlock the same key is still shown, nothing failed', async () => {
     const { vta } = controller()

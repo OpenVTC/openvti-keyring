@@ -283,7 +283,7 @@ describe('AgentRoomsService', () => {
     expect((await new AgentRoomsService(b).listMyRooms()).map((r) => r.roomId)).toEqual([ROOM, CUSTODY_ROOM])
   })
 
-  // A version the community no longer serves may be OpenVTI Keyring that is behind, so it is not said to be the community's.
+  // A version the community no longer serves may be Keyring that is behind, so it is not said to be the community's.
   it('does not call a community too old for a version it refuses', async () => {
     const { b } = backend({
       communityTask: jest.fn(async () => {

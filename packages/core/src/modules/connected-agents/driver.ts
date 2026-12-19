@@ -1,6 +1,6 @@
 /**
  * The connect driver (docs/plans/agent-connect-plan.md §7.7): the pairing machine of §7.2 over the carriage of §7.5,
- * with the owner's VTA as its ports, and what a confirmed pairing leaves in OpenVTI Keyring's store.
+ * with the owner's VTA as its ports, and what a confirmed pairing leaves in Keyring's store.
  *
  * - **P0 pairs by the fallback only.** No VTA serves `auth/oob` (step 7.1), so the `auth/oob` port answers
  *   `unsupportedType` ({@link unservedOob}) and an `auth/oob` link ends as "unsupported". When a VTA serves
@@ -622,7 +622,7 @@ export class AgentConnectDriver {
     const written = await this.ports.connections.upsert(cleanup.subject, (current) => {
       if (current && current.state !== 'pairing' && current.state !== 'notFinished') return current
       // Over this pairing's own waiting row: the grant's time stays, and so does what finds the entry after a key
-      // swap (marked ended, so it is never taken up again), for an entry OpenVTI Keyring cannot name yet.
+      // swap (marked ended, so it is never taken up again), for an entry Keyring cannot name yet.
       if (current?.pairingInFlight !== undefined)
         leftover = withHistory(
           {

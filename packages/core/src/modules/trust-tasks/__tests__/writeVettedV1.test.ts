@@ -1,14 +1,14 @@
 /**
- * 228 writer (W1): an OpenVTI Keyring vetter writes DTG Credentials v1's vetted/1
+ * 228 writer (W1): a Keyring vetter writes DTG Credentials v1's vetted/1
  * statement when `setDtgV1WritingEnabled(true)`, and the old endorsement shape
  * otherwise (the default, unchanged).
  *
  * What it writes is held to what an openvtc applicant requires (vta-sdk 0.58
- * verify_statement; dtg-credentials 0.12.0), which is stricter than OpenVTI Keyring's
+ * verify_statement; dtg-credentials 0.12.0), which is stricter than Keyring's
  * reader: the exact context order, one concrete subtype, issuerScope, the task
  * citation, and an object.value with the registry members only. The statement
  * vta-sdk itself minted (fixtures/dtg-v1-minted.json, VTI 439a0333) is the
- * yardstick for the members; OpenVTI Keyring's own full applicant check then takes
+ * yardstick for the members; Keyring's own full applicant check then takes
  * what the desk wrote. Upstream judging it is the vti-conformance job (W2).
  */
 const sent: { to: string; type: string; body: Record<string, unknown>; options?: unknown }[] = []
@@ -518,7 +518,7 @@ describe('the desk in mode auto', () => {
     expect(logger.warn.mock.calls.some((c) => String(c[0]).includes('statement shape'))).toBe(true)
   })
 
-  // 2026-11-03 (277.7): an applicant's OpenVTI Keyring holding an earlier identity's
+  // 2026-11-03 (277.7): an applicant's Keyring holding an earlier identity's
   // private record sent a request without the private mark to a community that
   // vets only privately; the vetter signed a statement naming them, which could
   // not count there and was refused on arrival.

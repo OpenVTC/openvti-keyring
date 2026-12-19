@@ -1,6 +1,6 @@
 /**
  * TSP **Rev 3** direct-mode messaging over the three ports (`./ports`) — the
- * revision OpenVTI Keyring packs.
+ * revision Keyring packs.
  *
  * Layout (spec Rev 3 §9.1–§9.2, as `@openvtc/vti-tsp-js` 0.3.0 packs it):
  *

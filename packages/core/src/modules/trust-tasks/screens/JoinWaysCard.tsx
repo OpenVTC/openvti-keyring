@@ -181,7 +181,7 @@ export const JoinWaysCard: React.FC<{
   })
   const named = { community, interpolation: { escapeValue: false } }
   // Only the ways this person can use are listed (Alberto, 238): a way
-  // OpenVTI Keyring cannot read, or one asking for a credential it cannot present
+  // Keyring cannot read, or one asking for a credential it cannot present
   // yet, is one quiet line, the ways themselves under it for whoever wants
   // them. "There is more than one way in" and "You can use this one now"
   // said again what the list and its buttons show.

@@ -742,7 +742,7 @@ export async function enableDidCommV2(driver) {
 /**
  * Make sure the "wallet mailbox" developer setting is on (ON by default since
  * build 282, wallet #996): at agent start the wallet opens one mailbox at
- * OpenVTI Keyring's mailbox mediator (the build's MAILBOX_MEDIATOR_DID; blank in Test
+ * Keyring's mailbox mediator (the build's MAILBOX_MEDIATOR_DID; blank in Test
  * and OTA-gate builds, which open nothing) and mints its out-of-band/2.0
  * invitations through it. assertWalletMailboxOpen reads the open from the log.
  */
@@ -1146,7 +1146,7 @@ export async function shareLinkFromSheet(driver) {
 
 /** On the receiving wallet: open scan → paste URL → connect. */
 /**
- * Bring OpenVTI Keyring back to the foreground if something else took the screen —
+ * Bring Keyring back to the foreground if something else took the screen —
  * on an attended real-device run a tapped notification opened Mail mid-paste
  * and cost the run (iPhone, 2026-09-15). XCUITest app state 4 = foreground.
  * Returns whether it had to.
@@ -1320,7 +1320,7 @@ async function dumpConnectStrategyError(driver) {
 /**
  * The confirm sheet a signing act asks before it goes ahead (join, invitation, vetting step, room offer). See
  * lib/confirmSheet.js for what it can ask.
- * - It asks for the OpenVTI Keyring PIN (every emulator and simulator from bifold #937 on, since they have no biometrics,
+ * - It asks for the Keyring PIN (every emulator and simulator from bifold #937 on, since they have no biometrics,
  *   and a phone with Biometric Unlock off): the run's PIN is typed.
  * - It asks for the phone's biometrics (a real device): Confirm is tapped and the OS prompt is handed to the operator.
  * - With no sheet, nothing happens.
@@ -2153,7 +2153,7 @@ export async function assertTspOverDidCommV2Markers(driver, timeout = 90000) {
 
 /**
  * The wallet-mailbox marker: at agent start the wallet opened its mailbox at
- * OpenVTI Keyring's mailbox mediator and turned forwarding on
+ * Keyring's mailbox mediator and turned forwarding on
  * ([TrustTasks:WalletMailbox] forwarding on for <mailbox DID> at <mediator>).
  * Proves the v2 exchange that follows routes through the mailbox (the
  * invitation carries the mailbox as its service) rather than unmediated.
@@ -2780,7 +2780,7 @@ export async function openMyAgentPanel(driver) {
 
 /**
  * After "Linked ✓" → Continue, a build with #10 names this phone and opens the
- * one-time offer when the agent lists another OpenVTI Keyring phone (keyring-bifold
+ * one-time offer when the agent lists another Keyring phone (keyring-bifold
  * #174). Pass it with Done, which keeps every phone: never Remove. A runner
  * agent's other phones can be a peer's live run, and Remove would wipe them.
  * Older builds, and agents with no other phone, go straight on; answers

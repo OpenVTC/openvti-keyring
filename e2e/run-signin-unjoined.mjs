@@ -11,7 +11,7 @@
  * community's public profile (its published name, unauthenticated, 3 s cap).
  *
  * The code: SIGNIN_LINK when set (a real one, from the community's sign-in page); otherwise one made here in the
- * trigger-link form OpenVTI Keyring reads (bifold trust-tasks/module/triggerLink.ts, VTI trigger links):
+ * trigger-link form Keyring reads (bifold trust-tasks/module/triggerLink.ts, VTI trigger links):
  *   https://link.trustoverip.org/#_from=<C_DID>&_id=<16 random bytes, base64url>&_exp=<now + 10 min>&_type=/vti/flow/sign-in/0.1
  * The reading step needs only that it parse (a DID of an allowed method, a canonical handle, a future expiry, the
  * sign-in flow 0.1); the handle is never claimed, so a made-up one is as good as a real one here.

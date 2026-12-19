@@ -9,7 +9,7 @@
  * relationship on the connection, a document is dropped (and logged). An answer counts only against a request this
  * phone sent on that connection, on that thread, still open, carrying its challenge back.
  *
- * Person to person: no agent or VTA is involved, so it works between any two OpenVTI Keyring contacts.
+ * Person to person: no agent or VTA is involved, so it works between any two Keyring contacts.
  *
  * On for everyone, unless a release turns it off (confirmItsYouFlag.ts).
  *

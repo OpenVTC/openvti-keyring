@@ -280,7 +280,7 @@ function fakes(bend = {}) {
   const calls = [];
   const cli = { stderr: "", stdout: "", events: [], answersOn: null, exit: null };
   const view = () => ({ stderr: readHcpStderr(cli.stderr), stdout: readHcpStdout(cli.stdout), events: cli.events, answersOn: cli.answersOn, exit: cli.exit });
-  // The VTA holds the directive once OpenVTI Keyring has set it; the agent sees it with its next query (A7).
+  // The VTA holds the directive once Keyring has set it; the agent sees it with its next query (A7).
   let directiveSet = false;
   let notices = ['Revoked. Telling "Lab HCP agent"…', 'Revoked. Telling "Lab HCP agent"…', 'Revoked. "Lab HCP agent" was told at 7:01 PM.'];
   if (bend.noTelling) notices = ['Revoked. "Lab HCP agent" was told at 7:01 PM.'];

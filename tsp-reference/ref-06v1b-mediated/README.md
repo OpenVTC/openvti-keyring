@@ -1,4 +1,4 @@
-# ref-06v1b — the binding through the real OpenVTI Keyring mediator
+# ref-06v1b — the binding through the real Keyring mediator
 
 Escalation of [ref-06v1](../ref-06v1-didcomm-v1-binding/): same document, same
 binding, but the network is back. Two Credo 0.6.3 agents each **enrol with the

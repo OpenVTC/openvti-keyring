@@ -1,5 +1,5 @@
 /**
- * The trigger-link reader against OpenVTI Keyring's conformance vectors.
+ * The trigger-link reader against Keyring's conformance vectors.
  *
  * `fixtures/trigger-link-vectors.json` is openvti-keyring
  * `docs/specs/keyring-qr-and-links.vectors.json` at commit f49f6838
@@ -41,7 +41,7 @@ describe('reading a trigger link: every conformance vector', () => {
 })
 
 describe('choosing how to reach the sender: every selection vector', () => {
-  // Including the endpoint with userinfo, which #58 would take and OpenVTI Keyring's
+  // Including the endpoint with userinfo, which #58 would take and Keyring's
   // spec refuses, as the link's own authority already does.
   it.each(file.selectionVectors.map((v) => [v.id, v] as const))('%s', (_, vector) => {
     expect(selectService(vector.input as SelectionDocument, selection)).toEqual(vector.expect)

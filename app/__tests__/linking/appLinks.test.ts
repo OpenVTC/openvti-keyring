@@ -1,5 +1,5 @@
 /**
- * The links Android opens in OpenVTI Keyring rather than a browser. An invitation is
+ * The links Android opens in Keyring rather than a browser. An invitation is
  * shared as https://wallet.asml.berkmancenter.org/invite?oob=… or, when the
  * links service makes one, as the short /i/<id> (bifold #466). A short link
  * this filter does not claim opens in a browser, which shows the install page.

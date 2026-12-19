@@ -1,6 +1,6 @@
 // The production app on a person's own phone is never reset or uninstalled by a test run. Appium's fullReset and an
 // explicit `adb uninstall` both delete the app AND its data; the harness's default bundle id is the production one
-// (config.js APP_ID), so a device run without an E2E_APP_ID override would wipe the person's real OpenVTI Keyring (found by
+// (config.js APP_ID), so a device run without an E2E_APP_ID override would wipe the person's real Keyring (found by
 // the ZKP lane, 10-14, before the #397 device run). Emulators and simulators are the harness's own: no guard there.
 //
 // E2E_ALLOW_PROD_RESET=1 lets a run do it anyway, on purpose.

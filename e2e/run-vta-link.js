@@ -111,7 +111,7 @@ const SWAP_FAILED = {
   swapRefused: { words: /refused to finish linking this phone/, waitMs: 180000 },
 };
 const ENROL_MANAGER = path.resolve(here, "../scripts/openvtc/local-vti-stack/enrol-manager.sh");
-// What an expected refusal must say, and how long it may take. 236: "This is a community's agent. Link OpenVTI Keyring…";
+// What an expected refusal must say, and how long it may take. 236: "This is a community's agent. Link Keyring…";
 // 239: "This code is for a community's agent. …".
 const REFUSAL_WANTED = EXPECT_REFUSAL === "communityAgent" ? { words: /community's agent/i, waitMs: 120000 } : SWAP_FAILED[EXPECT_REFUSAL];
 const refusedLine = (said) => (EXPECT_REFUSAL === "communityAgent" ? `[e2e] refused as a community's agent: "${said}"` : `[e2e] swap failed as expected (${EXPECT_REFUSAL}): "${said}"`);
@@ -881,7 +881,7 @@ function linkCaseSkip(which) {
 class CaseSkipped extends Error {}
 
 /**
- * Cases expected to fail until an OpenVTI Keyring fix lands: a failure is a SKIP that says what was seen, a pass is a PASS.
+ * Cases expected to fail until a Keyring fix lands: a failure is a SKIP that says what was seen, a pass is a PASS.
  * Kept here: rows.js has no tracked option (another branch may add one; move this onto it then).
  */
 const TRACKED = { "scan-agent-no-rest": "tracked: expected until the scanner fix" };

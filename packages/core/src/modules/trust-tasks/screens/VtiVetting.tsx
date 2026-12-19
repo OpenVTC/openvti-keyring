@@ -304,7 +304,7 @@ const VtiVetting: React.FC<VtiVettingProps> = ({ config }) => {
   }, [ticketLink, application, communityDid])
 
   // Step 2's own "Scan": a ticket that comes back from it is asked with at
-  // once, as a scan acts elsewhere in OpenVTI Keyring. A pasted link still waits for
+  // once, as a scan acts elsewhere in Keyring. A pasted link still waits for
   // "Use this link" (TestFlight 236).
   const scanAsked = useRef(false)
   const onScanTicket = useCallback(() => {

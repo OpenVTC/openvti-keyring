@@ -23,7 +23,7 @@
  *
  * PROVISIONAL IRI: this context is not published by, or agreed with, the
  * owners of `www.firstperson.network`; the IRI and the namespace below were
- * chosen to follow the convention of the other OpenVTI Keyring contexts in this
+ * chosen to follow the convention of the other Keyring contexts in this
  * package (`<base>/<name>/v1`, terms under `<base>/<name>#`) while the editors
  * of the DTG credential specifications settle where, and whether, a
  * hardware-evidence vocabulary is published upstream. Both strings live only

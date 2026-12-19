@@ -1,6 +1,6 @@
 # Push-test builds
 
-The push-test variant of OpenVTI Keyring, for testing push notifications on our own
+The push-test variant of Keyring, for testing push notifications on our own
 phones before anything reaches testers
 ([push notifications plan](../../docs/plans/push-notifications-plan.md), §6).
 It installs beside the release app:
@@ -9,8 +9,8 @@ It installs beside the release app:
 | --- | --- | --- |
 | iOS bundle ID / Android application ID | `org.openvti.keyring` | `org.openvti.keyring.pushtest` |
 | iOS entitlements | `AriesBifold.entitlements` (associated domains, App Attest) | `AriesBifold-PushTest.entitlements` (push only) |
-| iOS signing | Automatic, or the release profile in CI | Manual, "OpenVTI Keyring Push Test Dev" (development push) |
-| Firebase | the committed `google-services.json` | the OpenVTI Keyring project's, copied in for the build |
+| iOS signing | Automatic, or the release profile in CI | Manual, "Keyring Push Test Dev" (development push) |
+| Firebase | the committed `google-services.json` | the Keyring project's, copied in for the build |
 | Push gateway | none | `PUSH_GATEWAY_URL` from `app/.env.pushtest` |
 
 The release build is unchanged, and these scripts leave the tree as they found

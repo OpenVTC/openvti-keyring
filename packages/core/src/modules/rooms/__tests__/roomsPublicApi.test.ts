@@ -1,6 +1,6 @@
 /**
  * What an app built on this package needs from rooms: whether its own Developer screen may offer the rooms switch.
- * OpenVTI Keyring renders its own Developer screen, not this package's, so the answer has to come from the package's entry.
+ * Keyring renders its own Developer screen, not this package's, so the answer has to come from the package's entry.
  */
 import { roomsSwitchAvailable } from '../../../index'
 import { roomsSwitchAvailable as fromModule } from '../useRoomsService'

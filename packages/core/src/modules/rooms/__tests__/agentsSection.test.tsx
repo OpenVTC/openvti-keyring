@@ -196,7 +196,7 @@ describe('AgentIdentityBody', () => {
     expect(body).toHaveTextContent(/ConnectedAgents\.MentionAs/)
     expect(tree.getByTestId(id('AnswersOthers'))).toBeTruthy()
     expect(tree.getByTestId(id('AnswersOthersSwitch'))).toBeTruthy()
-    // The own agent is OpenVTI Keyring's: no delegation line, no "Not a member", no "can't tell".
+    // The own agent is Keyring's: no delegation line, no "Not a member", no "can't tell".
     expect(tree.queryByTestId(id('AgentIdentityVerified'))).toBeNull()
     expect(tree.queryByText('ConnectedAgents.NotMemberPostsWith')).toBeNull()
     expect(tree.queryByTestId(id('AgentIdentityUnknown'))).toBeNull()
@@ -295,7 +295,7 @@ describe('AgentIdentityBody', () => {
     expect(tree.getByTestId(id('AgentTag'))).toBeTruthy()
     expect(tree.queryByText('ConnectedAgents.MentionAs')).toBeNull()
     expect(tree.queryByTestId(id('AnswersOthers'))).toBeNull()
-    // Still the owner's agent: "OpenVTI Keyring can't tell who this belongs to." would be false here.
+    // Still the owner's agent: "Keyring can't tell who this belongs to." would be false here.
     expect(tree.queryByTestId(id('AgentIdentityUnknown'))).toBeNull()
     // control: the same agent, not revoked, draws "Mention it as" and the setting, and no Revoked.
     const live = show(<AgentIdentityBody identity={OWN} answersOthers={answersRow()} />)

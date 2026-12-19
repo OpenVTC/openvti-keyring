@@ -202,7 +202,7 @@ export async function verifyVwcPresentationBundle(
       domain: options.domain,
       // Credo 0.7's holder-must-authenticate-subject check cannot hold for a
       // VRC (the presenter is its issuer, the subject is the counterparty).
-      // Option from OpenVTI Keyring's core patch (W3cJsonLdCredentialService).
+      // Option from Keyring's core patch (W3cJsonLdCredentialService).
       verifyCredentialSubjectAuthentication: false,
     } as never)
     if (!result.isValid) {

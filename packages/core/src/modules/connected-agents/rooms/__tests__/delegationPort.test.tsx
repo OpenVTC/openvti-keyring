@@ -1,7 +1,7 @@
 /**
  * The rooms port's delegation read (backlog 6, DLG-P; plan §3.16 layer 2): `connectedAgentsServices`' `rooms` gives
  * `memberDelegation` over the registered rooms service's `recordFeaturesIn` and `memberProfileOf`, and `verifyVdc` as
- * OpenVTI Keyring's real `verifyDocumentProof` for `assertionMethod`. Checked with the shared VDC vectors, end to end through
+ * Keyring's real `verifyDocumentProof` for `assertionMethod`. Checked with the shared VDC vectors, end to end through
  * `useAgentIdentity`.
  */
 import { readFileSync } from 'fs'

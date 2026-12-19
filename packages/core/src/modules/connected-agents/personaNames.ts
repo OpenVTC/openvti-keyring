@@ -3,7 +3,7 @@
  * community as, and the community, never by its label or its DID. Pure: the hook that reads the records and the
  * profiles is `usePersonaNames`.
  *
- * - Line 1: the display name, the OpenVTI Keyring profile the persona joined its community as (`myNameFrom`, as the rooms
+ * - Line 1: the display name, the Keyring profile the persona joined its community as (`myNameFrom`, as the rooms
  *   screens name the member). With no name, "You in <community>", and no line 2.
  * - Line 2 (muted): the community, by `communityLabelAloneOf`.
  * - Line 3 (muted): "Since <date>", only on rows identical on lines 1 and 2 (two identities in one community, one

@@ -49,8 +49,8 @@ export const ApprovalDetails: React.FC<ApprovalDetailsProps> = ({ approval }) =>
   })
   const outcome = approval.outcome ?? { from: 'unknown' as const }
   const [fullOpen, setFullOpen] = useState(false)
-  // Undescribed by the agent, but a task OpenVTI Keyring knows: say what it is, in
-  // OpenVTI Keyring's words and saying they are OpenVTI Keyring's (al-signer, 10-06).
+  // Undescribed by the agent, but a task Keyring knows: say what it is, in
+  // Keyring's words and saying they are Keyring's (al-signer, 10-06).
   const action = outcome.from === 'unknown' && approval.taskType ? taskWords(approval.taskType, t) : undefined
   const subject = readableSubject(approval.subject)
   // Asked by someone else's agent (trusted approvers, T2): the words are about that person and their agent, never

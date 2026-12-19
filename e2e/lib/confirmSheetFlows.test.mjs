@@ -6,7 +6,7 @@ import { handleBiometricConfirmIfPresent } from "./flows.js";
 import { fakeDriver } from "./pages/testing/fakeDriver.mjs";
 
 // From bifold #937 on, the confirm sheet a signing act asks shows on every emulator and simulator (no biometrics
-// there), and Confirm opens an OpenVTI Keyring PIN entry. Before, the confirm was skipped there and this helper never saw
+// there), and Confirm opens a Keyring PIN entry. Before, the confirm was skipped there and this helper never saw
 // the sheet; a sheet it does not fill stalls the leg (join, invitation, vetting).
 // These go through handleBiometricConfirmIfPresent (lib/flows.js, which imports webdriverio), so they need e2e's
 // node_modules; the sheet logic itself is tested without them in confirmSheet.test.mjs.

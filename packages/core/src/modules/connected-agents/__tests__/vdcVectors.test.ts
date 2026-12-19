@@ -1,7 +1,7 @@
 /**
  * The VDC grant and acceptance, cross-checked against the independently generated vectors (`vectors/vdc.json`,
  * version 1, `scripts/agent-connect/control_message_vectors.py --vdc`): the pair is accepted by `verifyVdcPair` with
- * OpenVTI Keyring's real proof check, the grant's digest is the file's, and every refusal case, checked as a pair, gives the
+ * Keyring's real proof check, the grant's digest is the file's, and every refusal case, checked as a pair, gives the
  * `VdcProblem` the file names. The proofs come last (`rules.order`), pinned by the two-defect case.
  */
 import { readFileSync } from 'fs'
@@ -35,7 +35,7 @@ const vectors = JSON.parse(readFileSync(join(__dirname, '..', 'vectors', 'vdc.js
   refuse: RefuseCase[]
 }
 
-/** OpenVTI Keyring's own check, over an agent that resolves any did:key locally: what `AgentControl` uses by default. */
+/** Keyring's own check, over an agent that resolves any did:key locally: what `AgentControl` uses by default. */
 const resolver = {
   dids: { resolveDidDocument: async (d: string) => DidKey.fromDid(d).didDocument },
 } as unknown as Agent

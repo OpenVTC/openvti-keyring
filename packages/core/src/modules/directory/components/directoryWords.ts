@@ -64,7 +64,7 @@ const ROLE_KEY: Record<string, string> = {
   vetter: 'Community.RoleVetter',
 }
 
-/** A member's role: OpenVTI Keyring's word for the roles it knows, else the community's own word. */
+/** A member's role: Keyring's word for the roles it knows, else the community's own word. */
 export function memberRoleText(t: TFunction, role: string | undefined): string | undefined {
   if (!role) return undefined
   const key = ROLE_KEY[role.toLowerCase()]

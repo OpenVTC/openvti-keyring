@@ -1,7 +1,7 @@
 /**
  * Where the walk runs: the lab leg's one target setting (lab.config.json `target`).
  *
- * - `"local"` (the default, and what an absent `target` means): OpenVTI Keyring's local lab, ref-25's lab VTA and mediator
+ * - `"local"` (the default, and what an absent `target` means): Keyring's local lab, ref-25's lab VTA and mediator
  *   started from the pinned binaries, as the leg has always run.
  * - `{ "farm": "<runner>" }`: a named Farm runner, one of `farm.runners` in the same file. The local VTA and mediator are
  *   not started; the walk is pointed at that runner's VTA and its community C. There is no default runner: a farm

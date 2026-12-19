@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
 })
 
 /**
- * What OpenVTI Keyring found when it compared the agent's entry with the memories the owner gave it (§3.15 step 5; canvas
+ * What Keyring found when it compared the agent's entry with the memories the owner gave it (§3.15 step 5; canvas
  * frame K22): "Its memory access changed." with "Something other than you changed what it can use." when the entry
  * names more, and "Lost access to <memory>." when it names fewer. Draws nothing when the two agree.
  */

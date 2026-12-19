@@ -18,7 +18,7 @@ const hostServes = (asked: string, served: string[]) =>
     'unsupportedVersion',
     `unsupported version: ${SPEC}rooms/records/list/${asked} — this VTC serves ${served.map((v) => `${SPEC}rooms/records/list/${v}`).join(', ')}`
   )
-// The agent's own refusal of what OpenVTI Keyring asked, with the framework's details.
+// The agent's own refusal of what Keyring asked, with the framework's details.
 const byAgent = (asked: string, served: string[]) =>
   refusal('unsupportedVersion', 'unsupported version', {
     requestedType: `${SPEC}rooms/keys/browse/${asked}`,

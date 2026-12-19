@@ -4,7 +4,7 @@
  * hcp/stack.mjs) under its own compose project and ports, with the pins of lab.config.json's `hcp` block. Without
  * LAB_HCP nothing here is used and the base leg is unchanged.
  *
- * Why quick tunnels and not `adb reverse`: OpenVTI Keyring resolves the VTA by its did:webvh, whose host is in the DID, over
+ * Why quick tunnels and not `adb reverse`: Keyring resolves the VTA by its did:webvh, whose host is in the DID, over
  * https, and reaches the mediator the DID document names; a Test build is a release build and refuses cleartext even
  * to localhost (README, "Public hosts"). A reversed localhost port cannot serve either. The phone is linked in the app
  * (prep-link-lab-vta.mjs), so no enrol page and no third tunnel are needed.
@@ -83,7 +83,7 @@ export function apkPackageProblems(badging, appId) {
 
 /**
  * The HCP phase's settings. From the environment: LAB_HCP (1: run it), LAB_HCP_CLI_BIN (the CLI binary; default the config's, under the lab home),
- * LAB_APK (the OpenVTI Keyring Dev build), LAB_APP_ID (checked as `.dev` like the config's), DOCKER_HOST (the daemon the
+ * LAB_APK (the Keyring Dev build), LAB_APP_ID (checked as `.dev` like the config's), DOCKER_HOST (the daemon the
  * stack runs on), LAB_HCP_ROOMS (1: the stack also runs the VTC that hosts the lab's rooms, D5).
  */
 export function resolveHcp(config, env, home, labHome) {
@@ -281,7 +281,7 @@ export function manageScript(did, config = "/var/lib/vta/config.toml") {
 
 /**
  * The phone's DID from `acl/list/0.4` entries: the one unrestricted admin (role admin, act all) besides the lab admin.
- * OpenVTI Keyring linked with a temporary key and swapped that entry to its own DID, so exactly one is expected.
+ * Keyring linked with a temporary key and swapped that entry to its own DID, so exactly one is expected.
  */
 export function pickPhoneAdmin(entries, labAdmin) {
   const others = (entries ?? []).filter((e) => e?.role === "admin" && e?.act?.scope === "all" && e.subject !== labAdmin);

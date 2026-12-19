@@ -5,8 +5,8 @@
  *   R1 add a second agent and keep the first; switch to it
  *   R2 an identity belongs to its agent: A joins C; on B, Join offers no chooser and goes ahead with B (#334)
  *   R5 a refusal reaches Your agent: the card's own status, and "Check now" if the session holds another identity
- *   persona-in-own-context  TRACKED (IN-259): the persona OpenVTI Keyring made on B for C (R5's ask on B, else R10's) is in
- *      vta, an OpenVTI Keyring context, or one made during this run — not another app's (B's first contexts are the openvtc
+ *   persona-in-own-context  TRACKED (IN-259): the persona Keyring made on B for C (R5's ask on B, else R10's) is in
+ *      vta, a Keyring context, or one made during this run — not another app's (B's first contexts are the openvtc
  *      TUI fixtures' openvtc-*, and bifold VtaClient.ensurePersonaOnce mints in contexts[0]). Read-only pnm on B_SLUG
  *      (lib/pnm.js personaContextCheck), against B's context ids read at the start; one context on B is a SKIP.
  *   R3 requests from the other agent ("Ask me before…" on A, a held task, Requests on B)
@@ -155,12 +155,12 @@ const OWN_CONTEXT_TRACKED = "IN-259: new persona made in the agent's first conte
 const ownContextWanted = () => Boolean(E.B_SLUG) && (ROWS.includes("R5") || ROWS.includes("R10")) && (!selectedRows() || selectedRows().has(OWN_CONTEXT_ROW));
 /** B's context ids before the run makes anything there (read at the start); undefined when not read. */
 let bContextsBefore;
-/** The persona DID OpenVTI Keyring made on B for C: the applicant of the first request asked on B (R5, else R10). */
+/** The persona DID Keyring made on B for C: the applicant of the first request asked on B (R5, else R10). */
 let bPersona;
 let ownContextDone = false;
 
 /**
- * IN-259 on B, read-only: where the persona OpenVTI Keyring made on B for C sits (lib/pnm.js personaContextCheck). Read before
+ * IN-259 on B, read-only: where the persona Keyring made on B for C sits (lib/pnm.js personaContextCheck). Read before
  * the row so that a single context, or a pnm without the commands, is a plain SKIP and not the tracked row's failure.
  */
 async function personaInOwnContext(from) {
@@ -332,7 +332,7 @@ try {
       if (await existsTestId(d, "VtaLinkScanAgain", 8000)) await tapTestId(d, "VtaLinkScanAgain", 10000);
       let scanSaid = "";
       if (await existsTestId(d, "PasteUrlButton", 10000)) {
-        // The scanner refuses it in its own error card ("OpenVTI Keyring can't use this code" + Try Again), which the paste
+        // The scanner refuses it in its own error card ("Keyring can't use this code" + Try Again), which the paste
         // helper reports as a refused paste: here that refusal is the row (239 gate: the helper's throw stopped R8).
         await pasteLinkOnScanScreen(d, E.B_DID).catch((e) => log(`R8 scan: ${String(e.message).split("\n")[0]}`));
         for (const until = Date.now() + 30000; Date.now() < until && !scanSaid; await sleep(1000)) {

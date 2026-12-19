@@ -37,7 +37,7 @@ patch comments reference them by number.
 |---|----------|--------|
 | 1 | Upstream dependency | Pure patch path — do not wait for credo-ts#2797; track it only so our patch doesn't collide later |
 | 2 | Where the work lands | Own branch stacked on the upgrade branches, merged via the consolidated upgrade PR |
-| 3 | Cryptosuite | `eddsa-rdfc-2022` (`jcs` variant considered and rejected) — matches OpenVTI Keyring's DTG spec feedback §3; graph canonicalization already runs on-device |
+| 3 | Cryptosuite | `eddsa-rdfc-2022` (`jcs` variant considered and rejected) — matches Keyring's DTG spec feedback §3; graph canonicalization already runs on-device |
 | 4 | Libraries | `@digitalcredentials` forks (cryptosuite 1.3.0, data-integrity 2.6.0); `rdf-canonize@5` forced via resolution |
 | 5 | DIDComm options shape | **Option B** — extend the jsonld credential-detail options with `cryptosuite`; match `proof.type` **+** `proof.cryptosuite` when present, `type`-only when absent (2018 path untouched) |
 | 6 | Negotiation | `RCE_PROTOCOL_VERSION = 3` + `counterpartySpeaksDi()` (≥ 3); DI implies VC 2.0, so the version ladder holds |

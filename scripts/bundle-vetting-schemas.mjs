@@ -1,4 +1,4 @@
-// Bundle the trust-tasks-tf schemas OpenVTI Keyring checks vetting documents against
+// Bundle the trust-tasks-tf schemas Keyring checks vetting documents against
 // into self-contained JSON Schemas (every cross-file $ref inlined under $defs,
 // annotations dropped) and write them as a TypeScript module.
 //

@@ -1,5 +1,5 @@
 /**
- * Whether OpenVTI Keyring may send the member's own name into a room (a `memberProfile` record, `rooms/_shared/0.3`
+ * Whether Keyring may send the member's own name into a room (a `memberProfile` record, `rooms/_shared/0.3`
  * `MemberProfileRecord`). Off by default.
  *
  * Two ways to turn it on:
@@ -36,7 +36,7 @@ export function isRoomNameWritingOn(): boolean {
  */
 
 /**
- * OpenVTI Keyring sends the name again on its own, as the spec says a writer SHOULD: after the room's epoch moves on, and
+ * Keyring sends the name again on its own, as the spec says a writer SHOULD: after the room's epoch moves on, and
  * when one of the member's writes lands more than {@link ROOM_NAME_RESEND_DISTANCE} versions after the name record.
  * False: it never sends a name the member did not just confirm.
  */
@@ -45,7 +45,7 @@ export const ROOM_NAME_RESENDS_ON_ITS_OWN = true
 /** The spec's distance: 500 is the largest page `rooms/records/list/0.6` returns. */
 export const ROOM_NAME_RESEND_DISTANCE = 500
 
-/** The name editor starts empty. False: it starts with the member's OpenVTI Keyring profile name. */
+/** The name editor starts empty. False: it starts with the member's Keyring profile name. */
 export const ROOM_NAME_EDITOR_STARTS_EMPTY = true
 
 /**

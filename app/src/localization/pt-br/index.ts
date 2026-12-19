@@ -41,14 +41,14 @@ const translation = {
   },
   "CameraDisclosure": {
     "CameraDisclosure": "A câmera é usada para escanear QR Codes para processamento imediato no dispositivo. Nenhuma informação sobre as imagens é armazenada, usada para análise, ou compartilhada.",
-    "ToContinueUsing": "Para continuar usando o recurso de digitalização do OpenVTI Keyring, permita as permissões da câmera.",
+    "ToContinueUsing": "Para continuar usando o recurso de digitalização do {{appName}}, permita as permissões da câmera.",
     "Allow": "Permitir",
   },
   "Biometry": {
-    "EnabledText1": "Use o Face ID ou a impressão digital para abrir o OpenVTI Keyring em vez do PIN.",
-    "EnabledText1Bold": "você precisará usar biometria para abrir seu OpenVTI Keyring.",
-    "EnabledText2": "Isso significa que todos os dados de impressão digital e facial adicionados neste telefone podem ser usados para acessar seu OpenVTI Keyring.",
-    "EnabledText3": "Qualquer pessoa que possa acessar seu telefone com biometria pode acessar seu OpenVTI Keyring.",
+    "EnabledText1": "Use o Face ID ou a impressão digital para abrir o {{appName}} em vez do PIN.",
+    "EnabledText1Bold": "você precisará usar biometria para abrir seu {{appName}}.",
+    "EnabledText2": "Isso significa que todos os dados de impressão digital e facial adicionados neste telefone podem ser usados para acessar seu {{appName}}.",
+    "EnabledText3": "Qualquer pessoa que possa acessar seu telefone com biometria pode acessar seu {{appName}}.",
     "EnabledText3Bold": "Ensure only you have access to your wallet. (PT-BR)",
   },
   "Credentials": {
@@ -58,9 +58,9 @@ const translation = {
   },
   "Onboarding": {
     // Page 1: Welcome
-    "WelcomeHeading": "Bem-vindo ao OpenVTI Keyring",
-    "WelcomeParagraph": "O OpenVTI Keyring dá a você controle sobre sua identidade digital. Você decide o que compartilhar e em quem confiar.\n\nCom esta carteira, você pode:\n• Receber e compartilhar credenciais de organizações\n• Criar conexões confiáveis com pessoas que você conhece\n• Construir sua própria rede de relacionamentos verificados",
-    "LearnMoreLink": "Saiba mais sobre o projeto OpenVTI Keyring",
+    "WelcomeHeading": "Bem-vindo ao {{appName}}",
+    "WelcomeParagraph": "O {{appName}} dá a você controle sobre sua identidade digital. Você decide o que compartilhar e em quem confiar.\n\nCom esta carteira, você pode:\n• Receber e compartilhar credenciais de organizações\n• Criar conexões confiáveis com pessoas que você conhece\n• Construir sua própria rede de relacionamentos verificados",
+    "LearnMoreLink": "Saiba mais sobre o projeto {{appName}}",
     // Page 2: Credentials
     "CredentialsHeading": "Receba credenciais de organizações",
     "CredentialsParagraph": "Credenciais são versões digitais de documentos que você já usa — como identidades, certificações e associações.\n\nOrganizações podem emitir credenciais diretamente para sua carteira. Você pode então compartilhá-las com outros que podem verificar sua autenticidade.\n\nSuas credenciais permanecem no seu dispositivo, sob seu controle.",
@@ -76,23 +76,23 @@ const translation = {
     "GetStarted": "Começar",
     // Legacy keys (kept for backwards compatibility)
     "DifferentWalletHeading": "A different smart wallet (PT-BR)",
-    "DifferentWalletParagraph": "Ao contrário de outras carteiras digitais, o OpenVTI Keyring ajuda você a provar quem você é pessoalmente ou online, armazenando e usando credenciais digitais emitidas por serviços participantes.\n\nInteraja com confiança com indivíduos e organizações que você",
+    "DifferentWalletParagraph": "Ao contrário de outras carteiras digitais, o {{appName}} ajuda você a provar quem você é pessoalmente ou online, armazenando e usando credenciais digitais emitidas por serviços participantes.\n\nInteraja com confiança com indivíduos e organizações que você",
     "DigitalCredentialsHeading": "Digital credentials (PT-BR)",
     "DigitalCredentialsParagraph": "Digital credentials are the electronic equivalent of physical credentials such as certifications and permits offered by participating services.\n\nServices are simplified and expedited as organisations and individuals can confirm who you are with trusted information from digital credentials. (PT-BR)",
     "PrivateConfidentialHeading": "Private and confidential (PT-BR)",
     "PrivateConfidentialParagraph": "Your privacy is important.\n\nThe Applied Social Media Lab doesn't know when you use digital credentials, unless you're interacting with them. No analytics are recorded.\n\nYou approve every use of your digital credentials, and only provide the information that's needed. (PT-BR)",
   },
   "Preface": {
-    "Paragraph1": "A maioria das pessoas não terá necessidade do OpenVTI Keyring porque muito poucas credenciais digitais estão atualmente disponíveis.",
-    "Link1": "Veja onde você pode usar o OpenVTI Keyring",
-    "Paragraph2": "Se o OpenVTI Keyring não for o que você está procurando, mas você está curioso, confira nossa",
-    "Link2": "Apresentação do OpenVTI Keyring",
+    "Paragraph1": "A maioria das pessoas não terá necessidade do {{appName}} porque muito poucas credenciais digitais estão atualmente disponíveis.",
+    "Link1": "Veja onde você pode usar o {{appName}}",
+    "Paragraph2": "Se o {{appName}} não for o que você está procurando, mas você está curioso, confira nossa",
+    "Link2": "Apresentação do {{appName}}",
   },
   "Screens": {
-    "Onboarding": "OpenVTI Keyring",
+    "Onboarding": "{{appName}}",
     "Terms": "Termos de uso",
     "Settings": "Configurações",
-    "Preface": "OpenVTI Keyring",
+    "Preface": "{{appName}}",
     "VerificationSteps": "Setup steps (PT-BR)",
     "EvidenceCollectionStep": {
       "Stage1": "Choose your identification (PT-BR)",
@@ -142,17 +142,17 @@ const translation = {
     "InitiatingAppToAppFlow": "Iniciando o fluxo de app para app...",
   },
   "NetInfo": {
-    "NoInternetConnectionMessage": "Você não consegue acessar serviços usando o OpenVTI Keyring ou receber credenciais até estar online novamente.\n\nPor favor, verifique sua conexão com a internet.",
+    "NoInternetConnectionMessage": "Você não consegue acessar serviços usando o {{appName}} ou receber credenciais até estar online novamente.\n\nPor favor, verifique sua conexão com a internet.",
   },
   "Tour": {
-    "GuideTitle": "Bem-vindo ao OpenVTI Keyring",
-    "WouldYouLike": "Gostaria de algumas orientações sobre como usar o OpenVTI Keyring?",
+    "GuideTitle": "Bem-vindo ao {{appName}}",
+    "WouldYouLike": "Gostaria de algumas orientações sobre como usar o {{appName}}?",
   },
   "Settings": {
     "Help": "Ajuda",
     "MoreInformation": "Mais informações",
-    "PlayWithKeyring": "Jogar com OpenVTI Keyring",
-    "HelpUsingKeyring": "Ajuda para usar o OpenVTI Keyring",
+    "PlayWithKeyring": "Jogar com {{appName}}",
+    "HelpUsingKeyring": "Ajuda para usar o {{appName}}",
     "GiveFeedback": "Enviar comentários",
     "ReportAProblem": "Relatar um problema",
     "TermsOfUse": "Terms of use (PT-BR)",
@@ -215,7 +215,7 @@ const translation = {
   "Tips": {
     "Header": "Dicas",
     "GettingReady": "Preparando sua carteira...",
-    "Tip1": "Para maior segurança, o OpenVTI Keyring bloqueia o aplicativo após 5 minutos de inatividade",
+    "Tip1": "Para maior segurança, o {{appName}} bloqueia o aplicativo após 5 minutos de inatividade",
     "Tip2": "Unlike showing physical cards, you share only what is necessary from your credentials (PT-BR)",
     "Tip3": "Your credentials are stored only on this phone, nowhere else (PT-BR)",
     "Tip4": "Information is sent and received over an untraceable encrypted connection (PT-BR)",
@@ -231,8 +231,8 @@ const translation = {
     "Tip14": "Even revoked or expired credentials can be usable if the organisation doesn't request for it (PT-BR)",
   },
   "Init": {
-    "MessageServiceTitle": "O OpenVTI Keyring não conseguiu falar com o seu serviço de mensagens",
-    "MessageServiceBody": "Sua carteira e tudo o que há nela estão bem. O serviço que transporta as mensagens do OpenVTI Keyring não respondeu. Verifique se este telefone está online e tente de novo. Se estiver, o serviço pode ficar fora do ar por um tempo.",
+    "MessageServiceTitle": "O {{appName}} não conseguiu falar com o seu serviço de mensagens",
+    "MessageServiceBody": "Sua carteira e tudo o que há nela estão bem. O serviço que transporta as mensagens do {{appName}} não respondeu. Verifique se este telefone está online e tente de novo. Se estiver, o serviço pode ficar fora do ar por um tempo.",
     "Retry": "Tentar de novo",
     "Starting": "Iniciando...",
     "FetchingPreferences": "Buscando preferências...",
@@ -246,18 +246,18 @@ const translation = {
   },
   "PushNotifications": {
     "HandleLimitTitle": "As notificações ainda não chegam a este agente",
-    "HandleLimitBody": "Este telefone está registrado no serviço de notificações para tantos agentes quanto ele permite, então as notificações deste agente podem não chegar. O OpenVTI Keyring continua funcionando, e as solicitações continuam esperando em Solicitações.",
-    "NotificationsOffTitle": "As notificações para o OpenVTI Keyring estão desativadas",
+    "HandleLimitBody": "Este telefone está registrado no serviço de notificações para tantos agentes quanto ele permite, então as notificações deste agente podem não chegar. O {{appName}} continua funcionando, e as solicitações continuam esperando em Solicitações.",
+    "NotificationsOffTitle": "As notificações para o {{appName}} estão desativadas",
   },
   "AddCredentialSlider": {
     "Choose": "Escolher",
     "ScanQRCode": "Escanear um QR code",
   },
   "Scan": {
-    "ScanOnySpecial": "Apenas códigos QR especiais podem ser digitalizados pelo OpenVTI Keyring.",
-    "ScanOnlySpecial3": "O OpenVTI Keyring lê o código do seu agente, o de uma comunidade, o código de contato de outra pessoa que usa o OpenVTI Keyring ou o ticket de um verificador.",
-    "WhereToUseLink": "Veja onde você pode usar o OpenVTI Keyring",
-    "BadQRCodeDescription": "O OpenVTI Keyring não consegue usar este código QR. Ele lê o código do seu agente, o de uma comunidade, o código de contato de outra pessoa que usa o OpenVTI Keyring ou o ticket de um verificador.",
+    "ScanOnySpecial": "Apenas códigos QR especiais podem ser digitalizados pelo {{appName}}.",
+    "ScanOnlySpecial3": "O {{appName}} lê o código do seu agente, o de uma comunidade, o código de contato de outra pessoa que usa o {{appName}} ou o ticket de um verificador.",
+    "WhereToUseLink": "Veja onde você pode usar o {{appName}}",
+    "BadQRCodeDescription": "O {{appName}} não consegue usar este código QR. Ele lê o código do seu agente, o de uma comunidade, o código de contato de outra pessoa que usa o {{appName}} ou o ticket de um verificador.",
   },
   "Services": {
     "CatalogueTitle": "Services (PT-BR)",
@@ -514,8 +514,8 @@ const translation = {
     "Banner": "Solução de problemas remota ativada. ID: {{ sessionId }}",
   },
   "AppUpdate": {
-    "Heading": "Atualize o OpenVTI Keyring para a versão mais recente",
-    "Body": "O OpenVTI Keyring foi atualizado com novas melhorias. Atualize seu aplicativo agora para desfrutar dos recursos e aprimoramentos mais recentes.",
+    "Heading": "Atualize o {{appName}} para a versão mais recente",
+    "Body": "O {{appName}} foi atualizado com novas melhorias. Atualize seu aplicativo agora para desfrutar dos recursos e aprimoramentos mais recentes.",
   },
   "HelpCentre": {
     "Title": "Help Centre (PT-BR)",

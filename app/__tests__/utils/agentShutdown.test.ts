@@ -1,7 +1,7 @@
 /**
  * Shutting the agent down drops the persona keys borrowed for this session
  * first (#10): they live only in memory and must not outlive the session.
- * bifold core does this in its own agent setup, which OpenVTI Keyring doesn't use.
+ * bifold core does this in its own agent setup, which Keyring doesn't use.
  */
 import { readdirSync, readFileSync, statSync } from 'fs'
 import path from 'path'

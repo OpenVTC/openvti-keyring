@@ -271,7 +271,7 @@ describe('no way this phone meets', () => {
   })
 
   /**
-   * OpenVTI Keyring cannot apply under a credential way yet: nothing picks a held
+   * Keyring cannot apply under a credential way yet: nothing picks a held
    * credential to answer a criterion's query. The row says so; it is not
    * something the person is missing, and there is nothing to press for it.
    */

@@ -17,7 +17,7 @@ const SPEC = 'https://trusttasks.org/spec/'
 /**
  * What each operation needs, and from whom. The capability comes from the person's own agent at
  * runtime: `trust-task-discovery/0.1` answers with exactly the tasks the agent dispatches (VTI
- * `vta-service/src/trust_tasks/mod.rs`, `dispatched_uris()`). The source pin OpenVTI Keyring reads
+ * `vta-service/src/trust_tasks/mod.rs`, `dispatched_uris()`). The source pin Keyring reads
  * upstream at is not the version people's agents run.
  *
  * - `agent`: Trust Task types, any of which the agent must serve. The versions listed are the ones
@@ -109,11 +109,11 @@ export interface CapabilityInputs {
   agentLinked: boolean
   /** The agent's discovery answer: undefined when it could not be asked, which is never read as "serves nothing". */
   servedTypes?: readonly string[]
-  /** The operations this build of OpenVTI Keyring implements. */
+  /** The operations this build of Keyring implements. */
   built: ReadonlySet<RoomsOperation>
 }
 
-/** One status per operation, from what the agent serves and what OpenVTI Keyring has built. */
+/** One status per operation, from what the agent serves and what Keyring has built. */
 export function deriveCapabilities({ agentLinked, servedTypes, built }: CapabilityInputs): RoomsCapabilities {
   const served = servedTypes ? new Set(servedTypes) : undefined
   const out = {} as RoomsCapabilities

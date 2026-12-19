@@ -1,5 +1,5 @@
 /**
- * A code for connecting an agent that reached OpenVTI Keyring outside "Connect an agent": the main scanner, a pasted link or a
+ * A code for connecting an agent that reached Keyring outside "Connect an agent": the main scanner, a pasted link or a
  * link opened from outside (IN-1283). One rule for all three, asked before any other route is tried, and it acts on two
  * kinds only:
  *

@@ -1,6 +1,6 @@
 /**
  * A record is read out of its JSON, never drawn as it (IN-725). A note written in a community's web room with a title
- * and no text reached OpenVTI Keyring as a signed `SealedRecordBody` with no `body` member, which its schema allows, and the
+ * and no text reached Keyring as a signed `SealedRecordBody` with no `body` member, which its schema allows, and the
  * whole of it, proof and all, was drawn as a chat bubble on the writer's own side.
  */
 import { CHAT_PROFILE } from '../../chat/chatEvent'

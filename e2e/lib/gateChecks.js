@@ -109,7 +109,7 @@ export async function assertQrTabSaysWhatItIs(driver) {
   );
   if (await oneLine.waitForExist({ timeout: 8000 }).then(() => true).catch(() => false)) {
     console.log("[e2e] gate: the scanner header is the one line");
-    // The shutter's "not recognized" box: one plain line and what OpenVTI Keyring
+    // The shutter's "not recognized" box: one plain line and what Keyring
     // reads — not "Ths QR code…" and photos of physical credentials (219,
     // keyring-bifold#107, openvti-keyring#143: the app overrides the words).
     if (await existsTestId(driver, "ScanNow", 3000)) {

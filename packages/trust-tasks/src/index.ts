@@ -1,5 +1,5 @@
 /**
- * @bifold/trust-tasks — the Trust Task plumbing BOTH the OpenVTI Keyring wallet
+ * @bifold/trust-tasks — the Trust Task plumbing BOTH the Keyring wallet
  * (React Native / Hermes) and the witness-server (Node) run: document proofs
  * and digests, the binding-0.2 DIDComm carriage message, and the §7.2
  * payload validator. One implementation, so wallet and witness agree on

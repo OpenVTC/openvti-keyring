@@ -104,7 +104,7 @@ describe('a device as its row shows it', () => {
       phone: false,
     })
     expect(deviceViewOf({ ...base, did: 'did:key:z6Mk1', source: 'aclOnly' }, t).name).toBe('Devices.AComputer')
-    // An OpenVTI Keyring phone from before registration is still a phone.
+    // A Keyring phone from before registration is still a phone.
     expect(deviceViewOf({ ...base, did: 'did:peer:2.Vz6MkOld', source: 'aclOnly' }, t)).toMatchObject({
       name: 'Devices.AKeyringPhone',
       phone: true,

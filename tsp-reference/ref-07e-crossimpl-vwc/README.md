@@ -53,7 +53,7 @@ every check passed. Nothing inside one implementation can find that class of
 error. (Re-signing those fixtures with the corrected helper was required; `ref-07`
 is green again.)
 
-## Act 3 — can OpenVTI Keyring consume their VWC?
+## Act 3 — can Keyring consume their VWC?
 
 Keyring's four VWC checks, run against a credential the reference implementation
 minted:

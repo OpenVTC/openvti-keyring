@@ -181,7 +181,7 @@ const developerState: Developer = {
   // bifold's SHARED_CONNECT_REMOTE_OFF.invite, which beats a saved "on"; changing this default cannot.
   enableSharedConnectInvite: true,
   enableD63Pairing: false,
-  // Off by default: the OpenID screens have never run in OpenVTI Keyring and call out to whatever a link names.
+  // Off by default: the OpenID screens have never run in Keyring and call out to whatever a link names.
   enableOpenIdLinks: false,
   enableRoomNameWriting: false,
   // Off by default. A saved choice wins on load. To turn it off for everyone, whatever was saved, use bifold's

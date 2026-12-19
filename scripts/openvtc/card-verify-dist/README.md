@@ -1,7 +1,7 @@
 # card-verify-dist: the VTI checkers, built once per pin
 
 bifold's **VTI conformance** job runs upstream VTI's own SDK over the card and
-statement OpenVTI Keyring produces (`card-verify`, and `card-verify-v047` for the 0.47
+statement Keyring produces (`card-verify`, and `card-verify-v047` for the 0.47
 statement). Since the VTI pin moved to `vta-service-v0.79.0`, one dependency
 (`trust-tasks-rs` 0.37.2) needs more than 14 GB of memory to compile, and cold
 builds on GitHub's standard runners were killed every time (11-11). So the

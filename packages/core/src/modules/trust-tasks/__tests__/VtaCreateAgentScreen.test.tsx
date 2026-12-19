@@ -755,7 +755,7 @@ describe('the phone waits for the agent to admit the code, on its own', () => {
     expect(tree.getByTestId(id('AgentCreateProgress'))).toBeTruthy()
   })
 
-  // IN-135: the window counts time in OpenVTI Keyring, not time asleep. A phone that
+  // IN-135: the window counts time in Keyring, not time asleep. A phone that
   // slept through a slow setup comes back still waiting, with what was left.
   test('time with the app in the background does not count against the window', async () => {
     showingKey()

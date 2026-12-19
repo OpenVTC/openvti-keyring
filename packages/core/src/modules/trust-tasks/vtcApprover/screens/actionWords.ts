@@ -1,5 +1,5 @@
 /**
- * What an action will do, for the approve screen: a plain sentence for the actions OpenVTI Keyring knows, and every field of
+ * What an action will do, for the approve screen: a plain sentence for the actions Keyring knows, and every field of
  * any action, exactly as sent. The screen always shows every field under the sentence, so the sentence can never hide
  * a part of the action.
  *
@@ -11,7 +11,7 @@
 
 const SPEC = 'https://trusttasks.org/spec'
 
-/** The sentences OpenVTI Keyring has words for. */
+/** The sentences Keyring has words for. */
 export type ActionSentenceKey = 'actionMakeRole' | 'actionMoveRole' | 'actionRevoke' | 'actionRemoveAdmin'
 
 type Known = { key: ActionSentenceKey; fields: Record<string, string> }
@@ -48,8 +48,8 @@ function at(payload: unknown, pointer: string): unknown {
 }
 
 /**
- * The sentence for an action OpenVTI Keyring knows, with the words it names. Nothing for any other action, or when a word it
- * names is not there as text: the screen then says OpenVTI Keyring can't describe it.
+ * The sentence for an action Keyring knows, with the words it names. Nothing for any other action, or when a word it
+ * names is not there as text: the screen then says Keyring can't describe it.
  */
 export function describeAction(operation: { type: string; payload: unknown }): ActionSentence | undefined {
   if (!Object.prototype.hasOwnProperty.call(KNOWN, operation.type)) return undefined

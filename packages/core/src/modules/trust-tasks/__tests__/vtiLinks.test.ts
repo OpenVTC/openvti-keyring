@@ -628,7 +628,7 @@ describe('a bare DID, scanned or pasted', () => {
 })
 
 // Alberto's iPhone on 242, 10-11: a community portal's sign-in code ended on
-// "InvitationUrl is invalid … `_oob`, `oob`, `c_i` or `d_m`". OpenVTI Keyring reads no
+// "InvitationUrl is invalid … `_oob`, `oob`, `c_i` or `d_m`". Keyring reads no
 // trigger-link flow yet, so it says so in the spec's words and sends nothing.
 describe('a one-scan trigger link (sign-in, agent claim)', () => {
   // The code the test community's member portal showed (request id made up).

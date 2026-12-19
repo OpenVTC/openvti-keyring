@@ -158,7 +158,7 @@ function sampleState() {
           pinned: false,
           body: '',
         },
-        // The chat (data rooms mock): keyring.chat/1 messages, as OpenVTI Keyring posts them. Untitled, so they stay in Chat.
+        // The chat (data rooms mock): keyring.chat/1 messages, as Keyring posts them. Untitled, so they stay in Chat.
         chatPost('m1', 5, TERM, '2026-10-21T14:50:00Z', 'Draft agenda is in Files. Can everyone look before Thursday?'),
         { ...chatPost('m2', 6, RIVER, '2026-10-21T15:05:00Z', 'Agenda, Oct 30'), files: [AGENDA] },
         chatPost('m3', 7, ME, '2026-10-22T08:10:00Z', 'Looks good. Item 3 needs a vote.'),

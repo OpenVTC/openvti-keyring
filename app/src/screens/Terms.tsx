@@ -3,6 +3,7 @@ import React, { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { brand } from '@keyring/brand'
 
 export const TermsVersion = '2'
 
@@ -38,9 +39,9 @@ const Terms: React.FC = () => {
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={style.safeAreaView}>
       <ScrollView contentContainerStyle={style.scrollViewContentContainer}>
-        {/* TODO: Replace with OpenVTI Keyring terms of service */}
+        {/* TODO: Replace with Keyring terms of service */}
         <Text style={[style.bodyText, { marginTop: 20 }]}>
-          Terms of service coming soon. By accepting, you agree to use OpenVTI Keyring in accordance with applicable
+          Terms of service coming soon. By accepting, you agree to use {brand.identity.appName} in accordance with applicable
           laws and regulations.
         </Text>
         <View style={{ marginBottom: 30 }} />
