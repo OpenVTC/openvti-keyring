@@ -249,9 +249,9 @@ jobs:
           FEEDBACK_EMAIL: ${{ vars.FEEDBACK_EMAIL }}
           PUSH: ${{ inputs.push }}
           CLOCKS: ${{ inputs.clocks || 'short' }}
-          # The gateway a store build would name; the repository variable when
-          # it is set, otherwise the production gateway's address.
-          PUSH_GATEWAY_URL: ${{ vars.PUSH_GATEWAY_URL || 'https://keyring-push.asml.berkmancenter.org' }}
+          # The gateway a store build would name: the repository variable. No
+          # default: a product without a gateway (and without Firebase) has no push.
+          PUSH_GATEWAY_URL: ${{ vars.PUSH_GATEWAY_URL }}
         run: |
           echo "MEDIATOR_URL=${MEDIATOR_URL}" > .env
           echo "MAILBOX_MEDIATOR_DID=${MAILBOX_MEDIATOR_DID}" >> .env
@@ -267,6 +267,12 @@ jobs:
           # which builds the testers' configuration).
           # The same lines the staging workflow writes for an iOS push build.
           if [ "${PUSH}" = "on" ]; then
+            if [ -z "${PUSH_GATEWAY_URL}" ]; then
+              echo "::error::push: on was asked for, but the repository variable PUSH_GATEWAY_URL is not set: this product names no push gateway"; exit 1
+            fi
+            if [ ! -f ios/GoogleService-Info.plist ]; then
+              echo "::error::push: on was asked for, but the active brand pack has no Firebase config (GoogleService-Info.plist): push needs one"; exit 1
+            fi
             echo "PUSH_GATEWAY_URL=${PUSH_GATEWAY_URL}" >> .env
             echo "PUSH_APNS_ENVIRONMENT=production" >> .env
           fi
@@ -320,7 +326,7 @@ jobs:
           main.jsbundle.sha256=$bundle_sha
           vti_keys_baked=none
           push=${{ inputs.push == 'on' && 'on' || 'off' }}
-          push_gateway_url=${{ inputs.push == 'on' && (vars.PUSH_GATEWAY_URL || 'https://keyring-push.asml.berkmancenter.org') || 'none' }}
+          push_gateway_url=${{ inputs.push == 'on' && vars.PUSH_GATEWAY_URL || 'none' }}
           push_apns_environment=${{ inputs.push == 'on' && 'production' || 'none' }}
           EOF
           cat out/manifest.txt >> "$GITHUB_STEP_SUMMARY"
@@ -390,11 +396,11 @@ jobs:
           FEEDBACK_EMAIL: ${{ vars.FEEDBACK_EMAIL }}
           PUSH: ${{ inputs.push }}
           CLOCKS: ${{ inputs.clocks || 'short' }}
-          # The gateway a store build would name; the repository variable when
-          # it is set, otherwise the production gateway's address.
-          PUSH_GATEWAY_URL: ${{ vars.PUSH_GATEWAY_URL || 'https://keyring-push.asml.berkmancenter.org' }}
-          # The Firebase project the gateway's FCM key belongs to.
-          PUSH_FCM_PROJECT_ID: ${{ vars.PUSH_FCM_PROJECT_ID || 'hls-asml-identity-ba68' }}
+          # The gateway a store build would name: the repository variable. No
+          # default: a product without a gateway (and without Firebase) has no push.
+          PUSH_GATEWAY_URL: ${{ vars.PUSH_GATEWAY_URL }}
+          # The Firebase project the gateway's FCM key belongs to (repository variable, no default).
+          PUSH_FCM_PROJECT_ID: ${{ vars.PUSH_FCM_PROJECT_ID }}
         run: |
           echo "MEDIATOR_URL=${MEDIATOR_URL}" > .env
           echo "MAILBOX_MEDIATOR_DID=${MAILBOX_MEDIATOR_DID}" >> .env
@@ -413,6 +419,12 @@ jobs:
           # on a mismatch; a test build that was asked for push on fails
           # instead, so it cannot be push-off without anyone noticing.
           if [ "${PUSH}" = "on" ]; then
+            if [ -z "${PUSH_GATEWAY_URL}" ] || [ -z "${PUSH_FCM_PROJECT_ID}" ]; then
+              echo "::error::push: on was asked for, but the repository variables PUSH_GATEWAY_URL and PUSH_FCM_PROJECT_ID are not both set: this product names no push gateway"; exit 1
+            fi
+            if [ ! -f android/app/google-services.json ]; then
+              echo "::error::push: on was asked for, but the active brand pack has no Firebase config (google-services.json): push needs one"; exit 1
+            fi
             project=$(jq -r '.project_info.project_id // empty' android/app/google-services.json)
             if [ "${project}" != "${PUSH_FCM_PROJECT_ID}" ]; then
               echo "::error::push: on was asked for, but google-services.json is project '${project}', not '${PUSH_FCM_PROJECT_ID}': a store build would leave push off on Android"; exit 1
@@ -482,9 +494,9 @@ jobs:
           signing=debug-key (test only)
           vti_keys_baked=none
           push=${{ inputs.push == 'on' && 'on' || 'off' }}
-          push_gateway_url=${{ inputs.push == 'on' && (vars.PUSH_GATEWAY_URL || 'https://keyring-push.asml.berkmancenter.org') || 'none' }}
-          push_fcm_project_id=${{ inputs.push == 'on' && (vars.PUSH_FCM_PROJECT_ID || 'hls-asml-identity-ba68') || 'none' }}
-          google_services_project=$(jq -r '.project_info.project_id // empty' app/android/app/google-services.json)
+          push_gateway_url=${{ inputs.push == 'on' && vars.PUSH_GATEWAY_URL || 'none' }}
+          push_fcm_project_id=${{ inputs.push == 'on' && vars.PUSH_FCM_PROJECT_ID || 'none' }}
+          google_services_project=$( [ -f app/android/app/google-services.json ] && jq -r '.project_info.project_id // empty' app/android/app/google-services.json || echo none)
           EOF
           cat out/manifest.txt >> "$GITHUB_STEP_SUMMARY"
 

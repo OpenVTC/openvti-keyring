@@ -21,8 +21,10 @@ const PushStartup: React.FC = () => {
 
   useEffect(() => {
     // The switch's state is read from storage; before it is loaded nobody is
-    // known to have opted in.
-    if (!loaded || !optedIn) return
+    // known to have opted in. A build that names no gateway has no push, and
+    // may have no Firebase at all (a brand pack without its config): messaging()
+    // would throw there, so it is not reached.
+    if (!loaded || !optedIn || !Config.PUSH_GATEWAY_URL?.trim()) return
     resumePlatformPush({ gatewayUrl: Config.PUSH_GATEWAY_URL, optedIn, os: Platform.OS }, messaging()).catch((e) =>
       BCLogger.info('push platform: resume failed', { error: e instanceof Error ? e.message : String(e) })
     )

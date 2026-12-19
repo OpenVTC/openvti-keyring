@@ -11,11 +11,13 @@
 //   app/ios/Media.xcassets/<set>.appiconset   the pack's icon set (any other icon set there is removed)
 //   app/ios/Media.xcassets/LaunchLogo.imageset   the pack's launch logo, the image LaunchScreen.storyboard can name
 //                                         LaunchLogo, when the pack has one (removed when it has none)
-//   app/ios/GoogleService-Info.plist      the pack's Firebase config for iOS
+//   app/ios/GoogleService-Info.plist      the pack's Firebase config for iOS, when it has one (removed when it has none;
+//                                         the Xcode project's "Brand Firebase config" phase bundles it if present)
 //   app/ios/AriesBifold/<lang>.lproj/Localizable.strings   the pack's localized native strings (the push wake's line,
 //                                         which names the product), one per language the Xcode project lists
-//   app/android/app/google-services.json  the pack's Firebase config for Android. Gradle copies it again before each
-//                                         build (copyBrandGoogleServices); this copy is for tools that read it first
+//   app/android/app/google-services.json  the pack's Firebase config for Android, when it has one. Gradle copies it
+//                                         again before each build (copyBrandGoogleServices); this copy is for tools
+//                                         that read it first
 //
 // All of them are git-ignored copies: change the pack, never these. Android reads the rest of its identity from the
 // pack itself, in app/android/app/build.gradle.
@@ -212,13 +214,18 @@ export const planBrand = (root) => {
   const xcconfig = path.join(root, OUT.xcconfig)
   if (!fs.existsSync(xcconfig) || fs.readFileSync(xcconfig, 'utf8') !== text) actions.push({ kind: 'write', to: OUT.xcconfig, text })
 
+  // Firebase is optional, per platform: a pack without a platform's file has no Firebase there (gradle applies no
+  // google-services plugin; the Xcode project bundles no plist and AppDelegate.mm starts none), and a copy left from
+  // another pack goes. A committed pack carries both or neither (scripts/brand/apply.test.mjs); a one-platform CI job
+  // may give a throwaway checkout one (scripts/app-identity).
   for (const [from, to] of [
     [PACK.googleServiceInfo, OUT.googleServiceInfo],
     [PACK.googleServices, OUT.googleServices],
   ]) {
     const source = path.join(pack.dir, from)
-    if (!fs.existsSync(source)) fail(`${source} does not exist`)
-    if (!sameBytes(source, path.join(root, to))) actions.push({ kind: 'copy', from: source, to })
+    if (!fs.existsSync(source)) {
+      if (fs.existsSync(path.join(root, to))) actions.push({ kind: 'remove', to })
+    } else if (!sameBytes(source, path.join(root, to))) actions.push({ kind: 'copy', from: source, to })
   }
 
   // The localized native strings, one file per language the Xcode project bundles. A pack that leaves one out stops

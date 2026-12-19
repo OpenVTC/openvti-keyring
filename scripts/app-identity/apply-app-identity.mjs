@@ -26,14 +26,15 @@
 //       "teamId": "ABCDE12345",                    the app target's DEVELOPMENT_TEAM, release.xcconfig, export options
 //       "provisioningProfile": "Example App Store", release.xcconfig and the export options
 //       "displayName": "Example",                  the pack's native.displayName (the home-screen name on both phones)
-//       "googleServiceInfo": "GoogleService-Info.plist",   replaces the pack's
+//       "googleServiceInfo": "GoogleService-Info.plist",   replaces the pack's (or adds one, for a pack without)
 //       "appIcon": "AppIcon.appiconset"            replaces the pack's icon set (the folder must hold a Contents.json)
 //     },
 //     "android": {
 //       "applicationId": "org.example.app",        the pack's native.android.applicationId
 //       "appName": "Example",                      the pack's native.displayName, as ios.displayName (give one, or both
 //                                                  the same: the pack has one name for both)
-//       "googleServices": "google-services.json",  replaces the pack's; must list the application id
+//       "googleServices": "google-services.json",  replaces (or adds, as ios.googleServiceInfo) the pack's; must list
+//                                                  the application id
 //       "res": "res"                               files that replace files of the same path in the pack's
 //                                                  native/android/res or in src/main/res (icons)
 //     },
@@ -347,11 +348,13 @@ export const planIdentity = ({ root, config, configDir }) => {
   }
 
   // ---- The pack's native files ----
+  // Firebase is optional per pack and per platform (scripts/brand/apply.mjs): a file given here replaces the pack's,
+  // or adds one where the pack has none.
+  const packHasFirebase = [pack.googleServiceInfo, pack.googleServices].map((rel) => fs.existsSync(path.join(root, rel)))
   if (ios.googleServiceInfo !== undefined) {
     const from = source(ios.googleServiceInfo, 'ios.googleServiceInfo', 'file')
-    readRel(pack.googleServiceInfo)
     copies.push({ from, to: pack.googleServiceInfo })
-    notes.push(`${pack.googleServiceInfo}: replaced`)
+    notes.push(`${pack.googleServiceInfo}: ${packHasFirebase[0] ? 'replaced' : 'added'}`)
     const listed = fs.readFileSync(from, 'utf8').match(/<key>BUNDLE_ID<\/key>\s*<string>([^<]*)<\/string>/)?.[1]
     const bundleId = ios.bundleId ?? brandJson().native?.ios?.bundleId
     if (listed !== bundleId) fail(`"ios.googleServiceInfo" is for bundle id ${listed}, and the app's is ${bundleId}`)
@@ -365,11 +368,11 @@ export const planIdentity = ({ root, config, configDir }) => {
   }
   if (android.googleServices !== undefined) {
     const from = source(android.googleServices, 'android.googleServices', 'file')
-    readRel(pack.googleServices)
     copies.push({ from, to: pack.googleServices })
-    notes.push(`${pack.googleServices}: replaced`)
+    notes.push(`${pack.googleServices}: ${packHasFirebase[1] ? 'replaced' : 'added'}`)
   }
-  if (android.applicationId !== undefined || android.googleServices !== undefined) {
+  // With no Firebase file at all, gradle applies no google-services plugin, and there is no list to check.
+  if (android.googleServices !== undefined || (android.applicationId !== undefined && packHasFirebase[1])) {
     // The google-services Gradle plugin stops the build when no client lists the application id. Say it here.
     const file = android.googleServices !== undefined ? source(android.googleServices, 'android.googleServices', 'file') : path.join(root, pack.googleServices)
     let listed
