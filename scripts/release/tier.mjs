@@ -134,6 +134,9 @@ export const RULES = [
   // pack's index.ts imports, and the native builds read brand.json and native/ alone.
   ['none', "a brand pack's own test (node --test; never bundled or built)", /^brands\/[^/]+\/[^/]+\.test\.mjs$/],
   ['store', 'install config at the root', /^(\.yarnrc\.yml|\.env(\.[^/]*)?|\.npmrc)$/],
+  // A store build's signing at the root: xcodebuild reads release.xcconfig with -xcconfig, and the export reads these
+  // options. Graded store by name, not by the unknown-path default.
+  ['store', "a store build's signing files (release.xcconfig, the export options)", /^(release\.xcconfig|export-options-keyring\.plist)$/],
   // What the app never ships, by file type.
   ['none', 'docs', /\.(md|txt)$/],
   ['none', 'tests', /(^|\/)(__tests__|__mocks__)\/|\.(test|spec)\.[jt]sx?$/],
