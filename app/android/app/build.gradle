@@ -270,19 +270,25 @@ android {
 // variant's process<Variant>GoogleServices task, so a build never uses another pack's or a stale one. A file under
 // src/<variant>/ still comes first (the push-test build's, scripts/push-test/build-android.sh). One file in, one file
 // out: declaring the whole project folder as the output would overlap every other task's inputs.
+// Firebase is optional per pack: a pack without google-services.json has no Firebase and no push, and the plugin is
+// not applied (it fails a build with no file). A variant's own file (src/<variant>/) still turns it on.
 def brandGoogleServices = new File(brandAndroidDir, "google-services.json")
 def brandGoogleServicesCopy = file("google-services.json")
-def copyBrandGoogleServices = tasks.register("copyBrandGoogleServices") {
-    description = "Copies the active brand pack's google-services.json to the app module"
-    inputs.file(brandGoogleServices)
-    outputs.file(brandGoogleServicesCopy)
-    doLast {
-        java.nio.file.Files.copy(brandGoogleServices.toPath(), brandGoogleServicesCopy.toPath(),
-                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+def variantGoogleServices = (file("src").listFiles() ?: []).findAll { new File(it, "google-services.json").isFile() }
+def brandHasFirebase = brandGoogleServices.isFile()
+if (brandHasFirebase) {
+    def copyBrandGoogleServices = tasks.register("copyBrandGoogleServices") {
+        description = "Copies the active brand pack's google-services.json to the app module"
+        inputs.file(brandGoogleServices)
+        outputs.file(brandGoogleServicesCopy)
+        doLast {
+            java.nio.file.Files.copy(brandGoogleServices.toPath(), brandGoogleServicesCopy.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        }
     }
-}
-tasks.configureEach { task ->
-    if (task.name ==~ /^process.+GoogleServices$/) task.dependsOn(copyBrandGoogleServices)
+    tasks.configureEach { task ->
+        if (task.name ==~ /^process.+GoogleServices$/) task.dependsOn(copyBrandGoogleServices)
+    }
 }
 
 // Fix the task dependency issue between lint and React Native Vector Icons
@@ -324,4 +330,8 @@ dependencies {
 
 apply from: file("../../node_modules/react-native-config/android/dotenv.gradle")
 
-apply plugin: 'com.google.gms.google-services'
+if (brandHasFirebase || !variantGoogleServices.isEmpty()) {
+    apply plugin: 'com.google.gms.google-services'
+} else {
+    logger.lifecycle("[brand] ${brandName} has no google-services.json: Firebase and push are off in this build")
+}

@@ -10,7 +10,7 @@ It installs beside the release app:
 | iOS bundle ID / Android application ID | `org.openvti.keyring` | `org.openvti.keyring.pushtest` |
 | iOS entitlements | `AriesBifold.entitlements` (associated domains, App Attest) | `AriesBifold-PushTest.entitlements` (push only) |
 | iOS signing | Automatic, or the release profile in CI | Manual, "Keyring Push Test Dev" (development push) |
-| Firebase | the committed `google-services.json` | the Keyring project's, copied in for the build |
+| Firebase | the brand pack's, when it has one (a pack may have none: no Firebase, no push) | Android: the Keyring project's, copied in for the build; iOS: the pack's |
 | Push gateway | none | `PUSH_GATEWAY_URL` from `app/.env.pushtest` |
 
 The release build is unchanged, and these scripts leave the tree as they found
@@ -63,7 +63,9 @@ git checkout -- app/ios/AriesBifold.xcodeproj/project.pbxproj
   push-test build falls back to a plain exchange where the release app would
   attest. Enable App Attest (and associated domains, for universal links) on the
   pushtest App ID and regenerate the profile if a test needs them.
-- The iOS variant still carries the committed `GoogleService-Info.plist`, whose
+- The iOS variant carries the brand pack's `GoogleService-Info.plist`, whose
   bundle ID is the release app's. The gateway sends to APNs directly with its
   own key, so iOS push does not go through Firebase; Firebase logs a bundle ID
-  warning and nothing depends on it.
+  warning. The app still needs a Firebase app to exist (its messaging module
+  reads the APNs token), so an iOS push test needs a pack that has Firebase;
+  a pack without one (brands/openvti) has no push on either platform.

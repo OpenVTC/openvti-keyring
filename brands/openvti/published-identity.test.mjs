@@ -75,11 +75,13 @@ test('Android: the merged manifest names the published scheme and app links', ()
   assert.deepEqual(https, PUBLISHED.android.appLinks)
 })
 
-test("Android: the pack's Firebase config lists the application id and the push-test one", () => {
-  const config = JSON.parse(fs.readFileSync(path.join(PACK, 'native/android/google-services.json'), 'utf8'))
-  const ids = config.client.map((c) => c.client_info.android_client_info.package_name)
-  assert.ok(ids.includes(PUBLISHED.android.applicationId), ids.join(', '))
-  assert.ok(ids.includes(`${PUBLISHED.android.applicationId}.pushtest`), ids.join(', '))
+// A proof and reference app: no Firebase project and no push gateway. Either Firebase file here would bring Firebase
+// back into its builds (gradle's plugin, the bundled plist, FIRApp at launch).
+test('the pack has no Firebase config and names no push relay', () => {
+  for (const rel of ['native/android/google-services.json', 'native/ios/GoogleService-Info.plist']) {
+    assert.ok(!fs.existsSync(path.join(PACK, rel)), rel)
+  }
+  assert.equal(brand.endpoints.pushRelay, null)
 })
 
 test('Android: the wake line and the older keys have the published words, in every language', () => {
@@ -115,11 +117,9 @@ test('iOS: apply.mjs gives this pack the published settings, links and older key
     PUBLISHED.ios.domains,
     'the ?mode=developer entries survive the xcconfig'
   )
-  // Firebase's own record of the app.
-  const listed = fs
-    .readFileSync(path.join(root, OUT.googleServiceInfo), 'utf8')
-    .match(/<key>BUNDLE_ID<\/key>\s*<string>([^<]*)<\/string>/)[1]
-  assert.equal(listed, PUBLISHED.ios.bundleId)
+  // No Firebase: apply.mjs writes no copy for the build to bundle.
+  assert.ok(!fs.existsSync(path.join(root, OUT.googleServiceInfo)))
+  assert.ok(!fs.existsSync(path.join(root, OUT.googleServices)))
 })
 
 test('iOS: the wake line and the older keys have the published words, in every language the Xcode project bundles', (t) => {

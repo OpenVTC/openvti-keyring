@@ -71,23 +71,83 @@ test('a pack that lists no older wake key gives an empty setting, and Info.plist
   assert.match(plist, /<key>KeyringLegacyWakeKeys<\/key>\s*<string><\/string>/)
 })
 
-test("the copies are the pack's files, byte for byte, and git ignores them", (t) => {
+const FIREBASE = ['native/ios/GoogleService-Info.plist', 'native/android/google-services.json']
+const hasFirebase = (pack) => FIREBASE.map((rel) => fs.existsSync(path.join(pack, rel)))
+/** Gives a fixture's pack Firebase files of its own, for its ids, when it has none. */
+const withFirebase = (pack) => {
+  const brand = brandOf(pack)
+  const [ios, android] = FIREBASE.map((rel) => path.join(pack, rel))
+  if (!fs.existsSync(ios)) {
+    fs.writeFileSync(ios, `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>BUNDLE_ID</key><string>${brand.native.ios.bundleId}</string></dict></plist>\n`)
+  }
+  if (!fs.existsSync(android)) {
+    const client = (id) => ({ client_info: { android_client_info: { package_name: id } } })
+    fs.writeFileSync(android, JSON.stringify({ project_info: { project_id: 'example' }, client: [client(brand.native.android.applicationId)] }))
+  }
+}
+
+test("a pack carries both Firebase files or neither, and its own agree with its ids", () => {
+  const [ios, android] = hasFirebase(ACTIVE)
+  assert.equal(ios, android, 'GoogleService-Info.plist and google-services.json: both or neither')
+  if (!ios) return
+  const brand = readActivePack(REPO).brand
+  const listed = fs.readFileSync(path.join(ACTIVE, FIREBASE[0]), 'utf8').match(/<key>BUNDLE_ID<\/key>\s*<string>([^<]*)<\/string>/)?.[1]
+  assert.equal(listed, brand.native.ios.bundleId, "Firebase's own record of the iOS app")
+})
+
+test("a pack with Firebase: its files are copied byte for byte, and git ignores the copies", (t) => {
+  const { root, pack } = packFixture(t, ACTIVE)
+  withFirebase(pack)
+  assert.equal(run(root).code, 0)
+  const same = (a, b) => assert.ok(fs.readFileSync(a).equals(fs.readFileSync(b)), `${b} is ${a}`)
+  same(path.join(pack, FIREBASE[0]), path.join(root, OUT.googleServiceInfo))
+  same(path.join(pack, FIREBASE[1]), path.join(root, OUT.googleServices))
+  assert.equal(run(root, ['--check']).code, 0)
+  const ignored = spawnSync('git', ['-C', REPO, 'check-ignore', '--no-index', OUT.googleServiceInfo, OUT.googleServices], { encoding: 'utf8' })
+  assert.equal(ignored.stdout.trim().split('\n').length, 2, `every copy is git-ignored:\n${ignored.stdout}${ignored.stderr}`)
+})
+
+test('Firebase per platform: a checkout given one file (a one-platform CI job) copies that one and removes the other', (t) => {
+  for (const [keep, gone] of [
+    [0, 1],
+    [1, 0],
+  ]) {
+    const { root, pack } = packFixture(t, ACTIVE)
+    withFirebase(pack)
+    assert.equal(run(root).code, 0)
+    fs.rmSync(path.join(pack, FIREBASE[gone]))
+    const outs = [OUT.googleServiceInfo, OUT.googleServices]
+    const applied = run(root)
+    assert.equal(applied.code, 0, applied.text)
+    assert.ok(fs.readFileSync(path.join(pack, FIREBASE[keep])).equals(fs.readFileSync(path.join(root, outs[keep]))), outs[keep])
+    assert.ok(!fs.existsSync(path.join(root, outs[gone])), outs[gone])
+  }
+})
+
+test('a pack without Firebase: nothing is copied, and copies left from another pack are removed', (t) => {
+  const { root, pack } = packFixture(t, ACTIVE)
+  for (const rel of FIREBASE) fs.rmSync(path.join(pack, rel), { force: true })
+  for (const rel of [OUT.googleServiceInfo, OUT.googleServices]) fs.writeFileSync(path.join(root, rel), 'from another pack')
+  assert.equal(run(root, ['--check']).code, 1, 'a stale copy is out of date')
+  const applied = run(root)
+  assert.equal(applied.code, 0, applied.text)
+  for (const rel of [OUT.googleServiceInfo, OUT.googleServices]) assert.ok(!fs.existsSync(path.join(root, rel)), rel)
+  assert.equal(run(root, ['--check']).code, 0)
+  assert.equal(run(root).code, 0)
+})
+
+test("the icon set is the pack's, file for file, and git ignores the copies", (t) => {
   const { root, pack } = packFixture(t, ACTIVE)
   assert.equal(run(root).code, 0)
   const same = (a, b) => assert.ok(fs.readFileSync(a).equals(fs.readFileSync(b)), `${b} is ${a}`)
-  same(path.join(pack, 'native/ios/GoogleService-Info.plist'), path.join(root, OUT.googleServiceInfo))
-  same(path.join(pack, 'native/android/google-services.json'), path.join(root, OUT.googleServices))
   const icons = iconSetOf(pack)
   const set = path.join(pack, 'native/ios', `${icons}.appiconset`)
   const copy = path.join(root, OUT.assetCatalog, `${icons}.appiconset`)
   assert.deepEqual(walk(copy).sort(), walk(set).sort())
   for (const rel of walk(set)) same(path.join(set, rel), path.join(copy, rel))
-  // Firebase's own record of the app agrees with the bundle id.
-  const listed = fs.readFileSync(path.join(root, OUT.googleServiceInfo), 'utf8').match(/<key>BUNDLE_ID<\/key>\s*<string>([^<]*)<\/string>/)[1]
-  assert.equal(listed, brandOf(pack).native.ios.bundleId)
 
-  const ignored = spawnSync('git', ['-C', REPO, 'check-ignore', '--no-index', OUT.xcconfig, OUT.googleServiceInfo, OUT.googleServices, `${OUT.assetCatalog}/${icons}.appiconset/Contents.json`], { encoding: 'utf8' })
-  assert.equal(ignored.stdout.trim().split('\n').length, 4, `every copy is git-ignored:\n${ignored.stdout}${ignored.stderr}`)
+  const ignored = spawnSync('git', ['-C', REPO, 'check-ignore', '--no-index', OUT.xcconfig, `${OUT.assetCatalog}/${icons}.appiconset/Contents.json`], { encoding: 'utf8' })
+  assert.equal(ignored.stdout.trim().split('\n').length, 2, `every copy is git-ignored:\n${ignored.stdout}${ignored.stderr}`)
 })
 
 test("the localized native strings are the pack's, byte for byte, git-ignored, with a wake line each older key shares", (t) => {
@@ -193,7 +253,6 @@ test('refusals: each stops before anything is written', async (t) => {
       (root, pack) => fs.rmSync(path.join(pack, 'native/ios/fr.lproj'), { recursive: true }),
       /fr\.lproj\/Localizable\.strings does not exist, and the Xcode project bundles fr/,
     ],
-    'a pack with no Firebase file': [(root, pack) => fs.rmSync(path.join(pack, 'native/ios/GoogleService-Info.plist')), /does not exist/],
     'fewer domains than the entitlements have slots': [
       (root, pack) => editBrand(pack, (brand) => brand.native.ios.associatedDomains.pop()),
       /lists \d+ associated domains, and .* has \d+ slots/,
@@ -258,6 +317,24 @@ test('the command line: from the repository root, exit 0, and an unknown option 
   assert.match(pkg.scripts.postinstall, /(^|&& )node \.\.\/scripts\/brand\/apply\.mjs( |$)/, "the app's postinstall runs it")
 })
 
+// The iOS side of a pack without Firebase, read from the source as the gradle test below reads gradle's: nothing in
+// the build needs the plist, and the app starts Firebase only when the build bundled one.
+test('Xcode bundles the Firebase plist only when there is one, and AppDelegate.mm starts Firebase only then', () => {
+  const pbxproj = fs.readFileSync(path.join(REPO, OUT.pbxproj), 'utf8')
+  assert.doesNotMatch(pbxproj, /GoogleService-Info\.plist in Resources/, 'not a resource: a missing file would stop the build')
+  const id = pbxproj.match(/\t\t([0-9A-F]{24}) \/\* Brand Firebase config \*\/ = \{\n\t\t\tisa = PBXShellScriptBuildPhase;/)?.[1]
+  assert.ok(id, 'the "Brand Firebase config" script phase')
+  const target = pbxproj.match(/\/\* AriesBifold \*\/ = \{\n\t\t\tisa = PBXNativeTarget;[\s\S]*?buildPhases = \(([\s\S]*?)\);/)[1]
+  assert.ok(target.indexOf(id) > target.indexOf('/* Resources */'), "in the app target's phases, after its resources")
+  const script = pbxproj.match(new RegExp(`${id} /\\* Brand Firebase config \\*/ = \\{[\\s\\S]*?shellScript = "((?:[^"\\\\]|\\\\.)*)";`))[1]
+  assert.match(script, /SRC=\\"\$\{SRCROOT\}\/GoogleService-Info\.plist\\"/)
+  assert.match(script, /if \[ -f \\"\$SRC\\" \]; then\\n  cp -f \\"\$SRC\\" \\"\$DEST\\"\\nelse\\n  rm -f \\"\$DEST\\"/)
+  assert.equal(path.join('app/ios', 'GoogleService-Info.plist'), OUT.googleServiceInfo, "the copy apply.mjs writes is the one the phase reads (SRCROOT is app/ios)")
+  const delegate = fs.readFileSync(path.join(REPO, 'app/ios/AriesBifold/AppDelegate.mm'), 'utf8')
+  assert.match(delegate, /if \(\[\[NSBundle mainBundle\] pathForResource:@"GoogleService-Info" ofType:@"plist"\] != nil\) \{\s*\[FIRApp configure\];\s*\}/)
+  assert.equal(delegate.match(/\[FIRApp configure\]/g).length, 1, 'configured in one place, under the condition')
+})
+
 // app/android/app/build.gradle reads the same pack in Groovy. It cannot run here (no gradle in this test), so its
 // source is held to the refusals and reads above, rule by rule.
 test("gradle makes the same refusals as Metro and apply.mjs, and reads the pack's values", () => {
@@ -283,7 +360,11 @@ test("gradle makes the same refusals as Metro and apply.mjs, and reads the pack'
   assert.match(gradle, /def brandAndroidDir = new File\(brandDir, "native\/android"\)/)
   // The push-test suffix is as it was.
   assert.match(gradle, /if \(project\.hasProperty\("keyringPushTest"\)\) \{\s*applicationIdSuffix "\.pushtest"\s*\}/)
-  // The Firebase copy runs before every variant's google-services task.
+  // The Firebase copy runs before every variant's google-services task, when the pack has Firebase; with no file in
+  // the pack (and none for a variant) the plugin is not applied, since it fails a build without one.
   assert.match(gradle, /new File\(brandAndroidDir, "google-services\.json"\)/)
-  assert.match(gradle, /task\.name ==~ \/\^process\.\+GoogleServices\$\/\) task\.dependsOn\(copyBrandGoogleServices\)/)
+  assert.match(gradle, /def brandHasFirebase = brandGoogleServices\.isFile\(\)/)
+  assert.match(gradle, /if \(brandHasFirebase\) \{[\s\S]*?task\.name ==~ \/\^process\.\+GoogleServices\$\/\) task\.dependsOn\(copyBrandGoogleServices\)/)
+  assert.match(gradle, /^if \(brandHasFirebase \|\| !variantGoogleServices\.isEmpty\(\)\) \{\s*apply plugin: 'com\.google\.gms\.google-services'\s*\}/m)
+  assert.equal(gradle.match(/apply plugin: 'com\.google\.gms\.google-services'/g).length, 1, 'applied in one place, under the condition')
 })

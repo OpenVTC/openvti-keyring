@@ -23,6 +23,7 @@ import BCLogger from '@/utils/logger'
 
 import { setMediatorDeviceInfo } from './mediatorDeviceInfo'
 import { pushNotificationsConfig, type PermissionState, type PushNotificationsConfig } from './pushConfig'
+import { pushGatewayUrl } from './pushMessaging'
 import type { PushRegistration } from './pushGateway'
 import {
   startPlatformPush,
@@ -163,7 +164,7 @@ export function showHandleLimit(): void {
 /** {@link PushWakeDeps} for the running app. */
 export function appPushWakeDeps(agent: Agent): PushWakeDeps {
   return {
-    gatewayUrl: Config.PUSH_GATEWAY_URL,
+    gatewayUrl: pushGatewayUrl(),
     agentDid: () => vtaAgent.agentAddress(),
     pushRegistration: platformPushRegistration,
     setWake: (wake, opts) => vtaAgent.setThisDeviceWake(agent, wake, opts),
@@ -250,7 +251,7 @@ export async function requestNotificationPermission(): Promise<PermissionState> 
  */
 export function appPushNotificationsConfig(): PushNotificationsConfig | undefined {
   return pushNotificationsConfig({
-    gatewayUrl: Config.PUSH_GATEWAY_URL,
+    gatewayUrl: pushGatewayUrl(),
     permissionStatus: notificationPermissionStatus,
     requestPermission: requestNotificationPermission,
     enableWake: (agent) => enablePushWake(appPushWakeDeps(agent)),

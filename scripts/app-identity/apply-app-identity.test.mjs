@@ -206,7 +206,7 @@ test('one part that cannot be applied stops everything, and nothing is written',
     'an unknown section': { ...FULL, web: {} },
     'a team id of the wrong shape': { ...FULL, ios: { ...FULL.ios, teamId: 'abc' } },
     'an application id with a hyphen': { android: { ...FULL.android, applicationId: 'org.example.down-stream' } },
-    'an application id the Firebase file does not list': { android: { applicationId: NEW_ID } },
+    'an application id the Firebase file does not list': { android: { applicationId: 'org.example.other', googleServices: 'google-services.json' } },
     'a Firebase plist for another bundle id': { ios: { bundleId: 'org.example.other', googleServiceInfo: 'GoogleService-Info.plist' } },
     'two different display names': { ios: { displayName: 'Example' }, android: { appName: 'Other' } },
     'a display name gradle writes as markup': { ios: { displayName: 'Example & Co' } },
@@ -225,6 +225,16 @@ test('one part that cannot be applied stops everything, and nothing is written',
       assert.match(out.lines.join('\n'), /nothing was written/)
     })
   }
+})
+
+test('a pack without Firebase: an application id alone is applied, and no Firebase file is asked for', (t) => {
+  const fx = fixture(t)
+  const pack = path.join(fx.root, 'brands', JSON.parse(fs.readFileSync(path.join(fx.root, 'brands/active.json'), 'utf8')).brand)
+  for (const rel of ['native/android/google-services.json', 'native/ios/GoogleService-Info.plist']) fs.rmSync(path.join(pack, rel), { force: true })
+  const out = capture()
+  assert.equal(main(['--root', fx.root, '--config', writeConfig(fx, { android: { applicationId: NEW_ID } })], {}, out), 0, out.lines.join('\n'))
+  assert.equal(JSON.parse(fs.readFileSync(path.join(pack, 'brand.json'), 'utf8')).native.android.applicationId, NEW_ID)
+  assert.ok(!fs.existsSync(path.join(pack, 'native/android/google-services.json')))
 })
 
 test("a res file that replaces nothing is refused, so is one both res folders hold; one replaces the file where it is", (t) => {

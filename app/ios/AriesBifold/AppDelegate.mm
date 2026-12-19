@@ -161,7 +161,11 @@ static NSString *KeyringOtaTrialBundleId(NSURL *bundleURL)
   // allows background WebRTC
   [WebRTCModuleOptions sharedInstance].enableMultitaskingCameraAccess = YES;
 
-  [FIRApp configure];
+  // Firebase is optional per brand pack: a pack without GoogleService-Info.plist has no Firebase and no push, and
+  // the build bundles none (scripts/brand/apply.mjs, the "Brand Firebase config" phase). configure throws without it.
+  if ([[NSBundle mainBundle] pathForResource:@"GoogleService-Info" ofType:@"plist"] != nil) {
+    [FIRApp configure];
+  }
   // Before React Native asks for the bundle URL (see KeyringOtaIsolationKey).
   [HotUpdater configureWithFingerprintHash:nil publicKey:nil channel:nil isolationKey:KeyringOtaIsolationKey()];
   self.moduleName = @"OpenVTIKeyring";
