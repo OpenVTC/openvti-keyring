@@ -2,7 +2,7 @@
 
 An invitation link OpenVTI Keyring shares is the whole out-of-band invitation in `?oob=`, about 950 characters. Messaging apps cut links off at about 200. This service turns it into `https://<wallet host>/i/<id>` (22-character id), on the same host as the install page at `/invite`.
 
-It runs behind Caddy, next to the OTA server (`deploy/keyring-ota`), which also serves the wallet host's static site (`app/universal-link-site`).
+It runs behind Caddy, next to the OTA server (`deploy/keyring-ota`), which also serves the wallet host's static site (the operator's own, `WALLET_SITE_DIR` in `deploy/keyring-ota`).
 
 ## Contract
 
@@ -72,7 +72,7 @@ npm test
 | Variable | Default |
 |---|---|
 | `PORT` | `3090` |
-| `PUBLIC_URL` | `https://wallet.asml.berkmancenter.org` |
+| `PUBLIC_URL` | none: required (the wallet host's https origin) |
 | `LINKS_DATA_DIR` | `./data` |
 | `LINKS_UNFETCHED_TTL_SECONDS` | `86400` |
 | `LINKS_FETCHED_TTL_SECONDS` | `604800` |

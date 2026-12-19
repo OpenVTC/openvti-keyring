@@ -7,14 +7,14 @@
   },
   "links": {
     "urlScheme": "openvti",
-    "inviteBase": "https://wallet.asml.berkmancenter.org/invite",
-    "universalLinkHosts": ["wallet.asml.berkmancenter.org", "witness.asml.berkmancenter.org"],
-    "helpUrl": "https://keyring.app/help",
+    "inviteBase": "https://wallet.openvti.example/invite",
+    "universalLinkHosts": ["wallet.openvti.example", "witness.openvti.example"],
+    "helpUrl": null,
     "privacyUrl": null,
     "termsUrl": null,
     "storeUrls": {
-      "ios": "https://apps.apple.com/ca/app/keyring-wallet/id1587380443",
-      "android": "https://play.google.com/store/apps/details?id=ca.keyring.wallet&hl=en-CA"
+      "ios": null,
+      "android": null
     }
   },
   "endpoints": {
@@ -28,11 +28,12 @@
     "android": { "applicationId": "org.openvti.keyring" },
     "ios": {
       "bundleId": "org.openvti.keyring",
+      "teamId": null,
       "associatedDomains": [
-        "applinks:wallet.asml.berkmancenter.org",
-        "applinks:wallet.asml.berkmancenter.org?mode=developer",
-        "applinks:witness.asml.berkmancenter.org",
-        "applinks:witness.asml.berkmancenter.org?mode=developer"
+        "applinks:wallet.openvti.example",
+        "applinks:wallet.openvti.example?mode=developer",
+        "applinks:witness.openvti.example",
+        "applinks:witness.openvti.example?mode=developer"
       ]
     },
     "displayName": "OpenVTI Keyring"

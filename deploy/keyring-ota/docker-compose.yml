@@ -59,7 +59,8 @@ services:
       SITE_SCHEME: ${SITE_SCHEME:-https}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      # The wallet host's static site: universal-link files and the install page.
-      - ../../app/universal-link-site:/srv/wallet-site:ro
+      # The wallet host's static site: universal-link files (.well-known/) and the /invite install page. The
+      # operator's own, for their app ids and hosts (WALLET_SITE_DIR, default ./wallet-site): this repository ships none.
+      - ${WALLET_SITE_DIR:-./wallet-site}:/srv/wallet-site:ro
       - ./data/caddy/data:/data
       - ./data/caddy/config:/config

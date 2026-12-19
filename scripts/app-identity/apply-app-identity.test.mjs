@@ -18,7 +18,7 @@ const REPO = path.resolve(path.dirname(SCRIPT), '..', '..')
 const OWN_ID = 'org.openvti.keyring'
 const NEW_ID = 'org.example.downstream'
 const NEW_TEAM = 'ABCDE12345'
-const HOSTS = { 'wallet.asml.berkmancenter.org': 'links.example.org', 'witness.asml.berkmancenter.org': 'witness.example.org' }
+const HOSTS = { 'wallet.openvti.example': 'links.example.org', 'witness.openvti.example': 'witness.example.org' }
 
 /** A throwaway checkout holding this repository's real build files, and a folder of downstream inputs beside it. */
 const fixture = (t) => {
@@ -128,7 +128,6 @@ test('an empty config changes nothing', (t) => {
 
 test('a full config lands on every file: the brand pack, the signing files, and the copies the builds read', (t) => {
   const fx = fixture(t)
-  const ownTeam = read(fx, 'xcconfig').match(/^DEVELOPMENT_TEAM=(\w+)$/m)[1]
   const pbxBefore = read(fx, 'pbxproj')
   const gradleBefore = read(fx, 'buildGradle')
   apply(fx, FULL)
@@ -140,22 +139,24 @@ test('a full config lands on every file: the brand pack, the signing files, and 
   assert.equal(brand.native.displayName, 'Example Co')
   assert.ok(!JSON.stringify(brand.native).includes(OWN_ID))
 
-  // The app target's team; its bundle id still reads the brand setting, and the test targets keep theirs.
+  // The team is the pack's: the project file is not edited (its app target reads the brand setting, as its bundle id
+  // does), and the test targets keep theirs.
+  assert.equal(brand.native.ios.teamId, NEW_TEAM)
   const pbx = read(fx, 'pbxproj')
-  assert.equal(pbx.split(`DEVELOPMENT_TEAM = ${NEW_TEAM};`).length - 1, 2)
-  assert.ok(!pbx.includes(ownTeam), 'the app target keeps nothing of its own team')
+  assert.equal(pbx, pbxBefore)
+  assert.equal(pbx.split('DEVELOPMENT_TEAM = "$(BRAND_DEVELOPMENT_TEAM)";').length - 1, 2)
   assert.equal(pbx.split('PRODUCT_BUNDLE_IDENTIFIER = "$(BRAND_BUNDLE_IDENTIFIER)";').length - 1, 2)
   const others = (text) => text.split('\n').filter((line) => /org\.reactjs\.native\.example|DEVELOPMENT_TEAM = (L796QSLV3E|"");/.test(line))
   assert.ok(others(pbxBefore).length >= 4)
   assert.deepEqual(others(pbx), others(pbxBefore))
   assert.equal(pbx.split('\n').length, pbxBefore.split('\n').length)
 
-  assert.equal(read(fx, 'xcconfig').match(/^DEVELOPMENT_TEAM=(.*)$/m)[1], NEW_TEAM)
+  assert.equal(read(fx, 'xcconfig').match(/^DEVELOPMENT_TEAM=(.*)$/m)[1], '$(BRAND_DEVELOPMENT_TEAM)')
   assert.equal(read(fx, 'xcconfig').match(/^PROVISIONING_PROFILE_SPECIFIER = (.*)$/m)[1], 'Example App Store')
   const exportOptions = read(fx, 'exportOptions')
   assert.match(exportOptions, new RegExp(`<key>teamID</key>\\s*<string>${NEW_TEAM}</string>`))
   assert.match(exportOptions, /<key>org\.example\.downstream<\/key>\s*<string>Example App Store<\/string>/)
-  assert.ok(!exportOptions.includes(OWN_ID) && !exportOptions.includes(ownTeam))
+  assert.ok(!exportOptions.includes(OWN_ID))
 
   // The pack's native files.
   assert.match(readPack(fx, 'googleServiceInfo'), /org\.example\.downstream/)
@@ -177,13 +178,12 @@ test('a full config lands on every file: the brand pack, the signing files, and 
   ])
   for (const host of Object.keys(HOSTS)) {
     assert.ok(!readPack(fx, 'brandJson').includes(host), `brand.json still names ${host}`)
-    assert.ok(!read(fx, 'constants').includes(host), `constants.ts still names ${host}`)
   }
-  assert.match(read(fx, 'constants'), /export const domain = 'https:\/\/links\.example\.org\/invite'/)
 
   // The brand apply step ran on the edited pack: the iOS settings and the copies the builds read are the new ones.
   assert.match(brandXcconfig(fx), /^BRAND_BUNDLE_IDENTIFIER = org\.example\.downstream$/m)
   assert.match(brandXcconfig(fx), /^BRAND_DISPLAY_NAME = Example Co$/m)
+  assert.match(brandXcconfig(fx), new RegExp(`^BRAND_DEVELOPMENT_TEAM = ${NEW_TEAM}$`, 'm'))
   assert.match(brandXcconfig(fx), /^BRAND_ASSOCIATED_DOMAIN_2 = applinks:links\.example\.org\?mode=developer$/m)
   assert.equal(fs.readFileSync(path.join(fx.root, 'app/ios/GoogleService-Info.plist'), 'utf8'), readPack(fx, 'googleServiceInfo'))
   assert.equal(fs.readFileSync(path.join(fx.root, 'app/android/app/google-services.json'), 'utf8'), readPack(fx, 'googleServices'))
@@ -213,7 +213,7 @@ test('one part that cannot be applied stops everything, and nothing is written',
     "a display name with an apostrophe aapt reads": { android: { appName: "Example's" } },
     'an icon folder with no Contents.json': { ios: { appIcon: 'res' } },
     'a missing input file': { android: { ...FULL.android, googleServices: 'absent.json' } },
-    'a host that is only the tail of one the app uses': { links: { hosts: { 'asml.berkmancenter.org': 'example.org' } } },
+    'a host that is only the tail of one the app uses': { links: { hosts: { 'openvti.example': 'example.org' } } },
   }
   for (const [name, config] of Object.entries(cases)) {
     await t.test(name, (t) => {

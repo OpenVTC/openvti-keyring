@@ -33,19 +33,19 @@ const PUBLISHED = {
   android: {
     applicationId: 'org.openvti.keyring',
     appLinks: [
-      '<data android:scheme="https" android:host="wallet.asml.berkmancenter.org" android:pathPrefix="/invite" />',
-      '<data android:scheme="https" android:host="wallet.asml.berkmancenter.org" android:pathPrefix="/i/" />',
-      '<data android:scheme="https" android:host="witness.asml.berkmancenter.org" android:pathPrefix="/connect" />',
+      '<data android:scheme="https" android:host="wallet.openvti.example" android:pathPrefix="/invite" />',
+      '<data android:scheme="https" android:host="wallet.openvti.example" android:pathPrefix="/i/" />',
+      '<data android:scheme="https" android:host="witness.openvti.example" android:pathPrefix="/connect" />',
     ],
   },
   ios: {
     bundleId: 'org.openvti.keyring',
-    linkHosts: 'wallet.asml.berkmancenter.org witness.asml.berkmancenter.org',
+    linkHosts: 'wallet.openvti.example witness.openvti.example',
     domains: [
-      'applinks:wallet.asml.berkmancenter.org',
-      'applinks:wallet.asml.berkmancenter.org?mode=developer',
-      'applinks:witness.asml.berkmancenter.org',
-      'applinks:witness.asml.berkmancenter.org?mode=developer',
+      'applinks:wallet.openvti.example',
+      'applinks:wallet.openvti.example?mode=developer',
+      'applinks:witness.openvti.example',
+      'applinks:witness.openvti.example?mode=developer',
     ],
     iconSet: 'AppIcon',
   },
@@ -58,6 +58,18 @@ const PUBLISHED = {
     'pt-BR': ['values-pt-rBR', 'Algo está esperando por você no OpenVTI Keyring.'],
   },
 }
+
+// A proof and reference app with no domain, store listing or Apple team of its own: its link hosts are reserved
+// .example names (RFC 2606), clearly not live, and each developer signs with their own team.
+test('the pack names no live host, store listing, help page or signing team', () => {
+  for (const host of brand.links.universalLinkHosts) assert.match(host, /\.example$/, host)
+  assert.match(new URL(brand.links.inviteBase).hostname, /\.example$/)
+  for (const domain of brand.native.ios.associatedDomains)
+    assert.match(domain, /^applinks:[a-z0-9.-]+\.example(\?mode=developer)?$/)
+  assert.deepEqual(brand.links.storeUrls, { ios: null, android: null })
+  assert.equal(brand.links.helpUrl, null)
+  assert.equal(brand.native.ios.teamId, null)
+})
 
 test("the pack's brand.json carries the published identity", () => {
   assert.equal(brand.native.android.applicationId, PUBLISHED.android.applicationId)
@@ -101,6 +113,7 @@ test('iOS: apply.mjs gives this pack the published settings, links and older key
   assert.equal(setting(xcconfig, 'BRAND_DISPLAY_NAME'), PUBLISHED.appName)
   assert.equal(setting(xcconfig, 'BRAND_URL_SCHEME'), PUBLISHED.scheme)
   assert.equal(setting(xcconfig, 'BRAND_LINK_HOSTS'), PUBLISHED.ios.linkHosts)
+  assert.equal(setting(xcconfig, 'BRAND_DEVELOPMENT_TEAM'), '', 'no team: each developer signs with their own')
   assert.equal(expand('$(ASSETCATALOG_COMPILER_APPICON_NAME)', xcconfig), PUBLISHED.ios.iconSet)
   assert.equal(setting(xcconfig, 'BRAND_LEGACY_WAKE_KEYS'), PUBLISHED.legacyWakeKeys.join(' '))
   const plist = expand(fs.readFileSync(path.join(root, 'app/ios/AriesBifold/Info.plist'), 'utf8'), xcconfig)

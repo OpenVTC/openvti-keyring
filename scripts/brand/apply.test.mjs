@@ -61,6 +61,25 @@ test("the active pack's iOS settings are its brand.json's values, exactly", (t) 
   assert.match(plist, new RegExp(`<key>KeyringLegacyWakeKeys</key>\\s*<string>${legacy.join(' ')}</string>`))
 })
 
+test("the signing team is the pack's, or none, and the app target and release.xcconfig read it", (t) => {
+  const { root, pack } = packFixture(t, ACTIVE)
+  assert.equal(run(root).code, 0)
+  const team = brandOf(pack).native.ios.teamId ?? ''
+  assert.equal(setting(fs.readFileSync(path.join(root, OUT.xcconfig), 'utf8'), 'BRAND_DEVELOPMENT_TEAM'), team)
+  editBrand(pack, (brand) => (brand.native.ios.teamId = 'ABCDE12345'))
+  assert.equal(run(root).code, 0)
+  assert.equal(setting(fs.readFileSync(path.join(root, OUT.xcconfig), 'utf8'), 'BRAND_DEVELOPMENT_TEAM'), 'ABCDE12345')
+  editBrand(pack, (brand) => delete brand.native.ios.teamId)
+  assert.equal(run(root).code, 0)
+  assert.equal(setting(fs.readFileSync(path.join(root, OUT.xcconfig), 'utf8'), 'BRAND_DEVELOPMENT_TEAM'), '')
+  // The app target's two configurations read it, and name no team of their own; release.xcconfig reads it too.
+  const pbxproj = fs.readFileSync(path.join(REPO, OUT.pbxproj), 'utf8')
+  const app = pbxproj.match(/\t\t[0-9A-F]{24} \/\* (Debug|Release) \*\/ = \{\n\t\t\tisa = XCBuildConfiguration;\n\t\t\tbaseConfigurationReference = [0-9A-F]{24} \/\* AriesBifold\.(debug|release)\.xcconfig \*\/;[\s\S]*?\n\t\t\};/g)
+  assert.equal(app?.length, 2, "the app target's two configurations")
+  for (const block of app) assert.match(block, /^\t\t\t\tDEVELOPMENT_TEAM = "\$\(BRAND_DEVELOPMENT_TEAM\)";$/m)
+  assert.match(fs.readFileSync(path.join(REPO, 'release.xcconfig'), 'utf8'), /^DEVELOPMENT_TEAM=\$\(BRAND_DEVELOPMENT_TEAM\)$/m)
+})
+
 test('a pack that lists no older wake key gives an empty setting, and Info.plist an empty list', (t) => {
   const { root, pack } = packFixture(t, ACTIVE)
   editBrand(pack, (brand) => delete brand.identity.legacyWakeKeys)
@@ -260,6 +279,10 @@ test('refusals: each stops before anything is written', async (t) => {
     'a display name an xcconfig line cannot carry': [
       (root, pack) => editBrand(pack, (brand) => (brand.native.displayName = 'Keyring // beta')),
       /cannot be an Xcode build setting/,
+    ],
+    'a signing team of the wrong form': [
+      (root, pack) => editBrand(pack, (brand) => (brand.native.ios.teamId = 'abcde12345')),
+      /native\.ios\.teamId is not an Apple team id/,
     ],
     'a bundle id of the wrong form': [(root, pack) => editBrand(pack, (brand) => (brand.native.ios.bundleId = 'keyring')), /is not a bundle id/],
     'an older wake key that is KEYRING_WAKE itself': [

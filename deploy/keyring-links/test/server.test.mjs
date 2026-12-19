@@ -53,6 +53,18 @@ describe('rate limiter', () => {
   })
 })
 
+describe('configuration', () => {
+  it('refuses to start without PUBLIC_URL: it names no wallet host of its own', () => {
+    const saved = process.env.PUBLIC_URL
+    delete process.env.PUBLIC_URL
+    try {
+      assert.throws(() => createLinksServer({ dataDir: '.' }), /PUBLIC_URL is not set/)
+    } finally {
+      if (saved !== undefined) process.env.PUBLIC_URL = saved
+    }
+  })
+})
+
 describe('server', () => {
   let dir
   let clock

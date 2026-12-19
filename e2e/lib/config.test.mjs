@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { androidCaps, androidDeviceCaps, iosDeviceCaps } from "./config.js";
 
-const KNOBS = ["ANDROID_SYSTEM_PORT", "WDA_LOCAL_PORT"];
+const KNOBS = ["ANDROID_SYSTEM_PORT", "WDA_LOCAL_PORT", "IOS_TEAM_ID", "IOS_WDA_BUNDLE_ID"];
 
 function withEnv(env, fn) {
   const saved = Object.fromEntries(KNOBS.map((k) => [k, process.env[k]]));
@@ -35,11 +35,25 @@ test("ANDROID_SYSTEM_PORT moves the Android systemPort", () => {
 });
 
 test("real-device iOS wdaLocalPort defaults to 8123, follows WDA_LOCAL_PORT, and a caller's port wins", () => {
-  withEnv({}, () => {
+  withEnv({ IOS_TEAM_ID: "ABCDE12345" }, () => {
     assert.equal(iosDeviceCaps("udid")["appium:wdaLocalPort"], 8123);
   });
-  withEnv({ WDA_LOCAL_PORT: "8110" }, () => {
+  withEnv({ IOS_TEAM_ID: "ABCDE12345", WDA_LOCAL_PORT: "8110" }, () => {
     assert.equal(iosDeviceCaps("udid")["appium:wdaLocalPort"], 8110);
     assert.equal(iosDeviceCaps("udid", { wdaLocalPort: 8130 })["appium:wdaLocalPort"], 8130);
+  });
+});
+
+test("a real-device iOS run signs with the developer's own team: none is assumed", () => {
+  withEnv({}, () => {
+    assert.throws(() => iosDeviceCaps("udid"), /IOS_TEAM_ID is not set/);
+  });
+  withEnv({ IOS_TEAM_ID: "ABCDE12345" }, () => {
+    const caps = iosDeviceCaps("udid");
+    assert.equal(caps["appium:xcodeOrgId"], "ABCDE12345");
+    assert.equal(caps["appium:updatedWDABundleId"], "org.openvti.keyring.WebDriverAgentRunner");
+  });
+  withEnv({ IOS_TEAM_ID: "ABCDE12345", IOS_WDA_BUNDLE_ID: "org.example.wda" }, () => {
+    assert.equal(iosDeviceCaps("udid")["appium:updatedWDABundleId"], "org.example.wda");
   });
 });

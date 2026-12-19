@@ -23,7 +23,8 @@
 //   {
 //     "ios": {
 //       "bundleId": "org.example.app",             the pack's native.ios.bundleId, and the export options
-//       "teamId": "ABCDE12345",                    the app target's DEVELOPMENT_TEAM, release.xcconfig, export options
+//       "teamId": "ABCDE12345",                    the pack's native.ios.teamId (the app target's DEVELOPMENT_TEAM and
+//                                                  release.xcconfig read it), and the export options
 //       "provisioningProfile": "Example App Store", release.xcconfig and the export options
 //       "displayName": "Example",                  the pack's native.displayName (the home-screen name on both phones)
 //       "googleServiceInfo": "GoogleService-Info.plist",   replaces the pack's (or adds one, for a pack without)
@@ -39,8 +40,8 @@
 //                                                  native/android/res or in src/main/res (icons)
 //     },
 //     "links": { "hosts": { "<a host this app uses>": "<the host to use instead>" } }
-//   }                                              the pack's link hosts, invite link and associated domains, and the
-//                                                  invite link the app writes
+//   }                                              the pack's link hosts, invite link (the one the app writes:
+//                                                  packages/core/src/constants.ts reads it) and associated domains
 //
 // Since the brand split the store identity lives in the active brand pack (brands/<active.json>/: brand.json and
 // native/), which gradle reads and scripts/brand/apply.mjs turns into the iOS build settings. So this edits the pack,
@@ -78,7 +79,6 @@ export const FILES = {
   assetCatalog: 'app/ios/Media.xcassets/Contents.json',
   buildGradle: 'app/android/app/build.gradle',
   res: 'app/android/app/src/main/res',
-  constants: 'packages/core/src/constants.ts',
 }
 
 /** The active brand pack's files, from the checkout's root. */
@@ -247,6 +247,7 @@ export const planIdentity = ({ root, config, configDir }) => {
     [ios.bundleId, ['native', 'ios', 'bundleId'], 'the bundle id'],
     [android.applicationId, ['native', 'android', 'applicationId'], 'the application id'],
     [ios.displayName ?? android.appName, ['native', 'displayName'], 'the display name'],
+    [ios.teamId, ['native', 'ios', 'teamId'], 'the signing team'],
   ].filter(([value]) => value !== undefined)
   if (identity.length > 0) {
     const brand = brandJson()
@@ -256,7 +257,11 @@ export const planIdentity = ({ root, config, configDir }) => {
         node = node?.[key]
         if (node === null || typeof node !== 'object') shape(pack.brandJson, `has no ${at.join('.')}`)
       }
-      if (typeof node[at.at(-1)] !== 'string') shape(pack.brandJson, `has no ${at.join('.')}`)
+      // A pack may have no signing team (null: each developer signs with their own); every other value is a string.
+      const optional = at.join('.') === 'native.ios.teamId'
+      if (typeof node[at.at(-1)] !== 'string' && !(optional && (node[at.at(-1)] ?? null) === null)) {
+        shape(pack.brandJson, `has no ${at.join('.')}`)
+      }
       if (node[at.at(-1)] !== value) {
         node[at.at(-1)] = value
         notes.push(`${pack.brandJson}: ${what}`)
@@ -267,40 +272,12 @@ export const planIdentity = ({ root, config, configDir }) => {
   }
 
   // ---- iOS signing ----
-  if (ios.teamId !== undefined) {
-    editRel(
-      FILES.pbxproj,
-      (text, file) => {
-        const blocks = text.match(/\t\t[0-9A-F]{24} \/\* [^*]+ \*\/ = \{\n\t\t\tisa = XCBuildConfiguration;[\s\S]*?\n\t\t\};/g)
-        const own = (blocks ?? []).filter((block) => {
-          const id = block.match(/PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);/)?.[1]
-          return id !== undefined && !id.includes(TEMPLATE_BUNDLE_ID)
-        })
-        if (own.length !== 2) shape(file, `expected the app target's two build configurations, found ${own.length}`)
-        let out = text
-        for (const block of own) {
-          const next = replaceOnce(
-            block,
-            /DEVELOPMENT_TEAM = [^;]*;/,
-            `DEVELOPMENT_TEAM = ${ios.teamId};`,
-            file,
-            'DEVELOPMENT_TEAM in an app build configuration',
-          )
-          out = out.replace(block, () => next)
-        }
-        return out
-      },
-      "the app target's team",
-    )
-  }
-  if (ios.teamId !== undefined || ios.provisioningProfile !== undefined) {
+  // The team is the pack's (native.ios.teamId, above): Brand.xcconfig gives it to the app target and release.xcconfig.
+  if (ios.provisioningProfile !== undefined) {
     editRel(
       FILES.xcconfig,
       (text, file) => {
         let out = text
-        if (ios.teamId !== undefined) {
-          out = replaceOnce(out, /^DEVELOPMENT_TEAM[ \t]*=.*$/m, `DEVELOPMENT_TEAM=${ios.teamId}`, file, 'DEVELOPMENT_TEAM line')
-        }
         if (ios.provisioningProfile !== undefined) {
           out = replaceOnce(
             out,
@@ -312,7 +289,7 @@ export const planIdentity = ({ root, config, configDir }) => {
         }
         return out
       },
-      'the signing team and profile',
+      'the signing profile',
     )
   }
   if (ios.bundleId !== undefined || ios.teamId !== undefined || ios.provisioningProfile !== undefined) {
@@ -408,7 +385,7 @@ export const planIdentity = ({ root, config, configDir }) => {
     const whole = (host) => new RegExp(`(?<![A-Za-z0-9.-])${escapeRegExp(host)}(?![A-Za-z0-9-]|\\.[A-Za-z0-9])`, 'g')
     let replaced = 0
     let already = 0
-    for (const rel of [pack.brandJson, FILES.constants]) {
+    for (const rel of [pack.brandJson]) {
       const text = readRel(rel)
       const count = [...text.matchAll(whole(from))].length
       already += [...text.matchAll(whole(to))].length
@@ -418,7 +395,7 @@ export const planIdentity = ({ root, config, configDir }) => {
       notes.push(`${rel}: ${from} → ${to} (${count})`)
     }
     if (replaced === 0 && already === 0) {
-      fail(`"links.hosts": ${from} is in none of ${pack.brandJson}, ${FILES.constants}`)
+      fail(`"links.hosts": ${from} is not in ${pack.brandJson}`)
     }
   }
 
