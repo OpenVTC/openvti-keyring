@@ -89,6 +89,10 @@ export const RULES = [
   // Shaped the install, so store, though they sat in a tooling folder. Gone with the move (one yarn install at the root
   // needs neither); the rule stays so a range that removes them still reads store, which that range is.
   ['store', 'install script (shapes node_modules)', /^scripts\/(ensure-bifold-ready|fix-portal-symlinks)\.js$/],
+  // Writes the iOS build settings (app/ios/Brand.xcconfig) and copies the brand pack's icon set and Firebase files
+  // into the native projects, from the app's postinstall: a build input, so store, though it sits in a tooling folder.
+  // This file only: its tests, and anything else under scripts/brand/, are tooling like the rest of scripts/.
+  ['store', "brand apply step (writes the native projects' brand settings and copies, at postinstall)", /^scripts\/brand\/apply\.mjs$/],
   // Folders the app never ships. eslint-rules/ holds the framework's own lint rules (at the root since the move).
   ['none', 'e2e, CI and tooling', /^(e2e|\.github|scripts|tsp-reference|deploy|\.claude|\.husky|\.yarn\/releases|\.demo-local|docs|eslint-rules)\//],
   // The app's own tooling: the OTA publisher, the ledger refresh. Nothing the bundle imports. A hot fix branch carries
