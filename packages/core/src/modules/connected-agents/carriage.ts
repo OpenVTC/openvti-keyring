@@ -265,8 +265,8 @@ export function listedEntryFrom(match: { entry: AccessEntry; deviceId?: string; 
     ...(match.kind === AI_AGENT_KIND
       ? { consumerKind: AI_AGENT_KIND }
       : match.kind
-      ? { consumerKind: match.kind }
-      : {}),
+        ? { consumerKind: match.kind }
+        : {}),
     role: entry.role,
     contexts: entry.act?.stated === 'contexts' ? [...(entry.act.contexts ?? [])] : [],
     capabilities,

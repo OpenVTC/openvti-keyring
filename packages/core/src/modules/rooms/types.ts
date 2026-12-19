@@ -514,7 +514,10 @@ export const RECORD_UNOPENED_REASONS: readonly RecordUnopenedReason[] = ['remove
 
 /** The note being replaced changed since the preview. Nothing was sent; re-read it first. */
 export class RoomsConflict extends Error {
-  public constructor(public readonly key: string, public readonly currentVersion: number) {
+  public constructor(
+    public readonly key: string,
+    public readonly currentVersion: number
+  ) {
     super(`note ${key} changed since the preview (now version ${currentVersion})`)
     this.name = 'RoomsConflict'
   }

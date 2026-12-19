@@ -285,18 +285,18 @@ const VtaTrustedApprovers: React.FC = () => {
     // The card and its authorization from ONE check, so the two can never disagree about whether the card stands.
     const both = await approverCardStandings(agent).catch(
       () =>
-        ({ cards: {}, social: {} } as {
+        ({ cards: {}, social: {} }) as {
           cards: Record<string, GuardianStanding>
           social: Record<string, SocialStanding>
-        })
+        }
     )
     // Unreadable reads as none: no state box, so a card is never drawn as a demo state's without the list saying so.
-    const demos = await guardianDemoStates(agent).catch(() => ({} as Record<string, string>))
+    const demos = await guardianDemoStates(agent).catch(() => ({}) as Record<string, string>)
     // Unreadable reads as none: a demo box then says "Demo", never "Test" for a root the list did not mark.
-    const tests = await guardianTestStates(agent).catch(() => ({} as Record<string, true>))
+    const tests = await guardianTestStates(agent).catch(() => ({}) as Record<string, true>)
     // Unreadable answers read as none given, which sends nothing.
     const share = await cardToShare(agent).catch(() => undefined)
-    const answers = await cardConsents(agent).catch(() => ({} as Record<string, CardConsent>))
+    const answers = await cardConsents(agent).catch(() => ({}) as Record<string, CardConsent>)
     // Unreadable reads as none set aside: the section is not drawn, and nothing is lost (the records stay).
     const setAsideYeses = await setAsideRoleOffers(agent).catch(() => [] as RoleOfferAsk[])
     setAccepted(yeses)
@@ -416,15 +416,15 @@ const VtaTrustedApprovers: React.FC = () => {
     try {
       const both = await approverCardStandings(agent).catch(
         () =>
-          ({ cards: {}, social: {} } as {
+          ({ cards: {}, social: {} }) as {
             cards: Record<string, GuardianStanding>
             social: Record<string, SocialStanding>
-          })
+          }
       )
       setStandings(both.cards)
       setSocials(both.social)
-      setDemoStates(await guardianDemoStates(agent).catch(() => ({} as Record<string, string>)))
-      setTestStates(await guardianTestStates(agent).catch(() => ({} as Record<string, true>)))
+      setDemoStates(await guardianDemoStates(agent).catch(() => ({}) as Record<string, string>))
+      setTestStates(await guardianTestStates(agent).catch(() => ({}) as Record<string, true>))
       setTriedAgainAt(new Date().toISOString())
     } finally {
       setBusy(undefined)
@@ -671,12 +671,12 @@ const VtaTrustedApprovers: React.FC = () => {
     const [tone, words] = !standing
       ? (['quiet', t('Approver.PillNoCard')] as const)
       : standing.kind === 'verified'
-      ? (['ok', t('Approver.PillChecksOut')] as const)
-      : standing.kind === 'unreachable'
-      ? (['unknown', t('StateCard.PillNotReached')] as const)
-      : isRevoked(standing)
-      ? (['bad', t('StateCard.PillRevoked')] as const)
-      : (['bad', t('StateCard.PillCouldNotVerify')] as const)
+        ? (['ok', t('Approver.PillChecksOut')] as const)
+        : standing.kind === 'unreachable'
+          ? (['unknown', t('StateCard.PillNotReached')] as const)
+          : isRevoked(standing)
+            ? (['bad', t('StateCard.PillRevoked')] as const)
+            : (['bad', t('StateCard.PillCouldNotVerify')] as const)
     return <StatusPill tone={tone} words={words} testID={TrustedApproversIds.pill(did)} />
   }
 
@@ -885,8 +885,8 @@ const VtaTrustedApprovers: React.FC = () => {
           ? standing.state
           : undefined
         : standing.kind === 'unreachable' || isRevoked(standing)
-        ? demoStates[did]
-        : undefined
+          ? demoStates[did]
+          : undefined
     if (!state) return undefined
     // The test mark, as the state itself was read: a verified standing's own, else the list entry the card names.
     return { state, test: standing.kind === 'verified' ? standing.test === true : testStates[did] === true }
@@ -922,8 +922,8 @@ const VtaTrustedApprovers: React.FC = () => {
               ? t(words.unreachable, { state, host, interpolation: { escapeValue: false } })
               : t(words.is, { state, interpolation: { escapeValue: false } })
             : standing.kind === 'unverified' && isRevoked(standing)
-            ? t(words.revoked, { state, interpolation: { escapeValue: false } })
-            : t(words.is, { state, interpolation: { escapeValue: false } })}
+              ? t(words.revoked, { state, interpolation: { escapeValue: false } })
+              : t(words.is, { state, interpolation: { escapeValue: false } })}
         </ThemedText>
         {standing.kind === 'verified' ? sourceLine(did, standing) : null}
       </Zone>
@@ -1224,8 +1224,8 @@ const VtaTrustedApprovers: React.FC = () => {
         ? stopAsked
           ? 'stopped'
           : consents[prompt.connectionId] === 'yes'
-          ? 'sent'
-          : 'notSent'
+            ? 'sent'
+            : 'notSent'
         : undefined
     return (
       <Pressable

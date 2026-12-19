@@ -226,7 +226,7 @@ export async function giveTargetsOf(services: ConnectedAgentsServices): Promise<
     services
       .memoryNames()
       .then(displayMemoryNames)
-      .catch(() => ({} as Record<string, string>)),
+      .catch(() => ({}) as Record<string, string>),
   ])
   const now = services.clock()
   return records
@@ -425,7 +425,7 @@ export async function memoryCredentialsOf(
       ...(record.validUntil ? { validUntil: record.validUntil } : {}),
     })
   }
-  const counted = await services.countMemory(memoryId).catch(() => ({ ok: false } as const))
+  const counted = await services.countMemory(memoryId).catch(() => ({ ok: false }) as const)
   return { items, ...(counted.ok ? { otherCount: Math.max(0, counted.count - present) } : {}) }
 }
 

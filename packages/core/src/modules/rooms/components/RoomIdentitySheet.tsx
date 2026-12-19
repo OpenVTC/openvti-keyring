@@ -323,26 +323,26 @@ const SheetBody: React.FC<Omit<RoomIdentitySheetProps, 'identity'> & { identity:
   const [draft, setDraft] = useState<string>()
   const [saving, setSaving] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
-  const name = mine ? me.name : petname.name ?? inRoom ?? theirOwn ?? identity.identityWords
+  const name = mine ? me.name : (petname.name ?? inRoom ?? theirOwn ?? identity.identityWords)
   const title = mine
-    ? me.name ?? (t('Rooms.You') as string)
-    : petname.name ?? inRoom ?? theirOwn ?? memberText(t, identity)
+    ? (me.name ?? (t('Rooms.You') as string))
+    : (petname.name ?? inRoom ?? theirOwn ?? memberText(t, identity))
   const source = mine
     ? me.name
       ? t('Rooms.NameFromProfile')
       : t('Rooms.NameNotSet')
     : petname.name
-    ? t('Rooms.PetnameSource')
-    : inRoom
-    ? t('Rooms.RoomNameSource')
-    : theirOwn
-    ? t('Rooms.NameTheirOwn', {
-        community: communityDid ? communityLabelOf(communityDid, t) : '',
-        interpolation: { escapeValue: false },
-      })
-    : identity.identityWords
-    ? t('Rooms.NameFromCommunity')
-    : t('Rooms.NameNotKnown')
+      ? t('Rooms.PetnameSource')
+      : inRoom
+        ? t('Rooms.RoomNameSource')
+        : theirOwn
+          ? t('Rooms.NameTheirOwn', {
+              community: communityDid ? communityLabelOf(communityDid, t) : '',
+              interpolation: { escapeValue: false },
+            })
+          : identity.identityWords
+            ? t('Rooms.NameFromCommunity')
+            : t('Rooms.NameNotKnown')
   // Shown by their room name, and their card says another: the card's name is said too.
   const cardDiffers = !mine && !petname.name && !!inRoom && !!theirOwn && sameNameKey(inRoom) !== sameNameKey(theirOwn)
   const canSave = !!draft?.trim() && !saving

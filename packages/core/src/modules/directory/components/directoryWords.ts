@@ -14,12 +14,12 @@ export function directoryStatusText(t: TFunction, status: OperationStatus, commu
     status.reason === 'communityDoesNotServe'
       ? 'Directory.StatusNotServed'
       : status.reason === 'noRight'
-      ? 'Directory.StatusNoRight'
-      : status.reason === 'noIdentity'
-      ? 'Directory.StatusNoIdentity'
-      : status.reason === 'keysNotHeld'
-      ? 'Directory.StatusKeysNotHeld'
-      : 'Directory.StatusUnreachable'
+        ? 'Directory.StatusNoRight'
+        : status.reason === 'noIdentity'
+          ? 'Directory.StatusNoIdentity'
+          : status.reason === 'keysNotHeld'
+            ? 'Directory.StatusKeysNotHeld'
+            : 'Directory.StatusUnreachable'
   return t(key, { community, interpolation: { escapeValue: false } }) as string
 }
 

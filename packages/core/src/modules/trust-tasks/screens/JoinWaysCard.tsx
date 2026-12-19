@@ -51,11 +51,11 @@ function needLines(need: SaidNeed, community: string, t: TFunction): string[] {
         need.issuers === 'community'
           ? 'Join.Ways.NeedsCredentialCommunity'
           : need.issuers === 'recognised'
-          ? 'Join.Ways.NeedsCredentialRecognised'
-          : need.issuers === 'any'
-          ? 'Join.Ways.NeedsCredentialAny'
-          : // Whose credentials count could not be read: the way is marked unusable.
-            'Join.Ways.NeedsCredential'
+            ? 'Join.Ways.NeedsCredentialRecognised'
+            : need.issuers === 'any'
+              ? 'Join.Ways.NeedsCredentialAny'
+              : // Whose credentials count could not be read: the way is marked unusable.
+                'Join.Ways.NeedsCredential'
       return [t(key, { ...named, type: typeWords(need.types, t) }) as string]
     }
     case 'vetting':

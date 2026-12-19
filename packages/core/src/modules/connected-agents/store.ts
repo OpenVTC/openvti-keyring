@@ -126,7 +126,10 @@ export class KeyedLockoutStore implements LockoutStore {
 export class KeyedSpentRequestStore implements SpentRequestStore {
   public static readonly KEEP_AFTER_MS = 24 * 60 * 60 * 1000
 
-  public constructor(private readonly agent: Agent, private readonly clock: () => number = Date.now) {}
+  public constructor(
+    private readonly agent: Agent,
+    private readonly clock: () => number = Date.now
+  ) {}
 
   public async has(requestId: string): Promise<boolean> {
     return (await getKeyed(this.agent, RECORD_TYPE, SPENT, requestId)) !== undefined

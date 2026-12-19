@@ -229,7 +229,7 @@ describe('a Vetting Card from the shipping code, really signed', () => {
       string,
       string,
       Record<string, unknown>,
-      { thid?: string }
+      { thid?: string },
     ]
     expect(sentType).toBe('https://trusttasks.org/spec/credential-exchange/issue/0.1')
     expect(issue).toMatchObject({ type: sentType, issuer: vetter.did, threadId: desk.session!.documentId })

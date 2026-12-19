@@ -80,10 +80,10 @@ async function logIssuedCredentialSnapshot(
       encoded && typeof encoded.toJSON === 'function'
         ? encoded.toJSON()
         : encoded && typeof encoded === 'object'
-        ? encoded
-        : first && typeof first.toJSON === 'function'
-        ? first.toJSON()
-        : first
+          ? encoded
+          : first && typeof first.toJSON === 'function'
+            ? first.toJSON()
+            : first
     if (!raw || typeof raw !== 'object') return
     logIssuedVrcJson(side, record.id, w3cCredRef.credentialRecordId, raw)
   } catch {

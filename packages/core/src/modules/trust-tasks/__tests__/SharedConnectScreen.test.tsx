@@ -32,7 +32,7 @@ const steps = (over: Partial<SharedConnectSteps> = {}): jest.Mocked<SharedConnec
     preview: jest.fn(async () => ({ kind: 'ready', preview: PREVIEW, endpoint: 'did:peer:2.m' })),
     start: jest.fn(async () => ({ kind: 'started', encounter: {} })),
     ...over,
-  } as jest.Mocked<SharedConnectSteps>)
+  }) as jest.Mocked<SharedConnectSteps>
 
 const onClose = jest.fn()
 const show = async (s: SharedConnectSteps, link: string | null = LINK) => {
@@ -200,7 +200,7 @@ describe('after Connect: waiting for the answer', () => {
   }
   const started = async (session?: ReturnType<typeof fakeSession>) => {
     const s = steps({
-      start: jest.fn(async () => ({ kind: 'started', encounter: { enactment: PREVIEW.enactment } } as never)),
+      start: jest.fn(async () => ({ kind: 'started', encounter: { enactment: PREVIEW.enactment } }) as never),
       session: jest.fn(() => session?.handle),
     })
     const tree = await show(s)

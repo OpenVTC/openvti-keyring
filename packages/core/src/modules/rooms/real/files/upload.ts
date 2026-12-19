@@ -103,7 +103,10 @@ export interface UploadRequest {
 
 /** A refusal, read as the rest of the rooms code reads one (`refusalCode`). */
 export class UploadRefusal extends Error {
-  public constructor(public readonly code: string, message: string) {
+  public constructor(
+    public readonly code: string,
+    message: string
+  ) {
     super(message)
     this.name = 'VtiRefusal'
   }

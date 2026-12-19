@@ -130,7 +130,7 @@ const errorDocument = (code: string) => ({
   payload: { code, message: 'refused' },
 })
 
-const resolverFor = (document: SignInDidDocument) => ({ dids: { resolveDidDocument: async () => document } } as never)
+const resolverFor = (document: SignInDidDocument) => ({ dids: { resolveDidDocument: async () => document } }) as never
 
 /** A community at vtc 0.14 or before (claim 0.1, prove/grant/respond 0.1-0.2), or from 0d3f268e (claim 0.2, prove/grant/respond 0.3 only). */
 type Era = '0.14' | '0d3f'

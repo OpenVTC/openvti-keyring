@@ -751,8 +751,8 @@ export async function sendTrustTaskDocument(
     kind === 'didcomm-v2'
       ? createDidCommV2Carriage(agent)
       : kind === 'tsp'
-      ? createTspCarriage(agent)
-      : createDidCommV1Carriage(agent)
+        ? createTspCarriage(agent)
+        : createDidCommV1Carriage(agent)
   await carriage.send(document, { connectionId })
 }
 

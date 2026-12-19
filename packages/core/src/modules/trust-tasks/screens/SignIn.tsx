@@ -239,13 +239,13 @@ export const SignInFlow: React.FC<SignInFlowProps> = ({ link, steps, now = nowSe
           current.kind !== 'confirm'
             ? current
             : member
-            ? { ...current, name: label, identities }
-            : {
-                kind: 'notMember',
-                ...(name?.trim() ? { name: name.trim() } : {}),
-                vtcDid,
-                ...(olderAgents ? { olderAgents } : {}),
-              }
+              ? { ...current, name: label, identities }
+              : {
+                  kind: 'notMember',
+                  ...(name?.trim() ? { name: name.trim() } : {}),
+                  vtcDid,
+                  ...(olderAgents ? { olderAgents } : {}),
+                }
         )
       })
       .catch((e) => {

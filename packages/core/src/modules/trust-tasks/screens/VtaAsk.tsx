@@ -206,8 +206,8 @@ export const VtaAskFlow: React.FC<{
     step.kind !== 'confirm'
       ? ''
       : step.preview.label
-      ? t('VtaAsk.SendRequestTitle', { site: step.preview.label, interpolation: { escapeValue: false } })
-      : t('VtaAsk.SendRequestTitleNoName')
+        ? t('VtaAsk.SendRequestTitle', { site: step.preview.label, interpolation: { escapeValue: false } })
+        : t('VtaAsk.SendRequestTitleNoName')
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']} testID={id(VtaAskIds.screen)}>
