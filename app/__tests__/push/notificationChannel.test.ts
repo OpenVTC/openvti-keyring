@@ -5,11 +5,15 @@
  * the shade (emulator, 10-11). Native code no jest test runs, so this pins what
  * the three places must agree on: the id, its importance, and its words.
  */
+/* eslint-disable @typescript-eslint/no-var-requires */
 import fs from 'fs'
 import path from 'path'
 
+const { activeBrandDir } = require('../../metro/brandPack')
+
 const APP = path.join(__dirname, '..', '..')
 const ANDROID = path.join(APP, 'android', 'app', 'src', 'main')
+const PACK_RES = path.join(activeBrandDir(path.join(APP, '..')), 'native', 'android', 'res')
 const LOCALES = ['values', 'values-fr', 'values-pt-rBR']
 
 describe('the Android wake notification channel', () => {
@@ -27,8 +31,14 @@ describe('the Android wake notification channel', () => {
     expect(onCreate.slice(0, onCreate.indexOf('\n    }'))).toContain('createWakeChannel()')
   })
 
+  // The merged set: src/main/res and the active brand pack's res/, which gradle merges (the description names the
+  // product, so it is the pack's).
   it.each(LOCALES)('has a name and a description in %s', (dir) => {
-    const strings = fs.readFileSync(path.join(ANDROID, 'res', dir, 'strings.xml'), 'utf8')
+    const strings = [path.join(ANDROID, 'res'), path.join(PACK_RES)]
+      .map((res) => path.join(res, dir, 'strings.xml'))
+      .filter((file) => fs.existsSync(file))
+      .map((file) => fs.readFileSync(file, 'utf8'))
+      .join('\n')
     expect(strings).toMatch(/<string name="notification_channel_wake_name">[^<]+<\/string>/)
     expect(strings).toMatch(/<string name="notification_channel_wake_description">[^<]+<\/string>/)
   })

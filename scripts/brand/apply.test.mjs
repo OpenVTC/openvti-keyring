@@ -14,7 +14,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { LAUNCH_LOGO, OUT, main, planBrand, readActivePack } from './apply.mjs'
+import { LAUNCH_LOGO, OUT, localizableLanguages, main, planBrand, readActivePack } from './apply.mjs'
 
 const SCRIPT = fileURLToPath(new URL('./apply.mjs', import.meta.url))
 const REPO = path.resolve(path.dirname(SCRIPT), '..', '..')
@@ -32,6 +32,12 @@ const PUBLISHED = {
     'applinks:witness.asml.berkmancenter.org?mode=developer',
   ],
   iconSet: 'AppIcon',
+  // The push wake's line, per language (Localizable.strings, key OPENVTI_KEYRING_WAKE).
+  wake: {
+    en: 'Something is waiting for you in OpenVTI Keyring.',
+    fr: 'Quelque chose vous attend dans OpenVTI Keyring.',
+    'pt-BR': 'Algo está esperando por você no OpenVTI Keyring.',
+  },
 }
 
 /** A checkout in a temporary folder holding what apply.mjs reads: brands/ and the iOS files it fills in. */
@@ -39,7 +45,7 @@ const fixture = (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'brand-apply-'))
   t.after(() => fs.rmSync(root, { recursive: true, force: true }))
   fs.cpSync(path.join(REPO, 'brands'), path.join(root, 'brands'), { recursive: true })
-  for (const rel of [OUT.entitlements, 'app/ios/AriesBifold/Info.plist', 'app/ios/Media.xcassets/Contents.json']) {
+  for (const rel of [OUT.entitlements, OUT.pbxproj, 'app/ios/AriesBifold/Info.plist', 'app/ios/Media.xcassets/Contents.json']) {
     fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true })
     fs.copyFileSync(path.join(REPO, rel), path.join(root, rel))
   }
@@ -89,6 +95,7 @@ test("the active pack's iOS settings are the published values, exactly", (t) => 
   const plist = expand(fs.readFileSync(path.join(root, 'app/ios/AriesBifold/Info.plist'), 'utf8'), xcconfig)
   assert.match(plist, new RegExp(`<key>CFBundleDisplayName</key>\\s*<string>${PUBLISHED.displayName}</string>`))
   assert.match(plist, /<key>CFBundleURLSchemes<\/key>\s*<array>\s*<string>openvti<\/string>\s*<string>vetting-ticket<\/string>/)
+  assert.match(plist, /<key>KeyringURLScheme<\/key>\s*<string>openvti<\/string>/, 'the scheme AppDelegate.mm builds the wake links from')
   assert.doesNotMatch(plist, /\$\(BRAND_/)
   const entitlements = expand(fs.readFileSync(path.join(root, OUT.entitlements), 'utf8'), xcconfig)
   const domains = entitlements
@@ -115,6 +122,28 @@ test("the copies are the pack's files, byte for byte, and git ignores them", (t)
 
   const ignored = spawnSync('git', ['-C', REPO, 'check-ignore', '--no-index', OUT.xcconfig, OUT.googleServiceInfo, OUT.googleServices, `${OUT.assetCatalog}/${PUBLISHED.iconSet}.appiconset/Contents.json`], { encoding: 'utf8' })
   assert.equal(ignored.stdout.trim().split('\n').length, 4, `every copy is git-ignored:\n${ignored.stdout}${ignored.stderr}`)
+})
+
+test("the localized native strings are the pack's, byte for byte, git-ignored, with the published wake line", (t) => {
+  const root = fixture(t)
+  assert.equal(run(root, ['--check']).code, 1)
+  assert.equal(run(root).code, 0)
+  const pack = readActivePack(root)
+  const langs = Object.keys(PUBLISHED.wake).sort()
+  assert.deepEqual(localizableLanguages(fs.readFileSync(path.join(root, OUT.pbxproj), 'utf8')), langs, 'the languages the Xcode project bundles')
+  for (const lang of langs) {
+    const copy = path.join(root, OUT.localizable(lang))
+    assert.ok(fs.readFileSync(path.join(pack.dir, `native/ios/${lang}.lproj/Localizable.strings`)).equals(fs.readFileSync(copy)), lang)
+    const line = fs.readFileSync(copy, 'utf8').match(/^"OPENVTI_KEYRING_WAKE" = "([^"]*)";$/m)?.[1]
+    assert.equal(line, PUBLISHED.wake[lang], lang)
+  }
+  const ignored = spawnSync('git', ['-C', REPO, 'check-ignore', '--no-index', ...langs.map((l) => OUT.localizable(l))], { encoding: 'utf8' })
+  assert.equal(ignored.stdout.trim().split('\n').length, langs.length, `every copy is git-ignored:\n${ignored.stdout}${ignored.stderr}`)
+  // A copy edited by hand is out of date, and applying puts it back.
+  fs.appendFileSync(path.join(root, OUT.localizable('fr')), '"X" = "Y";\n')
+  assert.equal(run(root, ['--check']).code, 1)
+  assert.equal(run(root).code, 0)
+  assert.equal(run(root, ['--check']).code, 0)
 })
 
 test('applying twice changes nothing the second time, and --check agrees', (t) => {
@@ -185,6 +214,10 @@ test('refusals: each stops before anything is written', async (t) => {
     'a pack with no icon set': [
       (root) => fs.rmSync(path.join(root, 'brands/openvti/native/ios/AppIcon.appiconset'), { recursive: true }),
       /one \*\.appiconset/,
+    ],
+    'a pack missing a language the Xcode project bundles': [
+      (root) => fs.rmSync(path.join(root, 'brands/openvti/native/ios/fr.lproj'), { recursive: true }),
+      /fr\.lproj\/Localizable\.strings does not exist, and the Xcode project bundles fr/,
     ],
     'a pack with no Firebase file': [(root) => fs.rmSync(path.join(root, 'brands/openvti/native/ios/GoogleService-Info.plist')), /does not exist/],
     'fewer domains than the entitlements have slots': [

@@ -95,3 +95,33 @@ test("the pack's Firebase config lists the application id (and the push-test one
   assert.ok(ids.includes(PUBLISHED.applicationId), ids.join(', '))
   assert.ok(ids.includes(`${PUBLISHED.applicationId}.pushtest`), ids.join(', '))
 })
+
+// The words that name the product in the app's Android strings are the pack's; the rest stay in src/main/res. The push
+// gateway sends only the key OPENVTI_KEYRING_WAKE, so it keeps that name in every pack.
+const WAKE = {
+  values: 'Something is waiting for you in OpenVTI Keyring.',
+  'values-fr': 'Quelque chose vous attend dans OpenVTI Keyring.',
+  'values-pt-rBR': 'Algo está esperando por você no OpenVTI Keyring.',
+}
+const stringIn = (file, key) =>
+  fs.existsSync(file) ? fs.readFileSync(file, 'utf8').match(new RegExp(`<string name="${key}">([^<]*)</string>`))?.[1] : undefined
+
+test("the wake line and the channel's description are the pack's, in every language, with the published words", () => {
+  for (const [dir, line] of Object.entries(WAKE)) {
+    const pack = path.join(PACK_RES, dir, 'strings.xml')
+    const main = path.join(MAIN, 'res', dir, 'strings.xml')
+    assert.equal(stringIn(pack, 'OPENVTI_KEYRING_WAKE'), line, dir)
+    assert.match(stringIn(pack, 'notification_channel_wake_description') ?? '', /OpenVTI Keyring/, dir)
+    // The channel's name has no product in it: src/main/res keeps it, and neither moved key is left there.
+    assert.ok(stringIn(main, 'notification_channel_wake_name'), dir)
+    assert.equal(stringIn(main, 'OPENVTI_KEYRING_WAKE'), undefined, dir)
+    assert.equal(stringIn(main, 'notification_channel_wake_description'), undefined, dir)
+  }
+  // No string the app's own res/ holds names the product any more.
+  for (const dir of fs.readdirSync(path.join(MAIN, 'res')).filter((d) => d.startsWith('values'))) {
+    for (const file of fs.readdirSync(path.join(MAIN, 'res', dir))) {
+      const xml = fs.readFileSync(path.join(MAIN, 'res', dir, file), 'utf8').replace(/<!--[\s\S]*?-->/g, '')
+      assert.doesNotMatch(xml, new RegExp(brand.identity.appName), `${dir}/${file}`)
+    }
+  }
+})

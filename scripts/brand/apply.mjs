@@ -11,6 +11,8 @@
 //   app/ios/Media.xcassets/LaunchLogo.imageset   the pack's launch logo, the image LaunchScreen.storyboard can name
 //                                         LaunchLogo, when the pack has one (removed when it has none)
 //   app/ios/GoogleService-Info.plist      the pack's Firebase config for iOS
+//   app/ios/AriesBifold/<lang>.lproj/Localizable.strings   the pack's localized native strings (the push wake's line,
+//                                         which names the product), one per language the Xcode project lists
 //   app/android/app/google-services.json  the pack's Firebase config for Android. Gradle copies it again before each
 //                                         build (copyBrandGoogleServices); this copy is for tools that read it first
 //
@@ -42,6 +44,10 @@ export const OUT = {
   googleServices: 'app/android/app/google-services.json',
   // Read, not written: the entitlements' associated-domain slots must match the pack's list.
   entitlements: 'app/ios/AriesBifold/AriesBifold.entitlements',
+  // Read, not written: which languages' Localizable.strings the app bundles.
+  pbxproj: 'app/ios/AriesBifold.xcodeproj/project.pbxproj',
+  /** The app's Localizable.strings for one language. */
+  localizable: (lang) => `app/ios/AriesBifold/${lang}.lproj/Localizable.strings`,
 }
 
 /** Where each input lives, in the pack's folder. */
@@ -50,6 +56,7 @@ export const PACK = {
   ios: 'native/ios',
   googleServiceInfo: 'native/ios/GoogleService-Info.plist',
   googleServices: 'native/android/google-services.json',
+  localizable: (lang) => `native/ios/${lang}.lproj/Localizable.strings`,
 }
 /** The launch logo's image set, in the pack's native/ios/ and in the app's asset catalog. */
 export const LAUNCH_LOGO = 'LaunchLogo.imageset'
@@ -154,6 +161,13 @@ export const entitlementSlots = (text) => {
   return found.length
 }
 
+/** The languages whose Localizable.strings the Xcode project bundles, from its file references. */
+export const localizableLanguages = (pbxproj) => {
+  const langs = [...pbxproj.matchAll(/path = "?AriesBifold\/([A-Za-z0-9_-]+)\.lproj\/Localizable\.strings"?;/g)].map(([, lang]) => lang)
+  if (langs.length === 0) fail(`${OUT.pbxproj} lists no AriesBifold/<lang>.lproj/Localizable.strings`)
+  return [...new Set(langs)].sort()
+}
+
 export const xcconfigText = (pack, settings) =>
   [
     `// Written by scripts/brand/apply.mjs from brands/${pack.name}/brand.json (git-ignored). Do not edit: change the`,
@@ -198,6 +212,16 @@ export const planBrand = (root) => {
     if (!sameBytes(source, path.join(root, to))) actions.push({ kind: 'copy', from: source, to })
   }
 
+  // The localized native strings, one file per language the Xcode project bundles. A pack that leaves one out stops
+  // here rather than ship a language with no wake line; a language the project does not list is not copied.
+  const pbxproj = path.join(root, OUT.pbxproj)
+  if (!fs.existsSync(pbxproj)) fail(`${pbxproj} does not exist`)
+  for (const lang of localizableLanguages(fs.readFileSync(pbxproj, 'utf8'))) {
+    const source = path.join(pack.dir, PACK.localizable(lang))
+    if (!fs.existsSync(source)) fail(`${source} does not exist, and the Xcode project bundles ${lang}`)
+    if (!sameBytes(source, path.join(root, OUT.localizable(lang)))) actions.push({ kind: 'copy', from: source, to: OUT.localizable(lang) })
+  }
+
   // The icon set: the pack's, file for file, and no other set beside it (Xcode compiles every set in the catalog when
   // ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS is on). Every *.appiconset there is a git-ignored copy.
   const set = iconSet(pack)
@@ -239,7 +263,10 @@ export const applyPlan = (root, plan) => {
   for (const action of plan.actions) {
     const to = path.join(root, action.to)
     if (action.kind === 'write') fs.writeFileSync(to, action.text)
-    else if (action.kind === 'copy') fs.copyFileSync(action.from, to)
+    else if (action.kind === 'copy') {
+      fs.mkdirSync(path.dirname(to), { recursive: true })
+      fs.copyFileSync(action.from, to)
+    }
     else if (action.kind === 'remove') fs.rmSync(to, { recursive: true, force: true })
     else if (action.kind === 'copyDir') {
       fs.rmSync(to, { recursive: true, force: true })
