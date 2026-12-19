@@ -32,7 +32,9 @@ const PUBLISHED = {
     'applinks:witness.asml.berkmancenter.org?mode=developer',
   ],
   iconSet: 'AppIcon',
-  // The push wake's line, per language (Localizable.strings, key OPENVTI_KEYRING_WAKE).
+  // The key this product's gateways sent before KEYRING_WAKE, still taken for one release.
+  legacyWakeKeys: ['OPENVTI_KEYRING_WAKE'],
+  // The push wake's line, per language (Localizable.strings, key KEYRING_WAKE).
   wake: {
     en: 'Something is waiting for you in OpenVTI Keyring.',
     fr: 'Quelque chose vous attend dans OpenVTI Keyring.',
@@ -103,6 +105,22 @@ test("the active pack's iOS settings are the published values, exactly", (t) => 
     .match(/<string>[^<]*<\/string>/g)
     .map((s) => s.slice(8, -9))
   assert.deepEqual(domains, PUBLISHED.domains, 'the ?mode=developer entries survive the xcconfig')
+  // The older wake key the app still takes, as AppDelegate.mm reads it from Info.plist.
+  assert.equal(setting(xcconfig, 'BRAND_LEGACY_WAKE_KEYS'), PUBLISHED.legacyWakeKeys.join(' '))
+  assert.match(plist, new RegExp(`<key>KeyringLegacyWakeKeys</key>\\s*<string>${PUBLISHED.legacyWakeKeys.join(' ')}</string>`))
+})
+
+test('a pack that lists no older wake key gives an empty setting, and Info.plist an empty list', (t) => {
+  const root = fixture(t)
+  const file = path.join(root, 'brands/openvti/brand.json')
+  const brand = JSON.parse(fs.readFileSync(file, 'utf8'))
+  delete brand.identity.legacyWakeKeys
+  fs.writeFileSync(file, JSON.stringify(brand))
+  assert.equal(run(root).code, 0)
+  const xcconfig = fs.readFileSync(path.join(root, OUT.xcconfig), 'utf8')
+  assert.equal(setting(xcconfig, 'BRAND_LEGACY_WAKE_KEYS'), '')
+  const plist = expand(fs.readFileSync(path.join(root, 'app/ios/AriesBifold/Info.plist'), 'utf8'), xcconfig)
+  assert.match(plist, /<key>KeyringLegacyWakeKeys<\/key>\s*<string><\/string>/)
 })
 
 test("the copies are the pack's files, byte for byte, and git ignores them", (t) => {
@@ -134,8 +152,11 @@ test("the localized native strings are the pack's, byte for byte, git-ignored, w
   for (const lang of langs) {
     const copy = path.join(root, OUT.localizable(lang))
     assert.ok(fs.readFileSync(path.join(pack.dir, `native/ios/${lang}.lproj/Localizable.strings`)).equals(fs.readFileSync(copy)), lang)
-    const line = fs.readFileSync(copy, 'utf8').match(/^"OPENVTI_KEYRING_WAKE" = "([^"]*)";$/m)?.[1]
+    const line = fs.readFileSync(copy, 'utf8').match(/^"KEYRING_WAKE" = "([^"]*)";$/m)?.[1]
     assert.equal(line, PUBLISHED.wake[lang], lang)
+    for (const key of PUBLISHED.legacyWakeKeys) {
+      assert.equal(fs.readFileSync(copy, 'utf8').match(new RegExp(`^"${key}" = "([^"]*)";$`, 'm'))?.[1], line, `${lang} ${key}`)
+    }
   }
   const ignored = spawnSync('git', ['-C', REPO, 'check-ignore', '--no-index', ...langs.map((l) => OUT.localizable(l))], { encoding: 'utf8' })
   assert.equal(ignored.stdout.trim().split('\n').length, langs.length, `every copy is git-ignored:\n${ignored.stdout}${ignored.stderr}`)
@@ -246,6 +267,48 @@ test('refusals: each stops before anything is written', async (t) => {
         fs.writeFileSync(file, JSON.stringify(brand))
       },
       /is not a bundle id/,
+    ],
+    'an older wake key that is KEYRING_WAKE itself': [
+      (root) => {
+        const file = path.join(root, 'brands/openvti/brand.json')
+        const brand = JSON.parse(fs.readFileSync(file, 'utf8'))
+        brand.identity.legacyWakeKeys = ['KEYRING_WAKE']
+        fs.writeFileSync(file, JSON.stringify(brand))
+      },
+      /identity\.legacyWakeKeys is not a list of wake keys/,
+    ],
+    'an older wake key that is not a key': [
+      (root) => {
+        const file = path.join(root, 'brands/openvti/brand.json')
+        const brand = JSON.parse(fs.readFileSync(file, 'utf8'))
+        brand.identity.legacyWakeKeys = ['old wake']
+        fs.writeFileSync(file, JSON.stringify(brand))
+      },
+      /identity\.legacyWakeKeys is not a list of wake keys/,
+    ],
+    'an older wake key with no line in a language': [
+      (root) => {
+        const file = path.join(root, 'brands/openvti/brand.json')
+        const brand = JSON.parse(fs.readFileSync(file, 'utf8'))
+        brand.identity.legacyWakeKeys = ['OPENVTI_KEYRING_WAKE', 'OLDER_WAKE']
+        fs.writeFileSync(file, JSON.stringify(brand))
+      },
+      /the older wake key "OLDER_WAKE" must have the same line as "KEYRING_WAKE"/,
+    ],
+    'an older wake key whose line says something else': [
+      (root) => {
+        const file = path.join(root, 'brands/openvti/native/ios/fr.lproj/Localizable.strings')
+        const text = fs.readFileSync(file, 'utf8')
+        fs.writeFileSync(file, text.replace(/^"OPENVTI_KEYRING_WAKE" = "[^"]*";$/m, '"OPENVTI_KEYRING_WAKE" = "Autre chose.";'))
+      },
+      /fr\.lproj\/Localizable\.strings: the older wake key "OPENVTI_KEYRING_WAKE" must have the same line/,
+    ],
+    'a language with no KEYRING_WAKE line': [
+      (root) => {
+        const file = path.join(root, 'brands/openvti/native/ios/en.lproj/Localizable.strings')
+        fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^"KEYRING_WAKE" = .*$/m, ''))
+      },
+      /en\.lproj\/Localizable\.strings has no "KEYRING_WAKE" line/,
     ],
   }
   for (const [name, [breakIt, message]] of Object.entries(cases)) {

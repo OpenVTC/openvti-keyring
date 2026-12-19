@@ -4,7 +4,7 @@
  * `urgency`), and the handler never opens the agent, starts message pickup or
  * reads the wallet: the approval itself is fetched when the person opens the
  * app. The wake is logged; the visible notification itself is shown by the
- * system from the app's own `OPENVTI_KEYRING_WAKE` string (Localizable.strings on iOS,
+ * system from the app's own `KEYRING_WAKE` string (Localizable.strings on iOS,
  * a string resource on Android), so no code here displays anything.
  */
 

@@ -572,7 +572,12 @@ GATEWAY_FCM_SERVICE_ACCOUNT_FILE=/run/secrets/gateway/fcm-service-account.json
 # shown by the phone's system as a notification, using the app's own string
 # for this key, in the phone's language. Background wakes stay silent.
 # Blank = every wake silent (upstream behaviour).
-GATEWAY_ALERT_LOC_KEY=OPENVTI_KEYRING_WAKE
+# The key must be one the app on the phones defines. Set KEYRING_WAKE only
+# once testers' phones run the store build that defines it; until then keep
+# the older key, the one the brand pack lists in identity.legacyWakeKeys. An
+# app without the key shows the raw key, or no text, as the notification. After
+# the switch the app still accepts the older key for one more release.
+GATEWAY_ALERT_LOC_KEY=KEYRING_WAKE
 GATEWAY_ALERT_TITLE_LOC_KEY=
 # Repeated wakes replace each other on the phone instead of stacking up.
 GATEWAY_ALERT_COLLAPSE_ID=keyring-wake
@@ -1038,7 +1043,7 @@ well.
      ones you were sent);
    - `FCM (Firebase Cloud Messaging) sender enabled`;
    - `visible alert mode: interactive wakes are shown as notifications`, with
-     `loc_key=OPENVTI_KEYRING_WAKE`;
+     `loc_key=` the key you set (above);
    - `APNs topic allow-list`, naming the test app;
    - `controller allowlist` with `controllers=N listed` (and
      `, hosts …` when DID hosts are set), or the open-mode warning if `*`

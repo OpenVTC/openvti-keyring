@@ -46,7 +46,7 @@ index e4f055b..4a99c22 100644
  # GATEWAY_APNS_TEAM_ID=DEF456GHIJ   the Apple Developer Team ID (JWT `iss`)
  # GATEWAY_FCM_SERVICE_ACCOUNT_FILE=./service-account.json   Google service
  #                       account (Firebase) → enables the FCM sender
-+# GATEWAY_ALERT_LOC_KEY=OPENVTI_KEYRING_WAKE   optional visible alert mode (see
++# GATEWAY_ALERT_LOC_KEY=KEYRING_WAKE   optional visible alert mode (see
 +#                       "Visible alert mode"): an interactive wake is sent as a
 +#                       notification the platform shows from the app's own
 +#                       string for this key. Unset = every wake silent.
@@ -520,7 +520,7 @@ index 16c93c4..c8bf9dd 100644
 +
 +    fn alert() -> VisibleAlert {
 +        VisibleAlert::new(
-+            "OPENVTI_KEYRING_WAKE".into(),
++            "KEYRING_WAKE".into(),
 +            None,
 +            "keyring-wake".into(),
 +            Some("wake".into()),
@@ -574,7 +574,7 @@ index 16c93c4..c8bf9dd 100644
 +        assert_eq!(
 +            body["aps"],
 +            serde_json::json!({
-+                "alert": { "loc-key": "OPENVTI_KEYRING_WAKE" },
++                "alert": { "loc-key": "KEYRING_WAKE" },
 +                "sound": "default",
 +                "thread-id": "keyring-wake",
 +                "content-available": 1,
@@ -600,7 +600,7 @@ index 16c93c4..c8bf9dd 100644
 +    #[test]
 +    fn apns_alert_carries_the_title_key_when_configured() {
 +        let a = VisibleAlert::new(
-+            "OPENVTI_KEYRING_WAKE".into(),
++            "KEYRING_WAKE".into(),
 +            Some("KEYRING_WAKE_TITLE".into()),
 +            "keyring-wake".into(),
 +            None,
@@ -609,7 +609,7 @@ index 16c93c4..c8bf9dd 100644
 +        let (_, body) = apns_request(&interactive(), Some(&a));
 +        assert_eq!(
 +            body["aps"]["alert"],
-+            serde_json::json!({ "loc-key": "OPENVTI_KEYRING_WAKE", "title-loc-key": "KEYRING_WAKE_TITLE" })
++            serde_json::json!({ "loc-key": "KEYRING_WAKE", "title-loc-key": "KEYRING_WAKE_TITLE" })
 +        );
 +    }
 +
@@ -633,7 +633,7 @@ index 16c93c4..c8bf9dd 100644
 +                "priority": "high",
 +                "collapse_key": "keyring-wake",
 +                "notification": {
-+                    "body_loc_key": "OPENVTI_KEYRING_WAKE",
++                    "body_loc_key": "KEYRING_WAKE",
 +                    "channel_id": "wake",
 +                    "tag": "keyring-wake",
 +                },

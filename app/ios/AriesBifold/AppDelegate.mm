@@ -28,13 +28,29 @@ static NSString *KeyringURLScheme(void)
   return [scheme isKindOfClass:[NSString class]] && [(NSString *)scheme length] > 0 ? scheme : nil;
 }
 
+// The older wake keys this product's gateways sent before KEYRING_WAKE, from
+// Info.plist (the brand pack's identity.legacyWakeKeys, space-separated).
+// Empty when the pack lists none.
+static NSArray<NSString *> *KeyringLegacyWakeKeys(void)
+{
+  id keys = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"KeyringLegacyWakeKeys"];
+  if (![keys isKindOfClass:[NSString class]]) {
+    return @[];
+  }
+  NSPredicate *nonEmpty = [NSPredicate predicateWithFormat:@"length > 0"];
+  return [[(NSString *)keys componentsSeparatedByString:@" "] filteredArrayUsingPredicate:nonEmpty];
+}
+
 // Whether a notification is the push gateway's wake: an alert whose text is the
-// app's own OPENVTI_KEYRING_WAKE string (Localizable.strings). It carries no content.
+// app's own KEYRING_WAKE string (Localizable.strings), or one of the pack's
+// older keys, which have the same line. It carries no content.
 static BOOL KeyringIsWakeNotification(NSDictionary *userInfo)
 {
   id aps = userInfo[@"aps"];
   id alert = [aps isKindOfClass:[NSDictionary class]] ? aps[@"alert"] : nil;
-  return [alert isKindOfClass:[NSDictionary class]] && [alert[@"loc-key"] isEqual:@"OPENVTI_KEYRING_WAKE"];
+  id key = [alert isKindOfClass:[NSDictionary class]] ? alert[@"loc-key"] : nil;
+  return [key isKindOfClass:[NSString class]] &&
+         ([key isEqual:@"KEYRING_WAKE"] || [KeyringLegacyWakeKeys() containsObject:key]);
 }
 
 // Whether a wake is for a message: its thread id is its own collapse id,

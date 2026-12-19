@@ -5,8 +5,9 @@
 // here). From the pack's brand.json and native/ folder it writes:
 //
 //   app/ios/Brand.xcconfig                the iOS build settings: bundle id, display name, URL scheme, link hosts,
-//                                         associated domains and the icon set's name. app/ios/AriesBifold.*.xcconfig
-//                                         include it, and Info.plist and AriesBifold.entitlements read its $(BRAND_…)
+//                                         associated domains, the icon set's name and the older wake keys.
+//                                         app/ios/AriesBifold.*.xcconfig include it, and Info.plist and
+//                                         AriesBifold.entitlements read its $(BRAND_…)
 //   app/ios/Media.xcassets/<set>.appiconset   the pack's icon set (any other icon set there is removed)
 //   app/ios/Media.xcassets/LaunchLogo.imageset   the pack's launch logo, the image LaunchScreen.storyboard can name
 //                                         LaunchLogo, when the pack has one (removed when it has none)
@@ -71,6 +72,8 @@ const BUNDLE_ID = /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/
 const SCHEME = /^[a-z][a-z0-9+.-]*$/
 const HOST = /^(?:[a-z0-9-]+\.)+[a-z]{2,}$/
 const DOMAIN = /^applinks:(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\?mode=developer)?$/
+/** A push wake key: the loc-key a gateway sends, and a string's name on both platforms. */
+const WAKE_KEY = /^[A-Z][A-Z0-9_]*$/
 const SLOT = /\$\(BRAND_ASSOCIATED_DOMAIN_(\d+)\)/g
 
 /** One xcconfig value: `//` starts a comment there, `$(` a reference, and the line ends the value. */
@@ -139,6 +142,10 @@ export const iosSettings = (pack, slots) => {
         '($(BRAND_ASSOCIATED_DOMAIN_1), …): make the two agree',
     )
   }
+  const legacy = brand.identity?.legacyWakeKeys ?? []
+  if (!Array.isArray(legacy) || !legacy.every((k) => typeof k === 'string' && WAKE_KEY.test(k) && k !== 'KEYRING_WAKE')) {
+    fail(`${file}: identity.legacyWakeKeys is not a list of wake keys other than KEYRING_WAKE: ${JSON.stringify(legacy)}`)
+  }
   const settings = [
     ['BRAND_BUNDLE_IDENTIFIER', xcconfigValue(bundleId, 'native.ios.bundleId')],
     ['PRODUCT_BUNDLE_IDENTIFIER', '$(BRAND_BUNDLE_IDENTIFIER)'],
@@ -148,6 +155,8 @@ export const iosSettings = (pack, slots) => {
     ...domains.map((domain, i) => [`BRAND_ASSOCIATED_DOMAIN_${i + 1}`, domain]),
     ['BRAND_APPICON_NAME', iconSet(pack).replace(/\.appiconset$/, '')],
     ['ASSETCATALOG_COMPILER_APPICON_NAME', '$(BRAND_APPICON_NAME)'],
+    // Read by AppDelegate.mm through Info.plist: the older wake keys it still takes for a wake.
+    ['BRAND_LEGACY_WAKE_KEYS', [...new Set(legacy)].join(' ')],
   ]
   return settings
 }
@@ -219,6 +228,14 @@ export const planBrand = (root) => {
   for (const lang of localizableLanguages(fs.readFileSync(pbxproj, 'utf8'))) {
     const source = path.join(pack.dir, PACK.localizable(lang))
     if (!fs.existsSync(source)) fail(`${source} does not exist, and the Xcode project bundles ${lang}`)
+    // A wake under an older key shows that key's line: it must be there, and say what KEYRING_WAKE says.
+    const strings = fs.readFileSync(source, 'utf8')
+    const lineOf = (key) => strings.match(new RegExp(`^"${key}" = "([^"]*)";$`, 'm'))?.[1]
+    const wake = lineOf('KEYRING_WAKE')
+    if (wake === undefined) fail(`${source} has no "KEYRING_WAKE" line`)
+    for (const key of pack.brand.identity?.legacyWakeKeys ?? []) {
+      if (lineOf(key) !== wake) fail(`${source}: the older wake key "${key}" must have the same line as "KEYRING_WAKE"`)
+    }
     if (!sameBytes(source, path.join(root, OUT.localizable(lang)))) actions.push({ kind: 'copy', from: source, to: OUT.localizable(lang) })
   }
 

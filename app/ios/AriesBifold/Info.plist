@@ -64,6 +64,8 @@
 	<false/>
 	<key>KeyringURLScheme</key>
 	<string>$(BRAND_URL_SCHEME)</string>
+	<key>KeyringLegacyWakeKeys</key>
+	<string>$(BRAND_LEGACY_WAKE_KEYS)</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>ca.bc.gov.id.servicescard</string>
