@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // find-tests.mjs — the harness and script tests the quality workflow runs, found rather than named.
 //
-// Every *.test.mjs and *.test.sh under e2e/ and scripts/, so a new test file runs in CI without anyone adding it:
+// Every *.test.mjs and *.test.sh under e2e/, scripts/ and brands/ (a pack's own published-identity test), so a new test file runs in CI without anyone adding it:
 // e2e/scripts/check-testids.test.mjs and 20 others ran nowhere until 2026-10-22, because the workflow's loop named
 // its files. Left out: node_modules, fixtures (the files a test reads, not tests), scripts/ota (its own step), and
 // the tests that need a package this job does not install, listed in tests-need-install.json with the package and
@@ -15,7 +15,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 
-const ROOTS = ['e2e', 'scripts']
+const ROOTS = ['e2e', 'scripts', 'brands']
 const SKIP_DIRS = new Set(['node_modules', 'fixtures', 'artifacts'])
 // Run by their own step (quality.yml "OTA script tests").
 const OWN_STEP = ['scripts/ota/']

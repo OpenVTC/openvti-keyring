@@ -202,7 +202,7 @@ jobs:
           node e2e/scripts/check-testids.mjs \
             || { echo "::error file=e2e/lib/testids.json::check-testids failed (its lines above say which): a driver names a testID the app does not have, or e2e/lib/testids.json is out of step with packages/core/testids.json. For the second, run e2e/scripts/sync-testids.sh and commit the result"; fail=1; }
           # The harness's and the scripts' own tests (node built-ins and bash only, no install), found rather than named
-          # (scripts/ci/find-tests.mjs): every *.test.mjs and *.test.sh under e2e/ and scripts/, so a new one runs here
+          # (scripts/ci/find-tests.mjs): every *.test.mjs and *.test.sh under e2e/, scripts/ and brands/, so a new one runs here
           # without anyone adding it. Named lists left 21 of them running nowhere, check-testids.test.mjs among them,
           # until 2026-10-22; #518 and #522 had merged green while breaking two gate tests the same way. Those needing
           # a package this job does not install (webdriverio, node-pty, qrcode) are listed with why in
