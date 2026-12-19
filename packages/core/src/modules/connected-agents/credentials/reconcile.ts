@@ -49,6 +49,7 @@
  *
  * @module connected-agents/credentials/reconcile
  */
+import { brand } from '@keyring/brand'
 import type { Agent } from '@credo-ts/core'
 
 import { deleteKeyed, listKeyed, putKeyed } from '../../trust-tasks/module/keyedRecords'
@@ -178,9 +179,9 @@ export const PROPOSED_REMOVED_LINES: Readonly<Partial<Record<MarkReason, string>
 export function removedLineText(credential: string, memory: string, reason: MarkReason): string {
   return reason === 'revoked'
     ? // §6's words (plan §6, "Telling the agent a credential was revoked"); a test holds them to the plan.
-      `OpenVTI Keyring: "${credential}" was revoked, so it has been removed from the memory "${memory}". Stop using what it said.`
+      `${brand.identity.appName}: "${credential}" was revoked, so it has been removed from the memory "${memory}". Stop using what it said.`
     : // PROPOSED English (ruling 7): §6 has no expired line. Listed in PROPOSED_REMOVED_LINES.
-      `OpenVTI Keyring: "${credential}" has expired, so it has been removed from the memory "${memory}". Stop using what it said.`
+      `${brand.identity.appName}: "${credential}" has expired, so it has been removed from the memory "${memory}". Stop using what it said.`
 }
 
 /** A line owed to the agent: written before the marker, removed once the chat's control holds the line. */

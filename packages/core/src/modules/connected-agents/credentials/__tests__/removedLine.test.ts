@@ -8,6 +8,7 @@
  * - The expired line is ruling 7's PROPOSED English, listed in `PROPOSED_REMOVED_LINES`, so it is found when ruling 7
  *   settles: a listed line that §6 now quotes fails here until it leaves the list.
  */
+import { brand } from '@keyring/brand'
 import { readFileSync } from 'fs'
 import path from 'path'
 
@@ -16,18 +17,30 @@ import { PROPOSED_REMOVED_LINES, removedLineText } from '../reconcile'
 
 const PLAN = readFileSync(path.resolve(__dirname, '../../../../../../../docs/plans/agent-connect-plan.md'), 'utf8')
 const SECTION_6 = PLAN.slice(PLAN.indexOf('\n## 6. UX'), PLAN.indexOf('\n## 7. Steps'))
+// The plan quotes the line as this product sends it, naming the active brand pack's product, read from disk; the line
+// built here names the pack jest reads (@keyring/brand is the tests' pack, which the plan never names).
+const BRANDS = path.resolve(__dirname, '../../../../../../../brands')
+const ACTIVE = JSON.parse(readFileSync(path.join(BRANDS, 'active.json'), 'utf8')).brand
+const PRODUCT: string = JSON.parse(readFileSync(path.join(BRANDS, ACTIVE, 'brand.json'), 'utf8')).identity.appName
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+/** A plan line as this build sends it, and a built line as the plan quotes it. */
+const asBuilt = (planLine: string) => planLine.split(PRODUCT).join(brand.identity.appName)
+const asPlanText = (built: string) => built.split(brand.identity.appName).join(PRODUCT)
 
 /** §6's revoked line, as the plan quotes it (with "<credential>" and "<memory>"). */
 const REVOKED_LINES = [
   ...SECTION_6.matchAll(
-    /^\s*- \*Telling the agent a credential was revoked\*[^\n]*?: "(OpenVTI Keyring: [^\n]*)"[ \t]*$/gm
+    new RegExp(
+      `^\\s*- \\*Telling the agent a credential was revoked\\*[^\\n]*?: "(${escapeRegExp(PRODUCT)}: [^\\n]*)"[ \\t]*$`,
+      'gm'
+    )
   ),
 ].map((m) => m[1])
 const PLAN_REVOKED = REVOKED_LINES[0]
 
 const CREDENTIAL = 'Member'
 const MEMORY = 'Education'
-const fill = (planLine: string) => planLine.replace('<credential>', CREDENTIAL).replace('<memory>', MEMORY)
+const fill = (planLine: string) => asBuilt(planLine).replace('<credential>', CREDENTIAL).replace('<memory>', MEMORY)
 /** Whether the built line is the plan line word for word, with its placeholders filled. */
 const holdsTo = (planLine: string, built: string) => built === fill(planLine)
 
@@ -35,7 +48,7 @@ const holdsTo = (planLine: string, built: string) => built === fill(planLine)
 const REASONS: Readonly<Record<MarkReason, true>> = { revoked: true, expired: true }
 /** A reason's line in the plan's form: the placeholders as §6 writes them. */
 const inPlanForm = (reason: MarkReason) => removedLineText('<credential>', '<memory>', reason)
-const quotedIn6 = (line: string) => SECTION_6.includes(`"${line}"`)
+const quotedIn6 = (line: string) => SECTION_6.includes(`"${asPlanText(line)}"`)
 
 describe('the revoked line is §6 word for word', () => {
   it('reads the plan: §6 is found and has the one revoked line, with its two placeholders', () => {

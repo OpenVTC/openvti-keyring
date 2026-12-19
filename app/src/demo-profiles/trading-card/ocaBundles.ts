@@ -1,3 +1,4 @@
+import { brand } from '@keyring/brand'
 import { IBrandingOverlayData, IMetaOverlayData, IOverlayBundleData } from '@bifold/oca'
 
 /**
@@ -17,7 +18,7 @@ const meta: IMetaOverlayData = {
   language: 'en',
   name: 'Collector Card',
   description: 'A card someone handed you in person',
-  issuer: 'OpenVTI Keyring Trading Cards',
+  issuer: `${brand.identity.appName} Trading Cards`,
   issuer_description: '',
   issuer_url: '',
   credential_help_text: '',

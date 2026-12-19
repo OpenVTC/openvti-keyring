@@ -8,6 +8,7 @@
  * @module trust-tasks/screens/SuggestedAccessLabel
  */
 
+import { brand } from '@keyring/brand'
 import Clipboard from '@react-native-clipboard/clipboard'
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -20,7 +21,7 @@ import { testIdWithKey } from '../../../utils/testable'
 
 /** The label suggested for this phone's access entry: "Keyring — <device name>". */
 export const suggestedAccessLabel = (deviceName: string): string =>
-  deviceName.trim() ? `OpenVTI Keyring — ${deviceName.trim()}` : 'OpenVTI Keyring'
+  deviceName.trim() ? `${brand.identity.appName} — ${deviceName.trim()}` : brand.identity.appName
 
 export interface SuggestedAccessLabelProps {
   /** The device name this phone will go by: the one its name field later starts with. */

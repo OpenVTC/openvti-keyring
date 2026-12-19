@@ -53,8 +53,7 @@ export const PROPOSED_COPY: Readonly<Record<string, string>> = {
   AddRoomRefused: 'backlog 3 ruling 2 (step 7.13): the VTA refused the room add; §6 and §3.10 give no words',
   AddRoomUnreachable: 'backlog 3 ruling 2 (step 7.13): the VTA was unreachable at the room add; §3.10 gives no words',
   AddRoomNotAddable: 'backlog 3 ruling 2 (step 7.13): the agent left the addable list between the list and the press',
-  AnswersOthersNotSaved:
-    'backlog 3 ruling 2 (step 7.14): OpenVTI Keyring could not store an "Answers other people" change',
+  AnswersOthersNotSaved: 'backlog 3 ruling 2 (step 7.14): Keyring could not store an "Answers other people" change',
   AgentsNotInAttributed:
     'backlog 3 (step 7.13, decided 11-28): agents work in open rooms only; the add is off in an attributed room',
   AnswersOthersPending:
@@ -64,7 +63,7 @@ export const PROPOSED_COPY: Readonly<Record<string, string>> = {
   MentionedYouIn_other:
     'backlog 3 B2 = (a) (step 7.14): §6 asks for "a count when there are several in an hour" and gives no count words',
   SentFixedReply:
-    'backlog 3 B2 = (a) (step 7.14): RM4\'s "Sent the fixed reply" line, now drawn by OpenVTI Keyring; §6 gives no words',
+    'backlog 3 B2 = (a) (step 7.14): RM4\'s "Sent the fixed reply" line, now drawn by Keyring; §6 gives no words',
   SuggestNoteNoProfile:
     "plugin #110 suggest_note (coordinator, 12-05): an agent's suggested note where the VTA does not serve the profile; no Add",
   ActionGone:

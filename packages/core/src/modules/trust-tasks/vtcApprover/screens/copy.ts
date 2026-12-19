@@ -8,6 +8,7 @@
  *
  * @module trust-tasks/vtcApprover/screens/copy
  */
+import { brand } from '@keyring/brand'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -51,9 +52,9 @@ const COPY: Record<ApprovalCopyKey, Words> = {
   forIdentity: { en: 'For your identity', fr: 'Pour votre identité', ptBr: 'Para sua identidade' },
   whatItDoes: { en: 'What it will do', fr: 'Ce que cela fera', ptBr: 'O que isso fará' },
   cantDescribe: {
-    en: "OpenVTI Keyring can't describe this. Here is all of it, exactly as sent.",
-    fr: "OpenVTI Keyring ne peut pas décrire ceci. Le voici en entier, tel qu'il a été envoyé.",
-    ptBr: 'O OpenVTI Keyring não consegue descrever isto. Aqui está tudo, exatamente como foi enviado.',
+    en: `${brand.identity.appName} can't describe this. Here is all of it, exactly as sent.`,
+    fr: `${brand.identity.appName} ne peut pas décrire ceci. Le voici en entier, tel qu'il a été envoyé.`,
+    ptBr: `O ${brand.identity.appName} não consegue descrever isto. Aqui está tudo, exatamente como foi enviado.`,
   },
   approveOnlyIfKnown: {
     en: 'Approve only if you know why it was asked.',
@@ -68,9 +69,9 @@ const COPY: Record<ApprovalCopyKey, Words> = {
   },
   communitySays: { en: '{community} says:', fr: '{community} dit :', ptBr: '{community} diz:' },
   theirWords: {
-    en: "These are their words, not OpenVTI Keyring's.",
-    fr: 'Ce sont leurs mots, pas ceux de OpenVTI Keyring.',
-    ptBr: 'Estas são as palavras deles, não do OpenVTI Keyring.',
+    en: `These are their words, not ${brand.identity.appName}'s.`,
+    fr: `Ce sont leurs mots, pas ceux de ${brand.identity.appName}.`,
+    ptBr: `Estas são as palavras deles, não do ${brand.identity.appName}.`,
   },
   faceIdNote: {
     en: 'Approve asks for Face ID.',
@@ -124,14 +125,14 @@ const COPY: Record<ApprovalCopyKey, Words> = {
   resultNotApproved: { en: 'Not approved', fr: 'Non approuvé', ptBr: 'Não aprovado' },
   resultNothingSent: { en: 'Nothing was sent.', fr: "Rien n'a été envoyé.", ptBr: 'Nada foi enviado.' },
   resultUnknownCommunity: {
-    en: "OpenVTI Keyring doesn't know this community.",
-    fr: 'OpenVTI Keyring ne connaît pas cette communauté.',
-    ptBr: 'O OpenVTI Keyring não conhece esta comunidade.',
+    en: `${brand.identity.appName} doesn't know this community.`,
+    fr: `${brand.identity.appName} ne connaît pas cette communauté.`,
+    ptBr: `O ${brand.identity.appName} não conhece esta comunidade.`,
   },
   resultLinksUnread: {
-    en: "OpenVTI Keyring couldn't read your saved links.",
-    fr: "OpenVTI Keyring n'a pas pu lire vos liens enregistrés.",
-    ptBr: 'O OpenVTI Keyring não conseguiu ler seus vínculos salvos.',
+    en: `${brand.identity.appName} couldn't read your saved links.`,
+    fr: `${brand.identity.appName} n'a pas pu lire vos liens enregistrés.`,
+    ptBr: `O ${brand.identity.appName} não conseguiu ler seus vínculos salvos.`,
   },
   startAgain: { en: 'Start again', fr: 'Recommencer', ptBr: 'Começar de novo' },
   setUpAgain: {
@@ -196,9 +197,9 @@ const COPY: Record<ApprovalCopyKey, Words> = {
     ptBr: 'Seu agente precisa de uma atualização.',
   },
   refusalCommunityUnread: {
-    en: "OpenVTI Keyring couldn't read the community's details.",
-    fr: "OpenVTI Keyring n'a pas pu lire les informations de la communauté.",
-    ptBr: 'O OpenVTI Keyring não conseguiu ler os dados da comunidade.',
+    en: `${brand.identity.appName} couldn't read the community's details.`,
+    fr: `${brand.identity.appName} n'a pas pu lire les informations de la communauté.`,
+    ptBr: `O ${brand.identity.appName} não conseguiu ler os dados da comunidade.`,
   },
   refusalNotAccepted: {
     en: "{community} didn't accept it.",
@@ -206,9 +207,9 @@ const COPY: Record<ApprovalCopyKey, Words> = {
     ptBr: '{community} não aceitou.',
   },
   refusalOther: {
-    en: "OpenVTI Keyring couldn't finish this. Nothing was approved.",
-    fr: "OpenVTI Keyring n'a pas pu terminer. Rien n'a été approuvé.",
-    ptBr: 'O OpenVTI Keyring não conseguiu terminar. Nada foi aprovado.',
+    en: `${brand.identity.appName} couldn't finish this. Nothing was approved.`,
+    fr: `${brand.identity.appName} n'a pas pu terminer. Rien n'a été approuvé.`,
+    ptBr: `O ${brand.identity.appName} não conseguiu terminar. Nada foi aprovado.`,
   },
 }
 

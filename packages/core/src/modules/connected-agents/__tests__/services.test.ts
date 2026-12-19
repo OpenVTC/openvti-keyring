@@ -1,3 +1,4 @@
+import { brand } from '@keyring/brand'
 import { taskDigestMultibase } from '@bifold/trust-tasks'
 import type { Agent } from '@credo-ts/core'
 
@@ -2145,7 +2146,7 @@ describe("step 7.23's give port (K23-c): the services' credentials.give over the
       expect(sendCredentialRemoved).toHaveBeenCalledTimes(1)
       expect(sendCredentialRemoved).toHaveBeenCalledWith(
         record.id,
-        'OpenVTI Keyring: "MembershipCredential" was revoked, so it has been removed from the memory "Education". Stop using what it said.',
+        `${brand.identity.appName}: "MembershipCredential" was revoked, so it has been removed from the memory "Education". Stop using what it said.`,
         { memoryId: record.memoryContexts[0], itemKey: 'credential/urn%3Auuid%3Amembership-did-key' }
       )
       await services.reconcile()

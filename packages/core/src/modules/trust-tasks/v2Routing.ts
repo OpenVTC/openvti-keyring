@@ -14,6 +14,7 @@
  * tsp-reference/ref-17 finding 1), routingForInvitation and acceptConfigForInvitation.
  */
 
+import { brand } from '@keyring/brand'
 import type { Agent } from '@credo-ts/core'
 import type { DidCommMediationRecord, DidCommRouting } from '@credo-ts/didcomm'
 import { DidCommMediationState } from '@credo-ts/didcomm'
@@ -95,7 +96,7 @@ export async function acceptConfigForInvitation(
 export async function provisionV2Mediation(
   agent: Agent,
   invitationUrl: string,
-  label = 'OpenVTI Keyring'
+  label = brand.identity.appName
 ): Promise<DidCommMediationRecord> {
   // RETIRED (step 1 of 3). Coordinate Mediation 2.0 has nothing to talk to on the Affinidi mediator, which the wallet
   // uses for v2 (no Coordinate Mediation by design, upstream issue #755); the wallet mailbox replaces it

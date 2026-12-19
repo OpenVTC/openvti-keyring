@@ -1,3 +1,4 @@
+import { brand } from '@keyring/brand'
 import type {
   OperationStatus,
   RoomCapabilities,
@@ -121,7 +122,8 @@ export function deriveCapabilities({ agentLinked, servedTypes, built }: Capabili
     const need = ROOMS_REQUIREMENTS[op]
     if (need.from === 'nowhere') out[op] = status('notBuiltUpstream', need.why)
     else if (need.from === 'adminOnly') out[op] = status('adminOnly', need.why)
-    else if (!built.has(op)) out[op] = status('clientNotBuilt', 'not built in this version of OpenVTI Keyring')
+    else if (!built.has(op))
+      out[op] = status('clientNotBuilt', `not built in this version of ${brand.identity.appName}`)
     else if (need.from === 'local') out[op] = status('ok', 'on this phone')
     else if (!agentLinked) out[op] = status('noAgentLinked', 'no agent is linked to this phone')
     else if (need.from === 'community') out[op] = status('ok', 'through the community')
