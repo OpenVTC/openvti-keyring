@@ -8,7 +8,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { FILES } from './apply-app-identity.mjs'
+import { FILES, packFiles } from './apply-app-identity.mjs'
 import { main } from './ci-apply.mjs'
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -60,6 +60,9 @@ const run = (fx, platform, envExtra) => {
 }
 
 const read = (fx, key) => fs.readFileSync(path.join(fx.root, FILES[key]), 'utf8')
+/** The active brand pack's brand.json (the store identity since the brand split) and its native files. */
+const brandOf = (fx) => JSON.parse(fs.readFileSync(path.join(fx.root, packFiles(fx.root).brandJson), 'utf8'))
+const readPack = (fx, key) => fs.readFileSync(path.join(fx.root, packFiles(fx.root)[key]), 'utf8')
 
 test('android: applies the android section only, and names the id for the Play upload', (t) => {
   const fx = fixture(t)
@@ -67,9 +70,10 @@ test('android: applies the android section only, and names the id for the Play u
   const r = run(fx, 'android', { APP_IDENTITY_JSON: JSON.stringify(IDENTITY), GOOGLE_SERVICES_JSON_BASE64: GOOGLE_SERVICES })
   assert.equal(r.code, 0, r.lines.join('\n'))
   assert.equal(r.output, `android_application_id=${NEW_ID}\n`)
-  assert.match(read(fx, 'buildGradle'), new RegExp(`applicationId "${NEW_ID.replaceAll('.', '\\.')}"`))
-  assert.equal(JSON.parse(read(fx, 'googleServices')).client[0].client_info.android_client_info.package_name, NEW_ID)
-  // The iOS section (and its secret, absent here) was not touched.
+  assert.equal(brandOf(fx).native.android.applicationId, NEW_ID)
+  assert.equal(JSON.parse(readPack(fx, 'googleServices')).client[0].client_info.android_client_info.package_name, NEW_ID)
+  // The iOS section (and its secret, absent here) was not applied.
+  assert.equal(brandOf(fx).native.ios.bundleId, OWN_ID)
   assert.equal(read(fx, 'pbxproj'), before)
 })
 
@@ -79,8 +83,10 @@ test('ios: applies the ios section only, and names the id for the TestFlight upl
   const r = run(fx, 'ios', { APP_IDENTITY_JSON: JSON.stringify(IDENTITY), GOOGLE_SERVICE_INFO_PLIST_BASE64: SERVICE_INFO })
   assert.equal(r.code, 0, r.lines.join('\n'))
   assert.equal(r.output, `ios_bundle_id=${NEW_ID}\n`)
-  assert.match(read(fx, 'pbxproj'), new RegExp(`PRODUCT_BUNDLE_IDENTIFIER = ${NEW_ID.replaceAll('.', '\\.')};`))
-  assert.ok(!read(fx, 'pbxproj').includes(`PRODUCT_BUNDLE_IDENTIFIER = ${OWN_ID};`))
+  assert.equal(brandOf(fx).native.ios.bundleId, NEW_ID)
+  assert.match(readPack(fx, 'googleServiceInfo'), /org\.example\.downstream/)
+  // The Android section was not applied, and gradle's file is never edited.
+  assert.equal(brandOf(fx).native.android.applicationId, OWN_ID)
   assert.equal(read(fx, 'buildGradle'), gradle)
 })
 
@@ -126,6 +132,6 @@ for (const [name, platform, env, message] of refusals) {
 
 test('control: the committed identity stays when the step is not run', (t) => {
   const fx = fixture(t)
-  assert.match(read(fx, 'buildGradle'), new RegExp(`applicationId "${OWN_ID.replaceAll('.', '\\.')}"`))
-  assert.match(read(fx, 'pbxproj'), new RegExp(`PRODUCT_BUNDLE_IDENTIFIER = ${OWN_ID.replaceAll('.', '\\.')};`))
+  assert.equal(brandOf(fx).native.android.applicationId, OWN_ID)
+  assert.equal(brandOf(fx).native.ios.bundleId, OWN_ID)
 })
