@@ -5,13 +5,20 @@
  * this filter does not claim opens in a browser, which shows the install page.
  * iOS claims the same paths through the site's apple-app-site-association.
  */
+/* eslint-disable @typescript-eslint/no-var-requires */
 import fs from 'fs'
 import path from 'path'
 
-const manifest = fs.readFileSync(
-  path.join(__dirname, '..', '..', 'android', 'app', 'src', 'main', 'AndroidManifest.xml'),
-  'utf8'
-)
+const { activeBrandDir } = require('../../metro/brandPack')
+
+// The hosts are the active brand pack's: the manifest names them as ${brandLinkHost1}, ${brandLinkHost2}, … and gradle
+// fills them in from brand.json's links.universalLinkHosts (app/android/app/build.gradle). Read as the merge fills them.
+const hosts: string[] = JSON.parse(
+  fs.readFileSync(path.join(activeBrandDir(path.join(__dirname, '..', '..', '..')), 'brand.json'), 'utf8')
+).links.universalLinkHosts
+const manifest = fs
+  .readFileSync(path.join(__dirname, '..', '..', 'android', 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8')
+  .replace(/\$\{brandLinkHost(\d+)\}/g, (slot, n) => hosts[Number(n) - 1] ?? slot)
 
 /** Each verified app-link intent filter, as its <data> elements' attributes. */
 const verifiedFilters = (): Record<string, string>[][] =>
