@@ -41,7 +41,8 @@ function activeBrandIndex(repoRoot) {
   const dir = activeBrandDir(repoRoot)
   const index = path.join(dir, 'index.ts')
   if (!fs.existsSync(index)) {
-    throw new Error(`[metro.config] ${path.join(repoRoot, 'brands', 'active.json')} names "${path.basename(dir)}", but ${index} does not exist`)
+    const file = path.join(repoRoot, 'brands', 'active.json')
+    throw new Error(`[metro.config] ${file} names "${path.basename(dir)}", but ${index} does not exist`)
   }
   return index
 }
