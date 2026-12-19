@@ -9,12 +9,24 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const plist = readFileSync(path.join(root, 'app/ios/AriesBifold/Info.plist'), 'utf8');
-const manifest = readFileSync(path.join(root, 'app/android/app/src/main/AndroidManifest.xml'), 'utf8');
+const rawPlist = readFileSync(path.join(root, 'app/ios/AriesBifold/Info.plist'), 'utf8');
+const rawManifest = readFileSync(path.join(root, 'app/android/app/src/main/AndroidManifest.xml'), 'utf8');
+
+// The product's own scheme and hosts come from the active brand pack: Info.plist reads $(BRAND_URL_SCHEME) from
+// app/ios/Brand.xcconfig (scripts/brand/apply.mjs), the manifest ${brandUrlScheme} and ${brandLinkHostN} from gradle's
+// manifestPlaceholders. Both are read here as a build fills them in.
+const { activeBrandDir } = createRequire(import.meta.url)('../../app/metro/brandPack.js');
+const brand = JSON.parse(readFileSync(path.join(activeBrandDir(root, 'link-schemes'), 'brand.json'), 'utf8'));
+const SCHEME = brand.links.urlScheme;
+const plist = rawPlist.replaceAll('$(BRAND_URL_SCHEME)', SCHEME);
+const manifest = rawManifest
+  .replaceAll('${brandUrlScheme}', SCHEME)
+  .replace(/\$\{brandLinkHost(\d+)\}/g, (slot, n) => brand.links.universalLinkHosts[Number(n) - 1] ?? slot);
 
 /** Every scheme under a CFBundleURLSchemes key. */
 const iosSchemes = () =>
@@ -32,7 +44,7 @@ const androidSchemes = () =>
     .filter((scheme) => scheme && scheme !== 'https')
     .sort();
 
-const EXPECTED = ['did', 'didcomm', 'openid-credential-offer', 'openvti', 'vetting-ticket', 'web+interaction'];
+const EXPECTED = ['did', 'didcomm', 'openid-credential-offer', SCHEME, 'vetting-ticket', 'web+interaction'].sort();
 
 test('iOS registers exactly the link schemes OpenVTI Keyring opens', () => {
   assert.deepEqual(iosSchemes(), EXPECTED);
@@ -40,6 +52,16 @@ test('iOS registers exactly the link schemes OpenVTI Keyring opens', () => {
 
 test('Android registers exactly the same ones', () => {
   assert.deepEqual(androidSchemes(), EXPECTED);
+});
+
+test("the product's scheme and link hosts are the brand pack's, not literals", () => {
+  assert.match(rawPlist, /<string>\$\(BRAND_URL_SCHEME\)<\/string>/);
+  assert.match(rawManifest, /android:scheme="\$\{brandUrlScheme\}"/);
+  assert.ok(!rawPlist.includes(`<string>${SCHEME}</string>`), `Info.plist names ${SCHEME} literally`);
+  assert.ok(!rawManifest.includes(`android:scheme="${SCHEME}"`), `the manifest names ${SCHEME} literally`);
+  const slots = [...new Set([...rawManifest.matchAll(/\$\{brandLinkHost(\d+)\}/g)].map(([, n]) => Number(n)))].sort();
+  assert.deepEqual(slots, brand.links.universalLinkHosts.map((_, i) => i + 1), 'one manifest slot per pack host');
+  for (const host of brand.links.universalLinkHosts) assert.ok(!rawManifest.includes(`"${host}"`), `the manifest names ${host}`);
 });
 
 test('web+interaction is registered as written: lower case, no slashes, in a browsable VIEW filter', () => {
@@ -52,8 +74,8 @@ test('web+interaction is registered as written: lower case, no slashes, in a bro
 });
 
 test('control: the reads find what is known to be there, and a scheme nobody registered is in neither', () => {
-  assert.ok(iosSchemes().includes('openvti'));
-  assert.ok(androidSchemes().includes('openvti'));
+  assert.ok(iosSchemes().includes(SCHEME));
+  assert.ok(androidSchemes().includes(SCHEME));
   assert.ok(!iosSchemes().includes('interaction'));
   assert.ok(!androidSchemes().includes('interaction'));
   // https is opened for named hosts only (the invitation links), never as a whole scheme.

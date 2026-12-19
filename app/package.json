@@ -22,7 +22,7 @@
   },
   "homepage": "https://github.com/OpenVTC/openvti-keyring#readme",
   "scripts": {
-    "postinstall": "patch-package",
+    "postinstall": "patch-package && node ../scripts/brand/apply.mjs",
     "android": "react-native run-android --active-arch-only",
     "ios": "react-native run-ios",
     "start": "react-native start --reset-cache",

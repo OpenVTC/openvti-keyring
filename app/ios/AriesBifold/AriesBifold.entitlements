@@ -4,10 +4,10 @@
 <dict>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
-		<string>applinks:wallet.asml.berkmancenter.org</string>
-		<string>applinks:wallet.asml.berkmancenter.org?mode=developer</string>
-		<string>applinks:witness.asml.berkmancenter.org</string>
-		<string>applinks:witness.asml.berkmancenter.org?mode=developer</string>
+		<string>$(BRAND_ASSOCIATED_DOMAIN_1)</string>
+		<string>$(BRAND_ASSOCIATED_DOMAIN_2)</string>
+		<string>$(BRAND_ASSOCIATED_DOMAIN_3)</string>
+		<string>$(BRAND_ASSOCIATED_DOMAIN_4)</string>
 	</array>
 	<key>com.apple.developer.devicecheck.appattest-environment</key>
 	<string>development</string>

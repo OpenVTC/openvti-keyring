@@ -39,7 +39,9 @@ expect_twice() {
   n=$(grep -cF "$1" "$PBX" || true)
   [ "$n" = 2 ] || die "expected '$1' twice in project.pbxproj, found $n: the project changed; update this script"
 }
-expect_twice 'PRODUCT_BUNDLE_IDENTIFIER = org.openvti.keyring;'
+# The bundle id is the brand pack's (app/ios/Brand.xcconfig, scripts/brand/apply.mjs); the push-test app's is it
+# plus .pushtest.
+expect_twice 'PRODUCT_BUNDLE_IDENTIFIER = "$(BRAND_BUNDLE_IDENTIFIER)";'
 expect_twice 'CODE_SIGN_ENTITLEMENTS = AriesBifold/AriesBifold.entitlements;'
 expect_twice 'CODE_SIGN_STYLE = Automatic;'
 expect_twice 'PROVISIONING_PROFILE_SPECIFIER = "";'
@@ -61,7 +63,7 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 trap 'exit 129' HUP
 sed -i '' \
-  -e 's/PRODUCT_BUNDLE_IDENTIFIER = org\.openvti\.keyring;/PRODUCT_BUNDLE_IDENTIFIER = org.openvti.keyring.pushtest;/' \
+  -e 's/PRODUCT_BUNDLE_IDENTIFIER = "$(BRAND_BUNDLE_IDENTIFIER)";/PRODUCT_BUNDLE_IDENTIFIER = "$(BRAND_BUNDLE_IDENTIFIER).pushtest";/' \
   -e 's#CODE_SIGN_ENTITLEMENTS = AriesBifold/AriesBifold\.entitlements;#CODE_SIGN_ENTITLEMENTS = AriesBifold/AriesBifold-PushTest.entitlements;#' \
   -e 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual;/' \
   -e 's/PROVISIONING_PROFILE_SPECIFIER = "";/PROVISIONING_PROFILE_SPECIFIER = "OpenVTI Keyring Push Test Dev";/' \
