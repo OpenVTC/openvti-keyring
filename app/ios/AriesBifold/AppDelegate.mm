@@ -11,10 +11,22 @@
 #import <UserNotifications/UserNotifications.h>
 #import "Orientation.h"
 
-// The app's own link to the waiting approvals (bifold's APPROVALS_LINK).
-static NSString *const KeyringApprovalsLink = @"openvti://vta/approvals";
-// The app's own link to the Messages tab (bifold's MESSAGES_LINK).
-static NSString *const KeyringMessagesLink = @"openvti://messages";
+// The app's own links a tapped wake opens: bifold's APPROVALS_LINK (the waiting
+// approvals) and MESSAGES_LINK (the Messages tab), as <scheme>://<path>. The
+// scheme is the brand pack's, the one the app registers: Info.plist's
+// KeyringURLScheme, which the build fills in from $(BRAND_URL_SCHEME)
+// (app/ios/Brand.xcconfig, scripts/brand/apply.mjs). Never a literal here, or a
+// pack with another scheme would open a link the app does not answer.
+static NSString *const KeyringApprovalsPath = @"vta/approvals";
+static NSString *const KeyringMessagesPath = @"messages";
+
+// The app's URL scheme from its Info.plist, or nil when the key is missing or
+// empty. Then a wake tap opens no link at all, rather than a guessed one.
+static NSString *KeyringURLScheme(void)
+{
+  id scheme = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"KeyringURLScheme"];
+  return [scheme isKindOfClass:[NSString class]] && [(NSString *)scheme length] > 0 ? scheme : nil;
+}
 
 // Whether a notification is the push gateway's wake: an alert whose text is the
 // app's own OPENVTI_KEYRING_WAKE string (Localizable.strings). It carries no content.
@@ -36,10 +48,15 @@ static BOOL KeyringIsMessageWake(NSDictionary *userInfo)
 }
 
 // Where a tapped wake leads: the Messages tab for a message wake, the
-// approvals for every other wake.
-static NSString *KeyringWakeLink(NSDictionary *userInfo)
+// approvals for every other wake. nil when the app has no scheme to name.
+static NSURL *KeyringWakeURL(NSDictionary *userInfo)
 {
-  return KeyringIsMessageWake(userInfo) ? KeyringMessagesLink : KeyringApprovalsLink;
+  NSString *scheme = KeyringURLScheme();
+  if (scheme == nil) {
+    return nil;
+  }
+  NSString *path = KeyringIsMessageWake(userInfo) ? KeyringMessagesPath : KeyringApprovalsPath;
+  return [NSURL URLWithString:[NSString stringWithFormat:@"%@://%@", scheme, path]];
 }
 
 // --- Over-the-air update watchdog ------------------------------------------
@@ -143,7 +160,7 @@ static NSString *KeyringOtaTrialBundleId(NSURL *bundleURL)
   [self excludeDotAFJFolderFromBackup];
 
   // A tapped wake opens the waiting approvals, or the Messages tab for a
-  // message wake (KeyringWakeLink). The gateway sends the wake
+  // message wake (KeyringWakeURL). The gateway sends the wake
   // straight to APNs, not through Firebase, so Firebase messaging's tap
   // callbacks never fire for it (it only reports notifications that carry its
   // own message id). Set before Firebase messaging takes the delegate over at
@@ -156,10 +173,13 @@ static NSString *KeyringOtaTrialBundleId(NSURL *bundleURL)
   NSDictionary *launchNotification = launchOptions[UIApplicationLaunchOptionsRemoteNotificationKey];
   if ([launchNotification isKindOfClass:[NSDictionary class]] && KeyringIsWakeNotification(launchNotification) &&
       launchOptions[UIApplicationLaunchOptionsURLKey] == nil) {
-    NSMutableDictionary *options = [launchOptions mutableCopy];
-    options[UIApplicationLaunchOptionsURLKey] = [NSURL URLWithString:KeyringWakeLink(launchNotification)];
-    launchOptions = options;
-    _launchedFromWakeTap = YES;
+    NSURL *wakeURL = KeyringWakeURL(launchNotification);
+    if (wakeURL != nil) {
+      NSMutableDictionary *options = [launchOptions mutableCopy];
+      options[UIApplicationLaunchOptionsURLKey] = wakeURL;
+      launchOptions = options;
+      _launchedFromWakeTap = YES;
+    }
   }
 
   return [super application:application didFinishLaunchingWithOptions:launchOptions];
@@ -200,12 +220,11 @@ static NSString *KeyringOtaTrialBundleId(NSURL *bundleURL)
   NSDictionary *userInfo = response.notification.request.content.userInfo;
   if ([response.actionIdentifier isEqualToString:UNNotificationDefaultActionIdentifier] &&
       KeyringIsWakeNotification(userInfo)) {
+    NSURL *wakeURL = KeyringWakeURL(userInfo);
     if (_launchedFromWakeTap) {
       _launchedFromWakeTap = NO;
-    } else {
-      [RCTLinkingManager application:[UIApplication sharedApplication]
-                             openURL:[NSURL URLWithString:KeyringWakeLink(userInfo)]
-                             options:@{}];
+    } else if (wakeURL != nil) {
+      [RCTLinkingManager application:[UIApplication sharedApplication] openURL:wakeURL options:@{}];
     }
   }
   completionHandler();

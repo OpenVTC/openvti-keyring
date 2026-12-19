@@ -10,7 +10,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { FILES, applyPlan, main, planIdentity } from './apply-app-identity.mjs'
+import { FILES, applyPlan, main, packFiles, planIdentity } from './apply-app-identity.mjs'
 
 const SCRIPT = fileURLToPath(new URL('./apply-app-identity.mjs', import.meta.url))
 const REPO = path.resolve(path.dirname(SCRIPT), '..', '..')
@@ -51,11 +51,11 @@ const FULL = {
     bundleId: NEW_ID,
     teamId: NEW_TEAM,
     provisioningProfile: 'Example App Store',
-    displayName: 'Example & Co',
+    displayName: 'Example Co',
     googleServiceInfo: 'GoogleService-Info.plist',
     appIcon: 'AppIcon.appiconset',
   },
-  android: { applicationId: NEW_ID, appName: "Example's", googleServices: 'google-services.json', res: 'res' },
+  android: { applicationId: NEW_ID, appName: 'Example Co', googleServices: 'google-services.json', res: 'res' },
   links: { hosts: HOSTS },
 }
 
@@ -84,6 +84,10 @@ const capture = () => {
   return { lines, log: (line) => lines.push(line), error: (line) => lines.push(line) }
 }
 const read = (fx, name) => fs.readFileSync(path.join(fx.root, FILES[name]), 'utf8')
+/** A file of the active brand pack (brands/<active>/), by packFiles' name. */
+const readPack = (fx, name) => fs.readFileSync(path.join(fx.root, packFiles(fx.root)[name]), 'utf8')
+const brandOf = (fx) => JSON.parse(readPack(fx, 'brandJson'))
+const brandXcconfig = (fx) => fs.readFileSync(path.join(fx.root, 'app/ios/Brand.xcconfig'), 'utf8')
 
 /** Applies `config`, which must work. When it does not, the failure carries what the script said. */
 const apply = (fx, config, extra = []) => {
@@ -101,9 +105,9 @@ const apply = (fx, config, extra = []) => {
 test('the fixture holds the real files (a control for every "unchanged" check below)', (t) => {
   const fx = fixture(t)
   assert.ok(treeHash(fx.root).count > 20, 'the icon and res folders were copied')
-  assert.match(read(fx, 'buildGradle'), new RegExp(`applicationId "${OWN_ID.replaceAll('.', '\\.')}"`))
-  assert.match(read(fx, 'pbxproj'), new RegExp(`PRODUCT_BUNDLE_IDENTIFIER = ${OWN_ID.replaceAll('.', '\\.')};`))
-  for (const host of Object.keys(HOSTS)) assert.ok(read(fx, 'manifest').includes(host), host)
+  assert.equal(brandOf(fx).native.android.applicationId, OWN_ID)
+  assert.equal(brandOf(fx).native.ios.bundleId, OWN_ID)
+  for (const host of Object.keys(HOSTS)) assert.ok(brandOf(fx).links.universalLinkHosts.includes(host), host)
 })
 
 test('with no config it changes nothing', (t) => {
@@ -122,17 +126,25 @@ test('an empty config changes nothing', (t) => {
   assert.deepEqual(treeHash(fx.root), before)
 })
 
-test('a full config lands on every file', (t) => {
+test('a full config lands on every file: the brand pack, the signing files, and the copies the builds read', (t) => {
   const fx = fixture(t)
   const ownTeam = read(fx, 'xcconfig').match(/^DEVELOPMENT_TEAM=(\w+)$/m)[1]
   const pbxBefore = read(fx, 'pbxproj')
+  const gradleBefore = read(fx, 'buildGradle')
   apply(fx, FULL)
 
+  // The store identity is the pack's.
+  const brand = brandOf(fx)
+  assert.equal(brand.native.ios.bundleId, NEW_ID)
+  assert.equal(brand.native.android.applicationId, NEW_ID)
+  assert.equal(brand.native.displayName, 'Example Co')
+  assert.ok(!JSON.stringify(brand.native).includes(OWN_ID))
+
+  // The app target's team; its bundle id still reads the brand setting, and the test targets keep theirs.
   const pbx = read(fx, 'pbxproj')
-  assert.equal(pbx.split(`PRODUCT_BUNDLE_IDENTIFIER = ${NEW_ID};`).length - 1, 2)
   assert.equal(pbx.split(`DEVELOPMENT_TEAM = ${NEW_TEAM};`).length - 1, 2)
-  assert.ok(!pbx.includes(OWN_ID) && !pbx.includes(ownTeam), 'the app target keeps nothing of its own identity')
-  // The test targets are not the app: their ids and teams stay as they were.
+  assert.ok(!pbx.includes(ownTeam), 'the app target keeps nothing of its own team')
+  assert.equal(pbx.split('PRODUCT_BUNDLE_IDENTIFIER = "$(BRAND_BUNDLE_IDENTIFIER)";').length - 1, 2)
   const others = (text) => text.split('\n').filter((line) => /org\.reactjs\.native\.example|DEVELOPMENT_TEAM = (L796QSLV3E|"");/.test(line))
   assert.ok(others(pbxBefore).length >= 4)
   assert.deepEqual(others(pbx), others(pbxBefore))
@@ -144,27 +156,38 @@ test('a full config lands on every file', (t) => {
   assert.match(exportOptions, new RegExp(`<key>teamID</key>\\s*<string>${NEW_TEAM}</string>`))
   assert.match(exportOptions, /<key>org\.example\.downstream<\/key>\s*<string>Example App Store<\/string>/)
   assert.ok(!exportOptions.includes(OWN_ID) && !exportOptions.includes(ownTeam))
-  assert.match(read(fx, 'infoPlist'), /<key>CFBundleDisplayName<\/key>\s*<string>Example &amp; Co<\/string>/)
-  assert.match(read(fx, 'googleServiceInfo'), /org\.example\.downstream/)
-  assert.deepEqual(fs.readdirSync(path.join(fx.root, FILES.appIcon)).sort(), ['Contents.json', 'icon.png'])
 
-  const gradle = read(fx, 'buildGradle')
-  assert.match(gradle, /^ {8}applicationId "org\.example\.downstream"\n {8}resValue "string", "build_config_package", "org\.openvti\.keyring"$/m)
-  assert.match(gradle, /^ {4}namespace 'org\.openvti\.keyring'$/m, 'the namespace is source layout, not identity')
-  assert.match(gradle, /applicationIdSuffix "\.pushtest"/, 'the push-test variant is untouched')
-  assert.match(read(fx, 'strings'), /<string name="app_name">Example\\'s<\/string>/)
-  assert.match(read(fx, 'googleServices'), /org\.example\.downstream/)
-  assert.equal(fs.readFileSync(path.join(fx.root, FILES.res, 'mipmap-hdpi/ic_launcher.webp'), 'utf8'), 'new launcher')
+  // The pack's native files.
+  assert.match(readPack(fx, 'googleServiceInfo'), /org\.example\.downstream/)
+  assert.deepEqual(fs.readdirSync(path.join(fx.root, packFiles(fx.root).appIcon)).sort(), ['Contents.json', 'icon.png'])
+  assert.match(readPack(fx, 'googleServices'), /org\.example\.downstream/)
+  assert.equal(fs.readFileSync(path.join(fx.root, packFiles(fx.root).res, 'mipmap-hdpi/ic_launcher.webp'), 'utf8'), 'new launcher')
 
-  for (const name of ['manifest', 'entitlements', 'constants']) {
-    for (const host of Object.keys(HOSTS)) assert.ok(!read(fx, name).includes(host), `${FILES[name]} still names ${host}`)
+  // Gradle reads the pack: its file is not edited.
+  assert.equal(read(fx, 'buildGradle'), gradleBefore)
+
+  // The link hosts: the pack's (app links, invite link, associated domains) and the invite link the app writes.
+  assert.deepEqual(brand.links.universalLinkHosts, ['links.example.org', 'witness.example.org'])
+  assert.equal(brand.links.inviteBase, 'https://links.example.org/invite')
+  assert.deepEqual(brand.native.ios.associatedDomains, [
+    'applinks:links.example.org',
+    'applinks:links.example.org?mode=developer',
+    'applinks:witness.example.org',
+    'applinks:witness.example.org?mode=developer',
+  ])
+  for (const host of Object.keys(HOSTS)) {
+    assert.ok(!readPack(fx, 'brandJson').includes(host), `brand.json still names ${host}`)
+    assert.ok(!read(fx, 'constants').includes(host), `constants.ts still names ${host}`)
   }
-  assert.equal(read(fx, 'manifest').split('android:host="links.example.org"').length - 1, 2)
-  assert.match(read(fx, 'manifest'), /android:host="witness\.example\.org" android:pathPrefix="\/connect"/)
-  assert.match(read(fx, 'manifest'), /^<manifest [^>]*package="org\.openvti\.keyring"/, 'the manifest package is the namespace')
-  assert.equal(read(fx, 'entitlements').split('applinks:links.example.org').length - 1, 2)
-  assert.equal(read(fx, 'entitlements').split('applinks:witness.example.org').length - 1, 2)
   assert.match(read(fx, 'constants'), /export const domain = 'https:\/\/links\.example\.org\/invite'/)
+
+  // The brand apply step ran on the edited pack: the iOS settings and the copies the builds read are the new ones.
+  assert.match(brandXcconfig(fx), /^BRAND_BUNDLE_IDENTIFIER = org\.example\.downstream$/m)
+  assert.match(brandXcconfig(fx), /^BRAND_DISPLAY_NAME = Example Co$/m)
+  assert.match(brandXcconfig(fx), /^BRAND_ASSOCIATED_DOMAIN_2 = applinks:links\.example\.org\?mode=developer$/m)
+  assert.equal(fs.readFileSync(path.join(fx.root, 'app/ios/GoogleService-Info.plist'), 'utf8'), readPack(fx, 'googleServiceInfo'))
+  assert.equal(fs.readFileSync(path.join(fx.root, 'app/android/app/google-services.json'), 'utf8'), readPack(fx, 'googleServices'))
+  assert.deepEqual(fs.readdirSync(path.join(fx.root, 'app/ios/Media.xcassets/AppIcon.appiconset')).sort(), ['Contents.json', 'icon.png'])
 })
 
 test('applying the same config twice gives the same tree', (t) => {
@@ -174,7 +197,6 @@ test('applying the same config twice gives the same tree', (t) => {
   const once = treeHash(fx.root)
   apply(fx, config)
   assert.deepEqual(treeHash(fx.root), once)
-  assert.equal(read(fx, 'buildGradle').split('"build_config_package", "org.openvti.keyring"').length - 1, 2, 'ours once, the push-test one once')
 })
 
 test('one part that cannot be applied stops everything, and nothing is written', async (t) => {
@@ -186,6 +208,9 @@ test('one part that cannot be applied stops everything, and nothing is written',
     'an application id with a hyphen': { android: { ...FULL.android, applicationId: 'org.example.down-stream' } },
     'an application id the Firebase file does not list': { android: { applicationId: NEW_ID } },
     'a Firebase plist for another bundle id': { ios: { bundleId: 'org.example.other', googleServiceInfo: 'GoogleService-Info.plist' } },
+    'two different display names': { ios: { displayName: 'Example' }, android: { appName: 'Other' } },
+    'a display name gradle writes as markup': { ios: { displayName: 'Example & Co' } },
+    "a display name with an apostrophe aapt reads": { android: { appName: "Example's" } },
     'an icon folder with no Contents.json': { ios: { appIcon: 'res' } },
     'a missing input file': { android: { ...FULL.android, googleServices: 'absent.json' } },
     'a host that is only the tail of one the app uses': { links: { hosts: { 'asml.berkmancenter.org': 'example.org' } } },
@@ -202,27 +227,34 @@ test('one part that cannot be applied stops everything, and nothing is written',
   }
 })
 
-test('a res file that replaces nothing is refused, and so is one that would overwrite an edit', (t) => {
+test("a res file that replaces nothing is refused, so is one both res folders hold; one replaces the file where it is", (t) => {
   const fx = fixture(t)
   fs.writeFileSync(path.join(fx.inputs, 'res', 'mipmap-hdpi', 'ic_typo.webp'), 'x')
   assert.throws(() => planIdentity({ root: fx.root, config: { android: { res: 'res' } }, configDir: fx.inputs }), /ic_typo\.webp replaces nothing/)
   fs.rmSync(path.join(fx.inputs, 'res', 'mipmap-hdpi', 'ic_typo.webp'))
+  // strings.xml is in the pack's res/ (the product's words) and in src/main/res (the rest): which one is meant is unclear.
   fs.mkdirSync(path.join(fx.inputs, 'res', 'values'))
   fs.writeFileSync(path.join(fx.inputs, 'res', 'values', 'strings.xml'), '<resources/>')
-  assert.throws(
-    () => planIdentity({ root: fx.root, config: { android: { appName: 'Example', res: 'res' } }, configDir: fx.inputs }),
-    /both edited and replaced/,
-  )
+  assert.throws(() => planIdentity({ root: fx.root, config: { android: { res: 'res' } }, configDir: fx.inputs }), /values\/strings\.xml is in both/)
+  fs.rmSync(path.join(fx.inputs, 'res', 'values'), { recursive: true })
+  // The icons are the pack's; network_security_config.xml is src/main/res's alone.
+  fs.mkdirSync(path.join(fx.inputs, 'res', 'xml'))
+  fs.writeFileSync(path.join(fx.inputs, 'res', 'xml', 'network_security_config.xml'), '<network-security-config/>')
+  const plan = planIdentity({ root: fx.root, config: { android: { appName: 'Example', res: 'res' } }, configDir: fx.inputs })
+  const pack = packFiles(fx.root)
+  assert.deepEqual(plan.copies.map(({ to }) => to).sort(), [`${FILES.res}/xml/network_security_config.xml`, `${pack.res}/mipmap-hdpi/ic_launcher.webp`].sort())
 })
 
 test('a file this script edits that has changed shape is named, not half-applied', (t) => {
   const fx = fixture(t)
-  const gradle = path.join(fx.root, FILES.buildGradle)
-  fs.writeFileSync(gradle, fs.readFileSync(gradle, 'utf8').replace(/applicationId "/, 'applicationId = "'))
+  const file = path.join(fx.root, packFiles(fx.root).brandJson)
+  const brand = JSON.parse(fs.readFileSync(file, 'utf8'))
+  delete brand.native.android
+  fs.writeFileSync(file, JSON.stringify(brand))
   const before = treeHash(fx.root)
   const out = capture()
   assert.equal(main(['--root', fx.root, '--config', writeConfig(fx, FULL)], {}, out), 1)
-  assert.match(out.lines.join('\n'), /build\.gradle: expected one applicationId line, found 0\. If app\/android\/app\/build\.gradle changed, change scripts\/app-identity\/apply-app-identity\.mjs with it\./)
+  assert.match(out.lines.join('\n'), /brands\/openvti\/brand\.json: has no native\.android\.applicationId\. If brands\/openvti\/brand\.json changed, change scripts\/app-identity\/apply-app-identity\.mjs with it\./)
   assert.deepEqual(treeHash(fx.root), before)
 })
 
@@ -239,9 +271,10 @@ test('a plan can be made and applied in two steps', (t) => {
   const before = treeHash(fx.root)
   const plan = planIdentity({ root: fx.root, config: { ios: { displayName: 'Example' } }, configDir: fx.inputs })
   assert.deepEqual(treeHash(fx.root), before, 'planning writes nothing')
-  assert.deepEqual([...plan.writes.keys()], [FILES.infoPlist])
+  assert.deepEqual([...plan.writes.keys()], [packFiles(fx.root).brandJson])
   applyPlan(fx.root, plan)
-  assert.match(read(fx, 'infoPlist'), /<key>CFBundleDisplayName<\/key>\s*<string>Example<\/string>/)
+  assert.equal(brandOf(fx).native.displayName, 'Example')
+  assert.match(brandXcconfig(fx), /^BRAND_DISPLAY_NAME = Example$/m)
 })
 
 test('the command line: the config from the environment, and the exit codes', (t) => {
@@ -258,5 +291,5 @@ test('the command line: the config from the environment, and the exit codes', (t
   assert.match(bad.stderr, /cannot read the config/)
   const applied = run([], { APP_IDENTITY_CONFIG: writeConfig(fx, { android: { appName: 'Example' } }) })
   assert.equal(applied.status, 0, applied.stderr)
-  assert.match(read(fx, 'strings'), /<string name="app_name">Example<\/string>/)
+  assert.equal(brandOf(fx).native.displayName, 'Example')
 })

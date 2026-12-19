@@ -111,6 +111,16 @@ artifacts/
 app/.env.pushtest
 app/android/app/src/release/google-services.json
 
+# Copied from the active brand pack (brands/<name>/native/), never edited here: the Firebase configs, by gradle's
+# copyBrandGoogleServices and by scripts/brand/apply.mjs; the iOS build settings, icon set and localized strings,
+# by apply.mjs.
+app/android/app/google-services.json
+app/ios/GoogleService-Info.plist
+app/ios/Brand.xcconfig
+app/ios/Media.xcassets/*.appiconset/
+app/ios/Media.xcassets/LaunchLogo.imageset/
+app/ios/AriesBifold/*.lproj/Localizable.strings
+
 # Python bytecode (the agent-connect vector generator and any other script)
 __pycache__/
 *.pyc

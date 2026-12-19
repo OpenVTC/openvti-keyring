@@ -75,8 +75,11 @@ test('the key hashes everything an install script reads, since no install script
   assert.deepEqual(scripts, {
     // Sets up the git hooks; writes nothing under node_modules.
     'package.json': { preinstall: 'npx husky install .husky' },
-    // Applies app/patches to node_modules: the reason 'app/patches/**' is in the key.
-    'app/package.json': { postinstall: 'patch-package' },
+    // Applies app/patches to node_modules: the reason 'app/patches/**' is in the key. Then scripts/brand/apply.mjs,
+    // which writes nothing under node_modules: its outputs are git-ignored copies in the checkout (Brand.xcconfig, the
+    // pack's icon set and Firebase files), which no cache entry holds, so brands/ need not be in the key. A job that
+    // restores an entry does not get them; the jobs that build the app natively install afresh.
+    'app/package.json': { postinstall: 'patch-package && node ../scripts/brand/apply.mjs' },
   })
   assert.ok(readdirSync(path.join(repo, 'app', 'patches')).some((name) => name.endsWith('.patch')))
 })

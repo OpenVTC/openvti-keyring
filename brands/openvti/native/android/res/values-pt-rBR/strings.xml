@@ -1,0 +1,8 @@
+<resources>
+    <!-- The product's own words in the app's Android strings: the brand pack's. They merge with
+         app/android/app/src/main/res (app/android/app/build.gradle); a key in both fails the build. -->
+    <!-- The one line a push wake shows (docs/plans/push-notifications-plan.md §3):
+         the gateway sends only this key, never text. The same line for every wake. -->
+    <string name="OPENVTI_KEYRING_WAKE">Algo está esperando por você no OpenVTI Keyring.</string>
+    <string name="notification_channel_wake_description">Avisa quando algo está esperando por você no OpenVTI Keyring.</string>
+</resources>

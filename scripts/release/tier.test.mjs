@@ -136,6 +136,15 @@ test('brand packs: identity is store, bundled values are ota, the tests pack and
   }
 });
 
+test('the brand apply step is store; its tests and the rest of scripts/brand/ are tooling', () => {
+  assert.equal(tierOf('scripts/brand/apply.mjs'), 'store');
+  assert.match(classify(['scripts/brand/apply.mjs']).reasons['scripts/brand/apply.mjs'], /brand apply step/);
+  // CONTROL: only that file. Its tests and another script beside it read none, as scripts/ does.
+  for (const f of ['scripts/brand/apply.test.mjs', 'scripts/brand/android-package.test.mjs', 'scripts/brand/neutralize.mjs', 'scripts/brand/apply.mjs.bak']) {
+    assert.equal(tierOf(f), 'none', f);
+  }
+});
+
 test("the app's type-check and test config are none; metro.config.js's helpers are store", () => {
   assert.equal(tierOf('app/tsconfig.json', 'app/jest.config.js', 'app/jestSetup.js'), 'none');
   assert.equal(tierOf('app/metro/brandPack.js'), 'store');

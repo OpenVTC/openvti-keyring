@@ -13,26 +13,38 @@ const path = require('path')
  */
 const BRAND_MODULE = '@keyring/brand'
 
-function activeBrandIndex(repoRoot) {
+/**
+ * The folder of the pack brands/active.json names, brands/<name>/, with every refusal a build makes: active.json
+ * missing or not JSON, a name that is not a folder name, and the tests' pack. Shared with scripts/brand/apply.mjs
+ * (the iOS build settings); app/android/app/build.gradle makes the same refusals in Groovy, and
+ * scripts/brand/apply.test.mjs holds the two to each other. `who` starts each message.
+ */
+function activeBrandDir(repoRoot, who = 'metro.config') {
   const file = path.join(repoRoot, 'brands', 'active.json')
   let name
   try {
     name = JSON.parse(fs.readFileSync(file, 'utf8')).brand
   } catch (error) {
-    throw new Error(`[metro.config] ${file} could not be read: ${error.message}`)
+    throw new Error(`[${who}] ${file} could not be read: ${error.message}`)
   }
   if (typeof name !== 'string' || !/^[a-z0-9-]+$/.test(name)) {
-    throw new Error(`[metro.config] ${file} must name a pack, as { "brand": "<folder under brands/>" }`)
+    throw new Error(`[${who}] ${file} must name a pack, as { "brand": "<folder under brands/>" }`)
   }
   // brands/test/ is the shared tests' neutral pack: it carries no product's name, links or identity.
   if (name === 'test') {
-    throw new Error(`[metro.config] ${file} names "test", the tests' pack, which no build carries`)
+    throw new Error(`[${who}] ${file} names "test", the tests' pack, which no build carries`)
   }
-  const index = path.join(repoRoot, 'brands', name, 'index.ts')
+  return path.join(repoRoot, 'brands', name)
+}
+
+function activeBrandIndex(repoRoot) {
+  const dir = activeBrandDir(repoRoot)
+  const index = path.join(dir, 'index.ts')
   if (!fs.existsSync(index)) {
-    throw new Error(`[metro.config] ${file} names "${name}", but ${index} does not exist`)
+    const file = path.join(repoRoot, 'brands', 'active.json')
+    throw new Error(`[metro.config] ${file} names "${path.basename(dir)}", but ${index} does not exist`)
   }
   return index
 }
 
-module.exports = { BRAND_MODULE, activeBrandIndex }
+module.exports = { BRAND_MODULE, activeBrandDir, activeBrandIndex }

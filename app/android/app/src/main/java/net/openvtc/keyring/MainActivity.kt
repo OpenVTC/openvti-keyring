@@ -1,4 +1,4 @@
-package org.openvti.keyring
+package net.openvtc.keyring
 
 import android.content.Intent
 import android.content.res.Configuration

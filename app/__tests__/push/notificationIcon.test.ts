@@ -5,11 +5,16 @@
  * transparent as Android requires, at the five densities; the colour is the
  * brand colour from the theme.
  */
+/* eslint-disable @typescript-eslint/no-var-requires */
 import fs from 'fs'
 import path from 'path'
 
+const { activeBrandDir } = require('../../metro/brandPack')
+
 const APP = path.join(__dirname, '..', '..')
-const RES = path.join(APP, 'android', 'app', 'src', 'main', 'res')
+// The icon and colour are the active brand pack's: its native/android/res joins src/main/res in the build
+// (app/android/app/build.gradle).
+const RES = path.join(activeBrandDir(path.join(APP, '..')), 'native', 'android', 'res')
 
 // 24dp at each density.
 const SIZES: Record<string, number> = { mdpi: 24, hdpi: 36, xhdpi: 48, xxhdpi: 72, xxxhdpi: 96 }
