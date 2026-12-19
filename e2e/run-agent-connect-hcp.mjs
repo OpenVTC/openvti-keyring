@@ -31,7 +31,7 @@ const PLATFORM = env.PLATFORM || "android";
 const runDir = env.E2E_RUN_DIR || process.cwd();
 const home = env.HCP_CLI_HOME;
 const eventsFile = home ? join(home, ".config", "vta-agent-memory", "hcp-events.jsonl") : "";
-// What the CLI saw of "Answers on" (the directive OpenVTI Keyring sets, delivered with a query): no token, no directive text.
+// What the CLI saw of "Answers on" (the directive Keyring sets, delivered with a query): no token, no directive text.
 const answersFile = home ? join(home, ".config", "vta-agent-memory", "hcp-answers.json") : "";
 /** hcp-answers.json, parsed; null when absent or unreadable. */
 function readAnswersOn() {

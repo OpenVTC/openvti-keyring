@@ -1,10 +1,10 @@
 /**
- * The shared pairing vectors (D63; bam-4 findings 2, 3, 6, 7 and 8, bam-5 R1 to R11), read by OpenVTI Keyring before any
+ * The shared pairing vectors (D63; bam-4 findings 2, 3, 6, 7 and 8, bam-5 R1 to R11), read by Keyring before any
  * pairing code exists: `vectors/pairing.json`, `vectors/fingerprint.json` and `vectors/mediators.json`, written by
  * `scripts/agent-connect/pairing_vectors.py` and copied unchanged into the plugin's fixtures.
  *
  * This reads each case with the rules the plan states, in the plan's order, and holds every case to its recorded
- * outcome. Proofs are checked with OpenVTI Keyring's own `verifyDocumentProof`. The phone's pairing code, when it comes, is held
+ * outcome. Proofs are checked with Keyring's own `verifyDocumentProof`. The phone's pairing code, when it comes, is held
  * to these same files.
  */
 import { createHash } from 'crypto'

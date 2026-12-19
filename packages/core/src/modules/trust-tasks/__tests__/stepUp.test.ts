@@ -440,7 +440,9 @@ describe('a task that needs a step-up', () => {
       expect(send.mock.calls.map((c) => c[0])).toEqual([DEVICES_ADD, ladder[0], DEVICES_ADD])
       expect(logger.info).toHaveBeenCalledWith(
         expect.stringContaining(
-          `answering the agent's step-up https://trusttasks.org/spec/auth/step-up/approve-request/${version} (approved), in ${ladder.join(' then ')}`
+          `answering the agent's step-up https://trusttasks.org/spec/auth/step-up/approve-request/${version} (approved), in ${ladder.join(
+            ' then '
+          )}`
         )
       )
       expect(logger.info).toHaveBeenCalledWith(expect.stringContaining(`answered in ${ladder[0]}`))
@@ -628,7 +630,7 @@ describe('asking the person', () => {
     expect(deviceRefusalOf(new StepUpDeclined()).reason).toBe('stepUpDeclined')
     expect(deviceRefusalOf(new OwnerNotConfirmed('failed')).reason).toBe('notConfirmed')
     expect(deviceRefusalOf(stepUpRefusal()).reason).toBe('stepUpRequired')
-    // A refusal OpenVTI Keyring has no words for is still a refusal, with its code (al-phone, 10-05).
+    // A refusal Keyring has no words for is still a refusal, with its code (al-phone, 10-05).
     expect(deviceRefusalOf(new VtiRefusal('validationFailed', 'payload member not allowed'))).toMatchObject({
       reason: 'refused',
       code: 'validationFailed',

@@ -2,7 +2,7 @@
  * The pieces Who approves draws each approver with, so it reads at a glance (Alberto, 11-12: "hard to tell what's
  * happening in this screen"): a header pill, then up to three labelled boxes, always in this order:
  *
- * 1. "What OpenVTI Keyring checked" (solid green border): a tick for what passed, a cross for what failed, a warning for what
+ * 1. "What Keyring checked" (solid green border): a tick for what passed, a cross for what failed, a warning for what
  *    couldn't be checked, and an open ring for what isn't checked yet (the gaps are shown, not left out).
  * 2. The demo state's own box, titled with its name and the Demo pill (dashed amber border): only for a root this
  *    phone's list marks demo. The Demo pill belongs to the state, never to the approver.

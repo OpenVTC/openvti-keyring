@@ -115,7 +115,7 @@ describe('Ask me before…', () => {
     expect(tree.queryByTestId(id('AskMeTurnOnAgain_contextsDelete'))).toBeNull()
   })
 
-  // IN-309: the test request is made while OpenVTI Keyring is open, so its
+  // IN-309: the test request is made while Keyring is open, so its
   // notification arrives then. iOS shows it as a banner now; Android does not
   // yet show a notification while the app is open, so it is not promised there.
   describe('what the test request says about notifications', () => {

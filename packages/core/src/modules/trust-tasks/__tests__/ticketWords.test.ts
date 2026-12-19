@@ -26,7 +26,7 @@ describe('a ticket the app refuses', () => {
     const words = ticketRefusalWords(new VettingTicketError('otherCommunity', theirs), ours, t)
     // Theirs published no name: "another community", never its host (IN-26).
     expect(words).toBe(
-      "This ticket is for vetting in another community, not Keyring Lab Community. Using it would show your identity to another community, so OpenVTI Keyring won't send it."
+      "This ticket is for vetting in another community, not Keyring Lab Community. Using it would show your identity to another community, so {{appName}} won't send it."
     )
     expect(words).not.toMatch(/did:|vtc\.theirs\.example/)
   })
@@ -35,13 +35,13 @@ describe('a ticket the app refuses', () => {
     communityTarget.publishedName(ours, 'Keyring Lab Community')
     communityTarget.publishedName(theirs, 'Their Club')
     expect(ticketRefusalWords(new VettingTicketError('otherCommunity', theirs), ours, t)).toBe(
-      "This ticket is for vetting in Their Club, not Keyring Lab Community. Using it would show your identity to Their Club, so OpenVTI Keyring won't send it."
+      "This ticket is for vetting in Their Club, not Keyring Lab Community. Using it would show your identity to Their Club, so {{appName}} won't send it."
     )
   })
 
   it('unreadable: says so, and nothing more', () => {
     expect(ticketRefusalWords(new VettingTicketError('unreadable'), ours, t)).toBe(
-      "This isn't a vetter's ticket OpenVTI Keyring can read."
+      "This isn't a vetter's ticket {{appName}} can read."
     )
   })
 })

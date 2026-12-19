@@ -1,6 +1,6 @@
 /**
  * A post that cannot go however often it is sent again: refused on this phone for a reason that will not pass (no
- * right to write, a kind of room OpenVTI Keyring does not write to yet), or refused by the agent or the room's host as not
+ * right to write, a kind of room Keyring does not write to yet), or refused by the agent or the room's host as not
  * worth retrying. Its bubble and notice say why, and offer no "Tap to try again": a tester tapped one for an hour on
  * 277.8, each tap refused the same way (11-03).
  *
@@ -17,7 +17,7 @@ import { roomsStatusText } from './components/roomsStatusText'
 import { type RecordFeatures, RoomsHostRefused, RoomsRefused, RoomsUnavailable, type RoomsReason } from './types'
 
 /** Why a post can't be sent: a reason found on this phone, or the code an agent or host refused it with. */
-/** `fromHost`: the room's host itself refused it, not the member's agent or OpenVTI Keyring. */
+/** `fromHost`: the room's host itself refused it, not the member's agent or Keyring. */
 export type PostRefusal = { reason: RoomsReason } | { code: string; twoAuthorities: boolean; fromHost?: true }
 
 /** Reasons that may pass by themselves: a post refused for one of these is offered again. */

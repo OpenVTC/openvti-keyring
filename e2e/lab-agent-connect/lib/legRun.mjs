@@ -66,8 +66,8 @@ async function linkAndGrant(st, ctx, { log, track }, grant, { limitMs = 0, tick 
 export const effects = {
   /**
    * The chat row (chat.mjs): the plugin's own `serve` in the pairing's home, spoken to as an MCP client does; it passes
-   * once the plugin has taken OpenVTI Keyring's introduction from the declared granter, within settings.chat.waitMin. None in
-   * that time is a known gap while OpenVTI Keyring's sender (#1298) is unmerged. `serve` is stopped at the end, whatever happened.
+   * once the plugin has taken Keyring's introduction from the declared granter, within settings.chat.waitMin. None in
+   * that time is a known gap while Keyring's sender (#1298) is unmerged. `serve` is stopped at the end, whatever happened.
    */
   async chatServe(_st, ctx, { log, track, settings: s }) {
     const home = join(ctx.runDir, "plugin-home");
@@ -162,7 +162,7 @@ export const effects = {
   /**
    * The HCP phase's link (lib/hcp.mjs): as `linkPhone`, against the HCP stack's VTA, the phone's temporary key granted
    * by `hcp/stack.mjs grant` (st.cmds[1], its last argument replaced by the key). At most 20 minutes. When
-   * OpenVTI Keyring moves to its own key it asks for the owner (the system's "Authenticate to retrieve secret"), which
+   * Keyring moves to its own key it asks for the owner (the system's "Authenticate to retrieve secret"), which
    * prep-link-lab-vta.mjs does not answer: this answers it as a person would, with the device PIN or the emulator's
    * fingerprint (settings.emulator.promptAnswer).
    */

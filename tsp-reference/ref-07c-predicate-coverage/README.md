@@ -17,7 +17,7 @@ npm install && node run.mjs
 
 No network. Deterministic keys. Six checks, all computed in-run.
 
-## Why OpenVTI Keyring can answer this
+## Why Keyring can answer this
 
 Both suites a Keyring VWC is ever signed with are **RDF-canonicalized**:
 `witness-server` mirrors the observed VRC's proof family

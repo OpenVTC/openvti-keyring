@@ -1,5 +1,5 @@
 /**
- * The P1 hook (part 4): the P1 rows need the local lab community, OpenVTI Keyring's local VTI stack
+ * The P1 hook (part 4): the P1 rows need the local lab community, Keyring's local VTI stack
  * (scripts/openvtc/local-vti-stack: up.sh, community-setup.sh) with the P1 lab's five rooms (rooms-setup.sh). This is
  * the step that uses them, and it is **off** until `LAB_COMMUNITY` names the community: the VTC DID of the lab
  * community, the one `$LAB_STACK_DIR/stack.env` records as `VTC_DID`. Off, every hook step is recorded as skipped,

@@ -1,24 +1,24 @@
-# Inviting an OpenVTI Keyring user to your community
+# Inviting a Keyring user to your community
 
 For admins of a community (a VTC) who use its admin console. This covers
-issuing an invitation to someone who uses OpenVTI Keyring and where the community's
+issuing an invitation to someone who uses Keyring and where the community's
 join rules are set. Screen names below are the console's own (VTC admin UI,
 read at VTI `ed672fff`).
 
 ## 1. Get the identity to invite
 
-An invitation names exactly one DID, and OpenVTI Keyring presents a different identity
+An invitation names exactly one DID, and Keyring presents a different identity
 to each community. So the invitee sends you the identity first:
 
-1. In OpenVTI Keyring: **My Agent** → **I was invited** → scan or paste your
+1. In Keyring: **My Agent** → **I was invited** → scan or paste your
    community's link → **Continue**.
-2. OpenVTI Keyring makes the identity for your community and shows it under **Send
+2. Keyring makes the identity for your community and shows it under **Send
    this to the community's admin**. It starts with `did:webvh:`.
 3. They send it to you any way they like, then tap **I've sent it** and
    wait on that screen.
 
 An invitation issued to any other DID, such as their agent's own DID or an
-identity from another community, is refused by OpenVTI Keyring when they join.
+identity from another community, is refused by Keyring when they join.
 
 ## 2. Issue the invitation
 
@@ -34,11 +34,11 @@ Then **Issue invitation**. It appears under **Issued invitations**.
 
 In **Issued invitations**, on the invitation's row:
 
-- **Send** pushes it to the invitee's identity. OpenVTI Keyring picks it up on the
+- **Send** pushes it to the invitee's identity. Keyring picks it up on the
   waiting screen from step 1.
-- **QR offer** shows a QR code. The invitee scans it with OpenVTI Keyring.
+- **QR offer** shows a QR code. The invitee scans it with Keyring.
 
-The waiting screen then shows **Join**. OpenVTI Keyring 224 and earlier accept
+The waiting screen then shows **Join**. Keyring 224 and earlier accept
 neither: they take only a `openvti://vti/invitation` link, which the console
 does not produce.
 
@@ -60,7 +60,7 @@ criterion.
 ## 5. Making a member a vetter
 
 Console → **Vetting** → **Vetters** grants the vetter role to a member, for a
-period you choose (up to two years). OpenVTI Keyring shows the new vetter a vetting
+period you choose (up to two years). Keyring shows the new vetter a vetting
 desk once the grant arrives.
 
 ## Known gaps

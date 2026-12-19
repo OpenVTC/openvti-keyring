@@ -4,7 +4,7 @@
  * run-vrc-exchange-devices-android-only.js, but with the "DIDComm v2" and
  * "wallet mailbox" developer settings confirmed on (both on by default), so
  * the wallets exchange over an out-of-band/2.0 invitation on did:peer:2
- * routed through their mailboxes at OpenVTI Keyring's mailbox mediator, instead of
+ * routed through their mailboxes at Keyring's mailbox mediator, instead of
  * the default DIDComm-v1 connection.
  *
  * What it proves beyond run-vrc-exchange-devices-android-only.js: the

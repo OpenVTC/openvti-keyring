@@ -4,7 +4,7 @@
  * screen and read by every label that names someone: the chat, notes, files and members. One read for the room, not
  * one per row. Order: the member's own name for someone, then their name in the room, then their directory card.
  *
- * Before all of them, one of the phone's own connected agents is named by its OpenVTI Keyring name, from the phone's own
+ * Before all of them, one of the phone's own connected agents is named by its Keyring name, from the phone's own
  * record (`useOwnAgentNames`), never from anything the room says (report T6GD-RSA4: the owner saw their own agent's
  * replies as "Member …{tail}").
  *
@@ -48,7 +48,7 @@ export const PetnamesProvider: React.FC<{
 }
 
 /**
- * The words for another member: one of the phone's own agents by its OpenVTI Keyring name, else the member's own name for
+ * The words for another member: one of the phone's own agents by its Keyring name, else the member's own name for
  * them, else the name they gave themselves in this room, else the name on their directory card, when there is one.
  */
 export const useMemberWords = (): ((identity: Identity) => string) => {

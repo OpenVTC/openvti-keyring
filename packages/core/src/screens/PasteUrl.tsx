@@ -105,7 +105,7 @@ const PasteUrl: React.FC<PasteProps> = ({ navigation }) => {
     } catch (e: unknown) {
       // Ours, and already in words — a used invitation code, an expired link —
       // said as it is, as the scanner does, instead of "URL not recognized"
-      // for a link OpenVTI Keyring did recognize (keyring-bifold#139 gate).
+      // for a link Keyring did recognize (keyring-bifold#139 gate).
       if (e instanceof KeyringLinkError) {
         setErrorMessage({ title: t('Scan.CodeNotUsable'), message: keyringLinkErrorText(e, (k) => t(k)) })
         return

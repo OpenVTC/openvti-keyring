@@ -1,6 +1,6 @@
 # @bifold/trust-tasks
 
-Trust Task plumbing shared by the **OpenVTI Keyring wallet** (React Native) and the
+Trust Task plumbing shared by the **Keyring wallet** (React Native) and the
 **witness-server** (Node):
 
 - `documentProof` — eddsa-jcs-2022 document proofs, `digestMultibase`,

@@ -399,8 +399,9 @@ describe('the agent-connect release gate (#1060 finding 21)', () => {
         .filter((f) => !isTest(f.path) && !f.path.endsWith(FLAG_FILE) && SETTER.test(f.text))
         .map((f) => relative(join(CORE_SRC, '..', '..', '..'), f.path))
       throw new Error(
-        `agent connect can be switched on (${callers.join(', ') || 'its default is not false'}) before: ${missing.join('; ')}. ` +
-          'Wire them, or keep the flag unreachable. If they were renamed, update releaseGate.test.ts.'
+        `agent connect can be switched on (${callers.join(', ') || 'its default is not false'}) before: ${missing.join(
+          '; '
+        )}. ` + 'Wire them, or keep the flag unreachable. If they were renamed, update releaseGate.test.ts.'
       )
     }
   })
@@ -2143,7 +2144,9 @@ describe("the release gate's credential conditions (7.23, K23-f)", () => {
       ])
       // Read through revoke.ts's own code: revokeAgentConnection reaches the VTA's revoke.
       expect(credentialAclSends(swap(`import { revokeAgentConnection } from '../revoke'\n${real!.text}`))).toEqual([
-        `credential condition 1: ${real!.path} imports revokeAgentConnection from ../revoke, which can send an acl/ write`,
+        `credential condition 1: ${
+          real!.path
+        } imports revokeAgentConnection from ../revoke, which can send an acl/ write`,
       ])
       // A barrel inside the module, relaying the writer to give.ts: the relay is read and named.
       const relay = {
@@ -2154,11 +2157,13 @@ describe("the release gate's credential conditions (7.23, K23-f)", () => {
       expect(credentialAclSends([...relayed, relay])).toEqual([
         `credential condition 1: ${relay.path} re-exports revokeAgentConnection from ../revoke, which can send an acl/ write`,
       ])
-      // OpenVTI Keyring's note on #1228: a run-time import written with .js is read as the .ts it names.
+      // Keyring's note on #1228: a run-time import written with .js is read as the .ts it names.
       expect(
         credentialAclSends(swap(`${real!.text}\nexport const drop = async () => (await import('../revoke.js')).x\n`))
       ).toEqual([
-        `credential condition 1: ${real!.path} imports ../revoke.js as a namespace (import()), which holds an acl/ writer`,
+        `credential condition 1: ${
+          real!.path
+        } imports ../revoke.js as a namespace (import()), which holds an acl/ writer`,
       ])
       expect(credentialAclSends(files)).toEqual([])
     })

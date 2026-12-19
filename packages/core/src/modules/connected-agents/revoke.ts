@@ -84,7 +84,7 @@ export type RevokableConnection = {
   /** The VTA the agent was connected through. Absent on an older record, which is then asked about as before. */
   vtaDid?: string
   state: RevokableState
-  /** Set to `true` by the reconcile when the agent changed its key without OpenVTI Keyring (§3.9); never set back here. */
+  /** Set to `true` by the reconcile when the agent changed its key without Keyring (§3.9); never set back here. */
   keyChanged: boolean
   /** ISO 8601; absent for a persistent agent. */
   expiresAt?: string
@@ -143,7 +143,7 @@ export function belongsToOtherVta(record: { vtaDid?: string }, sessionVtaDid: st
 }
 
 /**
- * Why a revoke is not confirmed. `noDeviceId`: the record has no `deviceId`, so no listing was made (OpenVTI Keyring could not
+ * Why a revoke is not confirmed. `noDeviceId`: the record has no `deviceId`, so no listing was made (Keyring could not
  * ask properly, as against the VTA not answering); `listingFailed`: a listing was refused or broke off;
  * `partialListing`: the listings never reached their end; `entryRemains`: a full listing still shows the agent after
  * the last round; `otherVta`: the record belongs to a VTA other than the one linked now, so nothing was asked. The
@@ -332,7 +332,7 @@ async function write<C extends RevokableConnection>(
  */
 export type ReconcileResult =
   | { id: string; kind: 'revoke'; outcome: RevokeOutcome }
-  /** The agent's `deviceId` is under `subject`, not `agentDid`: it changed its key without OpenVTI Keyring. */
+  /** The agent's `deviceId` is under `subject`, not `agentDid`: it changed its key without Keyring. */
   | { id: string; kind: 'keyChanged'; subject: string }
   /** A full listing shows no entry with the `deviceId` or under `agentDid`: access went away without a revoke. */
   | { id: string; kind: 'gone' }
@@ -346,7 +346,7 @@ export type ReconcileResult =
  * - `active` or `expired`: one full listing, stamped as `lastReconciledAt`. The agent's `deviceId` under a subject
  *   other than `agentDid` is recorded as the new `agentDid` and `keyChanged: true`, in the same update as the
  *   stamp, and reported as `keyChanged` (""<name>" changed its key. Revoke it if you did not expect that."). The
- *   record's `id` and the chat (`chatDid`, `chatConnectionId`, `handle`) are not moved, since a rotation OpenVTI Keyring did
+ *   record's `id` and the chat (`chatDid`, `chatConnectionId`, `handle`) are not moved, since a rotation Keyring did
  *   not witness proves nothing about who holds the new key. No entry at all is reported as `gone`, and on an
  *   `active` record marked `entryGoneAt` ("Access ended"); an entry found again takes the mark off.
  * `pairing` and `notFinished` records are the pairing's (§3.10) and are left alone. One record at a time.

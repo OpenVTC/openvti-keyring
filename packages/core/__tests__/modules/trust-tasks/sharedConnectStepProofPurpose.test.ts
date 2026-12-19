@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  *
- * Shared-connect STEP documents are proved for `authentication`. OpenVTI Keyring's encounter DID is a did:peer:2 with a
+ * Shared-connect STEP documents are proved for `authentication`. Keyring's encounter DID is a did:peer:2 with a
  * `.V` segment only, so its key is listed under `authentication` and nowhere else; a counterpart's verifier
  * (real-life-org/trust-protocol's shared-connect inviter) refused a step signed for `assertionMethod` for that
  * reason, and signs its own steps for `authentication`. The inviter fixture models did:peer:2 as the DIF method

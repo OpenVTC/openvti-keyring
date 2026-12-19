@@ -32,7 +32,7 @@ const PERSONAS = [
 const ROOM = 'room-book-club'
 const AGENT_DID = 'did:key:z6MkOwnVdcAgent'
 
-/** A grant as OpenVTI Keyring stores it: `buildVdcGrant`'s shape, issued by `issuer`, with a proof. */
+/** A grant as Keyring stores it: `buildVdcGrant`'s shape, issued by `issuer`, with a proof. */
 const grantBy = (issuer: string): Record<string, unknown> => ({
   ...buildVdcGrant({
     personaDid: issuer,

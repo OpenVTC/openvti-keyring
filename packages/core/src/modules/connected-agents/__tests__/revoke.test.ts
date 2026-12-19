@@ -4,7 +4,7 @@
  * key is revoked; an empty `revokeSubject` answer is never success; a partial or failed listing leaves `revoking`,
  * which survives a restart and clears only on a full listing; the app-start reconcile records a changed key (the new
  * subject as `agentDid`, `keyChanged: true`) without moving the record's `id` or the chat; a failed ACL call leaves
- * `revoking` and retries. And OpenVTI Keyring's 7.10 contract for the record: exactly `state` (active or expired -> revoking
+ * `revoking` and retries. And Keyring's 7.10 contract for the record: exactly `state` (active or expired -> revoking
  * -> revoked), `lastReconciledAt`, `keyChanged` (only ever to `true`) and `agentDid` are written, each through get,
  * change, put.
  *

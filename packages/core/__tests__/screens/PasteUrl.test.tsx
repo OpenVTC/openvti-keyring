@@ -100,7 +100,7 @@ describe('PasteUrl Screen', () => {
   })
 
   // keyring-bifold#139 gate: a used console invitation QR, pasted, said "URL
-  // not recognized" for a link OpenVTI Keyring did recognize. Ours is said in words.
+  // not recognized" for a link Keyring did recognize. Ours is said in words.
   test('a OpenVTI Keyring link that cannot be used says why, not "URL not recognized"', async () => {
     mockConnectFromScanOrDeepLink.mockRejectedValueOnce(
       new KeyringLinkError('This invitation has already been used, or the admin replaced it.')

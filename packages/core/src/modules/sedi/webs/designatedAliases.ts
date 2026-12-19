@@ -4,7 +4,7 @@
  * whose attributes list the did:webs DIDs it may be fetched at; designating a new host revokes the previous one. The
  * live one is published beside the root's KEL as `designated-aliases.json` = `{ said, proof, tel: { ripText, updateTexts } }`.
  *
- * OpenVTI Keyring's own variant of did:webs designated aliases, for the demo state: no conformance claim. The host a phone
+ * Keyring's own variant of did:webs designated aliases, for the demo state: no conformance claim. The host a phone
  * is given (in a guardian's card message, for instance) is used only when the ROOT says so here.
  *
  * Fail closed: anything unreachable, unreadable, stale, revoked or not the root's is never 'designated'.
@@ -18,7 +18,7 @@ import { demoStateHostProblem } from './demoStateHost'
 import { parseWebsDid } from './identifier'
 import { getArtifact, resolveWebs, WEBS_LIMITS, type WebsFetch } from './resolve'
 
-/** The State office's designated-aliases schema (its SAID; "OpenVTI Keyring demo designated aliases", version 0.1.0). */
+/** The State office's designated-aliases schema (its SAID; "Keyring demo designated aliases", version 0.1.0). */
 export const DESIGNATED_ALIASES_SCHEMA = 'EHttrKD3K6Ic6ryJziTCsfScU_jNrtpvv1VsfD2iPFdO'
 /** The file's name, beside the root's did.json and keri.cesr. */
 export const DESIGNATED_ALIASES_FILE = 'designated-aliases.json'

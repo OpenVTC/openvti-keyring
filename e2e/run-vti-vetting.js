@@ -381,7 +381,7 @@ try {
 
   // The ordinary ceremony runs through lib/keyringRoles.js: the same one-step
   // drivers the openvtc interop harness calls (openvti-keyring#150), so a green
-  // OpenVTI Keyring↔OpenVTI Keyring run keeps proving them. Each step asserts the page's step
+  // Keyring↔Keyring run keeps proving them. Each step asserts the page's step
   // testID and its words, and appends a record to the step log. The refusal
   // modes below still stage their admin actions inline; E2E_LEGACY_CEREMONY=1
   // runs the ordinary ceremony that way too, for comparison.

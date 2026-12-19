@@ -46,7 +46,7 @@ const OUTCOME_WORDS: Record<AddToProfileOutcome, string> = {
 }
 
 // As the delete sheet (canvas frame 23): 16 pt sides, a 22 pt title, a 17 pt body, the new note's field (frame 51),
-// and two full-width 52 pt buttons, "Add" filled in OpenVTI Keyring's purple and "Don't add" outlined.
+// and two full-width 52 pt buttons, "Add" filled in Keyring's purple and "Don't add" outlined.
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   sheet: { gap: 16, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 16 },

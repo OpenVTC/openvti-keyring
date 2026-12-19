@@ -30,7 +30,7 @@ export enum PINEntryUsage {
   ChangeBiometrics,
   ChangePIN,
   ChangeHardwareAttestation,
-  /** Confirming a signing act with the OpenVTI Keyring PIN while Biometric Unlock is off (IN-452). */
+  /** Confirming a signing act with the Keyring PIN while Biometric Unlock is off (IN-452). */
   ConfirmAction,
 }
 

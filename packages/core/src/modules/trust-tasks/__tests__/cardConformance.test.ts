@@ -10,7 +10,7 @@
  * `card-verify`; the gate runs the two together
  * (`scripts/openvtc/card-verify/check-keyring-card.sh`).
  *
- * The same run has OpenVTI Keyring's vetter (`VtiVetterDesk.attest`) attest to that
+ * The same run has Keyring's vetter (`VtiVetterDesk.attest`) attest to that
  * card, really signed by the vetter's did:key, and writes the vetted/1
  * statement as `statement-v1.json` with the session document it cites as
  * `session.json`: `card-verify verify-statement` runs vta-sdk's
@@ -19,7 +19,7 @@
  * `vetting/applicant.rs:1068`, at ed13d29). The endorsement-shaped statement is
  * still made and checked here, but no longer written: vta-sdk 0.55 refuses it.
  *
- * And OpenVTI Keyring's vetter accepts a request (`VtiVetterDesk` taking a
+ * And Keyring's vetter accepts a request (`VtiVetterDesk` taking a
  * `vetting/request`), presenting a grant a did:key community really signed.
  * With the role VAC a DTG Credentials v1 community issues, the run writes that
  * presentation as `eligibility-v1.json`, with `expect.json`'s `eligibilityV1`
@@ -30,7 +30,7 @@
  * community is a did:key of its own so the upstream checker needs no network
  * to verify the grant.
  *
- * And every Trust Task document OpenVTI Keyring signs — to a peer, to a community, to
+ * And every Trust Task document Keyring signs — to a peer, to a community, to
  * its VTA — made by the shipping code, written to `tasks/<name>.json`, with
  * `tasks.json` listing each one's `type`, `issuer` and expected signer. The
  * workflow runs `card-verify verify-task` on each (vta-sdk
@@ -39,7 +39,7 @@
  * issuer is the signer, the document's type is the one it was sent as — until
  * card-verify checks those itself. The vetter profile is listed since PR E
  * (its proof is RECOMMENDED, and openvtc signs it); the manifest is the one
- * task OpenVTI Keyring sends unsigned, on purpose (vtiAgent `SIGNED_TASKS`), and is not.
+ * task Keyring sends unsigned, on purpose (vtiAgent `SIGNED_TASKS`), and is not.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -48,7 +48,7 @@ import { DidKey, TypedArrayEncoder } from '@credo-ts/core'
 import { ed25519 } from '@noble/curves/ed25519.js'
 
 // CONFORMANCE_WHOLE_SECOND=1: every clock read lands on a whole second, so
-// every timestamp OpenVTI Keyring signs is one `toISOString()` writes as `.000Z`.
+// every timestamp Keyring signs is one `toISOString()` writes as `.000Z`.
 // vta-sdk re-serialises those without the fraction before checking a proof,
 // and refused about one document in a thousand at random until
 // signDocumentProof wrote them its way (wireTimestamp). CI runs this file
@@ -175,7 +175,7 @@ describe('a Vetting Card from the shipping code, really signed', () => {
       vetter.did
     )
     // The session response that carries the card: a Trust Task document the
-    // applicant signed, as every task OpenVTI Keyring sends is signed.
+    // applicant signed, as every task Keyring sends is signed.
     const sessionResponse = (mockSend.mock.calls.at(-1) as unknown as [string, string, Record<string, unknown>])[2]
 
     // The proof verifies against the did:key, before anyone else looks at it.
@@ -184,7 +184,7 @@ describe('a Vetting Card from the shipping code, really signed', () => {
     expect(window).toBeGreaterThan(0)
     expect(window).toBeLessThanOrEqual(MAX_CARD_VALIDITY_MS)
 
-    // OpenVTI Keyring's vetter attests to that card. The statement must name the card
+    // Keyring's vetter attests to that card. The statement must name the card
     // by its DTG digestMultibase — JCS WITHOUT the top-level proof, as the VTI
     // SDK computes it — or an openvtc applicant refuses it (vta-sdk
     // vetting/statement.rs check_against_card, at a96fe02f).
@@ -387,7 +387,7 @@ describe('a Vetting Card from the shipping code, really signed', () => {
       role: 'vetter',
       now: new Date().toISOString(),
     }
-    // OpenVTI Keyring's own applicant, judging as vta-sdk does, takes it.
+    // Keyring's own applicant, judging as vta-sdk does, takes it.
     await expect(
       verifyEligibilityPresentation(vetter.agent as never, eligibility, {
         ...eligibilityExpect,
@@ -782,7 +782,7 @@ describe('every Trust Task OpenVTI Keyring signs, from the shipping code', () =>
 
     // The rest of openvtc's `wire::open`, held here until card-verify checks
     // it: each document is signed — by its own issuer — and names the type it
-    // was sent as. And OpenVTI Keyring's own verifier, which mirrors vta-sdk's, agrees.
+    // was sent as. And Keyring's own verifier, which mirrors vta-sdk's, agrees.
     const names = produced.map((p) => p.name)
     expect(new Set(names).size).toBe(names.length)
     expect(names).toHaveLength(23)

@@ -12,7 +12,7 @@ export const SIGN_IN_FLOW = '/vti/flow/sign-in/0.1';
 /** The VTC's DID with `&`, `=`, `#` and `%` percent-encoded, as the trigger link's `_from` carries it. */
 export const encodeFrom = (did) => String(did).replace(/[%&=#]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
 
-/** The trigger link a phone claims: the portal's QR, in the VTI trigger-link form OpenVTI Keyring reads. */
+/** The trigger link a phone claims: the portal's QR, in the VTI trigger-link form Keyring reads. */
 export function triggerLink({ vtcDid, requestId, claimDeadline, linkHost = 'link.trustoverip.org', flow = SIGN_IN_FLOW }) {
   return `https://${linkHost}/t#_from=${encodeFrom(vtcDid)}&_id=${requestId}&_exp=${claimDeadline}&_type=${flow}`;
 }

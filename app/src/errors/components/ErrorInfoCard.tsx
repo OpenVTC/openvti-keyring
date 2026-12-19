@@ -12,7 +12,7 @@ import { ErrorModalAction } from './ErrorModal'
 
 // This component is used outside the theme provider in many cases (e.g. the
 // top-level ErrorBoundary fallback) and has style requirements the theme
-// doesn't support well, so the colours are defined here (OpenVTI Keyring brand).
+// doesn't support well, so the colours are defined here (Keyring brand).
 export const colors = {
   cardBackground: '#FFFFFF',
   cardBorder: '#D3D3D3',
@@ -20,7 +20,7 @@ export const colors = {
   icon: '#313132',
   text: '#313132',
   textSecondary: '#606060',
-  link: '#622C62', // OpenVTI Keyring brand purple
+  link: '#622C62', // Keyring brand purple
   primaryButton: '#622C62',
   primaryButtonDisabled: '#757575',
   primaryButtonText: '#FFFFFF',
@@ -29,7 +29,7 @@ export const colors = {
   secondaryButtonBackground: '#FFFFFF',
   secondaryButtonBorder: '#622C62',
   secondaryButtonText: '#622C62',
-  destructiveButton: '#D21E30', // OpenVTI Keyring bright crimson
+  destructiveButton: '#D21E30', // Keyring bright crimson
   destructiveButtonText: '#FFFFFF',
 }
 

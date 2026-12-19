@@ -1,6 +1,6 @@
 /**
  * The reconcile of given credentials, and telling the agent (docs/briefs/2026-11-29-agent-connect-7.23.md, part
- * K23-d; the plan's §3.15 "Rules": "OpenVTI Keyring reconciles at app start and when the details open, deletes or marks the
+ * K23-d; the plan's §3.15 "Rules": "Keyring reconciles at app start and when the details open, deletes or marks the
  * item ... and tells the agent in chat; it is not atomic").
  *
  * `reconcileGivenCredentials(ports)` is one step of `services.reconcile` (after the entries are read, with the P1
@@ -30,7 +30,7 @@
  * Decided here (each is in the PR):
  * - A `lifecycle` of `archived` or `deleted` marks the item `revoked`: the envelope's marker has two reasons (K23-b),
  *   and "revoked" is the one that says the credential is not to be used.
- * - An item gone from the memory (the agent deleted it) is `changed`, not valid: it no longer holds what OpenVTI Keyring wrote.
+ * - An item gone from the memory (the agent deleted it) is `changed`, not valid: it no longer holds what Keyring wrote.
  * - Only an `active` agent, not past its expiry, is told: an expired one cannot read the memory until Extend, and then
  *   reads the marker under the same key.
  * - The intent key carries the memory as well as the item key the brief names, so one credential in two of an agent's
@@ -351,7 +351,7 @@ export async function reconcileGivenCredentials(ports: ReconcileGivenPorts): Pro
         outcome.marked.push(labelOf(record))
         continue
       }
-      // 3. Not removed: the item still holds what OpenVTI Keyring wrote, or it is changed (never overwritten).
+      // 3. Not removed: the item still holds what Keyring wrote, or it is changed (never overwritten).
       const ours = item !== undefined && valueDigest(item.value) === record.digest
       if (ours && record.changedAt) {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars

@@ -95,3 +95,15 @@ jest.mock('react-native/Libraries/Utilities/BackHandler', () => ({
   default: mockBackHandler,
   ...mockBackHandler,
 }))
+
+/* eslint-disable @typescript-eslint/no-var-requires */
+// Every i18next instance a test makes reads {{appName}} as the app does: the app's copy of i18next and the one the
+// framework's sources resolve (packages/core/src/testing/i18nDefaults.js).
+require('../packages/core/src/testing/i18nDefaults').withAppDefaults(
+  [
+    require('i18next'),
+    require(require.resolve('i18next', { paths: [require('path').join(__dirname, '../packages/core/src')] })),
+  ],
+  { appName: require('@keyring/brand').brand.identity.appName }
+)
+/* eslint-enable @typescript-eslint/no-var-requires */

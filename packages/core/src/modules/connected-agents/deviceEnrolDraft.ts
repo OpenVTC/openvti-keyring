@@ -1,15 +1,15 @@
 /**
- * DRAFT. The one seam between OpenVTI Keyring and the `auth/oob` `deviceEnrol` ceremony as an open upstream pull request
- * defines it: trustoverip/dtgwg-trust-tasks-tf #1386 (OpenVTI Keyring's ask, ledger AC-36), read at
+ * DRAFT. The one seam between Keyring and the `auth/oob` `deviceEnrol` ceremony as an open upstream pull request
+ * defines it: trustoverip/dtgwg-trust-tasks-tf #1386 (Keyring's ask, ledger AC-36), read at
  * {@link DEVICE_ENROL_DRAFT_COMMIT}. Nothing here is a specification's, and nothing built on it is proven against a
  * real service: no VTA serves `auth/oob` today (step 7.1: `unsupportedType` on VTA 0.79.0, 0.84.0 and 0.87.0).
  *
  * Everything the draft decides lives in this file: the task versions, how each document is built, the `aclScope`
- * OpenVTI Keyring sends, which members of each answer it reads, and the refusal codes. When the draft changes, this file and
+ * Keyring sends, which members of each answer it reads, and the refusal codes. When the draft changes, this file and
  * the fixtures beside its tests change; the carriage (carriage.ts) and the machine (pairing.ts) do not.
  *
- * OpenVTI Keyring is the approver (docs/plans/agent-connect-plan.md §3.2, §7.5). The owner's VTA is the service. Three keys sign:
- * - the throwaway lock key `K_lock`, OpenVTI Keyring's for one request: it signs the claim (making it the lock) and every
+ * Keyring is the approver (docs/plans/agent-connect-plan.md §3.2, §7.5). The owner's VTA is the service. Three keys sign:
+ * - the throwaway lock key `K_lock`, Keyring's for one request: it signs the claim (making it the lock) and every
  *   later envelope, for `authentication`, as sign-in's K_a does (oobSignIn.ts);
  * - the phone's administrator DID, the DID on the VTA's ACL as its administrator: `identify` 0.2 for
  *   `authentication` and the grant 0.4 for `assertionMethod`, signed on the phone with its own key (§7.5, proposed);
@@ -45,7 +45,7 @@ export const DEVICE_ENROL_TASK = {
 /** The purpose. */
 export const DEVICE_ENROL = 'deviceEnrol'
 
-/** The refusal codes #1386 names for the tasks OpenVTI Keyring sends. */
+/** The refusal codes #1386 names for the tasks Keyring sends. */
 export const DEVICE_ENROL_REFUSAL = {
   alreadyClaimed: 'auth/oob/claim:alreadyClaimed',
   numberMismatch: 'auth/oob/prove:numberMismatch',
@@ -176,7 +176,7 @@ export function respondDocument(lock: ThrowawayKey, vtaDid: string, requestId: s
 
 const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined)
 
-/** The members of the claim answer OpenVTI Keyring reads, and nothing else. Undefined when one it needs is missing. */
+/** The members of the claim answer Keyring reads, and nothing else. Undefined when one it needs is missing. */
 export function claimAnswer(
   answer: Record<string, unknown>
 ): { purpose: string; decisionClosesAt: number; service: unknown } | undefined {
@@ -189,7 +189,7 @@ export function claimAnswer(
 }
 
 /**
- * The members of the `prove` answer (step 2) OpenVTI Keyring reads, allow-listed: the starter's key (`sessionKey`), the
+ * The members of the `prove` answer (step 2) Keyring reads, allow-listed: the starter's key (`sessionKey`), the
  * origin, the client's own name (`client.displayName`, which the starter wrote and nothing vouches for), the requested
  * scope, and the same-network signal (`requester.sameNetwork`: a boolean, or `unknown`, which is kept as absent); and
  * the digest of the whole signed answer, which the grant binds to (`contextDigest`).

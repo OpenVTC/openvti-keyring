@@ -7,7 +7,7 @@
  * - **`mentions` on the wire** is the DIDs of the mentioned agents, sealed into a record's body only where the room's
  *   profile lists `mentions` ({@link mentionsMember}); `requirePermitted` refuses it anywhere else
  *   (`GOVERNED_BODY_MEMBERS`). **Decided here (the brief's):** it lists only the owner's own agents in this room whose
- *   handle is in the text: OpenVTI Keyring knows another party's agent's DID only from a verified delegation, which no room
+ *   handle is in the text: Keyring knows another party's agent's DID only from a verified delegation, which no room
  *   carries yet.
  * - **The mark:** a post whose author is one of the owner's agents is drawn as an agent's ({@link markOwnAgents}).
  *   The author is `createdBy` where present, else `author`; the agents are every record but `pairing` and

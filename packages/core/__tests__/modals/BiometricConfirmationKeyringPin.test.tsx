@@ -1,8 +1,8 @@
 /**
- * IN-452: with Biometric Unlock off in OpenVTI Keyring the app has removed its
+ * IN-452: with Biometric Unlock off in Keyring the app has removed its
  * biometric copy of the wallet key, so a confirm by Face ID or a fingerprint
  * found nothing, showed no prompt and closed. The sheet now asks for the
- * OpenVTI Keyring PIN, and says plainly when it cannot.
+ * Keyring PIN, and says plainly when it cannot.
  */
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import React from 'react'
@@ -211,7 +211,7 @@ describe('the confirm sheet when the biometric key is not there', () => {
 })
 
 // requestOwnerConfirmationWithUI (vrc-biometric): an approval asks for the phone's lock after this sheet, or, on a phone
-// that cannot ask for it, the OpenVTI Keyring PIN here. The sheet reads nothing from the keychain for either.
+// that cannot ask for it, the Keyring PIN here. The sheet reads nothing from the keychain for either.
 describe("the confirm sheet before the phone's lock", () => {
   beforeEach(() => jest.clearAllMocks())
 

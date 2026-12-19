@@ -507,7 +507,7 @@ describe('witnessCredentialUtils with a witnessed/1 VWC', () => {
 
   it("names the counterparty's relationship DID when the witnessed VRC's issuer is the { id, name } object OpenVTI Keyring writes", () => {
     const counterparty = 'did:peer:0zCounterpartyRel'
-    // What a witness derives with issuer_of over an OpenVTI Keyring VRC whose issuer is
+    // What a witness derives with issuer_of over a Keyring VRC whose issuer is
     // { id: <relationship DID>, name }, with an optional witnessContext.
     const vwc = {
       ...(minted.witnessStatement as Record<string, unknown>),

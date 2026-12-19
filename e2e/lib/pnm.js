@@ -167,7 +167,7 @@ export function didContext(did, { slug, ...opts } = {}) {
 
 /**
  * `pnm contexts list --json`: the agent's contexts the runner's key may see, in the agent's own order — the order
- * OpenVTI Keyring's `vta/contexts/list/1.0` gets them in too (vta-service operations/contexts.rs list_contexts filters the
+ * Keyring's `vta/contexts/list/1.0` gets them in too (vta-service operations/contexts.rs list_contexts filters the
  * store's list by the caller's access), so `[0]` is what bifold VtaClient.ensurePersonaOnce takes as contexts[0].
  * Returns `[{ id, name }]`. Throws with `lacks: true` when this pnm has no such command.
  */
@@ -206,13 +206,13 @@ export function aclEntries({ slug, ...opts } = {}) {
 export const FOREIGN_CONTEXT = /^openvtc/i;
 
 /**
- * IN-259's verdict, pure, from what was read: OpenVTI Keyring's new persona must not land in another app's context, which is
+ * IN-259's verdict, pure, from what was read: Keyring's new persona must not land in another app's context, which is
  * what minting in `contexts[0]` does (bifold VtaClient.ensurePersonaOnce) on a runner whose first context is another
  * app's. `personaContext` is the persona's context; `contexts` the agent's, in its order; `before` the context ids
  * read before the run made anything (a Set, or undefined when that read failed). Context ids only, never a DID.
  *   SKIP  one context (or none): the persona can be nowhere else, so the bug cannot show — a green row must mean
  *         "tested and fixed", so this is not a PASS;
- *   PASS  `vta` (the agent's default), an OpenVTI Keyring-named context (/keyring/i, id or name), or a context made during
+ *   PASS  `vta` (the agent's default), a Keyring-named context (/keyring/i, id or name), or a context made during
  *         this run that is not another app's (the fix's own context);
  *   FAIL  another app's context (`openvtc-*`), or any context that was there before the run and is none of the
  *         above; or, with no `before`, a context that cannot be placed.
@@ -260,7 +260,7 @@ export function scopeNote(phone) {
 /**
  * The agent's context ids now, read-only (`pnm contexts list --json`), for `personaContextCheck`'s `before`: taken
  * before the run makes anything there. Undefined, with the reason logged, when the read fails — the verdict then says
- * it cannot place a context that is not plainly vta, OpenVTI Keyring's or another app's.
+ * it cannot place a context that is not plainly vta, Keyring's or another app's.
  */
 export function contextSnapshot({ slug, log = console.log, ...opts } = {}) {
   try {
@@ -272,9 +272,9 @@ export function contextSnapshot({ slug, log = console.log, ...opts } = {}) {
 }
 
 /**
- * IN-259, read-only on an agent: is the persona `did` in a context OpenVTI Keyring may use, not another app's? pnm calls,
+ * IN-259, read-only on an agent: is the persona `did` in a context Keyring may use, not another app's? pnm calls,
  * spaced (`spacing`, for the Farm's rate limit): `did-mgmt dids get` (the persona's context), `contexts list --json`
- * (the agent's contexts, in the order OpenVTI Keyring reads them), and only with a `link`, `acl list --json` (the phone's
+ * (the agent's contexts, in the order Keyring reads them), and only with a `link`, `acl list --json` (the phone's
  * scope, a note). Returns `personaContextVerdict`'s `{ ok, detail }` or `{ skip }`, and `{ skip }` too when this pnm
  * lacks a command the check needs. Anything else that goes wrong throws (a row's FAIL). `pnmCall`'s options pass
  * through, for tests.

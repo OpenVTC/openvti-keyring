@@ -1,5 +1,5 @@
 /**
- * The phone's prompt shows the title OpenVTI Keyring gives it, also the first time, when the item it reads is stored first
+ * The phone's prompt shows the title Keyring gives it, also the first time, when the item it reads is stored first
  * (`ownerConfirm.ts`). On Android, storing it can show the prompt too.
  */
 import * as Keychain from 'react-native-keychain'

@@ -1,5 +1,5 @@
 /**
- * The HCP V0 demo script, driven through OpenVTI Keyring's own screens (step 7.27; the lab-run doc's "The script", steps 3,
+ * The HCP V0 demo script, driven through Keyring's own screens (step 7.27; the lab-run doc's "The script", steps 3,
  * 4, 6 and 8): scan the agent's link on "AI agents", name it, type the number, approve the six §5.1 effects behind the
  * phone's face or fingerprint check, see its details, turn "Answers on" on there, add the memory "I'm vegetarian"
  * from its details, see the agent among the readers on Your profile (never in the AI agents list), revoke it, see "Telling…" become "was told at <time>", open its details
@@ -328,10 +328,10 @@ describe('the HCP V0 demo script, on OpenVTI Keyring', () => {
     fireEvent.changeText(connect.getByTestId(id('ConnectNumberField')), NUMBER)
     fireEvent.press(connect.getByTestId(id('ConnectNumberContinue')))
 
-    // 4. Approve, made simpler: what the agent says it wants, "Reads:" and "For:" on the main screen, each in OpenVTI Keyring's
+    // 4. Approve, made simpler: what the agent says it wants, "Reads:" and "For:" on the main screen, each in Keyring's
     // words from its detail (none of the VTA's summaries), and no effect row there. "For" is how long, never a clock
     // time, read at the tests' fixed Date.now (jestSetup.js, 2024-01-01), so the fixture's end is 25478 hours ahead of
-    // it. Details holds the rest, with OpenVTI Keyring's own not-signing-in line.
+    // it. Details holds the rest, with Keyring's own not-signing-in line.
     await waitFor(() => expect(connect.getByTestId(id('HcpApprove'))).toBeTruthy())
     expect(connect.queryAllByTestId(id('HcpApproveRow'))).toHaveLength(0)
     const main = [
@@ -352,7 +352,7 @@ describe('the HCP V0 demo script, on OpenVTI Keyring', () => {
     expect(connect.getAllByTestId(id('HcpApproveRow'))).toHaveLength(3)
     const worded = [...main, ...folded]
     worded.forEach((line) => expect(connect.getByText(line)).toBeTruthy())
-    // The fixture's client summary happens to read as OpenVTI Keyring's own operator line; every other summary is gone.
+    // The fixture's client summary happens to read as Keyring's own operator line; every other summary is gone.
     ROWS.filter((row) => !worded.includes(row)).forEach((row) => expect(connect.queryByText(row)).toBeNull())
     expect(connect.getByText(en('ApproveNotSignIn'))).toBeTruthy()
     expect(vta.source.decide).not.toHaveBeenCalled()
@@ -398,7 +398,7 @@ describe('the HCP V0 demo script, on OpenVTI Keyring', () => {
     details.unmount()
 
     // 6. "I'm vegetarian": a person-declared general_preferences entry, tokenless. Its subject is not the manager DID:
-    // the VTA sets the canonical one and answers it, and OpenVTI Keyring keeps it for the next create.
+    // the VTA sets the canonical one and answers it, and Keyring keeps it for the next create.
     const memoryNav = navigation()
     const memory = show(<HcpNewMemoryScreen {...screenProps(memoryNav, { id: CLIENT_VID, name: NAME })} />)
     fireEvent.changeText(memory.getByTestId(id('HcpNewMemoryField')), "I'm vegetarian")

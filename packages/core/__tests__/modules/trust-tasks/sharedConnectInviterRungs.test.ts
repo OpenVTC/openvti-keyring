@@ -1,10 +1,10 @@
 /**
  * @jest-environment node
  *
- * The shared-connect INVITER rungs (relationship-over-tsp plan WP9): OpenVTI Keyring as it ships when it shows a code
+ * The shared-connect INVITER rungs (relationship-over-tsp plan WP9): Keyring as it ships when it shows a code
  * (createSharedConnectInvite, the encounter DID, the choke point, the inverse ceremony, the consent answer through
  * respondToRelationshipProposal, on a real Askar agent) against an independent SCANNER written from trust-tasks
- * #1034 and dtgwg-vti-spec#86, which imports nothing from OpenVTI Keyring: its own did:peer, eddsa-jcs-2022, the registry's
+ * #1034 and dtgwg-vti-spec#86, which imports nothing from Keyring: its own did:peer, eddsa-jcs-2022, the registry's
  * schemas, and upstream's TSP 1.0 library with its relationship gate
  * (src/modules/trust-tasks/__tests__/fixtures/shared-connect/scanner.ts). The relay is a fake that hands frames
  * across in process; nothing touches a network.
@@ -54,14 +54,14 @@ import { removeStoreDir } from '../../helpers/storeDir'
 const RELAY = 'did:web:relay.example.org'
 const MEDIATOR = { did: RELAY, wsEndpoint: 'wss://relay.example.org/ws' } as unknown as VtiMediatorEndpoints
 
-/** One code shown by OpenVTI Keyring, and the in-process relay between it and any number of scanners. */
+/** One code shown by Keyring, and the in-process relay between it and any number of scanners. */
 type Shown = {
   inviter: SharedConnectInviter
   link: string
   key: string
-  /** Frames OpenVTI Keyring sent, by recipient VID. */
+  /** Frames Keyring sent, by recipient VID. */
   outbox: Map<string, Uint8Array[]>
-  /** Hand OpenVTI Keyring a frame as the relay would. */
+  /** Hand Keyring a frame as the relay would. */
   deliver: (bytes: Uint8Array) => Promise<void>
   /** Run a scanner against the code until nothing is left in flight between them. */
   pump: (scanner: Scanner) => Promise<void>
@@ -108,7 +108,7 @@ describe('shared-connect inviter rungs: OpenVTI Keyring as shipped vs an indepen
     removeStoreDir(storeDir)
   })
 
-  /** OpenVTI Keyring shows a code, on a fake relay that routes each frame by the receiver its envelope names. */
+  /** Keyring shows a code, on a fake relay that routes each frame by the receiver its envelope names. */
   async function show(options: { now?: () => number; ttlSeconds?: number } = {}): Promise<Shown> {
     const outbox = new Map<string, Uint8Array[]>()
     const handlers: { onTspFrame?: (b: Uint8Array) => Promise<void> } = {}
@@ -117,7 +117,7 @@ describe('shared-connect inviter rungs: OpenVTI Keyring as shipped vs an indepen
       start: async () => undefined,
       stop: async () => void (relay.stopped += 1),
       sendTspFrame: async (bytes: Uint8Array) => {
-        // Every frame OpenVTI Keyring sends is TSP 1.0 here: upstream's 1.0 decoder throws on anything else.
+        // Every frame Keyring sends is TSP 1.0 here: upstream's 1.0 decoder throws on anything else.
         const to = decodeEnvelope(bytes).envelope.receiver
         outbox.set(to, [...(outbox.get(to) ?? []), bytes])
       },
@@ -358,7 +358,7 @@ describe('shared-connect inviter rungs: OpenVTI Keyring as shipped vs an indepen
       const s = await show()
       const scanner = await scanAndPropose(s, { receiptWrongDigest: true })
       await answer(s, scanner, true)
-      // The scanner's own VRC was good, so OpenVTI Keyring stored it and receipted it; its receipt for ours was not ours.
+      // The scanner's own VRC was good, so Keyring stored it and receipted it; its receipt for ours was not ours.
       expect(scanner.events).toEqual(['xrfa:adopted', 'response:accepted', 'issue:stored', 'receipt:matched'])
       expect(s.inviter.state).toBe('connecting')
     })
@@ -379,7 +379,7 @@ describe('shared-connect inviter rungs: OpenVTI Keyring as shipped vs an indepen
       const scanner = await scanAndPropose(s, { vcSubjectWrong: true })
       await answer(s, scanner, true)
       expect(scanner.events).toEqual(['xrfa:adopted', 'response:accepted', 'issue:stored', 'error:notAccepted'])
-      // OpenVTI Keyring's own VRC reached the scanner; the scanner's did not reach OpenVTI Keyring's store.
+      // Keyring's own VRC reached the scanner; the scanner's did not reach Keyring's store.
       expect(await agent.w3cCredentials.getAll()).toHaveLength(before)
       expect(s.inviter.state).toBe('failed')
     })

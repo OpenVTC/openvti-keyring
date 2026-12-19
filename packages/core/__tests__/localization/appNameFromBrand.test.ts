@@ -50,7 +50,8 @@ describe("the app's i18next fills {{appName}} from the brand pack", () => {
 
   it('CONTROL: an i18next initialised without the pack leaves it empty', async () => {
     const plain = i18next.createInstance()
-    await plain.init({ lng: 'en', resources, interpolation: { escapeValue: false } })
+    // An empty defaultVariables: the test setup gives every instance the app's otherwise (src/testing/i18nDefaults.js).
+    await plain.init({ lng: 'en', resources, interpolation: { escapeValue: false, defaultVariables: {} } })
     expect(plain.t('Welcome')).not.toContain(brand.identity.appName)
   })
 })

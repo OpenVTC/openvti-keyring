@@ -338,7 +338,7 @@ try {
       technical = (await existsTestId(d, "RequestTaskDid", 5000)) ? (await textOf(d, "RequestTaskDid")).trim() : "";
     }
     await row("card technical name behind the toggle", /contexts\/get/.test(technical), technical ? `"${technical}"` : "no RequestTaskToggle / RequestTaskDid", { skip: lacksCard });
-    // What it would do: the agent's own effects (ApprovalOutcome), else OpenVTI Keyring's words with the caution line.
+    // What it would do: the agent's own effects (ApprovalOutcome), else Keyring's words with the caution line.
     const outcome = await existsTestId(d, "ApprovalOutcome", 1000);
     const unknown = await existsTestId(d, "ApprovalOutcomeUnknown", 1000);
     await row("card says what it would do", outcome || (Boolean(does) && unknown), outcome ? "the agent's effects (ApprovalOutcome)" : `"${does}"${unknown ? " + ApprovalOutcomeUnknown" : " (no ApprovalOutcomeUnknown)"}`, { skip: lacksCard });

@@ -39,6 +39,12 @@ const storeLanguage = async (id: string) => {
   await PersistentStorage.storeValueForKey<string>(LocalStorageKeys.Language, id)
 }
 
+/**
+ * Values every string can use without a call site passing them: `{{appName}}` is the active brand pack's name. The
+ * app's init passes them; a test that makes its own i18next instance passes them too, to read the words as the app does.
+ */
+export const defaultVariables = { appName: brand.identity.appName }
+
 const initLanguages = (resources: TranslationResources, fallbackLng: Locales = Locales.en) => {
   const availableLanguages = Object.keys(resources)
   const bestLanguageMatch = RNLocalize.findBestAvailableLanguage(availableLanguages)
@@ -58,7 +64,7 @@ const initLanguages = (resources: TranslationResources, fallbackLng: Locales = L
     // being read as a nested key.
     // `{{appName}}` in any string reads the active brand pack's name, with no call site passing it (a call that passes
     // its own appName still wins).
-    interpolation: { escapeValue: false, defaultVariables: { appName: brand.identity.appName } },
+    interpolation: { escapeValue: false, defaultVariables },
   })
 }
 

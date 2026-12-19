@@ -1,5 +1,5 @@
 /**
- * The owner's own agent in a room (report T6GD-RSA4): its replies are named by the agent's OpenVTI Keyring name from the
+ * The owner's own agent in a room (report T6GD-RSA4): its replies are named by the agent's Keyring name from the
  * phone's own record, not "Member …{tail}", even when the room has no profile record for it. Another member's DID is
  * unchanged, and nothing the room says can name an author as one of the phone's agents.
  */

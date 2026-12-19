@@ -176,7 +176,7 @@ describe('the iOS notification delegate', () => {
   })
 })
 
-// IN-309: a wake that arrives while OpenVTI Keyring is open was dropped by iOS, since
+// IN-309: a wake that arrives while Keyring is open was dropped by iOS, since
 // the AppDelegate did not say how to present it. Native code is not run here,
 // so this reads it: the method exists, shows a wake as a banner with its
 // sound and no icon badge, and leaves every other notification as it was.
@@ -203,7 +203,7 @@ describe('a wake that arrives while OpenVTI Keyring is open (iOS)', () => {
     expect(body).toMatch(/completionHandler\(UNNotificationPresentationOptionNone\)/)
   })
 
-  // A message wake while OpenVTI Keyring is open: the message arrives in the app,
+  // A message wake while Keyring is open: the message arrives in the app,
   // and the in-app notice says so; a banner too would say it twice.
   it('a message wake is not presented: only an approval wake gets the banner', () => {
     const body = method()

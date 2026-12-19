@@ -1,6 +1,6 @@
 /**
- * OpenVTI Keyring's side of 7.15 (backlog 3, fb-P1g): the fixed reply to another person (plan §3.13), checked against the
- * shared vector file `vectors/others-reply.json`, so OpenVTI Keyring's preview (`ConnectedAgents.OthersReply`, one per locale
+ * Keyring's side of 7.15 (backlog 3, fb-P1g): the fixed reply to another person (plan §3.13), checked against the
+ * shared vector file `vectors/others-reply.json`, so Keyring's preview (`ConnectedAgents.OthersReply`, one per locale
  * file) and the plugin's `src/connect/others/messages.json` cannot drift (§8.1). The plugin's test is the other side's.
  *
  * The vector is §3.13's table, verbatim; its `source` says the English is the plan's and fr and pt-br are reviewed

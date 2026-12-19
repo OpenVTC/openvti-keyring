@@ -1,6 +1,6 @@
 // The openvtc TUI's side of the interop harness, one function per step a
 // maintainer takes, driven through the real binary (lib/openvtcTui.js). The
-// mirror of e2e/lib/keyringRoles.js on the OpenVTI Keyring side: each step waits for the
+// mirror of e2e/lib/keyringRoles.js on the Keyring side: each step waits for the
 // TUI's own line (cited from TUI_MAP.md), records one JSONL row, and throws with
 // the screen attached.
 //
@@ -411,7 +411,7 @@ export function vettingLogLines(dir, profile, since) {
 
 // ============================================================ applicant
 //
-// The TUI as the person being vetted, paired with an OpenVTI Keyring vetter
+// The TUI as the person being vetted, paired with a Keyring vetter
 // (keyringRoles.vetter). Written from source at ed13d29 (2026-09-25), NOT yet
 // run: every string is cited, and the first run is what verifies them.
 //
@@ -905,7 +905,7 @@ export async function chooseFace(tui, { personaDid, face }) {
  * a link fills it and reads it at once — "Read the ticket link. It goes to …
  * — Enter sends the request." (vetting_actions.rs:1384) — and Enter sends. If
  * the paste hook did not fire, Enter reads the field itself (:1261-1296), so
- * both ways end in the same send. OpenVTI Keyring's link (bifold trust-tasks
+ * both ways end in the same send. Keyring's link (bifold trust-tasks
  * vetting/ticketUri.ts) is the same scheme openvtc decodes
  * (openvtc-core applicant.rs:692), and must name this application's community
  * (:694-696).

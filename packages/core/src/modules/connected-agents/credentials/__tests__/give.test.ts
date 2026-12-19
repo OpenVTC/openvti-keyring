@@ -1,6 +1,6 @@
 /**
  * The give flow (7.23 brief, part K23-c): the checks before anything is sent, the intent first, `act` read before and
- * after, the present, the envelope, the put that never overwrites what OpenVTI Keyring did not write, the local record, and
+ * after, the present, the envelope, the put that never overwrites what Keyring did not write, the local record, and
  * the brief's mapping. Each case has its control.
  *
  * The fake `present` keys its answer on the credential's subject, as the lab measured (K23-0's (t)): a subject that is
@@ -742,7 +742,7 @@ describe('the put never overwrites what OpenVTI Keyring did not write (step 6, r
   it('an item that changes between the read and the write (versionConflict) is keyTaken', async () => {
     const t = setup()
     await giveCredential(t.ports, input())
-    // The re-give reads OpenVTI Keyring's own item; the agent writes the key before the put lands.
+    // The re-give reads Keyring's own item; the agent writes the key before the put lands.
     const get = t.ports.memory.get
     t.ports.memory.get = async (item) => {
       const read = await get(item)

@@ -1,6 +1,6 @@
 # Data rooms: two findings for upstream (November 2026)
 
-For the OpenVTC / VTI maintainers. Both came from testers using rooms from OpenVTI Keyring and from
+For the OpenVTC / VTI maintainers. Both came from testers using rooms from Keyring and from
 the VTA Wallet browser plugin against live communities on 2–3 November 2026. Upstream source
 is cited at fixed commits. "Read from source" means we read the code and did not run it.
 
@@ -65,7 +65,7 @@ So upgrading the agent doesn't help.
   revocation list and delivers it to the hosts. Room credentials carry no `credentialStatus`,
   so the member's VTA never marks one Revoked, and `principals()` still counts two. Revoking
   by `--subject` would withdraw both, since both name the same persona.
-- **Anything in a client.** OpenVTI Keyring has no safe way to choose between them, and shouldn't try.
+- **Anything in a client.** Keyring has no safe way to choose between them, and shouldn't try.
 
 ### The one way out we can see (read from source, not yet run)
 
@@ -104,7 +104,7 @@ Any one of these would fix it. The first looks cleanest to us, but it's your cal
 3. **Give the holder a task for it.** The refusal names the credential ids, and a defined task
    drops one, so a client can offer the member a way out.
 
-On our side, we're changing OpenVTI Keyring to tell the member the room can't be used, instead of
+On our side, we're changing Keyring to tell the member the room can't be used, instead of
 offering a retry that can't work.
 
 ---
@@ -113,7 +113,7 @@ offering a retry that can't work.
 
 ### What happened
 
-OpenVTI Keyring shows a room as a conversation plus a list of notes. Until our 277.8 release it wrote
+Keyring shows a room as a conversation plus a list of notes. Until our 277.8 release it wrote
 each message as a record body holding its own chat envelope:
 
 ```json
@@ -122,11 +122,11 @@ each message as a record body holding its own chat envelope:
 
 On the community's web page and in the browser plugin, those appeared as "(untitled)" or
 "Untitled record", with that JSON as the text. Going the other way, a titled note written on
-the web page showed only on OpenVTI Keyring's Notes screen, while the room's main view said "No posts yet".
+the web page showed only on Keyring's Notes screen, while the room's main view said "No posts yet".
 
 ### What we changed
 
-From 277.8, OpenVTI Keyring writes a message's words as the record's plain `body`, as the schema describes
+From 277.8, Keyring writes a message's words as the record's plain `body`, as the schema describes
 ([`room.schema.json`, `SealedRecordBody`](https://github.com/trustoverip/dtgwg-trust-tasks-tf/blob/355c4169acd183e8c0021943ce820c8c22692d68/specs/rooms/_shared/0.1/room.schema.json#L111-L191):
 "the record's text"), and record keys no longer carry a `note/` prefix, since a sealed room's key
 "MUST be opaque". Read from the plugin's source
@@ -144,12 +144,12 @@ member. So our rule that an untitled record is a message is only our convention.
 2. **Captions on file records.** The plugin never shows a file record's `body`, so a photo's
    caption is invisible there.
 3. **A label for untitled records.** Their first line would read better than "Untitled record".
-4. **Replies, reactions and edits.** Is there a shared shape planned? OpenVTI Keyring has replies and
+4. **Replies, reactions and edits.** Is there a shared shape planned? Keyring has replies and
    reactions in one-to-one chats, and we'd rather adopt a convention than invent one for rooms.
 
 ---
 
 ## Contact
 
-Please reply in the OpenVTI Keyring feedback group, or open an issue on this repository and mention
+Please reply in the Keyring feedback group, or open an issue on this repository and mention
 this file. We can run a change against our test communities as soon as it's on a release.

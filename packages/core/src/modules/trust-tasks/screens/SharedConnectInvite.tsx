@@ -1,7 +1,7 @@
 /**
  * "Show my code": this phone shows a shared-connect code for someone else to
  * scan (relationship over TSP, docs/plans/relationship-over-tsp-plan.md WP9,
- * OpenVTI Keyring as the inviter). Reached from the QR Code Exchange sheet, only while
+ * Keyring as the inviter). Reached from the QR Code Exchange sheet, only while
  * the inviter switch is on (`isSharedConnectInviteEnabled`).
  *
  * The code, its expiry and its teardown belong to `useSharedConnectInvite`; this

@@ -171,3 +171,10 @@ jest.mock('@bifold/react-native-attestation', () => ({
   }),
   deleteHardwareSigningKey: jest.fn().mockResolvedValue(true),
 }))
+
+// Every i18next instance a test makes reads {{appName}} as the app does (src/testing/i18nDefaults.js).
+/* eslint-disable @typescript-eslint/no-var-requires */
+require('./src/testing/i18nDefaults').withAppDefaults([require('i18next')], {
+  appName: require('@keyring/brand').brand.identity.appName,
+})
+/* eslint-enable @typescript-eslint/no-var-requires */

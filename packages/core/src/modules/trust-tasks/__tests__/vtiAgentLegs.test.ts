@@ -562,7 +562,7 @@ describe('directory consent on an application', () => {
 /**
  * A peer is answered the way it wrote (2026-09-24, a maintainer's run): an
  * openvtc vetter opened a vetting session over DIDComm from a persona whose
- * DID document advertises TSPTransport. OpenVTI Keyring sent the card back as TSP
+ * DID document advertises TSPTransport. Keyring sent the card back as TSP
  * frames, five times; the vetter reads DIDComm and never saw it. What a peer
  * advertises decides only a conversation we start.
  */

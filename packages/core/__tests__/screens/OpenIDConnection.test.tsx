@@ -82,7 +82,7 @@ describe('OpenID Connection Screen', () => {
       fireEvent.press(cta)
     })
 
-    // The tab stack, which opens on the first tab: OpenVTI Keyring registers no Home tab.
+    // The tab stack, which opens on the first tab: Keyring registers no Home tab.
     expect(navigation.navigate).toHaveBeenCalledWith(Stacks.TabStack)
     expect(queryByText('FullScreenErrorModal.PrimaryCTA')).toBeNull()
   })

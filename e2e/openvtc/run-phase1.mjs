@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Phase 1 of the openvtc interop harness (docs/plans/openvtc-interop-harness-plan.md):
-// the real openvtc TUI as vetter, an OpenVTI Keyring build as applicant, every step
+// the real openvtc TUI as vetter, a Keyring build as applicant, every step
 // asserted on both sides and at the community.
 //
 //   node e2e/openvtc/run-phase1.mjs --label A|B --expect red|green \
@@ -9,8 +9,8 @@
 //     --fixture-dir ~/vti-stack/openvtc-harness --profile harness-vetter-ed13d29
 //
 // Writes runs/<run-id>/steps.jsonl (both sides' records) and report.json.
-// Expect "red" for an OpenVTI Keyring build without keyring-bifold#116: the statement
-// is signed and sent by openvtc, and OpenVTI Keyring does not accept it. "green" runs
+// Expect "red" for a Keyring build without keyring-bifold#116: the statement
+// is signed and sent by openvtc, and Keyring does not accept it. "green" runs
 // through to a member in the community's own list.
 
 import { execFileSync } from 'node:child_process';
@@ -58,7 +58,7 @@ const { values: a } = parseArgs({
     // Resume an application an earlier attempt left at the ticket step.
     'allow-in-progress': { type: 'boolean', default: false },
     // A red build must fail at this step, not anywhere: the maintainers' report is a
-    // statement signed and sent by openvtc that OpenVTI Keyring does not accept.
+    // statement signed and sent by openvtc that Keyring does not accept.
     'expect-fail-at': { type: 'string', default: 'awaitStatement' },
   },
 });
@@ -90,7 +90,7 @@ const apkSha = createHash('sha256')
   .digest('hex')
   .slice(0, 12);
 // --no-install: the build was installed, onboarded and linked beforehand (the
-// OpenVTI Keyring side's own tooling); the run only checks it is the build named.
+// Keyring side's own tooling); the run only checks it is the build named.
 if (!a['no-install']) {
   if (a.platform === 'ios') throw new Error('iOS runs need --no-install: the simulator is prepared beforehand');
   // Never on a person's own phone with the production id (prodGuard.js).

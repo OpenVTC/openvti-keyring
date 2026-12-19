@@ -8,8 +8,8 @@
  * `AgentChatHeaderTitle` (the robot, the name, "AI agent", "Belongs to {owner}"), as a contact chat's is. Left out, as
  * an agent chat has none of them in P0: photos, the camera, emoji, the "+" actions, reactions and replies.
  *
- * - **The mention reports** (backlog 3 B2 = (a), Part T5): each is OpenVTI Keyring's own line, centred among the messages by its
- *   time, drawn as the contact chat draws a system line (`ChatMessage`, `kind: 'system'`), in OpenVTI Keyring's words
+ * - **The mention reports** (backlog 3 B2 = (a), Part T5): each is Keyring's own line, centred among the messages by its
+ *   time, drawn as the contact chat draws a system line (`ChatMessage`, `kind: 'system'`), in Keyring's words
  *   (`mentionReportLines`). Never a bubble, never on either side, with no sender.
  * - **The suggested notes** (plugin #110, `chat/suggestNote.ts`): each is a card among the messages, right after the
  *   agent's reply it came with, or by its time when no reply came soon after it ({@link chatItems}), with the agent's
@@ -86,7 +86,7 @@ export interface AgentChatViewMessage {
   at: string
   /** Where a message the person sent stands. Absent on a received one, and on one with no delivery recorded. */
   delivery?: AgentChatViewDelivery
-  /** A line OpenVTI Keyring sent itself, not one the person wrote: it never carries the delivery line, nor takes its place. */
+  /** A line Keyring sent itself, not one the person wrote: it never carries the delivery line, nor takes its place. */
   byKeyring?: boolean
 }
 
@@ -136,7 +136,7 @@ export const SUGGESTION_REPLY_WINDOW_MS = 60_000
  * - A suggestion goes right after the agent's next message when that message came within
  *   {@link SUGGESTION_REPLY_WINDOW_MS} of it (the reply of the same turn); several of one turn follow that reply in
  *   their own order. Otherwise, as with no reply at all, it goes by its time.
- * - Everything else by time: at the same instant a message comes before OpenVTI Keyring's own items, so none sits above what
+ * - Everything else by time: at the same instant a message comes before Keyring's own items, so none sits above what
  *   it arrived after, and a report before a suggestion.
  *
  * - A request to read the profile goes by its time, as a report does, and stays once answered (it says what was done).
@@ -477,7 +477,7 @@ const AgentChatView: React.FC<AgentChatViewProps> = ({
     () => chatItems(messages, reports ?? [], suggestions, requestsShown ? readRequests : []),
     [messages, reports, suggestions, requestsShown, readRequests]
   )
-  // The newest message the person sent: the one message that carries the delivery line. A line OpenVTI Keyring sent itself
+  // The newest message the person sent: the one message that carries the delivery line. A line Keyring sent itself
   // is not the person's, so it does not take that place from the message before it.
   const newestMine = useMemo(() => [...messages].reverse().find((m) => m.mine && !m.byKeyring)?.id, [messages])
   // A retry on its way: a second press on the link sends nothing more until it has settled.
@@ -597,7 +597,7 @@ const AgentChatView: React.FC<AgentChatViewProps> = ({
         )
       }
       if (item.kind === 'report') {
-        // OpenVTI Keyring's own line (T5): the contact chat's system line, one for each of its sentences, read as one thing.
+        // Keyring's own line (T5): the contact chat's system line, one for each of its sentences, read as one thing.
         return (
           <View accessible testID={testIdWithKey('AgentChatMentionReport')}>
             {mentionReportLines(item.report, t).map((line) => (
@@ -698,7 +698,7 @@ const AgentChatView: React.FC<AgentChatViewProps> = ({
                 ...RAW,
               })}
             </ThemedText>
-            {/* The way forward, without saying the session is closed, which OpenVTI Keyring cannot tell (run 1, F5). */}
+            {/* The way forward, without saying the session is closed, which Keyring cannot tell (run 1, F5). */}
             <ThemedText style={styles.unreachableNext}>{t('ConnectedAgents.ChatWhereItAnswers')}</ThemedText>
           </View>
         </View>

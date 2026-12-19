@@ -1,7 +1,7 @@
 /**
  * The small icon and accent colour Android shows on a notification. They were
  * the upstream wallet's (a wallet glyph, its blue) until a notification was
- * first shown on a real phone. The icon is OpenVTI Keyring's mark, white on
+ * first shown on a real phone. The icon is Keyring's mark, white on
  * transparent as Android requires, at the five densities; the colour is the
  * brand colour from the theme.
  */
