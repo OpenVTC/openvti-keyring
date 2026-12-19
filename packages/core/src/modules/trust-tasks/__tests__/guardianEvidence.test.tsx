@@ -263,7 +263,7 @@ const pageIdOf = (kind: 'approver' | 'yes' | 'setAside' | 'approving', personId:
     yes: TrustedApproversIds.accepted,
     setAside: TrustedApproversIds.setAsideRow,
     approving: TrustedApproversIds.approvingPerson,
-  }[kind](personId))
+  })[kind](personId)
 /**
  * The page really is that person's (7d, #1078): many rows check that something is ABSENT from it, and a page that
  * found nobody (a wrong kind or id) would pass every one of them for nothing.

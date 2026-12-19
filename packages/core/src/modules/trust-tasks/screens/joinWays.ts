@@ -178,8 +178,8 @@ export function joinCard(
   )
     ? 'private'
     : offer.ways.some((way) => way.unusableBecause === 'vettingExtUnsupported')
-    ? 'other'
-    : undefined
+      ? 'other'
+      : undefined
   // 0.2: no criterion states its admission. Said as today, whatever it lists —
   // unless it runs vetting this version cannot do: then nothing is offered,
   // since the legacy view would start named vetting (IN-264).
@@ -227,12 +227,12 @@ export function joinCard(
   const button: JoinButton = joinsNow
     ? 'join'
     : vettingToDo
-    ? 'start'
-    : suggested
-    ? 'ask'
-    : missing.includes('invitation')
-    ? 'invited'
-    : 'none'
+      ? 'start'
+      : suggested
+        ? 'ask'
+        : missing.includes('invitation')
+          ? 'invited'
+          : 'none'
 
   return {
     mode: 'ways',

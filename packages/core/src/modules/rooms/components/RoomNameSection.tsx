@@ -75,7 +75,7 @@ export const RoomNameSection: React.FC<RoomNameSectionProps> = ({ write, profile
         () => undefined
       )
     }
-    setStep({ kind: 'edit', draft: ROOM_NAME_EDITOR_STARTS_EMPTY ? '' : profileName ?? '' })
+    setStep({ kind: 'edit', draft: ROOM_NAME_EDITOR_STARTS_EMPTY ? '' : (profileName ?? '') })
   }
   const send = async (name: string) => {
     setSending(true)

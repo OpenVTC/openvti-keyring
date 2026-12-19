@@ -35,7 +35,10 @@ export interface TicketUri {
 }
 
 export class TicketUriError extends Error {
-  constructor(readonly kind: 'malformed' | 'unsupportedVersion', message: string) {
+  constructor(
+    readonly kind: 'malformed' | 'unsupportedVersion',
+    message: string
+  ) {
     super(message)
     this.name = 'TicketUriError'
   }

@@ -698,7 +698,7 @@ describe('RoomPart with the real hooks: the own row opens the own variant, and "
     expect(setAnswersOthers.mock.calls).toEqual([[record.id, true]])
     expect(tree.queryByTestId(id('AnswersOnConfirm'))).toBeNull()
     // The next change clears the line as it starts; turning off asks nothing first.
-    setAnswersOthers.mockImplementation(async () => ({ ok: true } as never))
+    setAnswersOthers.mockImplementation(async () => ({ ok: true }) as never)
     fireEvent(tree.getByTestId(id('AnswersOthersSwitch')), 'valueChange', false)
     await waitFor(() => expect(tree.queryByTestId(id('AnswersOthersNotSaved'))).toBeNull())
     expect(setAnswersOthers.mock.calls[1]).toEqual([record.id, false])

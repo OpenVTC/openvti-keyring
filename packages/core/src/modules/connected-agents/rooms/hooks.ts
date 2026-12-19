@@ -235,7 +235,7 @@ export async function roomAgentsFor(
     services
       .memoryNames()
       .then(displayMemoryNames)
-      .catch(() => ({} as Record<string, string>)),
+      .catch(() => ({}) as Record<string, string>),
     services.personas().catch(() => [] as { did: string; name: string }[]),
     room.communityDid
       ? rooms.communitySetting(room.communityDid, room.roomId).catch(() => 'notStated' as const)
@@ -402,9 +402,9 @@ export function useRoomAgents(
   const first: RoomAgentsRead = kept
     ? { agents: kept, status: 'loaded' }
     : held && agentsNeverIn(held)
-    ? // Known from the room held: nothing to wait for, and nothing to draw.
-      { agents: NO_ROOM_AGENTS, status: 'loaded' }
-    : { agents: NO_ROOM_AGENTS, status: 'loading' }
+      ? // Known from the room held: nothing to wait for, and nothing to draw.
+        { agents: NO_ROOM_AGENTS, status: 'loaded' }
+      : { agents: NO_ROOM_AGENTS, status: 'loading' }
   const { value, loading, refresh } = useLoaded(load, first)
   shown.current = value.status
   useReloadOnRoomAgentsChanged(refresh)

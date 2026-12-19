@@ -69,10 +69,10 @@ export const DeviceRow: React.FC<{
   const seenText = !seen
     ? undefined
     : seen.key === 'Devices.SeenOn'
-    ? t(seen.key, {
-        date: absoluteDate(seen.date, appDateWords()),
-      })
-    : t(seen.key, 'count' in seen ? { count: seen.count } : undefined)
+      ? t(seen.key, {
+          date: absoluteDate(seen.date, appDateWords()),
+        })
+      : t(seen.key, 'count' in seen ? { count: seen.count } : undefined)
   const platformKey = platformKeyOf(device.platform)
   const about = [
     device.thisPhone ? t('Devices.ThisPhone') : undefined,

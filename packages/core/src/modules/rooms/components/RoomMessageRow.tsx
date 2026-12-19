@@ -80,29 +80,29 @@ const RoomMessageRow: React.FC<RoomMessageRowProps> = ({ row, onOpen }) => {
         row.notJoined
           ? 'Rooms.NotJoinedYet'
           : cannotRead
-          ? ROW_CANNOT_READ_KEY[cannotRead]
-          : row.reading
-          ? 'Rooms.Reading'
-          : 'Rooms.RowNoPosts'
+            ? ROW_CANNOT_READ_KEY[cannotRead]
+            : row.reading
+              ? 'Rooms.Reading'
+              : 'Rooms.RowNoPosts'
       ) as string)
     : post.kind === 'note'
-    ? (t('Rooms.RowNote', { title: post.text, ...asWritten }) as string)
-    : post.kind === 'file'
-    ? (t('Rooms.RowFile', { name: post.text, ...asWritten }) as string)
-    : post.text || (t('Rooms.RowPost') as string)
+      ? (t('Rooms.RowNote', { title: post.text, ...asWritten }) as string)
+      : post.kind === 'file'
+        ? (t('Rooms.RowFile', { name: post.text, ...asWritten }) as string)
+        : post.text || (t('Rooms.RowPost') as string)
   const line = !post
     ? what
     : post.mine
-    ? (t('MessagesList.You', { text: what, ...asWritten }) as string)
-    : post.by
-    ? (t('Rooms.RowBy', {
-        who:
-          ownAgentNames.get(post.by.did) ??
-          memberText(t, post.by, petnames.get(post.by.did), directoryNames.get(post.by.did)),
-        text: what,
-        ...asWritten,
-      }) as string)
-    : what
+      ? (t('MessagesList.You', { text: what, ...asWritten }) as string)
+      : post.by
+        ? (t('Rooms.RowBy', {
+            who:
+              ownAgentNames.get(post.by.did) ??
+              memberText(t, post.by, petnames.get(post.by.did), directoryNames.get(post.by.did)),
+            text: what,
+            ...asWritten,
+          }) as string)
+        : what
   const when = row.lastActivityAt ? rowTime(row.lastActivityAt, words, use24h) : ''
   const unread = row.unread > 0
 

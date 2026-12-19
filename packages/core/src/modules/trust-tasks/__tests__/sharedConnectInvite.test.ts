@@ -314,7 +314,7 @@ describe('the choke point: every refusal is silent', () => {
   // are cleared between the two, so "nothing sent" is about the act alone.
   type Case = [
     string,
-    { setup?: (r: ReturnType<typeof rig>) => Promise<unknown>; act: (r: ReturnType<typeof rig>) => Promise<void> }
+    { setup?: (r: ReturnType<typeof rig>) => Promise<unknown>; act: (r: ReturnType<typeof rig>) => Promise<void> },
   ]
   const related = (r: ReturnType<typeof rig>) => r.invite(scanner(1))
   test.each<Case>([
@@ -760,9 +760,9 @@ describe('making a code', () => {
     sendTspFrame: jest.fn(),
   })
   const baseDeps = (r = relay()) => ({
-    resolveMediator: jest.fn(async () => ({ did: 'did:webvh:relay', wsEndpoint: 'wss://relay' } as never)),
+    resolveMediator: jest.fn(async () => ({ did: 'did:webvh:relay', wsEndpoint: 'wss://relay' }) as never),
     createDid: jest.fn(async () => ME),
-    tspIdentity: jest.fn(async () => ({} as never)),
+    tspIdentity: jest.fn(async () => ({}) as never),
     openRelay: jest.fn(async () => r),
     persist: jest.fn(
       async (_a: unknown, rec: InviteRecord) => void mockKeyed.set(rec.enactment, JSON.parse(JSON.stringify(rec)))
@@ -838,9 +838,9 @@ describe('the switch governs the function, not only the button', () => {
     sendTspFrame: jest.fn(),
   })
   const deps = (r = relay()) => ({
-    resolveMediator: jest.fn(async () => ({ did: 'did:webvh:relay', wsEndpoint: 'wss://relay' } as never)),
+    resolveMediator: jest.fn(async () => ({ did: 'did:webvh:relay', wsEndpoint: 'wss://relay' }) as never),
     createDid: jest.fn(async () => ME),
-    tspIdentity: jest.fn(async () => ({} as never)),
+    tspIdentity: jest.fn(async () => ({}) as never),
     openRelay: jest.fn(async () => r),
     persist: jest.fn(async () => undefined),
   })

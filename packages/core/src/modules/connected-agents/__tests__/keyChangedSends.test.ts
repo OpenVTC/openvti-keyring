@@ -207,7 +207,7 @@ const PATHS: [
   send: (t: T) => Promise<unknown>,
   record: Partial<AgentConnection>,
   markedBefore: Record<string, unknown>,
-  markedWhileSigningIn: Record<string, unknown>
+  markedWhileSigningIn: Record<string, unknown>,
 ][] = [
   ["the owner's chat message", (t) => t.service.send(t.id, 'hello'), {}, { result: 'notSent' }, { result: 'notSent' }],
   [

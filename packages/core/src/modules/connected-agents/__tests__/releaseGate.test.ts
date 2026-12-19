@@ -219,8 +219,8 @@ export function callArguments(path: string, text: string, name: string): string[
       const called = ts.isIdentifier(callee)
         ? callee.text
         : ts.isPropertyAccessExpression(callee)
-        ? callee.name.text
-        : ''
+          ? callee.name.text
+          : ''
       if (called === name) found.push(node.arguments[0]?.getText(source) ?? '')
     }
     ts.forEachChild(node, visit)
@@ -379,8 +379,8 @@ function sources(root: string): SourceFile[] {
           ? []
           : walk(join(dir, e.name))
         : /\.tsx?$/.test(e.name)
-        ? [join(dir, e.name)]
-        : []
+          ? [join(dir, e.name)]
+          : []
     )
   return walk(root).map((path) => ({ path, text: readFileSync(path, 'utf8') }))
 }
@@ -676,7 +676,7 @@ export function everyBuildGate(files: SourceFile[]): string[] {
   }
   for (const { file, state, setter } of SWITCHES) {
     const f = raw.find((x) => x.path.endsWith(file))
-    const code = f ? live.get(f.path) ?? '' : ''
+    const code = f ? (live.get(f.path) ?? '') : ''
     if (!new RegExp(`let ${state} = false\\b`).test(code)) problems.push(`${state} does not start as false`)
     if (!BARE_SETTER(setter, state).test(code)) problems.push(`${setter} is not the bare assignment`)
   }
@@ -1835,10 +1835,10 @@ export function credentialAclSends(files: SourceFile[], map: ModuleMap = NO_MODU
         target === LOST
           ? LOST
           : use.kind === 'named'
-          ? fromVtaLayer(target, use.name)
-            ? 'the VTA layer'
-            : writes(target, use.name)
-          : wholeModule(target, seen)
+            ? fromVtaLayer(target, use.name)
+              ? 'the VTA layer'
+              : writes(target, use.name)
+            : wholeModule(target, seen)
       if (found === 'writes') return 'a writer'
       if (found === LOST) lost = true
       else if (found) return found
@@ -1897,14 +1897,14 @@ export function credentialAclSends(files: SourceFile[], map: ModuleMap = NO_MODU
         use.kind === 'namespace'
           ? `${use.verb} ${use.spec}${via}${via && ','} as a namespace (${use.local})`
           : use.verb === 're-exports'
-          ? `re-exports all of ${use.spec}${via}`
-          : `imports ${use.spec}${via}${via && ','} for its side effects`
+            ? `re-exports all of ${use.spec}${via}`
+            : `imports ${use.spec}${via}${via && ','} for its side effects`
       const what =
         found === 'the VTA layer'
           ? 'which reaches the VTA layer'
           : found === 'a writer'
-          ? 'which holds an acl/ writer'
-          : reaching(found)
+            ? 'which holds an acl/ writer'
+            : reaching(found)
       problem(`${how}, ${what}`)
     }
   }

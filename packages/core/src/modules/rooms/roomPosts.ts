@@ -166,7 +166,7 @@ export function postOf(note: Note | NoteSummary, actingAs?: Identity, now: numbe
     retracted,
     pinned: note.pinned,
     unread: !read && !retracted,
-    files: retracted ? [] : note.files ?? [],
+    files: retracted ? [] : (note.files ?? []),
     // A listing's kind is kept only for a name record (`NoteSummary.kind`), so nothing else moves before it is read.
     ...(note.kind && (read || note.kind === MEMBER_PROFILE_KIND) ? { kind: note.kind } : {}),
     ...(read && note.inReplyTo ? { inReplyTo: note.inReplyTo } : {}),

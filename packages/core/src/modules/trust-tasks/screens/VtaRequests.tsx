@@ -117,10 +117,10 @@ const markOf = (kept: KeptReader | undefined, ownAgent: boolean): { icon: string
   ownAgent
     ? { icon: AGENT_ICON, testId: 'MemoryAccessRequestMarkAgent', words: 'Rooms.AgentBadge' }
     : !kept
-    ? { icon: 'account-eye', testId: 'MemoryAccessRequestMark' }
-    : kept.kind === 'site'
-    ? { icon: SITE_ICON, testId: 'MemoryAccessRequestMarkSite', words: 'SignIn.Website' }
-    : { icon: AGENT_ICON, testId: 'MemoryAccessRequestMarkAgent', words: 'Rooms.AgentBadge' }
+      ? { icon: 'account-eye', testId: 'MemoryAccessRequestMark' }
+      : kept.kind === 'site'
+        ? { icon: SITE_ICON, testId: 'MemoryAccessRequestMarkSite', words: 'SignIn.Website' }
+        : { icon: AGENT_ICON, testId: 'MemoryAccessRequestMarkAgent', words: 'Rooms.AgentBadge' }
 
 /**
  * A memory-access request in Requests, as a reader's card (the card a reader has on Your profile): a mark, a title, a
@@ -158,7 +158,7 @@ export const MemoryAccessRequestCard: React.FC<{
   const mark = markOf(kept, ownAgent !== undefined)
   const title = ownAgent
     ? t('Requests.OwnAgentAsksToReadProfile', { name: ownAgent, interpolation: { escapeValue: false } })
-    : name ?? requestLine(approval, { managerDid: state.managerDid, knownDevices: state.knownDevices }, t)
+    : (name ?? requestLine(approval, { managerDid: state.managerDid, knownDevices: state.knownDevices }, t))
   const what = name ? t('Requests.NamedAsksToReadProfile') : undefined
   const unchecked = name ? t('ConnectedAgents.ReaderNameUnchecked') : undefined
   const chip = shows === 'waiting' ? undefined : shows === 'expired' ? STATE_CHIP.expired : STATE_CHIP[approval.status]

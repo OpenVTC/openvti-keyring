@@ -318,7 +318,7 @@ const focusAgain = (nav: Nav) =>
   })
 // A screen's navigation and route, as far as the containers use them.
 const screenProps = (nav: Nav, params?: object) =>
-  ({ navigation: nav, route: { key: 'r', name: 'r', params } } as unknown as { navigation: never; route: never })
+  ({ navigation: nav, route: { key: 'r', name: 'r', params } }) as unknown as { navigation: never; route: never }
 
 let agentActions: ReturnType<typeof actions>
 

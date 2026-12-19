@@ -374,8 +374,8 @@ export class WitnessTaskSessions {
           policy === 'required'
             ? [{ type: SESSION_TYPE, requiredExt: [LOCALITY_EXT_NAMESPACE] }, SUBMIT_TYPE]
             : policy === 'offered'
-            ? [{ type: SESSION_TYPE, offeredExt: [LOCALITY_EXT_NAMESPACE] }, SUBMIT_TYPE]
-            : [SESSION_TYPE, SUBMIT_TYPE]
+              ? [{ type: SESSION_TYPE, offeredExt: [LOCALITY_EXT_NAMESPACE] }, SUBMIT_TYPE]
+              : [SESSION_TYPE, SUBMIT_TYPE]
         return runtime.respondWith(rawDoc, randomUUID(), { supportedTypes })
       },
     })

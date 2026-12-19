@@ -317,7 +317,7 @@ describe('a task that needs a step-up', () => {
     const made = () => {
       const controller = new VtaAgentController()
       controller.setOwnerChecks({ confirmOwner: async () => ({ ok: true }), deviceCanOwn: async () => true })
-      const app = () => ({ config: { logger: { info: jest.fn(), warn: jest.fn() } } } as never)
+      const app = () => ({ config: { logger: { info: jest.fn(), warn: jest.fn() } } }) as never
       const start = (vta: VtaClient) => {
         jest.spyOn(vta, 'managerDid', 'get').mockReturnValue(PHONE)
         const send = jest.spyOn(vta as unknown as { sendTask: (...a: unknown[]) => Promise<unknown> }, 'sendTask')

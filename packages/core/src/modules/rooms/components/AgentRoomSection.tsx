@@ -176,7 +176,9 @@ const AgentRoomSection: React.FC<AgentRoomSectionProps> = ({
   // drawn there even when no agent is left to add (decided here: the brief draws it under the row, and an attributed
   // room with an agent already in it and none addable would otherwise say nothing about what applies).
   const why =
-    canAdd || tier === 'attributed' ? addOffReason(tier, setting, role) ?? addOnReason(tier, setting, role) : undefined
+    canAdd || tier === 'attributed'
+      ? (addOffReason(tier, setting, role) ?? addOnReason(tier, setting, role))
+      : undefined
 
   return (
     <View testID={testIdWithKey('AgentRoomSection')}>

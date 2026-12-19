@@ -19,7 +19,10 @@ const PRIVATE_ROOM = 'did:webvh:room:private1'
 
 /** A refusal as both legs throw it (`VtiRefusal`): the framework's code, and the task's own in `details`. */
 class FakeRefusal extends Error {
-  public constructor(public readonly code: string, public readonly details?: unknown) {
+  public constructor(
+    public readonly code: string,
+    public readonly details?: unknown
+  ) {
     super(`refused: ${code}`)
     this.name = 'VtiRefusal'
   }

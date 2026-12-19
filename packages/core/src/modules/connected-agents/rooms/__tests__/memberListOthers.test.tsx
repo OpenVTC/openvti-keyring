@@ -47,7 +47,7 @@ const agent = () =>
     genericRecords: memoryGenericRecords(),
     kms: { randomBytes: ({ length }: { length: number }) => new Uint8Array(length).fill(7) },
     dids: { resolveDidDocument: async (d: string) => DidKey.fromDid(d).didDocument },
-  } as unknown as Agent)
+  }) as unknown as Agent
 const session: VtaSession = {
   withAgentSession: async () => {
     throw new Error('no VTA in this test')

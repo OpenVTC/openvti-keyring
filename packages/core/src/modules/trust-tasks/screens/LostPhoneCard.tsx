@@ -54,13 +54,13 @@ export const LostPhoneCard: React.FC<{
   }
 
   const state = done
-    ? note ?? t('AgentKeys.Rotated')
-    : error ??
+    ? (note ?? t('AgentKeys.Rotated'))
+    : (error ??
       (rotation === 'agentTooOld'
         ? t('AgentKeys.RotateTooOld')
         : rotation === 'unknown'
-        ? t('AgentKeys.RotateUnknown')
-        : undefined)
+          ? t('AgentKeys.RotateUnknown')
+          : undefined))
 
   return (
     <View style={styles.card} testID={testIdWithKey('LostPhone')}>
