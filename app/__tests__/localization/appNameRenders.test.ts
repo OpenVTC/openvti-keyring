@@ -61,7 +61,8 @@ describe.each(LANGUAGES)('{{appName}} in %s', (lng) => {
 
 it('CONTROL: an i18next without the pack leaves the placeholder unfilled', async () => {
   const plain = i18next.createInstance()
-  await plain.init({ lng: 'en', resources: localization, interpolation: { escapeValue: false } })
+  // An empty defaultVariables: the test setup gives every instance the app's otherwise.
+  await plain.init({ lng: 'en', resources: localization, interpolation: { escapeValue: false, defaultVariables: {} } })
   const [key] = keysWithAppName((localization as Record<string, { translation: unknown }>).en.translation).find(
     ([, asObject]) => !asObject
   ) as [string, boolean]

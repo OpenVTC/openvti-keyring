@@ -210,7 +210,7 @@ describe("the community's card while one waits", () => {
     )
     // In plain words, never of proofs or status lists' addresses.
     expect(en.Community.CardStatusUnchecked).toBe(
-      "OpenVTI Keyring couldn't check this card's status, so it isn't kept yet. OpenVTI Keyring keeps trying."
+      "{{appName}} couldn't check this card's status, so it isn't kept yet. {{appName}} keeps trying."
     )
     await act(async () => {
       fireEvent.press(tree.getByTestId(testIdWithKey(CardStatusNoticeIds.tryAgain)))

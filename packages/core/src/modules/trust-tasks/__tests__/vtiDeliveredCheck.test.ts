@@ -93,14 +93,14 @@ describe('the words a person reads', () => {
     communityTarget.publishedName(COMMUNITY, 'Keyring Test Community')
     const words = refusedCardWords('proof', COMMUNITY, t)
     expect(words).toBe(
-      "A card from Keyring Test Community didn't check out, so OpenVTI Keyring didn't keep it. Ask the community to send it again."
+      "A card from Keyring Test Community didn't check out, so {{appName}} didn't keep it. Ask the community to send it again."
     )
     expect(words).not.toMatch(/did:|vtc\.example/)
   })
 
   it('names an unnamed community mid-sentence, as its handle is written, never capitalised', () => {
     expect(refusedCardWords('revoked', COMMUNITY, t)).toBe(
-      "A card from keyring-test-vtc was withdrawn, so OpenVTI Keyring didn't keep it."
+      "A card from keyring-test-vtc was withdrawn, so {{appName}} didn't keep it."
     )
   })
 })

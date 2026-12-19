@@ -141,10 +141,10 @@ describe('the line', () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const en = require('../../../localization/en/en.json').ConnectedAgents as Record<string, string>
     expect(en.NeedsScreenLockIos).toBe(
-      "OpenVTI Keyring checks it's you with your phone's lock before an AI agent gets access. Turn on Face ID, Touch ID or a passcode in Settings first."
+      "{{appName}} checks it's you with your phone's lock before an AI agent gets access. Turn on Face ID, Touch ID or a passcode in Settings first."
     )
     expect(en.NeedsScreenLockAndroid).toBe(
-      "OpenVTI Keyring checks it's you with your phone's lock before an AI agent gets access. Turn on a fingerprint, face unlock or a screen lock in Settings first."
+      "{{appName}} checks it's you with your phone's lock before an AI agent gets access. Turn on a fingerprint, face unlock or a screen lock in Settings first."
     )
   })
 })
