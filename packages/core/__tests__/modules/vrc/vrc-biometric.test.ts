@@ -52,6 +52,7 @@ const mockAddEventListener = jest.fn()
 // jestSetup.js maps 'react-native' to the actual module, so a jest.mock() here is
 // overridden. Patch the real AppState instance instead.
 // eslint-disable-next-line import/order
+import { brand } from '@keyring/brand'
 import { AppState } from 'react-native'
 Object.defineProperty(AppState, 'currentState', {
   configurable: true,
@@ -455,7 +456,7 @@ describe('VRC Biometric Confirmation', () => {
       await requestBiometricConfirmationWithUI(mockAgent, counterpartyName, connectionId)
 
       const lines = JSON.stringify(mockAgent.config.logger.info.mock.calls)
-      expect(lines).toContain('OpenVTI Keyring PIN')
+      expect(lines).toContain(`${brand.identity.appName} PIN`)
       expect(lines).not.toContain(counterpartyName)
       expect(lines).not.toContain(connectionId)
     })

@@ -1,3 +1,4 @@
+import { brand } from '@keyring/brand'
 import * as Sharing from 'expo-sharing'
 import { Platform, Share } from 'react-native'
 import { writeFile } from 'react-native-fs'
@@ -81,7 +82,7 @@ describe('problem report', () => {
       env,
       ['l1', 'l2', 'l3']
     )
-    expect(report).toContain('OpenVTI Keyring problem report ABC-123')
+    expect(report).toContain(`${brand.identity.appName} problem report ABC-123`)
     expect(report).toContain('OpenVTI Keyring 0.2.0 (205) · iOS 26.3 · iPhone 16')
     expect(report).toContain('Error chain:\n  Error: outer\n  <- TypeError: inner')
     expect(report).toContain('Recent log (3 of 3 lines, oldest first):\nl1\nl2\nl3')

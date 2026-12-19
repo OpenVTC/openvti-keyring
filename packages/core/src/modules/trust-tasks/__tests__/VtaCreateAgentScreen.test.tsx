@@ -4,6 +4,7 @@
  * backup phone. What the person sees at each step, and the words when a step
  * does not happen.
  */
+import { brand } from '@keyring/brand'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { TFunction } from 'i18next'
@@ -29,6 +30,9 @@ import { AgentAlreadyOnPhone, vtaAgent } from '../module/vtaAgent'
 import { DeviceActionRefused, DeviceCannotOwn } from '../module/vtaOwner'
 import VtaCreateAgent, { GRANT_POLL_EVERY_MS, GRANT_POLL_WINDOW_MS, readyNameOf } from '../screens/VtaCreateAgent'
 import Config from 'react-native-config'
+
+/** The text as a regular expression's literal part. */
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 jest.mock('@bifold/credo-tsp-adapter', () => ({}))
 jest.mock('react-native-config', () => ({ __esModule: true, default: {} }))
@@ -338,13 +342,15 @@ describe('the owner code is handed out only after Face ID', () => {
     const copy = jest.spyOn(Clipboard, 'setString')
     const tree = show()
     expect(tree.getByTestId(id('AgentCreateSuggestedLabelValue'))).toHaveTextContent(
-      /^OpenVTI Keyring — Devices\.DefaultName/
+      new RegExp(`^${escapeRegExp(brand.identity.appName)} — Devices\\.DefaultName`)
     )
     expect(tree.getByTestId(id('AgentCreateSuggestedLabelHint'))).toHaveTextContent('VtaLink.SuggestedLabelHint')
     await act(async () => {
       fireEvent.press(tree.getByTestId(id('AgentCreateSuggestedLabelCopy')))
     })
-    expect(copy).toHaveBeenLastCalledWith(expect.stringMatching(/^OpenVTI Keyring — Devices\.DefaultName/))
+    expect(copy).toHaveBeenLastCalledWith(
+      expect.stringMatching(new RegExp(`^${escapeRegExp(brand.identity.appName)} — Devices\\.DefaultName`))
+    )
     expect(confirmOwner).not.toHaveBeenCalled()
     copy.mockRestore()
   })

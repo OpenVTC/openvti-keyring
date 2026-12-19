@@ -7,6 +7,7 @@
  * Mutation (recorded in the PR): with the removal intent's `put` dropped from `reconcileGivenCredentials`, "a crash
  * after the marker and before the message" goes red (the agent is never told).
  */
+import { brand } from '@keyring/brand'
 import { AGENT_CARD_QUERIES } from '../../../trust-tasks/module/vtiCardVault'
 import { agentRecord, FIXTURE_NOW } from '../../testing/fixtures'
 import type { AgentConnection } from '../../types'
@@ -214,7 +215,7 @@ describe('a revoked credential (ruling 4: the marker; ruling 5: the line)', () =
 
   it('the line is the words of §6, naming the credential and the memory', () => {
     expect(REVOKED_LINE).toBe(
-      'OpenVTI Keyring: "Member" was revoked, so it has been removed from the memory "Education". Stop using what it said.'
+      `${brand.identity.appName}: "Member" was revoked, so it has been removed from the memory "Education". Stop using what it said.`
     )
     // control: an expired credential has its own (PROPOSED) line.
     expect(removedLineText('Member', 'Education', 'expired')).toContain('has expired')

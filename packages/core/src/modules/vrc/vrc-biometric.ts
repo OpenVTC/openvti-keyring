@@ -15,6 +15,7 @@
  * 5. Send DIDComm notification to counterparty if cancelled/failed
  */
 
+import { brand } from '@keyring/brand'
 import { Agent } from '@credo-ts/core'
 import i18next from 'i18next'
 import { AppState, AppStateStatus } from 'react-native'
@@ -195,9 +196,9 @@ export async function requestBiometricConfirmationWithUI(
     }
     const authMode = !biometricsOnPhone ? 'keyringPinNoBiometrics' : useBiometry === false ? 'keyringPin' : 'biometric'
     if (authMode === 'keyringPin')
-      logger.info(`${LOG_PREFIX} confirm with the OpenVTI Keyring PIN: Biometric Unlock is off`)
+      logger.info(`${LOG_PREFIX} confirm with the ${brand.identity.appName} PIN: Biometric Unlock is off`)
     if (authMode === 'keyringPinNoBiometrics') {
-      logger.info(`${LOG_PREFIX} confirm with the OpenVTI Keyring PIN: no biometrics set up on the phone`)
+      logger.info(`${LOG_PREFIX} confirm with the ${brand.identity.appName} PIN: no biometrics set up on the phone`)
     }
 
     const response: BiometricConfirmationResponse = await requestBiometricConfirmationUI(
@@ -242,7 +243,9 @@ export async function requestOwnerConfirmationWithUI(
   try {
     const phoneCanAsk = await deviceCanOwn()
     if (!phoneCanAsk)
-      logger.info(`${LOG_PREFIX} confirm with the OpenVTI Keyring PIN: the phone cannot ask for its lock here`)
+      logger.info(
+        `${LOG_PREFIX} confirm with the ${brand.identity.appName} PIN: the phone cannot ask for its lock here`
+      )
     const response: BiometricConfirmationResponse = await requestBiometricConfirmationUI(
       counterpartyName,
       connectionId,

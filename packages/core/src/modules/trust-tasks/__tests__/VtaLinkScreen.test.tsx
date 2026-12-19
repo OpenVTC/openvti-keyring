@@ -4,6 +4,7 @@
  * stack to the offer instead of pushing on top of it, so a return to the tab
  * does not bring "Linked ✓" back.
  */
+import { brand } from '@keyring/brand'
 import { useNavigation } from '@react-navigation/native'
 import { act, fireEvent, render } from '@testing-library/react-native'
 import React from 'react'
@@ -24,6 +25,9 @@ import { openScanner } from '../screens/openScanner'
 import VtaLink, { PHONE_GRANT_POLL_EVERY_MS, PHONE_GRANT_POLL_WINDOW_MS } from '../screens/VtaLink'
 import Config from 'react-native-config'
 import { shareableKey } from '../screens/shareableKey'
+
+/** The text as a regular expression's literal part. */
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 jest.mock('@bifold/credo-tsp-adapter', () => ({}))
 jest.mock('react-native-config', () => ({ __esModule: true, default: {} }))
@@ -430,7 +434,7 @@ describe('giving the code to an admin', () => {
     expect(tree.getByTestId(testIdWithKey('VtaLinkGiveKeyHow'))).toHaveTextContent(/VtaLink\.GiveKeyHow/)
     // IN-200: the name for whoever adds the code, the one the name field later starts with.
     expect(tree.getByTestId(testIdWithKey('VtaLinkSuggestedLabelValue'))).toHaveTextContent(
-      /^OpenVTI Keyring — Devices\.DefaultName/
+      new RegExp(`^${escapeRegExp(brand.identity.appName)} — Devices\\.DefaultName`)
     )
     expect(tree.getByTestId(testIdWithKey('VtaLinkSuggestedLabelCopy'))).toBeTruthy()
     // …while the code itself stays out of sight until asked for.

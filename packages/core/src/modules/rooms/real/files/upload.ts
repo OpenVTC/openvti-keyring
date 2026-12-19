@@ -18,6 +18,7 @@
  * room documents to its anonymous limit (a burst of 10, then one every 5 s), so a `429` waits as long as the host
  * says and sends the chunk again in a new document.
  */
+import { brand } from '@keyring/brand'
 import { digestBytesEqual, wireTimestamp } from '@bifold/trust-tasks'
 import { TypedArrayEncoder } from '@credo-ts/core'
 
@@ -231,7 +232,7 @@ export async function uploadFile(
     if (begun.mode !== 'proxied')
       throw new UploadRefusal(
         'directNotBuilt',
-        `the host offered a ${begun.mode} transfer, which OpenVTI Keyring does not do`
+        `the host offered a ${begun.mode} transfer, which ${brand.identity.appName} does not do`
       )
     // 5: the chunks the host already holds count as sent.
     const missing = new Set(begun.missing)

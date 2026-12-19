@@ -3,6 +3,7 @@
  * SAIDs). The rows K01–K21 of ref-21's k0ladder.mjs, on this package's own CESR reader. Each refusal has a control that
  * differs from it in the one thing it refuses.
  */
+import { brand } from '@keyring/brand'
 import { readFileSync, readdirSync } from 'fs'
 import { join } from 'path'
 
@@ -33,6 +34,9 @@ import { INDEXED_SIGS } from '../cesr/codes'
 import { b64Encode } from '../cesr/qb64'
 import { readKelStream } from '../cesr/reader'
 import { DUMMY, digest, replayKel, type Replay } from '../guardian/kel'
+
+/** The text as a regular expression's literal part. */
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 const FX = join(__dirname, 'fixtures', 'k0-utah-v2')
 const files = readdirSync(FX)
@@ -512,7 +516,9 @@ describe('the entry points, behind the state-verified approvers switch', () => {
       return r.ok ? 'valid' : `${r.reason}: ${r.detail}`
     }
     expect(detailOf((k) => k.replace('-KAW', '-LAW'))).toMatch(
-      /^unsupportedCesr: OpenVTI Keyring can't verify this \(unsupported: at \d+: count code -L\)$/
+      new RegExp(
+        `^unsupportedCesr: ${escapeRegExp(brand.identity.appName)} can't verify this \\(unsupported: at \\d+: count code -L\\)$`
+      )
     )
     expect(detailOf((k) => k.slice(0, 40))).toMatch(
       /^malformedCesr: this can't be read \(at 0: body of \d+ bytes runs past the stream\)$/
@@ -830,7 +836,7 @@ describe('the entry points, behind the state-verified approvers switch', () => {
       expect(h.map((v) => v.split(':')[0])).toEqual(['unsupportedCesr', 'unsupportedCesr'])
       for (const v of h)
         expect(v).toBe(
-          "unsupportedCesr: OpenVTI Keyring can't verify this (unsupported: digest code H in a credential or TEL SAID)"
+          `unsupportedCesr: ${brand.identity.appName} can't verify this (unsupported: digest code H in a credential or TEL SAID)`
         )
     }
   )
@@ -951,7 +957,9 @@ describe('the entry points, behind the state-verified approvers switch', () => {
       const refused = run(madeKel(feature as Parameters<typeof madeKel>[0]))
       expect(refused.map(verdict)).toEqual(['unsupportedCesr', 'unsupportedCesr'])
       for (const r of refused) {
-        expect((r as { detail: string }).detail).toMatch(/^OpenVTI Keyring can't verify this \(unsupported: sn 0 /)
+        expect((r as { detail: string }).detail).toMatch(
+          new RegExp(`^${escapeRegExp(brand.identity.appName)} can't verify this \\(unsupported: sn 0 `)
+        )
         expect((r as { detail: string }).detail).toMatch(detail)
       }
     }

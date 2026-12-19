@@ -9,6 +9,7 @@
  *
  * @module sedi/guardian
  */
+import { brand } from '@keyring/brand'
 import { isStateVerifiedApproversEnabled } from '../../trust-tasks/module/stateVerifiedApproversFlag'
 
 import {
@@ -68,7 +69,7 @@ export type MaterialRefusal =
 type Built = { ok: true; ctx: ChainContext } | MaterialRefusal
 
 // The wording of these details matters: they are refusals, and must never read as "the material was fine".
-const cannotVerify = (what: string) => `OpenVTI Keyring can't verify this (unsupported: ${what})`
+const cannotVerify = (what: string) => `${brand.identity.appName} can't verify this (unsupported: ${what})`
 const cannotRead = (what: string) => `this can't be read (${what})`
 
 /** Raised only by `guarded` below, and caught only by decide(): a SAID in a credential or a TEL event under a digest

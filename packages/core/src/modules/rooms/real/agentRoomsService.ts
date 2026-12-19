@@ -22,6 +22,7 @@
  *
  * Files and agent access are later phases and report `clientNotBuilt`.
  */
+import { brand } from '@keyring/brand'
 import { TypedArrayEncoder } from '@credo-ts/core'
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js'
@@ -2762,7 +2763,7 @@ export class AgentRoomsService implements RoomsService {
   // Later phases. Each reports its status, so a screen never reaches these while they are not built.
   private notYet(operation: RoomsOperation): Promise<never> {
     return this.require(operation).then(() => {
-      throw new RoomsUnavailable(operation, 'clientNotBuilt', 'not built in this version of OpenVTI Keyring')
+      throw new RoomsUnavailable(operation, 'clientNotBuilt', `not built in this version of ${brand.identity.appName}`)
     })
   }
 

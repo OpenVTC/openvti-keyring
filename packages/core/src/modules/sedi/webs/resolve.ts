@@ -12,6 +12,7 @@
  *
  * @module sedi/webs/resolve
  */
+import { brand } from '@keyring/brand'
 import { isStateVerifiedApproversEnabled } from '../../trust-tasks/module/stateVerifiedApproversFlag'
 import { readKelStream } from '../cesr/reader'
 import { digest, replayKel, type HistoryEntry, type KeyState } from '../guardian/kel'
@@ -162,14 +163,14 @@ export async function resolveWebs(
   if (witnessed)
     return refuse(
       'witnessesUnsupported',
-      `keri.cesr declares witnesses at sn ${witnessed.body.sn}; OpenVTI Keyring does not read witness receipts yet`
+      `keri.cesr declares witnesses at sn ${witnessed.body.sn}; ${brand.identity.appName} does not read witness receipts yet`
     )
 
   const replay = replayKel(digest, kel.bytes)
   if (!replay.ok) {
     if (replay.cesr) return refuse(replay.cesr, `keri.cesr: ${replay.reason}`)
     if (replay.limit)
-      return refuse('unsupportedCesr', `keri.cesr: OpenVTI Keyring can't verify this (${replay.reason})`)
+      return refuse('unsupportedCesr', `keri.cesr: ${brand.identity.appName} can't verify this (${replay.reason})`)
     return refuse('kelNotReplaying', `keri.cesr does not replay: ${replay.reason}`)
   }
   if (replay.state.pre !== id.aid)

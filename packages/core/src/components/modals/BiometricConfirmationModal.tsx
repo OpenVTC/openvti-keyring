@@ -4,6 +4,7 @@
  * Bottom sheet modal for VRC biometric confirmation.
  */
 
+import { brand } from '@keyring/brand'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -214,7 +215,7 @@ const BiometricConfirmationModal: React.FC = () => {
   // it, a PIN could not be told right from wrong, so the sheet says so instead.
   const openPin = useCallback(() => {
     if (!walletSecret) {
-      logger.info(`${LOG_PREFIX} confirm: the OpenVTI Keyring PIN cannot be checked here`)
+      logger.info(`${LOG_PREFIX} confirm: the ${brand.identity.appName} PIN cannot be checked here`)
       setPinUnavailable(true)
       return
     }
@@ -226,7 +227,7 @@ const BiometricConfirmationModal: React.FC = () => {
       // PINVerify reports false when its wrong-PIN notice is closed: the entry stays open.
       if (verified !== true) return
       setPinOpen(false)
-      logger.info(`${LOG_PREFIX} confirm: confirmed with the OpenVTI Keyring PIN`)
+      logger.info(`${LOG_PREFIX} confirm: confirmed with the ${brand.identity.appName} PIN`)
       onConfirm()
     },
     [logger, onConfirm]
@@ -264,7 +265,7 @@ const BiometricConfirmationModal: React.FC = () => {
         // The keychain answers "nothing here" only when the biometric copy of the
         // key is gone (it rejects on a cancel or a failed scan): no prompt was
         // shown, so closing would look like nothing happened. Offer the PIN.
-        logger.info(`${LOG_PREFIX} confirm: the biometric key is not there, offering the OpenVTI Keyring PIN`)
+        logger.info(`${LOG_PREFIX} confirm: the biometric key is not there, offering the ${brand.identity.appName} PIN`)
         setPinAfterMissingKey(true)
       } else {
         logger.info(`${LOG_PREFIX} confirm: the biometric key is not there and the PIN cannot be checked`)

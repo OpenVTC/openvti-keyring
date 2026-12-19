@@ -4,6 +4,7 @@
  * the tester send it by email or through the share sheet. Nothing is sent
  * anywhere unless the tester chooses to.
  */
+import { brand } from '@keyring/brand'
 import * as Sharing from 'expo-sharing'
 import { Alert, Linking, Platform, Share } from 'react-native'
 import Config from 'react-native-config'
@@ -80,7 +81,7 @@ export const buildProblemReport = (
   const chain = errorChain(input.error)
   const shownLines = maxLogLines !== undefined ? logLines.slice(-maxLogLines) : logLines
   const sections = [
-    `OpenVTI Keyring problem report ${input.referenceCode}`,
+    `${brand.identity.appName} problem report ${input.referenceCode}`,
     `${env.app} ${env.version} (${env.build})${env.update ? ` · update ${env.update}` : ''} · ${env.system} · ${
       env.device
     } · ${env.time}`,
@@ -97,7 +98,7 @@ export const buildProblemReport = (
 }
 
 const reportSubject = (input: ProblemReportInput, env: ReportEnvironment) =>
-  `OpenVTI Keyring problem ${input.referenceCode} — ${env.version} (${env.build})`
+  `${brand.identity.appName} problem ${input.referenceCode} — ${env.version} (${env.build})`
 
 const emailReport = async (to: string, input: ProblemReportInput, env: ReportEnvironment) => {
   const body = buildProblemReport(input, env, getRecentLogLines(), EMAIL_LOG_LINES)
