@@ -760,6 +760,17 @@ describe('a wallet store whose first making was cut short', () => {
     expect(setUnfinishedStoreAside).not.toHaveBeenCalled()
   })
 
+  it('before the saved settings are read, it is a problem to show and nothing is moved; CONTROL: read, it is set aside', async () => {
+    await unfinished()
+    mockPhone.state.stateLoaded = false
+    const app = launch()
+    expect(await app.pin()).toBe('unavailable')
+    expect(setUnfinishedStoreAside).not.toHaveBeenCalled()
+    app.settings(() => (mockPhone.state.stateLoaded = true))
+    expect(await app.pin()).toBe('opened')
+    expect(setUnfinishedStoreAside).toHaveBeenCalledTimes(1)
+  })
+
   it('with no key kept to check the PIN against, it is a problem to show, and nothing is moved', async () => {
     await unfinished()
     mockPhone.keychain.delete(KEY)

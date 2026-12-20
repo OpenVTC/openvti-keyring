@@ -187,10 +187,11 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
               }
             }
             // A store whose first making was cut short (the app stopped while the agent first started): its file is
-            // there with no tables, and it can never be opened. Only while the setup has not finished, so nothing has
-            // been written to it, and only for the PIN the kept key matches: it is moved aside, and the next start
-            // makes the store again, as for one not made yet.
-            if (!store.onboarding.didCompleteOnboarding && isUnfinishedStore(openError)) {
+            // there with no tables, and it can never be opened. Only while no wallet is known to have been made (the
+            // same guard as above, so not before the saved settings are read either), so nothing has been written to
+            // it, and only for the PIN the kept key matches: it is moved aside, and the next start makes the store
+            // again, as for one not made yet.
+            if (noWalletMadeYet && isUnfinishedStore(openError)) {
               const storedKey = await loadWalletKey()
               if (storedKey) {
                 if (storedKey.key !== hash) return false
