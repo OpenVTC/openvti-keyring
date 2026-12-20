@@ -89,7 +89,8 @@ export const IOS_UDID2 = process.env.IOS_UDID2 || "";
 // (two phones can't share one udid).
 export const ANDROID_UDID2 = process.env.ANDROID_UDID2 || "";
 // Apple team used to sign WebDriverAgent onto the physical iPhone.
-export const IOS_TEAM_ID = process.env.IOS_TEAM_ID || "947XHQ9DVC";
+// The Apple team a device run signs the app's WebDriverAgent with: the developer's own. No default.
+export const IOS_TEAM_ID = process.env.IOS_TEAM_ID || "";
 // Device build (Debug-iphoneos, FORCE_BUNDLING=1 so it doesn't need metro) — see e2e/README.md
 export const IOS_DEVICE_APP =
   process.env.IOS_DEVICE_APP ||
@@ -248,6 +249,10 @@ function prebuiltWdaCaps(platform, ownPath) {
 }
 
 export function iosDeviceCaps(udid, ports = {}) {
+  const team = process.env.IOS_TEAM_ID || IOS_TEAM_ID;
+  if (!team) {
+    throw new Error("IOS_TEAM_ID is not set: a run on a real iPhone signs WebDriverAgent with your own Apple team id");
+  }
   return {
     platformName: "iOS",
     "appium:automationName": "XCUITest",
@@ -258,16 +263,16 @@ export function iosDeviceCaps(udid, ports = {}) {
     // rungs do: E2E_KEEP_APP on the first, E2E_KEEP_STATE on the rest.
     "appium:fullReset": !keepApp(),
     "appium:enforceAppInstall": !keepApp(),
-    "appium:xcodeOrgId": IOS_TEAM_ID,
+    "appium:xcodeOrgId": team,
     "appium:xcodeSigningId": "Apple Development",
     // unique WDA bundle id so provisioning under the team doesn't collide
-    "appium:updatedWDABundleId": "asml.bkc.harvard.WebDriverAgentRunner",
+    "appium:updatedWDABundleId": process.env.IOS_WDA_BUNDLE_ID || `${APP_ID}.WebDriverAgentRunner`,
     // appium doesn't pass -allowProvisioningUpdates to xcodebuild; if WDA has
     // never been provisioned for this team on this machine, prime it once:
     //   cd ~/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent
     //   xcodebuild -project WebDriverAgent.xcodeproj -scheme WebDriverAgentRunner \
     //     -destination "id=<IOS_UDID>" DEVELOPMENT_TEAM=<team> \
-    //     PRODUCT_BUNDLE_IDENTIFIER=asml.bkc.harvard.WebDriverAgentRunner \
+    //     PRODUCT_BUNDLE_IDENTIFIER=org.openvti.keyring.WebDriverAgentRunner \
     //     -allowProvisioningUpdates build-for-testing
     "appium:allowProvisioningDeviceRegistration": true,
     // default 8100 can be taken by other tooling on the host; WDA_LOCAL_PORT

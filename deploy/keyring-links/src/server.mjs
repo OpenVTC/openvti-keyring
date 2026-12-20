@@ -17,7 +17,7 @@
  * bytes, so that the browser's long link (/invite/?oob=<base64url>, about 4/3 of
  * that) stays under the ~8 KB that browsers and intermediaries reliably carry.
  *
- * Environment: PORT (3090), PUBLIC_URL (https://wallet.asml.berkmancenter.org),
+ * Environment: PORT (3090), PUBLIC_URL (required: the wallet host's https origin),
  * LINKS_DATA_DIR (./data), LINKS_UNFETCHED_TTL_SECONDS (86400), LINKS_FETCHED_TTL_SECONDS
  * (604800), LINKS_MAX_BODY_BYTES (8192),
  * LINKS_MAX_INVITATION_BYTES (6000),
@@ -87,8 +87,11 @@ const wantsJson = (req) => String(req.headers.accept ?? '').toLowerCase().includ
 export const createLinksServer = (options = {}) => {
   const env = process.env
   const num = (value, fallback) => (value === undefined || value === '' ? fallback : Number(value))
+  // No default: the links this service hands out name the operator's own wallet host, never a fallback's.
+  const publicUrl = options.publicUrl ?? env.PUBLIC_URL
+  if (!publicUrl) throw new Error('keyring-links: PUBLIC_URL is not set (the https origin of the wallet host that serves /i)')
   const config = {
-    publicUrl: (options.publicUrl ?? env.PUBLIC_URL ?? 'https://wallet.asml.berkmancenter.org').replace(/\/+$/, ''),
+    publicUrl: publicUrl.replace(/\/+$/, ''),
     dataDir: options.dataDir ?? env.LINKS_DATA_DIR ?? './data',
     unfetchedTtlMs: (options.unfetchedTtlSeconds ?? num(env.LINKS_UNFETCHED_TTL_SECONDS, 86400)) * 1000,
     fetchedTtlMs: (options.fetchedTtlSeconds ?? num(env.LINKS_FETCHED_TTL_SECONDS, 604800)) * 1000,

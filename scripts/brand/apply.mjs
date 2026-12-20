@@ -4,10 +4,10 @@
 // brands/active.json names the pack (brands/<name>/), with the refusals Metro makes (app/metro/brandPack.js, shared
 // here). From the pack's brand.json and native/ folder it writes:
 //
-//   app/ios/Brand.xcconfig                the iOS build settings: bundle id, display name, URL scheme, link hosts,
-//                                         associated domains, the icon set's name and the older wake keys.
-//                                         app/ios/AriesBifold.*.xcconfig include it, and Info.plist and
-//                                         AriesBifold.entitlements read its $(BRAND_…)
+//   app/ios/Brand.xcconfig                the iOS build settings: bundle id, signing team, display name, URL scheme,
+//                                         link hosts, associated domains, the icon set's name and the older wake
+//                                         keys. app/ios/AriesBifold.*.xcconfig include it, and Info.plist,
+//                                         AriesBifold.entitlements and the target's DEVELOPMENT_TEAM read its $(BRAND_…)
 //   app/ios/Media.xcassets/<set>.appiconset   the pack's icon set (any other icon set there is removed)
 //   app/ios/Media.xcassets/LaunchLogo.imageset   the pack's launch logo, the image LaunchScreen.storyboard can name
 //                                         LaunchLogo, when the pack has one (removed when it has none)
@@ -71,6 +71,7 @@ const fail = (message) => {
 }
 
 const BUNDLE_ID = /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/
+const TEAM_ID = /^[A-Z0-9]{10}$/
 const SCHEME = /^[a-z][a-z0-9+.-]*$/
 const HOST = /^(?:[a-z0-9-]+\.)+[a-z]{2,}$/
 const DOMAIN = /^applinks:(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\?mode=developer)?$/
@@ -144,6 +145,11 @@ export const iosSettings = (pack, slots) => {
         '($(BRAND_ASSOCIATED_DOMAIN_1), …): make the two agree',
     )
   }
+  // The signing team: the pack's, or none (each developer signs with their own, passing DEVELOPMENT_TEAM).
+  const team = native.ios?.teamId ?? null
+  if (team !== null && (typeof team !== 'string' || !TEAM_ID.test(team))) {
+    fail(`${file}: native.ios.teamId is not an Apple team id (ten capitals and digits) or null: ${JSON.stringify(team)}`)
+  }
   const legacy = brand.identity?.legacyWakeKeys ?? []
   if (!Array.isArray(legacy) || !legacy.every((k) => typeof k === 'string' && WAKE_KEY.test(k) && k !== 'KEYRING_WAKE')) {
     fail(`${file}: identity.legacyWakeKeys is not a list of wake keys other than KEYRING_WAKE: ${JSON.stringify(legacy)}`)
@@ -151,6 +157,8 @@ export const iosSettings = (pack, slots) => {
   const settings = [
     ['BRAND_BUNDLE_IDENTIFIER', xcconfigValue(bundleId, 'native.ios.bundleId')],
     ['PRODUCT_BUNDLE_IDENTIFIER', '$(BRAND_BUNDLE_IDENTIFIER)'],
+    // Read by the app target's DEVELOPMENT_TEAM (project.pbxproj) and release.xcconfig.
+    ['BRAND_DEVELOPMENT_TEAM', team ?? ''],
     ['BRAND_DISPLAY_NAME', xcconfigValue(native.displayName, 'native.displayName')],
     ['BRAND_URL_SCHEME', scheme],
     ['BRAND_LINK_HOSTS', hosts.join(' ')],

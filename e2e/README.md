@@ -294,7 +294,7 @@ cd app/ios
 FORCE_BUNDLING=1 xcodebuild -workspace AriesBifold.xcworkspace -scheme AriesBifold \
   -configuration Debug -destination 'generic/platform=iOS' \
   -derivedDataPath build/device-dd \
-  DEVELOPMENT_TEAM=947XHQ9DVC -allowProvisioningUpdates build
+  DEVELOPMENT_TEAM=<YOUR_TEAM_ID> -allowProvisioningUpdates build
 ```
 
 Debug builds for the emulator/Android phone load JS from **metro** — run
@@ -492,11 +492,11 @@ that device does both:
 cd app/ios
 FORCE_BUNDLING=1 xcodebuild -workspace AriesBifold.xcworkspace -scheme AriesBifold \
   -configuration Debug -destination "id=<DEVICE_UDID>" -derivedDataPath build/device-dd \
-  DEVELOPMENT_TEAM=947XHQ9DVC -allowProvisioningUpdates -allowProvisioningDeviceRegistration build
+  DEVELOPMENT_TEAM=<YOUR_TEAM_ID> -allowProvisioningUpdates -allowProvisioningDeviceRegistration build
 cd ~/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent
 xcodebuild -project WebDriverAgent.xcodeproj -scheme WebDriverAgentRunner \
-  -destination "id=<DEVICE_UDID>" DEVELOPMENT_TEAM=947XHQ9DVC \
-  PRODUCT_BUNDLE_IDENTIFIER=asml.bkc.harvard.WebDriverAgentRunner \
+  -destination "id=<DEVICE_UDID>" DEVELOPMENT_TEAM=<YOUR_TEAM_ID> \
+  PRODUCT_BUNDLE_IDENTIFIER=org.openvti.keyring.WebDriverAgentRunner \
   -derivedDataPath ~/Library/Developer/Xcode/DerivedData/WDA-e2e-<last 8 of UDID> \
   -allowProvisioningUpdates -allowProvisioningDeviceRegistration build-for-testing
 ```
@@ -549,7 +549,8 @@ Proves the security-critical path end to end:
   Security), passcode set (Face ID optional), unlocked, trusts this Mac. Must
   be the only iPhone attached (or set `IOS_UDID`).
 - Both phones need internet (mediator + Apple/Google attestation servers).
-- Signing: `IOS_TEAM_ID` defaults to `947XHQ9DVC`. First run installs a signed
+- Signing: set `IOS_TEAM_ID` to your own Apple team id (no default; `IOS_WDA_BUNDLE_ID`
+  overrides WebDriverAgent's bundle id, `<app id>.WebDriverAgentRunner`). First run installs a signed
   WebDriverAgent on the iPhone — expect a few minutes, and if the run stalls,
   check the phone for a "trust this developer" prompt under Settings → General
   → VPN & Device Management.
@@ -1142,8 +1143,8 @@ Exit: 0 pass, 2 did not lock, 3 no pickup, 4 undecided, 1 the run failed.
 ```bash
 cd ~/.appium/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent
 xcodebuild -project WebDriverAgent.xcodeproj -scheme WebDriverAgentRunner \
-  -destination "id=<IPHONE_UDID>" DEVELOPMENT_TEAM=947XHQ9DVC \
-  PRODUCT_BUNDLE_IDENTIFIER=asml.bkc.harvard.WebDriverAgentRunner \
+  -destination "id=<IPHONE_UDID>" DEVELOPMENT_TEAM=<YOUR_TEAM_ID> \
+  PRODUCT_BUNDLE_IDENTIFIER=org.openvti.keyring.WebDriverAgentRunner \
   -allowProvisioningUpdates build-for-testing
 ```
 

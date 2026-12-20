@@ -10,7 +10,7 @@ devices (Samsung + iPhone) on 2026-08-20; the automated equivalent is
 
 | Check | Why it bites |
 |---|---|
-| **Rebuild the iOS device app after ANY JS change** — `cd app/ios && FORCE_BUNDLING=1 xcodebuild -workspace AriesBifold.xcworkspace -scheme AriesBifold -configuration Debug -destination 'generic/platform=iOS' -derivedDataPath build/device-dd DEVELOPMENT_TEAM=947XHQ9DVC -allowProvisioningUpdates build` | The device build bundles its JS; a stale build silently demos old behaviour. |
+| **Rebuild the iOS device app after ANY JS change** — `cd app/ios && FORCE_BUNDLING=1 xcodebuild -workspace AriesBifold.xcworkspace -scheme AriesBifold -configuration Debug -destination 'generic/platform=iOS' -derivedDataPath build/device-dd DEVELOPMENT_TEAM=<YOUR_TEAM_ID> -allowProvisioningUpdates build` | The device build bundles its JS; a stale build silently demos old behaviour. |
 | Android debug APK installed; Metro running on the laptop (`cd app && yarn start`) with `adb reverse tcp:8081 tcp:8081` to the phone | Android debug loads JS from Metro. For a laptop-free demo use a release APK. |
 | A witness reachable over HTTPS — the e2e starts one behind a cloudflared tunnel (`e2e/lib/witness.js`); a hosted witness works the same | Without a connected witness the exchange completes **unwitnessed** (no Witnessed badge) — by design, silently. |
 | Mediator reachable (`credo-mediator.asml.berkmancenter.org`) | Everything transits it; 10 s pickup polling sets the pace. |

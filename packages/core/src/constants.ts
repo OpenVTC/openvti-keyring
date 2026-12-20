@@ -1,3 +1,5 @@
+import { brand } from '@keyring/brand'
+
 import { Tours } from './contexts/tour/tour-context'
 import { PINValidationRules } from './types/security'
 import { homeTourSteps } from './components/tour/HomeTourSteps'
@@ -111,7 +113,9 @@ export const PINRules: PINValidationRules = {
   unacceptable_pin_list: ['123456', '111111', '000000', '123123'],
 }
 
-export const domain = 'https://wallet.asml.berkmancenter.org/invite'
+// The base of the invitation links this app writes: the active brand pack's (links.inviteBase), so no product's host is
+// written here.
+export const domain = brand.links.inviteBase
 
 export const tourMargin = 25
 

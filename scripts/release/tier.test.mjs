@@ -112,6 +112,13 @@ test('a third react-native-* package is native too, specs in src included; the r
   }
 });
 
+test("a store build's signing files are store by their own rule, not as unknown paths", () => {
+  for (const f of ['release.xcconfig', 'export-options-keyring.plist']) {
+    assert.equal(classify([f]).tier, 'store', f);
+    assert.match(classify([f]).reasons[f], /store build's signing files/, f);
+  }
+});
+
 test('an unknown path is store, never OTA by default; a range marker and a bifold/… path too', () => {
   assert.equal(tierOf('app/assets/fonts/New.ttf'), 'store');
   assert.equal(tierOf('bifold@aaaaaaaa..bbbbbbbb (the range reaches back before the move of the framework into packages/)'), 'store');

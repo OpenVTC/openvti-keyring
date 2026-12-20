@@ -28,7 +28,7 @@ it:
 - `app/.env.pushtest` (gitignored): a copy of `app/.env` with `PUSH_GATEWAY_URL`
   set, and, for iOS, `PUSH_APNS_ENVIRONMENT` left empty (sandbox, which the
   development profile needs).
-- iOS: an Apple Development certificate for team `947XHQ9DVC` in the keychain,
+- iOS: an Apple Development certificate for your Apple team in the keychain,
   and a phone listed in the profile.
 
 ## Run
