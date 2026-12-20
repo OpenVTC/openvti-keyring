@@ -54,12 +54,12 @@ the VTA and the site exchange (`legB` to `ack`). Keyring does not send the fetch
 `../__tests__/hcpFetchVector.test.ts` for what it does with such a code today (never read as an HCP connect code, refused
 by the link reader), with the sender's cases marked pending.
 
-| | |
-| ---------- | ---------------------------------------------------------------------------- |
-| **Source** | https://github.com/OpenVTC/verifiable-trust-infrastructure, PR #3418 |
-| **Path** | `vta-hcp-client/tests/fixtures/hcp-fetch.json` |
+|            |                                                                       |
+| ---------- | --------------------------------------------------------------------- |
+| **Source** | https://github.com/OpenVTC/verifiable-trust-infrastructure, PR #3418  |
+| **Path**   | `vta-hcp-client/tests/fixtures/hcp-fetch.json`                        |
 | **Commit** | `a9178d31b` (PR #3418's head; re-pin to its merge commit once merged) |
-| **Copied** | 2026-12-19 |
+| **Copied** | 2026-12-19                                                            |
 
 Copied from VTI rather than the plugin since 2026-12-19: the plugin's file had a request id that was not canonical
 base64url (`…cD3e`, 42 characters with an unused bit set), which VTI-LNK-033 refuses. VTI's copy was written again with
