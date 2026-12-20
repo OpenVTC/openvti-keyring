@@ -71,6 +71,28 @@ describe('a flow that ends without completing', () => {
     expect(result.current.progressComplete).toBe(false)
     // The did-not-complete state is the timeout's, shown at once; Chat.test.tsx pins its wording on screen.
     expect(result.current.timedOut).toBe(true)
+    expect(result.current.statusText).toBe('Chat.Flow.DidNotComplete')
+  })
+
+  // The first contact failing is this phone's scan never reaching the other, which still shows its code: the next
+  // step is to send again or a new code and a new scan, not "try connecting again" (the mailbox tester builds,
+  // 2026-11-21). Only the v2 receiver's failure is marked so (announceFailureEndsFlow.test.ts).
+  it('the first contact failed: the overlay says the scan never reached the other phone', () => {
+    const { result, confirmedSeen } = overlay()
+    act(() => vrcFlowStore.setStatus(CONN, 'connecting'))
+    act(() => vrcFlowStore.clearFlow(CONN, 'error', { firstContact: true }))
+    expect(confirmedSeen).not.toContain(true)
+    expect(result.current.timedOut).toBe(true)
+    expect(result.current.statusText).toBe('Chat.Flow.DidNotReach')
+  })
+
+  // CONTROL: the same status ending unmarked (the inviter, or v1) keeps the plain words: its scan did arrive.
+  it('a failure at connecting that is not the first contact keeps "did not complete"', () => {
+    const { result } = overlay()
+    act(() => vrcFlowStore.setStatus(CONN, 'connecting'))
+    act(() => vrcFlowStore.clearFlow(CONN, 'error'))
+    expect(result.current.timedOut).toBe(true)
+    expect(result.current.statusText).toBe('Chat.Flow.DidNotComplete')
   })
 
   // fd's #469: a waiting dialog the person dismissed keeps the flow and its bar; a decline then read as confirmed.
@@ -117,5 +139,18 @@ describe('the store remembers how a flow ended, until the next starts', () => {
     vrcFlowStore.clearFlow(CONN)
     expect(vrcFlowStore.flowEndedWith(CONN)).toBeUndefined()
     vrcFlowStore.off('flowUpdate', onUpdate)
+  })
+
+  it('and whether it ended at the first contact, until the next flow starts', () => {
+    vrcFlowStore.setStatus(CONN, 'connecting')
+    vrcFlowStore.clearFlow(CONN, 'error', { firstContact: true })
+    expect(vrcFlowStore.flowEndedAtFirstContact(CONN)).toBe(true)
+    vrcFlowStore.setStatus(CONN, 'connecting')
+    expect(vrcFlowStore.flowEndedAtFirstContact(CONN)).toBe(false)
+    // CONTROL: an end not marked, a plain clear, and a mark with no end remember nothing
+    vrcFlowStore.clearFlow(CONN, 'error')
+    expect(vrcFlowStore.flowEndedAtFirstContact(CONN)).toBe(false)
+    vrcFlowStore.clearFlow(CONN, undefined, { firstContact: true })
+    expect(vrcFlowStore.flowEndedAtFirstContact(CONN)).toBe(false)
   })
 })

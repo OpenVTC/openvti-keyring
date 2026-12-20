@@ -31,7 +31,13 @@ jest.mock('../../../src/modules/vrc/vrc-hardware-signing', () => ({
   prepareHardwareKeyForSigning: jest.fn(async () => undefined),
 }))
 
-function fakeAgent(sendMessage: jest.Mock) {
+function fakeAgent(
+  sendMessage: jest.Mock,
+  {
+    role = DidCommOutOfBandRole.Receiver,
+    didcommVersion = 'v2',
+  }: { role?: DidCommOutOfBandRole; didcommVersion?: string } = {}
+) {
   const handlers = new Map<string, Array<(e: unknown) => unknown>>()
   const metadata = new Map<string, unknown>()
   const connection = {
@@ -40,7 +46,7 @@ function fakeAgent(sendMessage: jest.Mock) {
     outOfBandId: 'oob-1',
     theirDid: 'did:peer:1zTheirConnection',
     theirLabel: 'Alex',
-    didcommVersion: 'v2',
+    didcommVersion,
     metadata: {
       get: (k: string) => metadata.get(k) ?? null,
       set: (k: string, v: unknown) => void metadata.set(k, v),
@@ -69,7 +75,7 @@ function fakeAgent(sendMessage: jest.Mock) {
         oob: {
           findById: jest.fn(async () => ({
             id: 'oob-1',
-            role: DidCommOutOfBandRole.Receiver,
+            role,
             outOfBandInvitation: { goalCode: 'relationship.credential.bidirectional' },
           })),
         },
@@ -87,8 +93,8 @@ const settle = async () => {
 }
 
 /** Complete the connection and run the announcement through its retries (2 s and 4 s waits, under fake timers). */
-async function connectWith(sendMessage: jest.Mock) {
-  const f = fakeAgent(sendMessage)
+async function connectWith(sendMessage: jest.Mock, side?: Parameters<typeof fakeAgent>[1]) {
+  const f = fakeAgent(sendMessage, side)
   setupVrcConnectionHandler(f.agent)
   await settle()
   await f.emit(DidCommEventTypes.DidCommMessageProcessed, {
@@ -149,5 +155,31 @@ describe('the first contact’s announcement', () => {
     expect(sendMessage).toHaveBeenCalledTimes(2)
     expect(vrcFlowStore.getStatus('conn-1')).toBe('connecting')
     expect(vrcFlowStore.flowEndedWith('conn-1')).toBeUndefined()
+  })
+
+  // Which words the chat shows: "your scan never reached the other phone" only where this phone's message was the
+  // first to leave, the receiver of a v2 invitation. The inviter's connection exists because the scan reached it, and
+  // on v1 the inviter answered before the connection completed: both get the plain "didn't complete".
+  const failing = () =>
+    jest.fn(async () => {
+      throw new Error('[TrustTasks:WalletMailbox] no mailbox is open to send through')
+    })
+
+  it('failing as the receiver on v2 is the first contact failing', async () => {
+    await connectWith(failing())
+    expect(vrcFlowStore.flowEndedWith('conn-1')).toBe('error')
+    expect(vrcFlowStore.flowEndedAtFirstContact('conn-1')).toBe(true)
+  })
+
+  it('CONTROL: failing as the inviter on v2 is not (its scan arrived)', async () => {
+    await connectWith(failing(), { role: DidCommOutOfBandRole.Sender })
+    expect(vrcFlowStore.flowEndedWith('conn-1')).toBe('error')
+    expect(vrcFlowStore.flowEndedAtFirstContact('conn-1')).toBe(false)
+  })
+
+  it('CONTROL: failing as the receiver on v1 is not (the inviter answered first)', async () => {
+    await connectWith(failing(), { didcommVersion: 'v1' })
+    expect(vrcFlowStore.flowEndedWith('conn-1')).toBe('error')
+    expect(vrcFlowStore.flowEndedAtFirstContact('conn-1')).toBe(false)
   })
 })
