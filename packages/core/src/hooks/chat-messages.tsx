@@ -543,12 +543,11 @@ export const useVrcFlowInProgress = (connectionId: string): VrcFlowOverlayState 
           setProgressComplete(false)
           setInProgress(true)
           setTimedOut(true)
-          // The first contact failing (this phone's scan never reached the other, which still shows its code) asks
-          // for a different next step than a later failure: a new code and a new scan, not "try connecting again".
+          // The first contact failing (this phone scanned, on v2, and its first message never left, so the other
+          // phone still waits for a scan) asks for a different next step than a later failure: send again, or a new
+          // code and a new scan, not "try connecting again". The store records that only for the v2 receiver.
           setStatusKey(
-            vrcFlowStore.flowEndedFromStatus(connectionId) === 'connecting'
-              ? 'Chat.Flow.DidNotReach'
-              : 'Chat.Flow.DidNotComplete'
+            vrcFlowStore.flowEndedAtFirstContact(connectionId) ? 'Chat.Flow.DidNotReach' : 'Chat.Flow.DidNotComplete'
           )
           progressStartedRef.current = false
           maxFractionRef.current = 0

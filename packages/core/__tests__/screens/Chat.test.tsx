@@ -329,10 +329,11 @@ describe('Chat screen when the exchange fails on this phone', () => {
       vrcFlowStore.setStatus('1', 'connecting', false)
     })
     expect(tree.getByText('Chat.Flow.Connecting')).toBeTruthy()
-    // The send failed on this phone (a mailbox send refused): the flow ends as an error. From `connecting`, the words
-    // are the first contact's: the scan never reached the other phone, ask for a new code (not "try connecting again").
+    // The send failed on this phone (a mailbox send refused): the flow ends as an error, marked as the first contact
+    // (the v2 receiver's, vrc-manager.ts). The words are the first contact's: the scan never reached the other phone,
+    // send again or ask for a new code (not "try connecting again").
     act(() => {
-      vrcFlowStore.clearFlow('1', 'error')
+      vrcFlowStore.clearFlow('1', 'error', { firstContact: true })
     })
     expect(tree.getByText('Chat.Flow.DidNotReach')).toBeTruthy()
     expect(tree.queryByText('Chat.Flow.DidNotComplete')).toBeNull()

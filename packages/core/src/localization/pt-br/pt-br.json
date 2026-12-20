@@ -1410,7 +1410,7 @@
       "ExchangingCards": "Trocando cartões de contato...",
       "TookTooLong": "A troca demorou demais. Talvez você precise se reconectar e tentar de novo.",
       "DidNotComplete": "A troca não foi concluída. Talvez você precise tentar se conectar de novo.",
-      "DidNotReach": "Sua leitura nunca chegou ao outro telefone, que ainda está esperando por uma. Peça um novo código e leia de novo."
+      "DidNotReach": "Sua leitura nunca chegou ao outro telefone, que ainda está esperando por uma. Tente enviar de novo ou peça um novo código e leia de novo."
     },
     "Connected": {
       "Text": "Você se conectou com {{name}} e agora pode trocar mensagens com segurança",

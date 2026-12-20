@@ -1531,7 +1531,7 @@
       "ExchangingCards": "Exchanging contact cards...",
       "TookTooLong": "The exchange took too long. You may need to reconnect and try again.",
       "DidNotComplete": "The exchange didn't complete. You may need to try connecting again.",
-      "DidNotReach": "Your scan never reached the other phone, so it is still waiting for one. Ask them for a new code and scan again."
+      "DidNotReach": "Your scan never reached the other phone, so it is still waiting for one. Try sending again, or ask them for a new code and scan again."
     },
     "Connected": {
       "Text": "You connected with {{name}} and can now message securely",
