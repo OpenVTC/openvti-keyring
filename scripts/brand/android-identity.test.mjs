@@ -74,8 +74,11 @@ test('every resource the manifest names for the app and its notifications exists
   }
 })
 
-test("the pack's Firebase config lists its application id", () => {
-  const config = JSON.parse(fs.readFileSync(path.join(PACK, 'native/android/google-services.json'), 'utf8'))
+// Firebase is optional per pack (gradle applies its plugin only with the file). A pack that has it lists its own id.
+test("the pack's Firebase config, when it has one, lists its application id", () => {
+  const file = path.join(PACK, 'native/android/google-services.json')
+  if (!fs.existsSync(file)) return
+  const config = JSON.parse(fs.readFileSync(file, 'utf8'))
   const ids = config.client.map((c) => c.client_info.android_client_info.package_name)
   assert.ok(ids.includes(brand.native.android.applicationId), ids.join(', '))
 })

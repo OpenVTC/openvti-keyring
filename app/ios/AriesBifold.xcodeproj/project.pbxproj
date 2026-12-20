@@ -11,7 +11,6 @@
 		13B07FC11A68108700A75B9A /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 13B07FB71A68108700A75B9A /* main.m */; };
 		1A157F462BACCDEA00E30CDB /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 1A157F452BACCDEA00E30CDB /* PrivacyInfo.xcprivacy */; };
 		1A762CD62D87E24100455F4C /* AppDelegate.mm in Sources */ = {isa = PBXBuildFile; fileRef = 1A762CD52D87E24100455F4C /* AppDelegate.mm */; };
-		2F9994AE2A8D83CB004E773E /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 2F9994AD2A8D83CB004E773E /* GoogleService-Info.plist */; };
 		460C62056C817F32DD50B03E /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8695E760B846E4F378AB5655 /* ExpoModulesProvider.swift */; };
 		4AA41CC1208649828A6C7F7F /* GT-America-Mono-Regular.OTF in Resources */ = {isa = PBXBuildFile; fileRef = 791DE193A8F54ABDB4C0A6E7 /* GT-America-Mono-Regular.OTF */; };
 		50FEB047FBD813EA82B0B9E8 /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB705808CC6C27175E93BD23 /* ExpoModulesProvider.swift */; };
@@ -287,6 +286,7 @@
 				13B07F871A680F5B00A75B9A /* Sources */,
 				13B07F8C1A680F5B00A75B9A /* Frameworks */,
 				13B07F8E1A680F5B00A75B9A /* Resources */,
+				4B7A1E2C9D3F5A6B8C0D1E2F /* Brand Firebase config */,
 				00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */,
 				889B52BA36E6E01B35CF05F4 /* [CP] Embed Pods Frameworks */,
 				AA7FF1AD6E8AEBAA80FB700E /* [CP] Copy Pods Resources */,
@@ -351,7 +351,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				2F9994AE2A8D83CB004E773E /* GoogleService-Info.plist in Resources */,
 				1A157F462BACCDEA00E30CDB /* PrivacyInfo.xcprivacy in Resources */,
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				EDD6570FDD6D77A33D4D66CB /* Localizable.strings in Resources */,
@@ -373,6 +372,21 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		4B7A1E2C9D3F5A6B8C0D1E2F /* Brand Firebase config */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Brand Firebase config";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# The brand pack's Firebase config, when it has one. scripts/brand/apply.mjs copies the\n# pack's GoogleService-Info.plist here at postinstall (git-ignored); a pack without one has\n# no Firebase and no push, the app bundles none and AppDelegate.mm starts no Firebase.\nSRC=\"${SRCROOT}/GoogleService-Info.plist\"\nDEST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/GoogleService-Info.plist\"\nif [ -f \"$SRC\" ]; then\n  cp -f \"$SRC\" \"$DEST\"\nelse\n  rm -f \"$DEST\"\nfi\n";
+		};
 		00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 12;

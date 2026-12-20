@@ -146,10 +146,13 @@ describe('where App registers the tap', () => {
 
   it('is inside the App component, after it has mounted, not at module load', () => {
     const component = app.indexOf('const App = () => {')
-    const call = app.indexOf('openApprovalsOnTap(Config.PUSH_GATEWAY_URL')
+    const call = app.indexOf('openApprovalsOnTap(pushGatewayUrl(), source')
     expect(component).toBeGreaterThan(-1)
     expect(call).toBeGreaterThan(component)
-    expect(app.slice(component, call)).toMatch(/useEffect\(\s*\(\) =>\s*$/)
+    // In a mount effect, and only with push (pushMessaging.ts: a gateway and a Firebase app).
+    expect(app.slice(component, call)).toMatch(
+      /useEffect\(\(\) => \{\s*const source = pushMessaging\(\)\s*return source\s*\?\s*$/
+    )
     expect(app.split('openApprovalsOnTap(').length - 1).toBe(1)
   })
 })
