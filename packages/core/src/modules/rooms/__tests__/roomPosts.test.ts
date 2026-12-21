@@ -98,6 +98,34 @@ describe('a record as a post', () => {
     expect(postOf(note('x', { byAgent: true }), me).byAgent).toBe(true)
   })
 
+  // A host can name the member's own post by the did:scid:vh:1 form of the did:webvh the member acts as (didScid): one
+  // SCID, one identity, so the post is still theirs. Classroom run 6: the teacher's own post drawn as someone else's.
+  describe('mine across the two forms of one did:webvh identity', () => {
+    const webvh = { did: 'did:webvh:QmTeacherScid:dids.ic3.dev:ahead-use' }
+    const scid = { did: 'did:scid:vh:1:QmTeacherScid?src=dids.ic3.dev' }
+
+    test('the did:scid:vh:1 form with the same SCID is mine, either way round', () => {
+      expect(postOf(note('x', { author: scid }), webvh).mine).toBe(true)
+      expect(postOf(note('x', { author: webvh }), scid).mine).toBe(true)
+    })
+
+    test('control: another SCID is not mine', () => {
+      expect(postOf(note('x', { author: { did: 'did:scid:vh:1:QmStudentScid?src=dids.ic3.dev' } }), webvh).mine).toBe(
+        false
+      )
+      expect(postOf(note('x', { author: { did: 'did:webvh:QmStudentScid:dids.ic3.dev:ahead-use' } }), webvh).mine).toBe(
+        false
+      )
+    })
+
+    test('control: the exact DID is still mine, and two did:webvh on different hosts are not one identity', () => {
+      expect(postOf(note('x', { author: { ...webvh } }), webvh).mine).toBe(true)
+      expect(
+        postOf(note('x', { author: { did: 'did:webvh:QmTeacherScid:other.example:ahead-use' } }), webvh).mine
+      ).toBe(false)
+    })
+  })
+
   test('a time that is not a date is no time, not Invalid Date', () => {
     expect(postOf(note('x', { updatedAt: 'not a date' }), me).at).toBeUndefined()
   })
