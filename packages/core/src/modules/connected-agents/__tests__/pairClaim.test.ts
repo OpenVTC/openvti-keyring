@@ -11,7 +11,7 @@ import { ed25519 } from '@noble/curves/ed25519.js'
 import { verifyDocumentProof } from '../../trust-tasks/documentProof'
 import { isD63PairingEnabled, setD63PairingEnabled } from '../d63Flag'
 import { didFingerprint, shownDidName } from '../pairClaim/fingerprint'
-import { MEDIATOR_REGISTRY, readMediator } from '../pairClaim/mediators'
+import { MEDIATOR_REGISTRY, RETIRED_MEDIATORS, readMediator } from '../pairClaim/mediators'
 import {
   PAIR_TYPE,
   claimPayload,
@@ -43,6 +43,7 @@ const pairing = read<{
 const fingerprints = read<{ cases: { did: string; shown: string }[] }>('fingerprint.json')
 const mediators = read<{
   mediators: Record<string, string>
+  retired: Record<string, string>
   links: { _m: string; outcome: string; host?: string }[]
 }>('mediators.json')
 
@@ -52,7 +53,8 @@ const verifier = { dids: { resolveDidDocument: async (did: string) => DidKey.fro
 const LINK: PairLink = {
   requestId: pairing.link._id,
   agentDid: pairing.link._from,
-  mediatorHost: mediators.mediators[pairing.link._m],
+  // Registry version 2 holds no id: the link names its mailbox by host.
+  mediatorHost: pairing.link._m,
 }
 const isVerdict = (c: Case) => c.document.type.startsWith('keyring/agent/pair-verdict/')
 
@@ -214,6 +216,7 @@ describe('naming a VTA or granter (finding 8), held to vectors/fingerprint.json'
 describe("reading a link's _m (R10), held to vectors/mediators.json", () => {
   it("this phone's registry is the shared one", () => {
     expect(MEDIATOR_REGISTRY).toEqual(mediators.mediators)
+    expect(RETIRED_MEDIATORS).toEqual(mediators.retired)
   })
 
   it.each(mediators.links.map((l) => [l._m, l] as const))('_m=%s reads as recorded', (m, l) => {

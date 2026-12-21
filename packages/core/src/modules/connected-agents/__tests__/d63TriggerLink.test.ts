@@ -77,7 +77,8 @@ describe('with the D63 switch on', () => {
       flow: 'agent-connect',
       task: { uri: `${AGENT_CONNECT_FLOW}/0.2`, major: 0, minor: 2 },
       ignored: [],
-      mediator: mediators.mediators[pairing.link._m],
+      // Registry version 2 holds no id: the link names its mailbox by host.
+      mediator: pairing.link._m,
       agentName: pairing.link._n,
     })
   })
