@@ -145,8 +145,9 @@ export type ConfirmedWrite<T> =
  * - a record of this pairing, under any key, is one it was given up under ({@link givenUpUnder}): nothing is written,
  *   and the fact becomes `ended`, also when the giving up's own fact write did not land;
  * - a record of this pairing under another key is alive ({@link alive}), or a record under another id holds the key
- *   `recordId` as the one it uses now: it is kept and nothing is written. Read inside the step, so two confirmations
- *   that saw the agent under two keys never both write;
+ *   `recordId` as the one it uses now and is not revoked: it is kept and nothing is written. Read inside the step, so
+ *   two confirmations that saw the agent under two keys never both write. A revoked one is an ended agent pairing
+ *   again with its newer key: it keeps nothing out, and the driver replaces it;
  * - otherwise the pairing is claimed (`confirmed`, unless already decided) and `write` (the record with the state
  *   `pairing`) runs while that still stands.
  * A pairing with no identity, or a phone that keeps no facts, asks the records alone, with no lock and no fact.
@@ -166,7 +167,9 @@ export async function recordConfirmed<T>(
       await held?.set('ended')
       return { outcome: 'givenUp', id: givenUp.id }
     }
-    const kept = now.find((r) => r.id !== recordId && (alive(r, pairingId) || r.agentDid === recordId))
+    const kept = now.find(
+      (r) => r.id !== recordId && (alive(r, pairingId) || (r.agentDid === recordId && r.state !== 'revoked'))
+    )
     if (kept) return { outcome: 'kept', id: kept.id }
     if (held && held.fact === undefined) await held.set('confirmed')
     return { outcome: 'written', written: await write() }

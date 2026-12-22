@@ -836,6 +836,51 @@ describe('Connect again on a revoked agent', () => {
     expect(t.connections.records.get(K_A)?.handle).toBe(freshHandle)
   })
 
+  // A revoked agent whose key changed keeps its first key as `id` and the newer one as `agentDid`. Paired again with the
+  // newer key, with no "Connect again" naming the old row, it is replaced as a revoked record under the same key is.
+  it('new key, no againFrom: a revoked row now using that key is replaced, keeps only previousRevokedAt, and one row is left', async () => {
+    const control = await brandNew()
+    const t = await setup([revoked(OLD, { agentDid: K_A, handle: 'old-notes-helper-zzzz' })])
+    expect(await pairToConfirmed(t)).toEqual({ state: 'active' })
+    expect([...t.connections.records.keys()]).toEqual([K_A])
+    const record = t.connections.records.get(K_A) as AgentConnection
+    expect(withoutGrant(record)).toEqual({ ...withoutGrant(control), previousRevokedAt: REVOKED_AT })
+  })
+
+  it("new key, no againFrom: a revoked row using the waiting row's key lets the waiting row be written, and goes once active", async () => {
+    const t = await setup([revoked(OLD, { agentDid: K_T, handle: 'old-notes-helper-zzzz' })])
+    await t.driver.start(choice())
+    await t.driver.scan(fallbackLink())
+    await t.driver.approve()
+    await t.driver.settled()
+    expect(t.connections.records.get(K_T)).toMatchObject({ state: 'notFinished', previousRevokedAt: REVOKED_AT })
+    t.vta.rotate()
+    await t.driver.poll()
+    expect(await t.driver.settled()).toEqual({ state: 'active' })
+    expect([...t.connections.records.keys()]).toEqual([K_A])
+    expect(t.connections.records.get(K_A)?.previousRevokedAt).toBe(REVOKED_AT)
+  })
+
+  it('CONTROL: a connected row now using that key is kept, and the new pairing writes nothing over it', async () => {
+    const before = connected(OLD, { agentDid: K_A, handle: 'old-k3qa' })
+    const t = await setup([before])
+    expect(await pairToConfirmed(t)).not.toEqual({ state: 'active' })
+    expect(t.connections.records.get(OLD)).toEqual(before)
+    expect(t.connections.records.has(K_A)).toBe(false)
+  })
+
+  it('CONTROL: a revoked row now using that key stays while the new record is pairing, and goes once it is active', async () => {
+    const before = revoked(OLD, { agentDid: K_A, handle: 'old-k3qa' })
+    const t = await setup([before])
+    t.vta.failSigning()
+    expect(await pairToConfirmed(t)).toEqual({ state: 'pairing', reason: 'vdc' })
+    expect(t.connections.records.get(OLD)).toEqual(before)
+    t.vta.restoreSigning()
+    await t.driver.reconcilePairing()
+    expect(t.connections.records.get(K_A)).toMatchObject({ state: 'active', previousRevokedAt: REVOKED_AT })
+    expect([...t.connections.records.keys()]).toEqual([K_A])
+  })
+
   it('CONTROL: the same row with no mark is connected, and againFrom naming it never removes it', async () => {
     const before = connected(OLD, { handle: 'old-k3qa' })
     const t = await setup([before])
