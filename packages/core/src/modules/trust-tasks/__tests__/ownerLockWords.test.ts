@@ -27,7 +27,7 @@ describe('what protects the owner code, in the person’s own words', () => {
   })
 
   test('read from the phone: an Android fingerprint, and a phone that cannot say', async () => {
-    (Keychain.getSupportedBiometryType as jest.Mock).mockResolvedValueOnce('Fingerprint')
+    ;(Keychain.getSupportedBiometryType as jest.Mock).mockResolvedValueOnce('Fingerprint')
     expect(await ownerLockKind()).toBe('fingerprint')
     ;(Keychain.getSupportedBiometryType as jest.Mock).mockRejectedValueOnce(new Error('no'))
     expect(await ownerLockKind()).toBe('unknown')
@@ -40,7 +40,9 @@ describe('what protects the owner code, in the person’s own words', () => {
       for (const kind of ['faceId', 'touchId', 'opticId', 'fingerprint', 'face', 'iris', 'screenLock', 'unknown']) {
         expect(typeof copy.Lock[kind]).toBe('string')
       }
-      expect(copy.OwnerBody).toContain('{{method}}')
+      // The owner code names no one lock: the app asks for the phone's lock, whichever the person has.
+      expect(copy.OwnerBody).not.toContain('{{method}}')
+      expect(copy.OwnerBody).toContain('{{appName}}')
       expect(copy.OwnerBody).not.toMatch(/Face ID/)
       expect(copy.Lock.fingerprint).not.toMatch(/Face ID/)
       expect(typeof copy.NeedsScreenLockIos).toBe('string')
