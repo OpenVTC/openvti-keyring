@@ -104,12 +104,17 @@ function stubLogin(tokens: string[], calls: { count: number }) {
   }) as never
 }
 
-/** Rejects if `p` has not settled within `ms`: the bug was a promise that never did. */
-const within = <T>(p: Promise<T>, ms: number, what: string) =>
-  Promise.race([
-    p,
-    new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`${what} did not settle in ${ms} ms`)), ms)),
-  ])
+/**
+ * Rejects if `p` has not settled within `ms`: the bug was a promise that never did. The timer is cleared once `p`
+ * settles, so a passing test leaves no timer running after it (jest --detectOpenHandles found four).
+ */
+const within = <T>(p: Promise<T>, ms: number, what: string) => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${what} did not settle in ${ms} ms`)), ms)
+  })
+  return Promise.race([p, late]).finally(() => clearTimeout(timer))
+}
 
 const tsp = new Uint8Array([0xf8, 0x01, 0x02, 0x03]) // a qb2 TSP frame: its leading byte is TSP_MAGIC_BYTE
 
