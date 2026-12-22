@@ -3416,6 +3416,7 @@
     "You": "You",
     "AgentLeaveNotPerRoom": "To take {{name}} out of this room, revoke it. Adding it let it use every open room you're in as {{persona}}, so it can't leave just one.",
     "AgentBadge": "AI agent",
+    "MentionNone": "No names to show in this room",
     "PostRemoved": "Removed",
     "PostUnread": "This message couldn't be read.",
     "PostCannotOpen": "This message can't be opened.",

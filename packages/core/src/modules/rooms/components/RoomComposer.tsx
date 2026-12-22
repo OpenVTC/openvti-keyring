@@ -210,9 +210,11 @@ export const RoomComposer: React.FC<RoomComposerProps> = ({
     afterMore.current = undefined
     setMoreOpen(false)
   }, [sheetHere])
+  // Undefined when the room gives neither list (the switches off, no active agent): an "@" is then plain text. A room
+  // that gives its people, even none, answers an "@", so an empty list can say there are no names to show.
   const mentionables = useMemo(() => {
-    const all = [...(agentMentions ?? []), ...(mentionPeople ?? [])]
-    return all.length > 0 ? all : undefined
+    if (agentMentions === undefined && mentionPeople === undefined) return undefined
+    return [...(agentMentions ?? []), ...(mentionPeople ?? [])]
   }, [agentMentions, mentionPeople])
   const mentioning = mentionables ? mentionQuery(text) : undefined
   const styles = StyleSheet.create({
