@@ -11,6 +11,7 @@
  * @module rooms/roomPosts
  */
 import { CHAT_PROFILE, type ChatMessageEvent, parseChatEvent } from '../chat/chatEvent'
+import { sameIdentity as sameDid } from '../trust-tasks/module/didScid'
 
 import { toInertText, type InertText } from './inertText'
 import type { PostRefusal } from './postRefusal'
@@ -73,7 +74,12 @@ export interface RoomPost {
   notShown?: true
 }
 
-const sameIdentity = (a?: Identity, b?: Identity): boolean => !!a && !!b && JSON.stringify(a) === JSON.stringify(b)
+/**
+ * One identity: the same DID, or its did:scid:vh:1 and did:webvh forms with one SCID (didScid), and the same words.
+ * A host can name the member's own post by the other form of the DID the member acts as, and the post is still theirs.
+ */
+const sameIdentity = (a?: Identity, b?: Identity): boolean =>
+  !!a && !!b && sameDid(a.did, b.did) && a.identityWords === b.identityWords
 
 const dateOf = (iso?: string): Date | undefined => {
   if (!iso) return undefined
