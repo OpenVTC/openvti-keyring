@@ -3374,6 +3374,7 @@
     "You": "Vous",
     "AgentLeaveNotPerRoom": "Pour retirer {{name}} de ce salon, révoquez-le. En l'ajoutant, vous lui avez permis d'utiliser tous les salons ouverts où vous êtes en tant que {{persona}} : il ne peut donc pas en quitter un seul.",
     "AgentBadge": "Agent IA",
+    "MentionNone": "Aucun nom à afficher dans ce salon",
     "PostRemoved": "Retiré",
     "PostUnread": "Ce message n'a pas pu être lu.",
     "PostCannotOpen": "Ce message ne peut pas être ouvert.",

@@ -777,3 +777,35 @@ describe("Room, wired to fb's room hooks", () => {
     expect(field(tree).props.value).toBe('ask @notes-helper-7f3k ')
   })
 })
+
+describe('a room whose community shows no names', () => {
+  test('an "@" says there are no names to show', () => {
+    const { tree } = drawComposer({ mentionPeople: [] })
+    type(tree, 'hi @')
+    expect(tree.getByTestId(id('MentionNone'))).toBeTruthy()
+    expect(tree.getByText('Rooms.MentionNone')).toBeTruthy()
+    expect(tree.queryAllByTestId(id('MentionSuggestionRow'))).toHaveLength(0)
+  })
+
+  test('control: no "@" typed, nothing is shown', () => {
+    const { tree } = drawComposer({ mentionPeople: [] })
+    type(tree, 'hi there')
+    expect(tree.queryByTestId(id('MentionNone'))).toBeNull()
+  })
+
+  test('control: with the switches off (no lists given), an "@" still shows nothing', () => {
+    const { tree } = drawComposer()
+    type(tree, 'hi @')
+    expect(tree.queryByTestId(id('MentionNone'))).toBeNull()
+    expect(tree.queryByTestId(id('MentionSuggestions'))).toBeNull()
+  })
+
+  test('control: with names known, one that matches nothing shows nothing, not the empty line', () => {
+    const { tree } = drawComposer({ mentionPeople: [{ name: 'Ada' }] })
+    type(tree, 'hi @zz')
+    expect(tree.queryByTestId(id('MentionNone'))).toBeNull()
+    expect(tree.queryByTestId(id('MentionSuggestions'))).toBeNull()
+    type(tree, 'hi @ad')
+    expect(tree.getAllByTestId(id('MentionSuggestionRow'))).toHaveLength(1)
+  })
+})
