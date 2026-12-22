@@ -869,6 +869,14 @@ describe('Connect again on a revoked agent', () => {
     expect(t.connections.records.has(K_A)).toBe(false)
   })
 
+  it('CONTROL: a row whose revoke is not confirmed yet (revoking) now using that key is kept, and nothing is written', async () => {
+    const before = revoked(OLD, { agentDid: K_A, state: 'revoking', handle: 'old-k3qa' })
+    const t = await setup([before])
+    expect(await pairToConfirmed(t)).not.toEqual({ state: 'active' })
+    expect(t.connections.records.get(OLD)).toEqual(before)
+    expect(t.connections.records.has(K_A)).toBe(false)
+  })
+
   it('CONTROL: a revoked row now using that key stays while the new record is pairing, and goes once it is active', async () => {
     const before = revoked(OLD, { agentDid: K_A, handle: 'old-k3qa' })
     const t = await setup([before])
