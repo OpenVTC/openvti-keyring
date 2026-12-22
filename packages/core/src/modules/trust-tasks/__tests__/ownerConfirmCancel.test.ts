@@ -142,4 +142,16 @@ describe('confirmOwner, over the keychain', () => {
     read.mockResolvedValue(false)
     expect(await confirmOwner('reason')).toEqual({ ok: false, reason: 'failed' })
   })
+
+  // The check accepts only its own item: a read that answers with anything but that item is not a confirmation.
+  it.each([
+    ['another user', { username: 'someone-else', password: 'confirm', service: 'keyring.owner-confirm' }],
+    ['no user', { password: 'confirm', service: 'keyring.owner-confirm' }],
+    ['an empty user', { username: '', password: 'confirm', service: 'keyring.owner-confirm' }],
+    ['true', true],
+    ['an empty object', {}],
+  ])('a read that answers with %s is a failed check, not a confirmation', async (_what, answer) => {
+    read.mockResolvedValue(answer)
+    expect(await confirmOwner('reason')).toEqual({ ok: false, reason: 'failed' })
+  })
 })
