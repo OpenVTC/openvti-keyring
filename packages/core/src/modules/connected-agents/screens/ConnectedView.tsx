@@ -1,6 +1,6 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
+import { AccessibilityInfo, ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react-native'
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons'
 
 import Button, { ButtonType } from '../../../components/buttons/Button'
@@ -28,6 +28,7 @@ const styles = StyleSheet.create({
   // The connecting step: the robot, then what is happening, then the spinner under the words, with more air than
   // the connected step's lines need.
   connecting: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 24, padding: 24 },
+  connectingStep: { alignItems: 'center', gap: 24 },
   avatar: { position: 'relative' },
   tick: {
     position: 'absolute',
@@ -54,24 +55,70 @@ const styles = StyleSheet.create({
 })
 
 /**
- * Between Approve and the end, while the agent finishes enrolling (the pairing's awaitingEnrolment phase, up to ten
- * minutes before it reads "Not finished"): "Connecting "<name>"…", busy, with no cancel (seam point 5).
+ * How long the connecting step waits before it says what it is waiting for. The agent usually enrols within seconds of
+ * Approve; a wait this long means its session on the computer has not started or its sign-in ended, and before this
+ * line the phone sat on the spinner for minutes with nothing said.
  */
-export const ConnectingView: React.FC<{ name: string }> = ({ name }) => {
+export const CONNECTING_STILL_WAITING_MS = 60 * 1000
+
+/**
+ * Between Approve and the end, while the agent finishes enrolling (the pairing's awaitingEnrolment phase, up to ten
+ * minutes before it reads "Not finished"): "Connecting "<name>"…", busy, with no cancel (seam point 5). After
+ * {@link CONNECTING_STILL_WAITING_MS}, a line says what it waits for, and "Wait in the background" (when given) leaves
+ * the screen, which cancels nothing: the agent is listed "Not finished" if it never enrols.
+ */
+export const ConnectingView: React.FC<{ name: string; onWaitInBackground?: () => void }> = ({
+  name,
+  onWaitInBackground,
+}) => {
   const { t } = useTranslation()
   const words = t('ConnectedAgents.Connecting', { name, ...RAW })
+  const [stillWaiting, setStillWaiting] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setStillWaiting(true), CONNECTING_STILL_WAITING_MS)
+    return () => clearTimeout(timer)
+  }, [])
+  const stillWaitingWords = t('ConnectedAgents.ConnectingStillWaiting', { name, ...RAW })
+  // A live region is Android's: on an iPhone, VoiceOver is told the line as it appears.
+  useEffect(() => {
+    if (stillWaiting && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(stillWaitingWords)
+  }, [stillWaiting, stillWaitingWords])
   return (
-    <View
-      style={styles.connecting}
-      testID={testIdWithKey('ConnectConnecting')}
-      accessible
-      accessibilityLabel={words}
-      accessibilityState={{ busy: true }}
-      accessibilityLiveRegion="polite"
-    >
-      <AgentAvatar size={CONNECT_AVATAR_SIZE} />
-      <ThemedText style={styles.line}>{words}</ThemedText>
-      <ActivityIndicator size="large" />
+    <View style={styles.screen}>
+      <View style={styles.connecting}>
+        <View
+          style={styles.connectingStep}
+          testID={testIdWithKey('ConnectConnecting')}
+          accessible
+          accessibilityLabel={words}
+          accessibilityState={{ busy: true }}
+          accessibilityLiveRegion="polite"
+        >
+          <AgentAvatar size={CONNECT_AVATAR_SIZE} />
+          <ThemedText style={styles.line}>{words}</ThemedText>
+          <ActivityIndicator size="large" />
+        </View>
+        {stillWaiting ? (
+          <ThemedText
+            style={styles.line}
+            testID={testIdWithKey('ConnectStillWaiting')}
+            accessibilityLiveRegion="polite"
+          >
+            {stillWaitingWords}
+          </ThemedText>
+        ) : null}
+      </View>
+      {stillWaiting && onWaitInBackground ? (
+        <View style={styles.bar}>
+          <Button
+            title={t('ConnectedAgents.ConnectingWaitInBackground')}
+            buttonType={ButtonType.Secondary}
+            onPress={onWaitInBackground}
+            testID={testIdWithKey('ConnectWaitInBackground')}
+            accessibilityLabel={t('ConnectedAgents.ConnectingWaitInBackground')}
+          />
+        </View>
+      ) : null}
     </View>
   )
 }

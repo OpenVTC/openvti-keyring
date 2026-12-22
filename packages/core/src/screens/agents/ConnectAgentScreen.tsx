@@ -177,9 +177,16 @@ const ConnectAgentScreen: React.FC<ConnectAgentScreenProps> = ({ navigation, rou
   const { state } = pairing
 
   const back = useCallback(() => navigation.navigate(Screens.AiAgents), [navigation])
+  // The name on the connecting step, kept for the list's line when that wait ends "Not finished" with the step open.
+  const waitingFor = useRef<string | undefined>(undefined)
+  if (state.phase === 'awaitingEnrolment') waitingFor.current = state.choice.name
   useEffect(() => {
-    if (state.phase === 'cancelled' || state.phase === 'notFinished') back()
-  }, [state.phase, back])
+    if (state.phase === 'notFinished' && waitingFor.current !== undefined) {
+      navigation.navigate(Screens.AiAgents, { notFinished: waitingFor.current })
+      // Said once: a later attempt on this screen that ends without a connecting step carries no name.
+      waitingFor.current = undefined
+    } else if (state.phase === 'cancelled' || state.phase === 'notFinished') back()
+  }, [state.phase, back, navigation])
 
   // Opened for a persona (a room's "Connect an agent for <persona>", 283.7): the form starts with it chosen.
   const actingAs = route?.params?.actingAs
@@ -347,7 +354,8 @@ const ConnectAgentScreen: React.FC<ConnectAgentScreenProps> = ({ navigation, rou
         <ApproveView {...approve} onApproved={() => void pairing.approve().catch(() => undefined)} />
       ) : null
     case 'awaitingEnrolment':
-      return <ConnectingView name={state.choice.name} />
+      // "Wait in the background" leaves for the list, which cancels nothing (plan §6, Connecting).
+      return <ConnectingView name={state.choice.name} onWaitInBackground={back} />
     case 'confirmed':
       return (
         <Connected
