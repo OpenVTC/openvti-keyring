@@ -222,7 +222,7 @@ describe('names are drawn as typed, with an apostrophe, not &#39;', () => {
     expect(tree.getByText(typed('ConnectedAgents.ApproveMemories', { names: MEMORY }))).toBeTruthy()
   })
 
-  it('"What <name> remembers", with memories and with none', () => {
+  it('"What <name> can see", with memories and with none', () => {
     const sheet = (memoryNames: string[]) =>
       show(
         <WhatItRemembersSheet
@@ -300,7 +300,7 @@ describe('names are drawn as typed, with an apostrophe, not &#39;', () => {
     expect(lost.getByText(typed('ConnectedAgents.LostAccessTo', { memory: MEMORY }))).toBeTruthy()
   })
 
-  it('the HCP details: "What <name> remembers"', () => {
+  it('the HCP details: "What <name> can see"', () => {
     const tree = show(
       <HcpAgentDetailsView
         connection={{ ...HCP_CONNECTED, name: NAME }}
