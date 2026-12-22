@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
+import { AccessibilityInfo, ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react-native'
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons'
 
 import Button, { ButtonType } from '../../../components/buttons/Button'
@@ -56,8 +56,8 @@ const styles = StyleSheet.create({
 
 /**
  * How long the connecting step waits before it says what it is waiting for. The agent usually enrols within seconds of
- * Approve; a wait this long means its session on the computer has not started or its sign-in ended (the demo leftovers,
- * 12-09: the phone sat on the spinner for minutes and nothing said why).
+ * Approve; a wait this long means its session on the computer has not started or its sign-in ended, and before this
+ * line the phone sat on the spinner for minutes with nothing said.
  */
 export const CONNECTING_STILL_WAITING_MS = 60 * 1000
 
@@ -78,6 +78,11 @@ export const ConnectingView: React.FC<{ name: string; onWaitInBackground?: () =>
     const timer = setTimeout(() => setStillWaiting(true), CONNECTING_STILL_WAITING_MS)
     return () => clearTimeout(timer)
   }, [])
+  const stillWaitingWords = t('ConnectedAgents.ConnectingStillWaiting', { name, ...RAW })
+  // A live region is Android's: on an iPhone, VoiceOver is told the line as it appears.
+  useEffect(() => {
+    if (stillWaiting && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(stillWaitingWords)
+  }, [stillWaiting, stillWaitingWords])
   return (
     <View style={styles.screen}>
       <View style={styles.connecting}>
@@ -99,7 +104,7 @@ export const ConnectingView: React.FC<{ name: string; onWaitInBackground?: () =>
             testID={testIdWithKey('ConnectStillWaiting')}
             accessibilityLiveRegion="polite"
           >
-            {t('ConnectedAgents.ConnectingStillWaiting', { name, ...RAW })}
+            {stillWaitingWords}
           </ThemedText>
         ) : null}
       </View>

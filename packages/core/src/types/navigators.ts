@@ -245,7 +245,7 @@ export type MyAgentStackParams = {
   [Screens.RoomsHome]: undefined
   // Agent connect (developer switch on only): the owner's AI agents, one of them, connecting one, and the memories.
   // `notFinished`: the name of an agent whose connect ended "Not finished" while its connecting step was open; the list
-  // says so once (td-006).
+  // says so until it is closed or the list is left.
   [Screens.AiAgents]: { notFinished?: string } | undefined
   [Screens.AgentDetails]: { agentId: string; name: string }
   // `againFrom`: "Connect again", from an expired or revoked agent's id.

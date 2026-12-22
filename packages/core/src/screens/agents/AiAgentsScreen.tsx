@@ -458,7 +458,7 @@ const AgentCodeRefused: React.FC<{ why: AgentCodeRefusal; onClose: () => void }>
   )
 }
 
-/** A connect whose wait ended "Not finished" while its connecting step was open: said once; "Close" takes it away. */
+/** A connect whose wait ended "Not finished" while its connecting step was open: until "Close", or the list is left. */
 const AgentNotFinished: React.FC<{ name: string; onClose: () => void }> = ({ name, onClose }) => {
   const { t } = useTranslation()
   return (
@@ -489,6 +489,16 @@ const AiAgentsScreen: React.FC<AiAgentsScreenProps> = (props) => {
   // A code from the main scanner, a paste or a link opened from outside (agentCode.ts), once the lane is known.
   const { refusal, dismiss } = useAgentCodeArrival(props.navigation, lane, shown)
   const notFinished = props.route?.params?.notFinished
+  // Said for this visit only: leaving the list (an agent's details, another tab) takes the line away, so it is never
+  // drawn again over a list where that agent has since been removed or connected again.
+  const { navigation } = props
+  useEffect(
+    () =>
+      navigation.addListener('blur', () => {
+        if (notFinished !== undefined) navigation.setParams({ notFinished: undefined })
+      }),
+    [navigation, notFinished]
+  )
   const list =
     lane === 'checking' ? <LaneChecking /> : lane === 'hcp' ? <HcpLaneList {...props} /> : <BaseAgentList {...props} />
   // One tree, with the words or without: the list is never rebuilt, with its reads and its state, when they come or go.

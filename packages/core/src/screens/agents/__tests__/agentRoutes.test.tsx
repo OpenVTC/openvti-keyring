@@ -398,7 +398,7 @@ beforeEach(() => {
 describe('AiAgentsScreen', () => {
   // Alberto, 283.13: pull to refresh on Your agents. The spinner stops once the phone's records are drawn again
   // (`pull`), not when the VTA's check ends.
-  // td-006: a connect whose wait ended "Not finished" with its connecting step open is said on the list, once.
+  // A connect whose wait ended "Not finished" with its connecting step open is said on the list, until Close or the list is left.
   it('says an agent did not finish connecting, with its name as typed, and Close takes the line away', () => {
     const spy = withKeyParams()
     try {
@@ -417,6 +417,16 @@ describe('AiAgentsScreen', () => {
     } finally {
       spy.mockRestore()
     }
+  })
+
+  it('leaving the list takes the line away, so it is not drawn again on the way back', () => {
+    const nav = { ...navigation(), setParams: jest.fn() }
+    show(<AiAgentsScreen {...screenProps(nav, { notFinished: 'Notes helper' })} />)
+    act(() => {
+      for (const [event, listener] of nav.addListener.mock.calls as unknown as [string, () => void][])
+        if (event === 'blur') listener()
+    })
+    expect(nav.setParams).toHaveBeenCalledWith({ notFinished: undefined })
   })
 
   it('CONTROL: opened with no name, the list draws no such line', () => {
@@ -4086,7 +4096,7 @@ describe('ConnectAgentScreen draws each pairing phase', () => {
     expect(view.getByTestId(id(testId))).toBeTruthy()
   })
 
-  // td-006: a wait on the connecting step that runs long says what it waits for, and leaving cancels nothing; a wait
+  // A wait on the connecting step that runs long says what it waits for, and leaving cancels nothing; a wait
   // that ends "Not finished" with the step open sends its name to the list, which says so.
   describe('a long wait on the connecting step', () => {
     const enrolling = {
@@ -4126,6 +4136,26 @@ describe('ConnectAgentScreen draws each pairing phase', () => {
         </BasicAppContext>
       )
       expect(nav.navigate).toHaveBeenCalledWith(Screens.AiAgents, { notFinished: pending.choice.name })
+    })
+
+    it('the name is sent once: a later "Not finished" on the same screen, with no connecting step, carries none', () => {
+      pairingIn(enrolling)
+      const nav = navigation()
+      const view = connect(nav)
+      const again = (state: object) => {
+        pairingIn(state)
+        view.rerender(
+          <BasicAppContext>
+            <ConnectAgentScreen {...screenProps(nav)} />
+          </BasicAppContext>
+        )
+      }
+      again({ phase: 'notFinished' })
+      again({ phase: 'idle' })
+      nav.navigate.mockClear()
+      again({ phase: 'notFinished' })
+      expect(nav.navigate).toHaveBeenCalledWith(Screens.AiAgents)
+      expect(nav.navigate).not.toHaveBeenCalledWith(Screens.AiAgents, expect.anything())
     })
 
     it('CONTROL: "Not finished" with no connecting step seen goes to the list with no name, as before', () => {

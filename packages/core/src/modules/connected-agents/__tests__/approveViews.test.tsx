@@ -5,7 +5,7 @@
  */
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native'
 import React from 'react'
-import { StyleSheet } from 'react-native'
+import { AccessibilityInfo, Platform, StyleSheet } from 'react-native'
 
 import { BasicAppContext } from '../../../../__tests__/helpers/app'
 import { testIdWithKey } from '../../../utils/testable'
@@ -138,7 +138,7 @@ describe('ConnectingView', () => {
     expect(tree.queryAllByRole('button')).toHaveLength(0)
   })
 
-  // td-006: after a minute it says what it waits for; the button is drawn only when the screen gives somewhere to go.
+  // After a minute it says what it waits for; the button is drawn only when the screen gives somewhere to go.
   describe('after a minute', () => {
     beforeEach(() => jest.useFakeTimers())
     afterEach(() => jest.useRealTimers())
@@ -154,6 +154,24 @@ describe('ConnectingView', () => {
       expect(within(tree.getByTestId(id('ConnectConnecting'))).queryByTestId(id('ConnectStillWaiting'))).toBeNull()
       fireEvent.press(tree.getByTestId(id('ConnectWaitInBackground')))
       expect(onWait).toHaveBeenCalledTimes(1)
+    })
+
+    it('on an iPhone, VoiceOver is told the line as it appears (a live region is Android only)', () => {
+      const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined)
+      const os = Platform.OS
+      Object.defineProperty(Platform, 'OS', { configurable: true, get: () => 'ios' })
+      try {
+        // Counted from this tree's mount: an earlier test's tree may still be mounted when the spy is set.
+        show(<ConnectingView name="Notes helper" />)
+        announce.mockClear()
+        act(() => jest.advanceTimersByTime(CONNECTING_STILL_WAITING_MS - 1))
+        expect(announce).not.toHaveBeenCalled()
+        act(() => jest.advanceTimersByTime(1))
+        expect(announce).toHaveBeenCalledWith('ConnectedAgents.ConnectingStillWaiting')
+      } finally {
+        Object.defineProperty(Platform, 'OS', { configurable: true, get: () => os })
+        announce.mockRestore()
+      }
     })
 
     it('CONTROL: with nowhere to go, the line alone and still nothing to press', () => {

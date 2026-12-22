@@ -181,9 +181,11 @@ const ConnectAgentScreen: React.FC<ConnectAgentScreenProps> = ({ navigation, rou
   const waitingFor = useRef<string | undefined>(undefined)
   if (state.phase === 'awaitingEnrolment') waitingFor.current = state.choice.name
   useEffect(() => {
-    if (state.phase === 'notFinished' && waitingFor.current !== undefined)
+    if (state.phase === 'notFinished' && waitingFor.current !== undefined) {
       navigation.navigate(Screens.AiAgents, { notFinished: waitingFor.current })
-    else if (state.phase === 'cancelled' || state.phase === 'notFinished') back()
+      // Said once: a later attempt on this screen that ends without a connecting step carries no name.
+      waitingFor.current = undefined
+    } else if (state.phase === 'cancelled' || state.phase === 'notFinished') back()
   }, [state.phase, back, navigation])
 
   // Opened for a persona (a room's "Connect an agent for <persona>", 283.7): the form starts with it chosen.
