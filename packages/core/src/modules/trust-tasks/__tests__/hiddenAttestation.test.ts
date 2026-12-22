@@ -815,3 +815,90 @@ describe('a private record left by an earlier identity', () => {
     expect(mockTake).not.toHaveBeenCalled()
   })
 })
+
+describe('an application is sent only once its record is written', () => {
+  const named = {
+    wire: '0.3',
+    criteria: [{ id: 'Named', requirementsDigest: 'zQmNamed', vetting: { version: '0.1', minStatements: 1 } }],
+  } as never
+  const privateWay = {
+    wire: '0.3',
+    criteria: [
+      {
+        id: 'Vetted-Member',
+        requirementsDigest: 'zQmDigest',
+        vetting: {
+          version: '0.1',
+          statementType: 'https://registry.trustoverip.org/dtg/vsc/vetted/1',
+          minStatements: 1,
+          acceptedMethods: ['inPerson', 'video'],
+          requiredClaims: ['name.legal'],
+          maxStatementAge: 'P120D',
+          eligibleVetters: { role: 'vetter' },
+          independence: { requireConsistentIdentityCommitment: true },
+          invitation: 'none',
+          ext: { 'org.openvtc.hidden-vetting': { suite: 'ps-ddh-bls12381' } },
+        },
+      },
+    ],
+  } as never
+
+  /** A community store whose earlier record can't be read (`readable: false`), or can; `writable: false` refuses the save. */
+  const communityStore = (readable: boolean, writable = true) => {
+    const saved: Record<string, unknown>[] = []
+    const store = {
+      getSubmission: jest.fn(async () => {
+        if (!readable) throw new Error('storage unavailable')
+        return undefined
+      }),
+      saveSubmission: jest.fn(async (x: Record<string, unknown>) => {
+        if (!writable) throw new Error('storage full')
+        saved.push(x)
+      }),
+    }
+    return { store, saved }
+  }
+  const applicant = (store: unknown) =>
+    new VtiApplicant({ config: { logger: logger() } } as never, PERSONA as never, memoryStore({}), store as never)
+
+  it('a named application: a record that cannot be read is not sent', async () => {
+    mockLoadRecord.mockRejectedValue(new Error('no generic records here'))
+    const { store } = communityStore(false)
+    await expect(applicant(store).submit(named, [], 'zQmNamed')).rejects.toThrow('storage unavailable')
+    expect(mockApply).not.toHaveBeenCalled()
+    expect(store.saveSubmission).not.toHaveBeenCalled()
+  })
+
+  it('control: a named application whose record is written is sent once, after it', async () => {
+    mockLoadRecord.mockRejectedValue(new Error('no generic records here'))
+    const { store, saved } = communityStore(true)
+    await applicant(store).submit(named, [], 'zQmNamed')
+    expect(mockApply).toHaveBeenCalledTimes(1)
+    expect(saved[0]).toMatchObject({ via: 'vetting', sentAt: expect.any(String) })
+    expect(store.saveSubmission.mock.invocationCallOrder[0]).toBeLessThan(mockApply.mock.invocationCallOrder[0])
+  })
+
+  it('a named application: a record that cannot be saved is not sent', async () => {
+    mockLoadRecord.mockRejectedValue(new Error('no generic records here'))
+    const { store, saved } = communityStore(true, false)
+    await expect(applicant(store).submit(named, [], 'zQmNamed')).rejects.toThrow('storage full')
+    expect(mockApply).not.toHaveBeenCalled()
+    expect(saved).toHaveLength(0)
+  })
+
+  it('a private application: a record that cannot be read is not sent', async () => {
+    mockLoadRecord.mockResolvedValue({ ...HIDDEN_RECORD, held: 1, minimum: 1 })
+    const { store } = communityStore(false)
+    await expect(applicant(store).submit(privateWay, [], 'zQmDigest')).rejects.toThrow('storage unavailable')
+    expect(mockApply).not.toHaveBeenCalled()
+    expect(store.saveSubmission).not.toHaveBeenCalled()
+  })
+
+  it('control: a private application whose record is written is sent, and the record says private', async () => {
+    mockLoadRecord.mockResolvedValue({ ...HIDDEN_RECORD, held: 1, minimum: 1 })
+    const { store, saved } = communityStore(true)
+    await applicant(store).submit(privateWay, [], 'zQmDigest')
+    expect(mockApply).toHaveBeenCalledTimes(1)
+    expect(saved[0]).toMatchObject({ via: 'vetting', privateVetting: true, sentAt: expect.any(String) })
+  })
+})
