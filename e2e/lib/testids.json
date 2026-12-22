@@ -1358,6 +1358,7 @@
     "MemoryPickerName": ["src/modules/connected-agents/components/MemoryPicker.tsx"],
     "MemoryPickerNew": ["src/modules/connected-agents/components/MemoryPicker.tsx"],
     "MemoryPickerRow": ["src/modules/connected-agents/components/MemoryPicker.tsx"],
+    "MentionNone": ["src/modules/rooms/components/MentionSuggestions.tsx"],
     "MentionSuggestionRow": ["src/modules/rooms/components/MentionSuggestions.tsx"],
     "MentionSuggestions": ["src/modules/rooms/components/MentionSuggestions.tsx"],
     "Message": ["src/navigators/TabStack.tsx"],
