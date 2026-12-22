@@ -46,19 +46,9 @@ Both links are also on [openvtc.net](https://openvtc.net) as QR codes, to scan f
 
 ## Talk to us
 
-Join the **OpenVTI Keyring testers** group on Signal: [signal.group invite](https://signal.group/#CjQKIEFrPntxzJWIqaymoPmBakVxfBcsiY8Hk4eVZzSZ44t8EhBTm3UCPt5SUSq6Z_H6H2eK). It's where
-people testing OpenVTI Keyring report problems, ask questions and hear about new builds.
-
-The group has the OpenVTI Keyring team's assistant, an automation account. Mention it to ask
-how something in OpenVTI Keyring works, or to report a problem: it records every report and
-request with a number so nothing gets lost, posts release notes, and tells you when a
-fix ships. It answers from the release notes and earlier answers, and passes anything
-else to the team. It doesn't make decisions or promise dates; the OpenVTI Keyring maintainers
-read everything and decide.
-
-You can also
-[report a problem or ask for a feature](https://github.com/OpenVTC/openvti-keyring/issues/new/choose)
-on GitHub.
+[Report a problem or ask for a feature](https://github.com/OpenVTC/openvti-keyring/issues/new/choose)
+on GitHub. For anything that could put people's data or keys at risk,
+[report it privately](https://github.com/OpenVTC/openvti-keyring/security/advisories/new): only the maintainers see it.
 
 **Just want to see it run?** Follow [`docs/DEMO_QUICKSTART.md`](docs/DEMO_QUICKSTART.md),
 or run `yarn quickstart`. It takes you from an empty machine to two wallets
