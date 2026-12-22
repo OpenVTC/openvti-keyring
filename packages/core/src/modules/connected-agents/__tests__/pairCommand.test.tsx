@@ -99,7 +99,7 @@ describe('pairShareText: four numbered steps', () => {
     await t.init({ lng: 'en', resources: { en: { translation: en } } })
     expect(pairShareText(COMMAND, t.t.bind(t))).toBe(
       [
-        '1. Install the plugin (macOS or Linux). Run these in the folder you will start your agent from:',
+        '1. Install the plugin (macOS or Linux). Run these in a new, empty folder, the one you will start your agent from:',
         INSTALL,
         MARKETPLACE,
         PLUGIN,

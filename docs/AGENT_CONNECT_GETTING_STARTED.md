@@ -45,7 +45,7 @@ git clone --branch v0.8.4-fork.18 https://github.com/albertoleon7794/vta-agent-m
 
 ## 2. Add it to Claude Code
 
-Run these in the one folder you will start Claude Code from, so that only that session runs the agent:
+Use a new, empty folder for your agent. Run these in it, and start Claude Code from it later, so that only that session runs the agent:
 
 ```bash
 cd ~/path/to/your-folder
