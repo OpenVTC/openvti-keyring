@@ -5,8 +5,8 @@ import { noteBiometricUnlock } from './messageCache'
 
 /**
  * Empties the rooms' kept posts the moment the person turns biometric unlock off, wherever they turn it off (onboarding,
- * Settings, or the PIN screen when biometrics stop being available): without it the wallet key is kept
- * ACCESSIBLE.ALWAYS, and no words are kept so (Alberto, 11-18, decision 6). Run once, from the tab navigator
+ * Settings, or the PIN screen when biometrics stop being available): without it the wallet key is not behind the
+ * device's biometrics, and no words are kept so (Alberto, 11-18, decision 6). Run once, from the tab navigator
  * (useRoomNotices).
  *
  * @module rooms/useMessageCacheBiometryGuard
