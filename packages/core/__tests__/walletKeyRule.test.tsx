@@ -39,7 +39,11 @@ const mockPhone = {
 jest.mock('react-native-keychain', () => {
   const api = {
     ACCESS_CONTROL: { BIOMETRY_ANY: 'BiometryAny' },
-    ACCESSIBLE: { ALWAYS: 'Always', WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'WhenUnlockedThisDeviceOnly' },
+    ACCESSIBLE: {
+      ALWAYS: 'Always',
+      WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'WhenUnlockedThisDeviceOnly',
+      AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 'AfterFirstUnlockThisDeviceOnly',
+    },
     SECURITY_LEVEL: { ANY: 'ANY' },
     STORAGE_TYPE: { AES_GCM_NO_AUTH: 'AES_GCM_NO_AUTH', RSA: 'RSA' },
     setGenericPassword: async (_user: string, value: string, opts: { service: string; accessControl?: string }) => {
