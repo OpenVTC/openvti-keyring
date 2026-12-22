@@ -1,8 +1,9 @@
 /**
- * The owner-code screen names the person's own lock, not always "Face ID"
- * (own_agent_subtask.md §7): Touch ID on older iPhones, a fingerprint or face
- * unlock on Android, the screen lock when there is no biometry, and a neutral
- * fallback when the phone cannot say.
+ * Where a lock is named (the approver offer), it is the person's own, not
+ * always "Face ID" (own_agent_subtask.md §7): Touch ID on older iPhones, a
+ * fingerprint or face unlock on Android, the screen lock when there is no
+ * biometry, and a neutral fallback when the phone cannot say. The owner-code
+ * sentence names none: it says the app asks for the phone's lock.
  */
 import * as Keychain from 'react-native-keychain'
 
