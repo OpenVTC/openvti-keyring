@@ -217,6 +217,13 @@ function replaceableByNewPairing(current: AgentConnection, now: number): boolean
   return current.state === 'notFinished' || accessEnded(current, now)
 }
 
+/**
+ * A revoked record under another id that holds `key` as the key it uses now: an agent whose key changed (§3.9) and was
+ * then revoked. Pairing again with that key, it is replaced as a revoked record under the same key is.
+ */
+const revokedUsing = (record: AgentConnection, key: string): boolean =>
+  record.state === 'revoked' && record.id !== key && record.agentDid === key
+
 /** `record` with `previousRevokedAt`, when there is one: the only thing of an old record a new one keeps. */
 const withHistory = (record: AgentConnection, at: string | undefined): AgentConnection =>
   at ? { ...record, previousRevokedAt: at } : record
@@ -446,8 +453,10 @@ export class AgentConnectDriver {
    */
   private async recordWaiting(snapshot: EnrolmentSnapshot): Promise<PersistOutcome> {
     const subject = snapshot.subject as string
-    const rotated = await this.ports.connections.findByKey(subject)
-    if (rotated && rotated.id !== subject) return { state: 'kept', subject }
+    const { connections } = this.ports
+    const others = (await connections.list()).filter((r) => r.id !== subject && r.agentDid === subject)
+    if (others.some((r) => !revokedUsing(r, subject))) return { state: 'kept', subject }
+    const replaced = others.find((r) => revokedUsing(r, subject))
     const row: AgentConnection = {
       ...leftoverRecordFor(
         {
@@ -463,10 +472,10 @@ export class AgentConnectDriver {
       pairingId: pairingIdOf(subject, snapshot.grantedAt),
     }
     let wrote = row
-    const written = await this.ports.connections.upsert(subject, (current) => {
+    const written = await connections.upsert(subject, (current) => {
       if (current && current.state !== 'pairing' && !replaceableByNewPairing(current, this.ports.clock()))
         return current
-      wrote = withHistory(row, historyOf(current))
+      wrote = withHistory(row, historyOf(current) ?? (replaced ? revokedAtOf(replaced) : undefined))
       return wrote
     })
     return written === wrote ? { state: 'waiting', subject } : { state: 'kept', subject }
@@ -490,15 +499,18 @@ export class AgentConnectDriver {
 
   /**
    * The history this pairing's record keeps (`previousRevokedAt`), read before it is written: when the agent "Connect
-   * again" was pressed on was revoked, or the time this pairing's own waiting row kept from a revoked record it
+   * again" was pressed on was revoked, or that of a revoked record now using this pairing's key ({@link revokedUsing}),
+   * or the time this pairing's own waiting row kept from a revoked record it
    * replaced under the same key. An expired row leaves none: an expiry is not a revoke.
    */
-  private async historyBeforeThisPairing(): Promise<string | undefined> {
+  private async historyBeforeThisPairing(recordId: string): Promise<string | undefined> {
     const { connections } = this.ports
     const from = this.choice?.againFrom
     const old = from ? await connections.get(from) : undefined
     const revokedAt = old ? revokedAtOf(old) : undefined
     if (revokedAt) return revokedAt
+    const replaced = (await connections.list()).find((r) => revokedUsing(r, recordId))
+    if (replaced) return revokedAtOf(replaced)
     const waiting = this.waitingSubject ? await connections.get(this.waitingSubject) : undefined
     return waiting?.pairingInFlight !== undefined && pairingIdOfRecord(waiting) === this.pairingId
       ? waiting.previousRevokedAt
@@ -512,13 +524,21 @@ export class AgentConnectDriver {
    * ended (Revoked, Expired or Access ended); a connected agent's row, or one whose revoke is not confirmed, is never removed from
    * here, whatever `againFrom` names. Known from the choice, which a pairing taken up from its row reads back from the
    * kept snapshot; a grant issued later by a reconcile with no pairing in hand drops nothing, and the old row stays.
+   * The same, with no "Connect again", for a revoked row under another id that uses this pairing's key, or its waiting
+   * row's, as its current key ({@link revokedUsing}): the agent whose key changed paired again with it.
    */
-  private async dropAgainFrom(activated: AgentConnection): Promise<void> {
+  private async dropReplaced(activated: AgentConnection): Promise<void> {
     const { connections, clock } = this.ports
+    if (!this.pairingId || pairingIdOfRecord(activated) !== this.pairingId) return
     const from = this.choice?.againFrom
-    if (!from || from === activated.id || !this.pairingId || pairingIdOfRecord(activated) !== this.pairingId) return
-    const old = await connections.get(from)
-    if (old && accessEnded(old, clock())) await connections.remove(from)
+    if (from && from !== activated.id) {
+      const old = await connections.get(from)
+      if (old && accessEnded(old, clock())) await connections.remove(from)
+    }
+    const keys = [activated.id, this.waitingSubject].filter((k): k is string => !!k)
+    for (const r of await connections.list()) {
+      if (r.id !== activated.id && keys.some((k) => revokedUsing(r, k))) await connections.remove(r.id)
+    }
   }
 
   private async persist(agent: ConfirmedAgent): Promise<PersistOutcome> {
@@ -528,7 +548,7 @@ export class AgentConnectDriver {
       ...(this.pairingId ? { pairingId: this.pairingId } : {}),
     }
     // Everything of the new record is this pairing's: nothing of a record it replaces is kept but `previousRevokedAt`.
-    const history = await this.historyBeforeThisPairing()
+    const history = await this.historyBeforeThisPairing(record.id)
     let fresh = withHistory(record, history)
     // The gate and the write, in one step under the pairing's lock (`recordConfirmed`), from the pairing's records
     // read afresh inside it: the pairing is claimed for this confirmation unless it is ended (the owner's Remove, the
@@ -539,7 +559,8 @@ export class AgentConnectDriver {
     //   and the pass reach it.
     // - Given up under any key: that record is kept, and the fact says ended from here on.
     // - A record of this pairing alive under another key, or one holding this key as the one it uses now (recorded
-    //   before the agent changed its key again): it is kept, and only the stale waiting row goes.
+    //   before the agent changed its key again) and not revoked: it is kept, and only the stale waiting row goes. A
+    //   revoked one is replaced: the new record is written, and the old row goes once the new one is active.
     const pairingId = this.pairingId
     const decided = await recordConfirmed(this.ports.pairings, pairingId, connections, record.id, () =>
       connections.upsert(record.id, (current) => {
@@ -782,9 +803,9 @@ export class AgentConnectDriver {
       }
       const active = written.record
       if (!active || active.state !== 'active') return { state: 'pairing', reason: 'vdc' }
-      // "Connect again" under a new key: the ended agent's old row goes, now that the new record is active. A removal
-      // that fails leaves the old row, and the agent is still active.
-      await this.dropAgainFrom(active).catch(() => undefined)
+      // "Connect again" under a new key, or a revoked agent paired again with its newer key: the ended agent's old row
+      // goes, now that the new record is active. A removal that fails leaves the old row, and the agent is still active.
+      await this.dropReplaced(active).catch(() => undefined)
       return { state: 'active' }
     } catch (error) {
       // Said where a release build keeps it, by name only (Brendan's side, 01:54Z): a grant that cannot be issued left

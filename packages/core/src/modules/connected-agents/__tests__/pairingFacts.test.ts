@@ -325,6 +325,19 @@ describe("the confirmed write reads the pairing's records inside its step", () =
     expect(write).not.toHaveBeenCalled()
   })
 
+  // A revoked agent whose key changed, pairing again with its newer key: its old row stands for an ended agent, so it
+  // does not keep the new pairing out (the driver replaces it, as for a revoked record under the same key).
+  it('a revoked record under another id that uses this key now is not kept: the write runs', async () => {
+    const f = facts()
+    const write = jest.fn(async () => 'written')
+    const other = agentRecord({ id: K_OLD, agentDid: K_NEW, pairingId: undefined, state: 'revoked' })
+    expect(await recordConfirmed(f.kept, ID, with_([other]), K_NEW, write)).toEqual({
+      outcome: 'written',
+      written: 'written',
+    })
+    expect(write).toHaveBeenCalledTimes(1)
+  })
+
   it.each([
     [
       "the pairing's own waiting row",
