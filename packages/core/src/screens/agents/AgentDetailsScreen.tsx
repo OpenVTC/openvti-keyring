@@ -221,6 +221,11 @@ export const AgentRevokeSheet: React.FC<{
 export const AgentHowLongSheet: React.FC<{
   agentId: string
   name: string
+  /**
+   * When the agent's access ends now (ms), if it has an end: a set length is offered only if it ends later than that,
+   * so How long never shortens an agent. `actions.extend` refuses a shorter one too.
+   */
+  endsAt?: number
   /** Called once the sheet is closed, changed or not, so the caller re-reads its agent. */
   onClose: () => void
   /** The act's line when it did not fully happen, for the screen that opened the sheet to draw after it closes. */
@@ -230,15 +235,21 @@ export const AgentHowLongSheet: React.FC<{
    * closed with the still-working line (`onLine`); the screen draws this in its place and reads the agent again.
    */
   onSettled?: (line: AgentActionLine | undefined) => void
-}> = ({ agentId, name, onClose, onLine, onSettled }) => {
+}> = ({ agentId, name, endsAt, onClose, onLine, onSettled }) => {
   const { t } = useTranslation()
   const actions = useAgentActions()
   const keepOffered = useKeepConnectedOffered(agentId)
   const [line, setLine] = useState<AgentActionLine>()
-  const choices = useMemo(
-    () => HOW_LONG_CHOICES.filter((choice) => choice !== 'untilRevoked' || keepOffered),
-    [keepOffered]
-  )
+  // Read once, as the sheet opens: the lengths offered are those that end after the agent's current end.
+  const [openedAt] = useState(() => Date.now())
+  // None left (a phone clock far behind the agent's end): all are offered, and `actions.extend` refuses a shorter one.
+  const choices = useMemo(() => {
+    const offered = HOW_LONG_CHOICES.filter((choice) => choice !== 'untilRevoked' || keepOffered)
+    const longer = offered.filter(
+      (choice) => choice === 'untilRevoked' || endsAt === undefined || openedAt + HOW_LONG_MS[choice] > endsAt
+    )
+    return longer.some((choice) => choice !== 'untilRevoked') ? longer : offered
+  }, [keepOffered, endsAt, openedAt])
   const askExtend = useMemo(() => askOwnerQuietly(t('ConnectedAgents.ApproveTitle', { name, ...RAW })), [name, t])
   const askKeep = useMemo(() => askKeepConnected(t, name), [t, name])
   const confirm = useCallback(
@@ -251,8 +262,9 @@ export const AgentHowLongSheet: React.FC<{
       const act: AgentActionName = choice === 'untilRevoked' ? 'keepConnected' : 'extend'
       let drawn: AgentActionLine | undefined
       try {
-        // One run per agent and act (a second tap joins it), waited for at most ACT_SHEET_WAIT_MS (Alberto, 283.14).
-        const run = oneRun(`${act}|${agentId}`, () =>
+        // One run per agent for both acts (a second tap joins it, and a set length and "Until you revoke it" never race
+        // to decide the end), waited for at most ACT_SHEET_WAIT_MS (Alberto, 283.14).
+        const run = oneRun(`howLong|${agentId}`, () =>
           lineOfAction(
             act,
             choice === 'untilRevoked' ? actions.keepConnected(agentId) : actions.extend(agentId, HOW_LONG_MS[choice]),
@@ -734,6 +746,7 @@ const AgentDetailsScreen: React.FC<AgentDetailsScreenProps> = ({ navigation, rou
         <AgentHowLongSheet
           agentId={agentId}
           name={agent.name}
+          endsAt={agent.expiresAt}
           onClose={close}
           onLine={note('extend')}
           onSettled={settled('extend')}

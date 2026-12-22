@@ -359,6 +359,7 @@ const BaseAgentList: React.FC<AiAgentsScreenProps & HcpLaneListProps> = ({ navig
         <AgentHowLongSheet
           agentId={open.id}
           name={open.name}
+          endsAt={open.expiresAt}
           onClose={close}
           onLine={note(open.id, 'extend')}
           onSettled={settled(open.id)}

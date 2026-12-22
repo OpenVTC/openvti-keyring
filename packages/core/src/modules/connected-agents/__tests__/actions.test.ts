@@ -690,6 +690,30 @@ describe('Extend (§7.7)', () => {
     expect(t.vta.writes).toHaveLength(1)
   })
 
+  // How long never shortens: the agent already holds a grant that ends at its current end, and nothing takes it back.
+  it('an agent with 7 days left is not cut back to 4 hours or 1 day: notOffered, and nothing is sent, signed or stored', async () => {
+    const record = agentRecord({ expiresAt: new Date(FIXTURE_NOW + HOW_LONG_MS.sevenDays - 60_000).toISOString() })
+    const t = setup(record)
+    await t.ready()
+    for (const forMs of [HOW_LONG_MS.fourHours, HOW_LONG_MS.oneDay])
+      expect([forMs, await t.actions.extend(record.id, forMs)]).toEqual([forMs, { ok: false, code: 'notOffered' }])
+    expect(t.vta.writes).toEqual([])
+    expect(t.signed).toEqual([])
+    expect(await t.connections.get(record.id)).toEqual(record)
+    // 7 days from now ends later than it does now: that one is offered.
+    expect(await t.actions.extend(record.id, HOW_LONG_MS.sevenDays)).toEqual({ ok: true })
+    expect(t.vta.writes).toHaveLength(1)
+  })
+
+  it('CONTROL: an agent with its 4 hours (or less) left is moved to 1 day', async () => {
+    const t = setup(agentRecord())
+    await t.ready()
+    expect(await t.actions.extend(agentRecord().id, HOW_LONG_MS.oneDay)).toEqual({ ok: true })
+    expect(t.vta.writes).toEqual([
+      { subject: agentRecord().agentDid, expiresAt: new Date(FIXTURE_NOW + HOW_LONG_MS.oneDay).toISOString() },
+    ])
+  })
+
   it('a persistent agent and an expired one are not offered Extend', async () => {
     const persistent = setup(agentRecord({ grantType: 'persistent', expiresAt: undefined }))
     await persistent.ready()

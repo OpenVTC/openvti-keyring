@@ -92,9 +92,11 @@ const Connected: React.FC<{
   agentId: string
   name: string
   until: string
+  /** When the new agent's access ends (ms): the How long sheet offers only lengths that end later. */
+  endsAt: number
   onSeeDetails: () => void
   onOpenChat: () => void
-}> = ({ agentId, name, until, onSeeDetails, onOpenChat }) => {
+}> = ({ agentId, name, until, endsAt, onSeeDetails, onOpenChat }) => {
   const [asking, setAsking] = useState(false)
   useHoldsAgentCode(asking)
   // Keep it connected's line, kept for this visit: it spends the control, and a re-read does not bring it back.
@@ -118,6 +120,7 @@ const Connected: React.FC<{
         <AgentHowLongSheet
           agentId={agentId}
           name={name}
+          endsAt={endsAt}
           onClose={closeAsk}
           onLine={setKeepConnectedLine}
           // An act that outlasted the sheet's wait has ended: its line, or none (the control comes back if still offered).
@@ -360,6 +363,7 @@ const ConnectAgentScreen: React.FC<ConnectAgentScreenProps> = ({ navigation, rou
           agentId={state.agent.agentDid}
           name={state.agent.name}
           until={formatAgentTime(Date.parse(state.agent.expiresAt))}
+          endsAt={Date.parse(state.agent.expiresAt)}
           onSeeDetails={() =>
             navigation.replace(Screens.AgentDetails, { agentId: state.agent.agentDid, name: state.agent.name })
           }

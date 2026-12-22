@@ -1095,6 +1095,17 @@ describe('what is open on the list holds a code that arrives', () => {
 // nothing is sent before both. The list's other acts give an agent nothing more: Revoke and Remove take access away,
 // and "Connect again" starts a new connect with its own approval. "How long?" is the list's one act that gives.
 describe('AiAgentsScreen: How long from a row', () => {
+  // An agent with an hour left by the clock the sheet reads (jestSetup freezes Date.now): every set length ends later,
+  // so the sheet offers all three. (The shared fixture's end is on NOW's date, which that frozen clock is years before.)
+  beforeEach(() => {
+    const agents = [agentView({ expiresAt: Date.now() + 3_600_000 })]
+    mockHooks.useAgentConnections = jest.fn(() => ({
+      agents,
+      loading: false,
+      read: true,
+      refresh: jest.fn(async () => undefined),
+    }))
+  })
   const list = () => show(<AiAgentsScreen {...screenProps(navigation())} />)
   const pressExtend = (view: ReturnType<typeof render>) => fireEvent.press(view.getByTestId(id('AgentRowExtend')))
 
@@ -1150,6 +1161,24 @@ describe('AiAgentsScreen: How long from a row', () => {
     await waitFor(() => expect(agentActions.extend).toHaveBeenCalledTimes(1))
     expect(agentActions.extend).toHaveBeenCalledWith('did:key:agent-1', forMs)
     expect((confirmOwner as jest.Mock).mock.calls).toEqual([['ConnectedAgents.ApproveTitle']])
+  })
+
+  it('an agent with more than a day left is offered only 7 days: How long never shortens it, and 7 days is picked', () => {
+    const agents = [agentView({ expiresAt: Date.now() + 3 * 24 * 3_600_000 })]
+    mockHooks.useAgentConnections = jest.fn(() => ({ agents, loading: false, read: true, refresh: jest.fn() }))
+    const view = list()
+    pressExtend(view)
+    expect(view.queryByTestId(id('HowLongOptionFourHours'))).toBeNull()
+    expect(view.queryByTestId(id('HowLongOptionOneDay'))).toBeNull()
+    expect(view.getByTestId(id('HowLongOptionSevenDays')).props.accessibilityState).toMatchObject({ checked: true })
+  })
+
+  it('CONTROL: an agent with an hour left is offered all three set lengths, 4 more hours picked', () => {
+    const view = list()
+    pressExtend(view)
+    expect(view.getByTestId(id('HowLongOptionFourHours')).props.accessibilityState).toMatchObject({ checked: true })
+    expect(view.getByTestId(id('HowLongOptionOneDay'))).toBeTruthy()
+    expect(view.getByTestId(id('HowLongOptionSevenDays'))).toBeTruthy()
   })
 
   it('from the list, "Until you revoke it" is offered only where Keep it connected is', () => {

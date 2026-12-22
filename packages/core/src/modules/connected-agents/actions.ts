@@ -163,6 +163,13 @@ async function entryOf(access: AgentAccessPort, record: AgentConnection): Promis
   return undefined
 }
 
+/** True when `next` ends after `current`, or there is no current end to compare with. Both are ISO 8601 times. */
+function endsLater(next: string, current: string | undefined): boolean {
+  if (current === undefined) return true
+  const was = Date.parse(current)
+  return Number.isNaN(was) || Date.parse(next) > was
+}
+
 export class AgentActions {
   public constructor(private readonly ports: ActionPorts) {}
 
@@ -262,6 +269,10 @@ export class AgentActions {
     // On a whole second, as a VTA holds it: the read back below is exact, and would never match a time with
     // milliseconds (`expiryIso`).
     const expiresAt = expiryIso(now + forMs)
+    // How long never shortens an agent's access: the grant it already holds ends at its current end, and nothing takes
+    // that grant back, so an earlier end would leave the grant outliving the entry. A length that does not end later
+    // than the agent's current end is not offered, here as on the sheet.
+    if (!endsLater(expiresAt, record.expiresAt)) return fail('notOffered')
     try {
       const entry = await entryOf(access, record)
       if (!entry) return fail('notListed')
