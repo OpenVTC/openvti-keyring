@@ -43,7 +43,11 @@ export function roomsStatusText(t: TFunction, status: OperationStatus, operation
   return t(KEY[status.reason]) as string
 }
 
-/** Why reading the member's rooms failed: the service's reason when it gave one, else that the agent was not reached. */
+/**
+ * Why reading the member's rooms failed: the service's reason when it gave one, else only that the rooms could not be
+ * loaded. A failure with no reason does not say whose it is (the agent, or the community's server), so it names
+ * neither.
+ */
 export function roomsReadFailedText(t: TFunction, failure?: OperationStatus): string {
-  return (failure && roomsStatusText(t, failure, 'listMyRooms')) ?? (t('Rooms.AgentUnknown') as string)
+  return (failure && roomsStatusText(t, failure, 'listMyRooms')) ?? (t('Rooms.MyRoomsReadFailed') as string)
 }

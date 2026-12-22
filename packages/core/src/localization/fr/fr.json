@@ -3256,6 +3256,7 @@
     "NoAgentLinked": "Reliez d'abord votre agent",
     "AgentUnknown": "Impossible de joindre votre agent. Réessayez plus tard.",
     "CommunityUnreachable": "Impossible de joindre votre communauté. Réessayez plus tard.",
+    "MyRoomsReadFailed": "Impossible de charger vos salons. Réessayez plus tard.",
     "NoIdentity": "Ce téléphone n’a pas encore d’identité pour cette communauté.",
     "KeysNotHeld": "Les clés de cette identité ne sont pas encore sur ce téléphone. Ouvrez Mon VTA pour que votre agent se connecte.",
     "CommunityNotAnswering": "{{community}} ne répond pas pour le moment.",

@@ -3172,6 +3172,7 @@
     "NoAgentLinked": "Vincule seu agente primeiro",
     "AgentUnknown": "Não foi possível falar com seu agente. Tente mais tarde.",
     "CommunityUnreachable": "Não foi possível falar com sua comunidade. Tente mais tarde.",
+    "MyRoomsReadFailed": "Não foi possível carregar suas salas. Tente mais tarde.",
     "NoIdentity": "Este telefone ainda não tem uma identidade para esta comunidade.",
     "KeysNotHeld": "As chaves desta identidade ainda não estão neste telefone. Abra Meu VTA para que seu agente se conecte.",
     "CommunityNotAnswering": "{{community}} não está respondendo agora.",
