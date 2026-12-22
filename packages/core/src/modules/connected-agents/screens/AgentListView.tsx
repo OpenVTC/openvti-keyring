@@ -290,7 +290,7 @@ const AgentListView: React.FC<AgentListViewProps> = ({
   ) : undefined
 
   const label: Record<'extend' | 'revoke' | 'remove' | 'connectAgain', string> = {
-    extend: t('ConnectedAgents.Extend'),
+    extend: t('ConnectedAgents.HowLong'),
     revoke: t('ConnectedAgents.Revoke'),
     remove: t('ConnectedAgents.Remove'),
     connectAgain: t('ConnectedAgents.ConnectAgain'),

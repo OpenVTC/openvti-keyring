@@ -225,11 +225,11 @@ const ConnectedView: React.FC<ConnectedViewProps> = ({
           <AgentActionNotice line={keepConnectedLine} testID={testIdWithKey('ConnectKeepConnectedLine')} />
         ) : onKeepConnected ? (
           <Button
-            title={t('ConnectedAgents.KeepConnected')}
+            title={t('ConnectedAgents.HowLong')}
             buttonType={ButtonType.Secondary}
             onPress={onKeepConnected}
             testID={testIdWithKey('ConnectKeepConnected')}
-            accessibilityLabel={t('ConnectedAgents.KeepConnected')}
+            accessibilityLabel={t('ConnectedAgents.HowLong')}
           />
         ) : null}
       </View>

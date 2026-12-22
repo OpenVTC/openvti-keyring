@@ -74,7 +74,7 @@
         "ConnectedAgents.ChangeMemories",
         "ConnectedAgents.ChangeMemoriesHelper",
         "ConnectedAgents.CanUseEveryRoomAs",
-        "ConnectedAgents.Extend"
+        "ConnectedAgents.HowLong"
       ],
       "frameOnly": [
         {
@@ -118,7 +118,7 @@
       "words": [
         "ConnectedAgents.ConnectedUntil",
         "ConnectedAgents.AnswersOthersOffLine",
-        "ConnectedAgents.Extend",
+        "ConnectedAgents.HowLong",
         "ConnectedAgents.StatusExpired",
         "ConnectedAgents.ConnectAgain",
         "ConnectedAgents.Remove",

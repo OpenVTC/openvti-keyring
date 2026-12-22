@@ -537,7 +537,7 @@ export function connectedAgentsServices(
     narrow: (agentId, memoryId) => afterMemoryChange(agentId, agentActions.narrow(agentId, memoryId)),
     restore: (agentId) => afterMemoryChange(agentId, agentActions.restore(agentId)),
     retryPending: (agentId) => agentActions.retryPending(agentId),
-    extend: (agentId) => agentActions.extend(agentId),
+    extend: (agentId, forMs) => agentActions.extend(agentId, forMs),
     remove: (agentId) => agentActions.remove(agentId),
     // The one path for the act (fb-W1): a screen asks `useKeepConnectedOffered` first, then calls this, and
     // `keepConnected` itself refuses an agent it is not offered for (`notOffered`).

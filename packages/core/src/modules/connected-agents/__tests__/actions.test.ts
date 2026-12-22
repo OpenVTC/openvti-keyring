@@ -4,6 +4,7 @@ import { memoryGenericRecords } from '../../../../__tests__/modules/vrc/fixtures
 import { taskDigestMultibase } from '@bifold/trust-tasks'
 
 import { AgentActions, allowedBesideMemories, heldContexts } from '../actions'
+import { HOW_LONG_MS } from '../howLong'
 import type { AccessEntry, AgentAccessPort } from '../carriage'
 import { MEMORY_DELETE_TASK, MEMORY_LIST_TASK } from '../memories'
 import { NOT_FINISHED_AFTER_MS, TEMPORARY_GRANT_MS } from '../pairing'
@@ -652,6 +653,41 @@ describe('Extend (§7.7)', () => {
     expect(Date.parse(sent) % 1000).toBe(0)
     expect(Date.parse(sent)).toBeLessThanOrEqual(FIXTURE_NOW + ms + TEMPORARY_GRANT_MS)
     expect((await t.connections.get(agentRecord().id))?.expiresAt).toBe(sent)
+  })
+
+  // "How long?" (2026-12-21): 1 day and 7 days are Extend's other lengths, counted from now as its 4 hours are.
+  it.each([
+    ['1 day', HOW_LONG_MS.oneDay, 24 * 60 * 60 * 1000],
+    ['7 days', HOW_LONG_MS.sevenDays, 7 * 24 * 60 * 60 * 1000],
+  ])('for %s, sets the entry that far ahead, and the new VDC ends then', async (_what, forMs, expected) => {
+    expect(forMs).toBe(expected)
+    const t = setup()
+    await t.ready()
+    expect(await t.actions.extend(agentRecord().id, forMs)).toEqual({ ok: true })
+    const at = new Date(FIXTURE_NOW + expected).toISOString()
+    expect(t.vta.writes).toEqual([{ subject: agentRecord().agentDid, expiresAt: at }])
+    const record = await t.connections.get(agentRecord().id)
+    expect(record?.expiresAt).toBe(at)
+    expect(Date.parse((record?.vdcGrant as { validUntil: string }).validUntil)).toBe(Date.parse(at))
+    expect(t.signed).toHaveLength(1)
+  })
+
+  it('CONTROL: a length the How long sheet does not offer is notOffered, and nothing is sent, signed or stored', async () => {
+    const record = agentRecord({ vdcGrant: { old: true } })
+    const t = setup(record)
+    await t.ready()
+    const send = jest.fn(async () => ({ result: 'sent' }))
+    const actions = new AgentActions({ ...t.ports, sendVdcGrant: send })
+    for (const forMs of [5 * 60 * 60 * 1000, 0, -TEMPORARY_GRANT_MS, HOW_LONG_MS.sevenDays + 1000])
+      expect([forMs, await actions.extend(record.id, forMs)]).toEqual([forMs, { ok: false, code: 'notOffered' }])
+    await new Promise((r) => setTimeout(r, 0))
+    expect(t.vta.writes).toEqual([])
+    expect(t.signed).toEqual([])
+    expect(send).not.toHaveBeenCalled()
+    expect(await t.connections.get(record.id)).toEqual(record)
+    // The same agent, at a listed length, is extended: the refusal above is the length's.
+    expect(await actions.extend(record.id, HOW_LONG_MS.oneDay)).toEqual({ ok: true })
+    expect(t.vta.writes).toHaveLength(1)
   })
 
   it('a persistent agent and an expired one are not offered Extend', async () => {
