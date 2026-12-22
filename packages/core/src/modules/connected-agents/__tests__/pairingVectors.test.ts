@@ -69,6 +69,7 @@ const fingerprints = read<{ version: number; cases: { did: string; shown: string
 const mediators = read<{
   version: number
   mediators: Record<string, string>
+  retired: Record<string, string>
   links: { _m: string; outcome: 'host' | 'unknownId' | 'malformed'; host?: string }[]
 }>('mediators.json')
 
@@ -231,7 +232,8 @@ describe('vectors/pairing.json, read by OpenVTI Keyring', () => {
 
   it("the link's _id is 22 characters, and every case's receiver is the link's", () => {
     expect(pairing.link._id).toHaveLength(22)
-    const host = mediators.mediators[pairing.link._m]
+    // Registry version 2 holds no id: the link names its mailbox by host.
+    const host = pairing.link._m
     for (const c of all) {
       expect([c.name, c.receiver.requestId]).toEqual([c.name, pairing.link._id])
       if (kindOf(c.document) === 'pair-verdict')
@@ -300,16 +302,28 @@ describe('vectors/fingerprint.json, read by OpenVTI Keyring', () => {
 /** bam-5 R10: a value with a dot is a host; without one, a registry id of 1 to 4 lowercase letters or digits. */
 function readMediator(m: string): { outcome: 'host' | 'unknownId' | 'malformed'; host?: string } {
   if (m.includes('.'))
-    return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(m) ? { outcome: 'host', host: m } : { outcome: 'malformed' }
+    return !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(m)
+      ? { outcome: 'malformed' }
+      : Object.values(mediators.retired).includes(m)
+        ? { outcome: 'unknownId' }
+        : { outcome: 'host', host: m }
   if (!/^[a-z0-9]{1,4}$/.test(m)) return { outcome: 'malformed' }
-  const host = mediators.mediators[m]
+  const host = m in mediators.retired ? undefined : mediators.mediators[m]
   return host ? { outcome: 'host', host } : { outcome: 'unknownId' }
 }
 
 describe('vectors/mediators.json, read by OpenVTI Keyring', () => {
-  it("holds 1.0's one entry: wm, the wallet mailbox (R10)", () => {
-    expect(mediators.version).toBe(1)
-    expect(mediators.mediators).toEqual({ wm: 'mediator-v2.asml.berkmancenter.org' })
+  it("is version 2: no ids, and version 1's id and its host retired (R10)", () => {
+    expect(mediators.version).toBe(2)
+    expect(mediators.mediators).toEqual({})
+    expect(mediators.retired).toEqual({ wm: 'mediator-v2.asml.berkmancenter.org' })
+  })
+
+  it('records every retired id and host as a link the phone refuses', () => {
+    const refused = mediators.links.filter((l) => l.outcome === 'unknownId').map((l) => l._m)
+    expect(refused).toEqual(
+      expect.arrayContaining([...Object.keys(mediators.retired), ...Object.values(mediators.retired)])
+    )
   })
 
   it.each(mediators.links.map((l) => [l._m, l] as const))('a link with _m=%s reads as recorded', (m, l) => {
