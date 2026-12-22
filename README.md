@@ -37,9 +37,8 @@ specifications.
 > builds. See [issues](https://github.com/OpenVTC/openvti-keyring/issues).
 
 **Getting the app.** OpenVTI Keyring is available only as a test build. It has no
-public store listing. Tessero PBC supports a demonstration build,
-Tessero Keyring, for iPhone and Android: get it at
-[tessero.network/keyring](https://www.tessero.network/keyring.html).
+public store listing. See [openvtc.net](https://openvtc.net/#tools) for current
+test builds.
 
 ## Talk to us
 
