@@ -3298,6 +3298,7 @@
     "NoAgentLinked": "Link your agent first",
     "AgentUnknown": "Couldn't reach your agent. Try again later.",
     "CommunityUnreachable": "Couldn't reach your community. Try again later.",
+    "MyRoomsReadFailed": "Couldn't load your rooms. Try again later.",
     "NoIdentity": "This phone has no identity for this community yet.",
     "KeysNotHeld": "This identity's keys aren't on this phone yet. Open My VTA so your agent can connect.",
     "CommunityNotAnswering": "{{community}} isn't answering right now.",

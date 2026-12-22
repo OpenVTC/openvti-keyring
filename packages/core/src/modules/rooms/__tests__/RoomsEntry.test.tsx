@@ -111,13 +111,24 @@ describe('the rooms list', () => {
     expect(tree.queryByTestId(id('RoomsNone'))).toBeNull()
   })
 
-  test('a first read that failed: says so and offers to try again', () => {
+  test('a first read that failed with no reason: says the rooms could not be loaded, blames no one, offers to try again', () => {
     const reload = jest.fn()
     const tree = inApp(<RoomsListBody myRooms={myRooms({ failed: true, reload })} acrossCommunities />)
     expect(tree.getByTestId(id('RoomsReadFailed'))).toBeTruthy()
-    expect(tree.getByText('Rooms.AgentUnknown')).toBeTruthy()
+    expect(tree.getByText('Rooms.MyRoomsReadFailed')).toBeTruthy()
+    // Not "Couldn't reach your agent": with no reason, the community's server may be the one down.
+    expect(tree.queryByText('Rooms.AgentUnknown')).toBeNull()
+    expect(tree.queryByText('Rooms.CommunityUnreachable')).toBeNull()
     fireEvent.press(tree.getByTestId(id('RoomsTryAgain')))
     expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  test('control: a first read whose reason is the agent still says the agent was not reached', () => {
+    const tree = inApp(
+      <RoomsListBody myRooms={myRooms({ failed: true, failure: no('agentUnknown') })} acrossCommunities />
+    )
+    expect(tree.getByText('Rooms.AgentUnknown')).toBeTruthy()
+    expect(tree.queryByText('Rooms.MyRoomsReadFailed')).toBeNull()
   })
 
   test('a first read no community answered: says the community was not reached, not the agent', () => {
