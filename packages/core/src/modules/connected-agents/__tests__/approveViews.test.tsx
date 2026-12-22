@@ -55,7 +55,9 @@ describe('ApproveView', () => {
       .map((node) => node.props.children as string)
       .filter((text) => keys.includes(text))
     expect(shown).toEqual(keys)
-    expect(tree.queryByText('ConnectedAgents.KeepConnected')).toBeNull()
+    // Nothing on Approve elects persistence (D42): neither How long nor its "Until you revoke it".
+    expect(tree.queryByText('ConnectedAgents.HowLong')).toBeNull()
+    expect(tree.queryByText('ConnectedAgents.HowLongUntilRevoked')).toBeNull()
     expect(tree.queryByText(/room/i)).toBeNull()
     expect(tree.queryByText('ConnectedAgents.ApproveNoMemory')).toBeNull()
   })

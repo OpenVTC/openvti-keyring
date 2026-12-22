@@ -126,7 +126,6 @@ export const PROPOSED_COPY: Readonly<Record<string, string>> = {
   // Alberto's first live run (build 283, 12-01): approved wording; §6 quotes it in the plan and canvas change that follows.
   MentionInRooms:
     "run 1 F7 (approved 12-01): the agent details' mention line, where and why; the room sheet keeps MentionAs",
-  KeepConnectedHelper: 'run 1 F8 (approved 12-01): what "Keep it connected" changes, under its button',
   ChangeMemoriesHelper: 'run 1 F10 (approved 12-01): what "Change memories" does, under its label',
   RevokedOutcome: 'run 1 F11 (approved 12-01): what revoking did, on the details once revoked',
   MemoryCount_zero: 'run 1 F9 (approved 12-01): an empty memory reads "Empty", not "0 items"',

@@ -13,8 +13,8 @@ import OwnerCheckLine, {
 } from '../../../modules/connected-agents/components/OwnerCheckLine'
 import ApproveView from '../../../modules/connected-agents/screens/ApproveView'
 import ChangeMemoriesView from '../../../modules/connected-agents/screens/ChangeMemoriesView'
-import ExtendSheet from '../../../modules/connected-agents/screens/ExtendSheet'
-import KeepConnectedSheet from '../../../modules/connected-agents/screens/KeepConnectedSheet'
+import { HOW_LONG_CHOICES, type HowLongChoice } from '../../../modules/connected-agents/howLong'
+import HowLongSheet from '../../../modules/connected-agents/screens/HowLongSheet'
 import { confirmOwner } from '../../../modules/trust-tasks/module/ownerConfirm'
 import { testIdWithKey } from '../../../utils/testable'
 import { OWNER_CHECK_LOG_PREFIX, askOwner, askOwnerQuietly } from '../askOwner'
@@ -157,6 +157,23 @@ describe('the four views draw the answer under their own button', () => {
       fireEvent.press(view.getByTestId(id(testId)))
     })
   }
+  /** The How long sheet with its every choice, `choice` picked by the owner before "Confirm" (none: the default). */
+  const howLong = async (confirm: () => Promise<unknown>, choice?: HowLongChoice) => {
+    const acted = jest.fn(async () => undefined)
+    const view = render(
+      <HowLongSheet
+        name="Notes helper"
+        choices={HOW_LONG_CHOICES}
+        endOf={() => '6:30 pm'}
+        confirm={confirm as never}
+        onConfirmed={acted}
+        onNotNow={jest.fn()}
+      />
+    )
+    if (choice) fireEvent.press(view.getByTestId(id('HowLongOption' + choice[0].toUpperCase() + choice.slice(1))))
+    await press(view, 'HowLongSheetConfirm')
+    return { view, acted }
+  }
   const VIEWS: Array<{
     name: string
     line: string
@@ -186,36 +203,16 @@ describe('the four views draw the answer under their own button', () => {
       },
     },
     {
-      name: 'Extend',
-      line: 'ExtendSheetCheckLine',
-      button: 'ExtendSheetConfirm',
-      run: async (confirm) => {
-        const acted = jest.fn(async () => undefined)
-        const view = render(
-          <ExtendSheet
-            name="Notes helper"
-            until="6:30 pm"
-            confirm={confirm as never}
-            onConfirmed={acted}
-            onNotNow={jest.fn()}
-          />
-        )
-        await press(view, 'ExtendSheetConfirm')
-        return { view, acted }
-      },
+      name: 'How long, a set length',
+      line: 'HowLongSheetCheckLine',
+      button: 'HowLongSheetConfirm',
+      run: (confirm) => howLong(confirm),
     },
     {
-      name: 'Keep it connected',
-      line: 'KeepConnectedSheetCheckLine',
-      button: 'KeepConnectedSheetConfirm',
-      run: async (confirm) => {
-        const acted = jest.fn(async () => undefined)
-        const view = render(
-          <KeepConnectedSheet name="Notes helper" confirm={confirm as never} onConfirmed={acted} onNotNow={jest.fn()} />
-        )
-        await press(view, 'KeepConnectedSheetConfirm')
-        return { view, acted }
-      },
+      name: 'How long, until you revoke it',
+      line: 'HowLongSheetCheckLine',
+      button: 'HowLongSheetConfirm',
+      run: (confirm) => howLong(confirm, 'untilRevoked'),
     },
     {
       name: 'Change memories, widening',
@@ -356,42 +353,50 @@ describe('the four views draw the answer under their own button', () => {
     }
   )
 
-  it('Extend: its own words, with the agent and the time, and "Not now" acts on nothing', async () => {
+  it('How long: its own words, with the agent and the time, and "Not now" acts on nothing', async () => {
     const onNotNow = jest.fn()
     const onConfirmed = jest.fn()
     const confirm = jest.fn(async () => true)
     const view = render(
-      <ExtendSheet
+      <HowLongSheet
         name="Notes helper"
-        until="6:30 pm"
+        choices={HOW_LONG_CHOICES}
+        endOf={() => '6:30 pm'}
         confirm={confirm}
         onConfirmed={onConfirmed}
         onNotNow={onNotNow}
       />
     )
-    const sheet = view.getByTestId(id('ExtendSheet'))
-    expect(sheet).toHaveTextContent('ConnectedAgents.ExtendTitle', { exact: false })
-    expect(sheet).toHaveTextContent('ConnectedAgents.ExtendBody', { exact: false })
-    expect(view.getByTestId(id('ExtendSheetConfirm'))).toHaveTextContent('ConnectedAgents.Extend', { exact: false })
-    await press(view, 'ExtendSheetNotNow')
+    const sheet = view.getByTestId(id('HowLongSheet'))
+    expect(sheet).toHaveTextContent('ConnectedAgents.HowLongTitle', { exact: false })
+    expect(view.getByTestId(id('HowLongSheetBody'))).toHaveTextContent('ConnectedAgents.HowLongUntilBody')
+    expect(view.getByTestId(id('HowLongSheetConfirm'))).toHaveTextContent('Global.Confirm', { exact: false })
+    expect(sheet).not.toHaveTextContent('ConnectedAgents.ApproveTitle', { exact: false })
+    await press(view, 'HowLongSheetNotNow')
     expect(onNotNow).toHaveBeenCalledTimes(1)
     expect(confirm).not.toHaveBeenCalled()
     expect(onConfirmed).not.toHaveBeenCalled()
   })
 
-  it("the Extend sheet's words in the three languages name the agent and the time, and none is Approve's", () => {
+  it("the How long sheet's words in the three languages name the agent and the time, and none is Approve's", () => {
     for (const lang of ['en', 'fr', 'pt-br']) {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const words = require(`../../../localization/${lang}/${lang}.json`).ConnectedAgents as Record<string, string>
-      expect(words.ExtendTitle).toContain('{{name}}')
-      expect(words.ExtendBody).toContain('{{time}}')
-      expect(words.ExtendBody).toMatch(/4/)
-      expect(words.ExtendTitle).not.toBe(words.ApproveTitle)
+      expect(words.HowLongTitle).toContain('{{name}}')
+      expect(words.HowLongUntilBody).toContain('{{time}}')
+      expect(words.HowLongFourHours).toMatch(/4/)
+      expect(words.HowLongOneDay).toMatch(/1/)
+      expect(words.HowLongSevenDays).toMatch(/7/)
+      expect(words.HowLongUntilRevokedBody).not.toContain('{{time}}')
+      expect(words.HowLongTitle).not.toBe(words.ApproveTitle)
+      // The words Extend and Keep it connected's sheets had are gone: one sheet says it now.
+      for (const gone of ['Extend', 'ExtendTitle', 'ExtendBody', 'KeepConnected', 'KeepConnectedBody'])
+        expect([lang, gone, words[gone]]).toEqual([lang, gone, undefined])
     }
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const en = require('../../../localization/en/en.json').ConnectedAgents as Record<string, string>
-    expect(en.ExtendTitle).toBe('Extend "{{name}}"?')
-    expect(en.ExtendBody).toBe('It stays connected for 4 more hours, until {{time}}. Nothing else changes.')
+    expect(en.HowLongTitle).toBe('How long should "{{name}}" stay connected?')
+    expect(en.HowLongUntilBody).toBe('It stays connected until {{time}}. Nothing else changes.')
   })
 
   it.each(VIEWS)(

@@ -43,7 +43,6 @@ import { profileAccessOf } from '../../modules/connected-agents/linked/rows'
 import type { AgentConnection } from '../../modules/connected-agents/types'
 import { MEMORY_COUNT_WARNING } from '../../modules/connected-agents/memories'
 import { useAgentOwnerName } from '../../modules/connected-agents/ownerName'
-import { TEMPORARY_GRANT_MS } from '../../modules/connected-agents/pairing'
 import { revokeAgentConnection } from '../../modules/connected-agents/revoke'
 import AgentDetailsView, {
   type AgentDetailsData,
@@ -51,8 +50,13 @@ import AgentDetailsView, {
   type ProfileAccessData,
 } from '../../modules/connected-agents/screens/AgentDetailsView'
 import ChangeMemoriesView from '../../modules/connected-agents/screens/ChangeMemoriesView'
-import ExtendSheet from '../../modules/connected-agents/screens/ExtendSheet'
-import KeepConnectedSheet from '../../modules/connected-agents/screens/KeepConnectedSheet'
+import HowLongSheet from '../../modules/connected-agents/screens/HowLongSheet'
+import {
+  HOW_LONG_CHOICES,
+  HOW_LONG_MS,
+  type HowLongChoice,
+  type HowLongTimed,
+} from '../../modules/connected-agents/howLong'
 import { agentActionLine, lineOfAction } from '../../modules/connected-agents/actionLine'
 import { oneRun, withinSheetWait } from '../../modules/connected-agents/actWait'
 import type { ActionResult } from '../../modules/connected-agents/actions'
@@ -135,8 +139,8 @@ export function retryPendingTitle(
 }
 
 /**
- * "Keep it connected" (§7.28, D42): before the act, the owner is told what it means (the sheet's own words,
- * `KeepConnectedTitle` and `KeepConnectedBody`) and confirms on the phone ({@link askOwnerQuietly}; the prompt carries the
+ * "Until you revoke it" (Keep it connected, §7.28, D42): before the act, the owner is told what it means (the How
+ * long sheet's own words, `HowLongUntilRevokedBody`) and confirms on the phone ({@link askOwnerQuietly}; the prompt carries the
  * sheet's title). HCP 2.0-draft-3 6.1.4: "Before the act, the Authorizing Principal MUST be told what persistent
  * access means". True only when it was confirmed; closing it leaves the agent temporary, as "Not now" does.
  */
@@ -174,66 +178,6 @@ const keepStyles = StyleSheet.create({
 })
 
 /**
- * "Keep it connected" (§7.28, D42; canvas 5c) as a sheet, for the details and the Connected screen alike: the UI lane's
- * `KeepConnectedSheet`, given the owner's confirmation as its `confirm` ({@link askKeepConnected}; the act takes none). Only on
- * a confirmed check does `actions.keepConnected` run. On success the sheet closes. A result that did not fully happen
- * is drawn on the sheet as its line, in place of "Keep connected", and handed to `onLine`. A throw, or a rejection
- * anywhere in that, is drawn as not confirmed, never as nothing. "Not now" sends nothing.
- */
-export const AgentKeepConnectedSheet: React.FC<{
-  agentId: string
-  name: string
-  /** Called once the sheet is closed, kept or not, so the caller re-reads its agent. */
-  onClose: () => void
-  /** The act's line when it did not fully happen, for the screen that opened the sheet to draw after it closes. */
-  onLine?: (line: AgentActionLine) => void
-  /**
-   * An act that outlasted the sheet's wait (`actWait.ts`) has ended: its line, or none when it went through. The sheet
-   * closed with the still-working line (`onLine`); the screen draws this in its place and reads the agent again.
-   */
-  onSettled?: (line: AgentActionLine | undefined) => void
-}> = ({ agentId, name, onClose, onLine, onSettled }) => {
-  const { t } = useTranslation()
-  const actions = useAgentActions()
-  const [line, setLine] = useState<AgentActionLine>()
-  const confirm = useMemo(() => askKeepConnected(t, name), [t, name])
-  const onConfirmed = useCallback(async () => {
-    let drawn: AgentActionLine | undefined
-    try {
-      // One run per agent (a second tap joins it), waited for at most ACT_SHEET_WAIT_MS (Alberto, 283.14).
-      const run = oneRun(`keepConnected|${agentId}`, () =>
-        lineOfAction('keepConnected', actions.keepConnected(agentId), name)
-      )
-      const raced = await withinSheetWait(run)
-      if (!raced.done) {
-        // Still going: the sheet closes with that said, and the act runs on; the screen is told when it ends.
-        onLine?.({ key: 'KeepConnectedStillAsking', name })
-        onClose()
-        void raced.later.then((line) => onSettled?.(line))
-        return
-      }
-      drawn = raced.value
-    } catch {
-      // lineOfAction answers a throw itself; this is for anything after it, so the sheet never goes blank.
-      drawn = agentActionLine('keepConnected', 'unreachable', name) ?? undefined
-    }
-    if (!drawn) {
-      onClose()
-      return
-    }
-    setLine(drawn)
-    onLine?.(drawn)
-  }, [actions, agentId, name, onClose, onLine, onSettled])
-  return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <View style={keepStyles.scrim}>
-        <KeepConnectedSheet name={name} confirm={confirm} onConfirmed={onConfirmed} onNotNow={onClose} line={line} />
-      </View>
-    </Modal>
-  )
-}
-
-/**
  * Step 7.10's Revoke on one agent, as a sheet. "Revoke" runs `revokeAgentConnection(deps, agentId)` and its outcome
  * passes to the sheet as it is; on `revoked` the caller is told at once (`onRevoked`) and the sheet closes, otherwise
  * it stays and says why, with "Try again".
@@ -265,48 +209,102 @@ export const AgentRevokeSheet: React.FC<{
 }
 
 /**
- * Extend (§7.7), as a sheet of its own (the accepted-wording brief of 2026-12-01): `ExtendSheet` says what Extend
- * does, the owner confirms on the phone ({@link askOwnerQuietly}), and only then `actions.extend` runs. The grant runs
- * 4 hours from now, as Extend sets it. Then the sheet closes; a result that did not fully happen is handed to
- * `onLine` for the screen that opened the sheet. "Not now" sends nothing.
- *
- * The phone prompt's title is not the sheet's: it keeps Approve's until the prompts' titles are settled.
+ * "How long?" (Alberto, 2026-12-21; §7.7, §7.28, D42), as one sheet for the list, the details and the Connected screen
+ * alike, in place of Extend and Keep it connected: `HowLongSheet` offers 4 more hours (picked when it opens), 1 day,
+ * 7 days and, only where Keep it connected is offered (`useKeepConnectedOffered`), "Until you revoke it". The owner
+ * confirms on the phone ({@link askOwnerQuietly}): a set length with Approve's prompt title, as Extend had, and "Until
+ * you revoke it" with Keep it connected's ({@link askKeepConnected}), which says what persistent access means. Only then
+ * does `actions.extend(id, length)` or `actions.keepConnected(id)` run. On success the sheet closes; a result that did
+ * not fully happen is drawn on the sheet, in place of "Confirm", and handed to `onLine`. A throw, or a rejection
+ * anywhere in that, is drawn as not confirmed, never as nothing. "Not now" sends nothing.
  */
-export const AgentExtendSheet: React.FC<{
-  agent: ListedAgent
+export const AgentHowLongSheet: React.FC<{
+  agentId: string
+  name: string
+  /**
+   * When the agent's access ends now (ms), if it has an end: a set length is offered only if it ends later than that,
+   * so How long never shortens an agent. `actions.extend` refuses a shorter one too.
+   */
+  endsAt?: number
+  /** Called once the sheet is closed, changed or not, so the caller re-reads its agent. */
   onClose: () => void
-  /** Extend's line when it did not fully happen (`agentActionLine`), for the screen that opened the sheet to draw. */
+  /** The act's line when it did not fully happen, for the screen that opened the sheet to draw after it closes. */
   onLine?: (line: AgentActionLine) => void
-  /** As {@link AgentKeepConnectedSheet}'s: an Extend that outlasted the sheet's wait has ended, with its line or none. */
+  /**
+   * An act that outlasted the sheet's wait (`actWait.ts`) has ended: its line, or none when it went through. The sheet
+   * closed with the still-working line (`onLine`); the screen draws this in its place and reads the agent again.
+   */
   onSettled?: (line: AgentActionLine | undefined) => void
-}> = ({ agent, onClose, onLine, onSettled }) => {
+}> = ({ agentId, name, endsAt, onClose, onLine, onSettled }) => {
   const { t } = useTranslation()
   const actions = useAgentActions()
-  const until = formatAgentTime(Date.now() + TEMPORARY_GRANT_MS)
-  const confirm = useMemo(
-    () => askOwnerQuietly(t('ConnectedAgents.ApproveTitle', { name: agent.name, ...RAW })),
-    [agent.name, t]
+  const keepOffered = useKeepConnectedOffered(agentId)
+  const [line, setLine] = useState<AgentActionLine>()
+  // Read once, as the sheet opens: the lengths offered are those that end after the agent's current end.
+  const [openedAt] = useState(() => Date.now())
+  // None left (a phone clock far behind the agent's end): all are offered, and `actions.extend` refuses a shorter one.
+  const choices = useMemo(() => {
+    const offered = HOW_LONG_CHOICES.filter((choice) => choice !== 'untilRevoked' || keepOffered)
+    const longer = offered.filter(
+      (choice) => choice === 'untilRevoked' || endsAt === undefined || openedAt + HOW_LONG_MS[choice] > endsAt
+    )
+    return longer.some((choice) => choice !== 'untilRevoked') ? longer : offered
+  }, [keepOffered, endsAt, openedAt])
+  const askExtend = useMemo(() => askOwnerQuietly(t('ConnectedAgents.ApproveTitle', { name, ...RAW })), [name, t])
+  const askKeep = useMemo(() => askKeepConnected(t, name), [t, name])
+  const confirm = useCallback(
+    (choice: HowLongChoice) => (choice === 'untilRevoked' ? askKeep() : askExtend()),
+    [askExtend, askKeep]
   )
-  const onConfirmed = useCallback(async () => {
-    try {
-      // One run per agent (a second tap joins it), waited for at most ACT_SHEET_WAIT_MS (Alberto, 283.14).
-      const run = oneRun(`extend|${agent.id}`, () => lineOfAction('extend', actions.extend(agent.id), agent.name))
-      const raced = await withinSheetWait(run)
-      if (raced.done) {
-        if (raced.value) onLine?.(raced.value)
-      } else {
-        // Still going: the sheet closes with that said, and Extend runs on; the screen is told when it ends.
-        onLine?.({ key: 'ExtendStillAsking', name: agent.name })
-        void raced.later.then((line) => onSettled?.(line))
+  const endOf = useCallback((choice: HowLongTimed) => formatAgentTime(Date.now() + HOW_LONG_MS[choice]), [])
+  const onConfirmed = useCallback(
+    async (choice: HowLongChoice) => {
+      const act: AgentActionName = choice === 'untilRevoked' ? 'keepConnected' : 'extend'
+      let drawn: AgentActionLine | undefined
+      try {
+        // One run per agent for both acts (a second tap joins it, and a set length and "Until you revoke it" never race
+        // to decide the end), waited for at most ACT_SHEET_WAIT_MS (Alberto, 283.14).
+        const run = oneRun(`howLong|${agentId}`, () =>
+          lineOfAction(
+            act,
+            choice === 'untilRevoked' ? actions.keepConnected(agentId) : actions.extend(agentId, HOW_LONG_MS[choice]),
+            name
+          )
+        )
+        const raced = await withinSheetWait(run)
+        if (!raced.done) {
+          // Still going: the sheet closes with that said, and the act runs on; the screen is told when it ends.
+          onLine?.({ key: act === 'extend' ? 'ExtendStillAsking' : 'KeepConnectedStillAsking', name })
+          onClose()
+          void raced.later.then((later) => onSettled?.(later))
+          return
+        }
+        drawn = raced.value
+      } catch {
+        // lineOfAction answers a throw itself; this is for anything after it, so the sheet never goes blank.
+        drawn = agentActionLine(act, 'unreachable', name) ?? undefined
       }
-    } finally {
-      onClose()
-    }
-  }, [actions, agent.id, agent.name, onClose, onLine, onSettled])
+      if (!drawn) {
+        onClose()
+        return
+      }
+      setLine(drawn)
+      onLine?.(drawn)
+    },
+    [actions, agentId, name, onClose, onLine, onSettled]
+  )
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <View style={keepStyles.scrim}>
-        <ExtendSheet name={agent.name} until={until} confirm={confirm} onConfirmed={onConfirmed} onNotNow={onClose} />
+        <HowLongSheet
+          name={name}
+          choices={choices}
+          endOf={endOf}
+          confirm={confirm}
+          onConfirmed={onConfirmed}
+          onNotNow={onClose}
+          line={line}
+        />
       </View>
     </Modal>
   )
@@ -522,7 +520,7 @@ const ProfileAccessWiring: React.FC<{
   return <>{children(given)}</>
 }
 
-type Sheet = 'memories' | 'extend' | 'revoke' | 'keepConnected' | undefined
+type Sheet = 'memories' | 'extend' | 'revoke' | undefined
 
 type AgentDetailsScreenProps = StackScreenProps<MyAgentStackParams, Screens.AgentDetails>
 
@@ -536,7 +534,6 @@ const AgentDetailsScreen: React.FC<AgentDetailsScreenProps> = ({ navigation, rou
   // P1's lines (backlog 3 T3) only with the rooms switch: with it off, no new prop is passed at all.
   const rooms = isAgentRoomsEnabled()
   const actions = useAgentActions()
-  const keepConnectedOffered = useKeepConnectedOffered(agentId)
   // "Message" only while the chat service is mounted (fb-C4's AgentChatProvider): never a button to a chat that isn't.
   const chat = useAgentChatService()
   // The agent's own profile access (12-05), only where the VTA serves HCP: elsewhere no HCP hook is called.
@@ -722,7 +719,6 @@ const AgentDetailsScreen: React.FC<AgentDetailsScreenProps> = ({ navigation, rou
       onMessage={
         chat && !revoked ? () => navigation.navigate(Screens.AgentChat, { agentId, name: agent.name }) : undefined
       }
-      onKeepConnected={keepConnectedOffered ? () => openSheet('keepConnected') : undefined}
       onRevoke={() => openSheet('revoke')}
       // "Your memories" (§7.16, P1, the first of its two entrances): every memory, not only this agent's.
       onOpenMemories={memoriesList ? () => openInAgentsTab(tabNavigation, Screens.AgentMemories) : undefined}
@@ -747,7 +743,14 @@ const AgentDetailsScreen: React.FC<AgentDetailsScreenProps> = ({ navigation, rou
       )}
       {sheet === 'memories' ? <ChangeMemoriesSheet agent={agent} onChanged={refresh} onClose={close} /> : null}
       {sheet === 'extend' ? (
-        <AgentExtendSheet agent={agent} onClose={close} onLine={note('extend')} onSettled={settled('extend')} />
+        <AgentHowLongSheet
+          agentId={agentId}
+          name={agent.name}
+          endsAt={agent.expiresAt}
+          onClose={close}
+          onLine={note('extend')}
+          onSettled={settled('extend')}
+        />
       ) : null}
       {sheet === 'revoke' ? (
         <AgentRevokeSheet
@@ -756,15 +759,6 @@ const AgentDetailsScreen: React.FC<AgentDetailsScreenProps> = ({ navigation, rou
           hasRooms={agent.hasRooms}
           onClose={close}
           onRevoked={markRevoked}
-        />
-      ) : null}
-      {sheet === 'keepConnected' ? (
-        <AgentKeepConnectedSheet
-          agentId={agentId}
-          name={agent.name}
-          onClose={close}
-          onLine={note('keepConnected')}
-          onSettled={settled('keepConnected')}
         />
       ) : null}
     </>

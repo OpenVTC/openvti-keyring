@@ -23,6 +23,7 @@ import { AGENT_CONTEXT_PREFIX, MEMORY_COUNT_MAX_PAGES, MEMORY_DELETE_TASK, MEMOR
 import { type PairingFacts, endPairing, pairingIdOfRecord } from './pairingFacts'
 import { personaSigningKeyId, type SigningKeyIdOf } from './driver'
 import { MEMORY_WRITE, NO_MEMORY_CAPABILITIES, NOT_FINISHED_AFTER_MS, TEMPORARY_GRANT_MS, expiryIso } from './pairing'
+import { isHowLongMs } from './howLong'
 import { expiresAtMs, memoryDrift, roomContextsOf, statusOf } from './status'
 import { keyConfirmed } from './chat/introduce'
 import { sendStoredGrant } from './grantSend'
@@ -162,6 +163,13 @@ async function entryOf(access: AgentAccessPort, record: AgentConnection): Promis
   return undefined
 }
 
+/** True when `next` ends after `current`, or there is no current end to compare with. Both are ISO 8601 times. */
+function endsLater(next: string, current: string | undefined): boolean {
+  if (current === undefined) return true
+  const was = Date.parse(current)
+  return Number.isNaN(was) || Date.parse(next) > was
+}
+
 export class AgentActions {
   public constructor(private readonly ports: ActionPorts) {}
 
@@ -239,15 +247,17 @@ export class AgentActions {
   }
 
   /**
-   * Extend a temporary agent that has not expired (§7.7): `expiresAt` 4 hours ahead with `acl/update` 0.3, then a new
+   * Extend a temporary agent that has not expired (§7.7): `expiresAt` `forMs` ahead (4 hours unless the How long sheet
+   * chose 1 day or 7 days, {@link HOW_LONG_MS}; any other length is `notOffered`) with `acl/update` 0.3, then a new
    * VDC issued and stored at once through `issueVdc` (its delivery to the agent is the chat's, §7.9, #1060 finding 8).
-   * The screen has re-asked in the Extend sheet and through the phone's lock. An expired agent is offered "Connect again" instead,
+   * The screen has re-asked in the How long sheet and through the phone's lock. An expired agent is offered "Connect again" instead,
    * never Extend: at VTA 0.87.2 the VTA does not delete an expired entry, it keeps it listed and refuses its sign-in,
    * so `acl/update` would succeed and revive it (d3's measurement, `entryLive`). The record's status and the listed
    * entry's own `expiresAt` must both say it has not ended; an entry already expired is `expired`, and nothing is sent.
    */
-  public async extend(id: string): Promise<ActionResult> {
+  public async extend(id: string, forMs: number = TEMPORARY_GRANT_MS): Promise<ActionResult> {
     const { clock, access, connections, vdcSign } = this.ports
+    if (!isHowLongMs(forMs)) return fail('notOffered')
     const record = await connections.get(id)
     if (!record) return fail('noRecord')
     const now = clock()
@@ -258,7 +268,11 @@ export class AgentActions {
     if (belongsToOtherVta(record, this.ports.vtaDid)) return fail('otherVta')
     // On a whole second, as a VTA holds it: the read back below is exact, and would never match a time with
     // milliseconds (`expiryIso`).
-    const expiresAt = expiryIso(now + TEMPORARY_GRANT_MS)
+    const expiresAt = expiryIso(now + forMs)
+    // How long never shortens an agent's access: the grant it already holds ends at its current end, and nothing takes
+    // that grant back, so an earlier end would leave the grant outliving the entry. A length that does not end later
+    // than the agent's current end is not offered, here as on the sheet.
+    if (!endsLater(expiresAt, record.expiresAt)) return fail('notOffered')
     try {
       const entry = await entryOf(access, record)
       if (!entry) return fail('notListed')

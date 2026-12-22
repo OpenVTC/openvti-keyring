@@ -3,7 +3,7 @@
  * `useAgentActions()`. A container only: it reads hooks and passes props.
  *
  * - Open goes to the details; Connect, and Connect again (with the expired agent's id), to "Connect an agent".
- * - Extend re-asks in its own sheet and through the phone's lock (`AgentExtendSheet`), Remove is `actions.remove`, and Revoke opens
+ * - "How long?" re-asks in its own sheet and through the phone's lock (`AgentHowLongSheet`), Remove is `actions.remove`, and Revoke opens
  *   the same Revoke sheet as the details (`AgentRevokeSheet`), so one routed `revokeAgentConnection` call serves both.
  * - The listing is read again on each return to this screen, and after each act.
  * - **Never a spinner for ever, never a blank list (283.7).** A read that is still running after
@@ -46,7 +46,7 @@ import { ThemedText } from '../../components/texts/ThemedText'
 import { useAppAgent } from '../../utils/agent'
 import { testIdWithKey } from '../../utils/testable'
 
-import { AgentExtendSheet, AgentRevokeSheet, agentRow, removeAsking } from './AgentDetailsScreen'
+import { AgentHowLongSheet, AgentRevokeSheet, agentRow, removeAsking } from './AgentDetailsScreen'
 import { AgentScanCamera } from './ConnectAgentScreen'
 import { useOpenJoinCommunity, useOpenMyVta } from './AgentNoVta'
 import { openConnectFor, openWaitingVtaAsk } from './connectRoute'
@@ -356,7 +356,14 @@ const BaseAgentList: React.FC<AiAgentsScreenProps & HcpLaneListProps> = ({ navig
     <>
       {rooms ? <AnswersOthersLines agents={agents}>{list}</AnswersOthersLines> : list()}
       {open && sheet?.kind === 'extend' ? (
-        <AgentExtendSheet agent={open} onClose={close} onLine={note(open.id, 'extend')} onSettled={settled(open.id)} />
+        <AgentHowLongSheet
+          agentId={open.id}
+          name={open.name}
+          endsAt={open.expiresAt}
+          onClose={close}
+          onLine={note(open.id, 'extend')}
+          onSettled={settled(open.id)}
+        />
       ) : null}
       {open && sheet?.kind === 'revoke' ? (
         <AgentRevokeSheet agentId={open.id} name={open.name} hasRooms={open.hasRooms} onClose={close} />

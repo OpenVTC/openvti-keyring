@@ -26,7 +26,6 @@ import ScanCamera from '../../components/misc/ScanCamera'
 import {
   useAgentPairing,
   useConnectGuard,
-  useKeepConnectedOffered,
   useMemories,
   usePersonaList,
 } from '../../modules/connected-agents/ConnectedAgentsProvider'
@@ -47,7 +46,7 @@ import { readTrigger } from '../../modules/trust-tasks/module/triggerLink'
 import { vtaAgent } from '../../modules/trust-tasks/module/vtaAgent'
 import { MyAgentStackParams, Screens } from '../../types/navigators'
 
-import { AgentKeepConnectedSheet, askOwnerQuietly, formatAgentTime } from './AgentDetailsScreen'
+import { AgentHowLongSheet, askOwnerQuietly, formatAgentTime } from './AgentDetailsScreen'
 import { otherVtaLine } from './actingAsOtherVta'
 import { useOpenJoinCommunity, useOpenMyVta } from './AgentNoVta'
 
@@ -88,20 +87,21 @@ export const AgentScanCamera: React.FC<{ onLink: (link: string) => void }> = ({ 
   return allowed ? <ScanCamera handleCodeScan={handleCodeScan} /> : null
 }
 
-/** "Keep it connected" on the Connected screen: offered only when `useKeepConnectedOffered` says so (step 7.28). */
+/** "How long?" on the Connected screen (Alberto, 2026-12-21): its "Until you revoke it" only where Keep it connected is offered. */
 const Connected: React.FC<{
   agentId: string
   name: string
   until: string
+  /** When the new agent's access ends (ms): the How long sheet offers only lengths that end later. */
+  endsAt: number
   onSeeDetails: () => void
   onOpenChat: () => void
-}> = ({ agentId, name, until, onSeeDetails, onOpenChat }) => {
-  const offered = useKeepConnectedOffered(agentId)
+}> = ({ agentId, name, until, endsAt, onSeeDetails, onOpenChat }) => {
   const [asking, setAsking] = useState(false)
   useHoldsAgentCode(asking)
   // Keep it connected's line, kept for this visit: it spends the control, and a re-read does not bring it back.
   const [keepConnectedLine, setKeepConnectedLine] = useState<AgentActionLine>()
-  // The sheet says what it means and takes the owner's confirmation (AgentKeepConnectedSheet); "Not now" leaves it temporary.
+  // The sheet says what each choice means and takes the owner's confirmation (AgentHowLongSheet); "Not now" changes nothing.
   const keepConnected = useCallback(() => setAsking(true), [])
   const closeAsk = useCallback(() => setAsking(false), [])
   // "Open chat" only while the chat service is mounted: until then See details stays the main action.
@@ -113,13 +113,14 @@ const Connected: React.FC<{
         until={until}
         onOpenChat={chat ? onOpenChat : undefined}
         onSeeDetails={onSeeDetails}
-        onKeepConnected={offered && !keepConnectedLine ? keepConnected : undefined}
+        onKeepConnected={keepConnectedLine ? undefined : keepConnected}
         keepConnectedLine={keepConnectedLine}
       />
       {asking ? (
-        <AgentKeepConnectedSheet
+        <AgentHowLongSheet
           agentId={agentId}
           name={name}
+          endsAt={endsAt}
           onClose={closeAsk}
           onLine={setKeepConnectedLine}
           // An act that outlasted the sheet's wait has ended: its line, or none (the control comes back if still offered).
@@ -362,6 +363,7 @@ const ConnectAgentScreen: React.FC<ConnectAgentScreenProps> = ({ navigation, rou
           agentId={state.agent.agentDid}
           name={state.agent.name}
           until={formatAgentTime(Date.parse(state.agent.expiresAt))}
+          endsAt={Date.parse(state.agent.expiresAt)}
           onSeeDetails={() =>
             navigation.replace(Screens.AgentDetails, { agentId: state.agent.agentDid, name: state.agent.name })
           }
