@@ -59,7 +59,7 @@ import { vtaAgent, type VtiApproval } from '../../../modules/trust-tasks/module/
 import { holdForScan, isHeldForScan, releaseScanHold } from '../../../modules/trust-tasks/module/scanHeldRequests'
 import { hcpApproval } from '../../../modules/connected-agents/hcp/__tests__/fixtures/hcpApproval'
 import AgentDetailsView from '../../../modules/connected-agents/screens/AgentDetailsView'
-import ConnectedView from '../../../modules/connected-agents/screens/ConnectedView'
+import ConnectedView, { CONNECTING_STILL_WAITING_MS } from '../../../modules/connected-agents/screens/ConnectedView'
 import { formatAgentTime, retryPendingTitle } from '../AgentDetailsScreen'
 import { hcpAnswersView } from '../../../modules/connected-agents/hcp/answersOn/view'
 import { HCP_DIRECTIVES_SET } from '../../../modules/connected-agents/hcp/answersOn/directive'
@@ -398,6 +398,32 @@ beforeEach(() => {
 describe('AiAgentsScreen', () => {
   // Alberto, 283.13: pull to refresh on Your agents. The spinner stops once the phone's records are drawn again
   // (`pull`), not when the VTA's check ends.
+  // td-006: a connect whose wait ended "Not finished" with its connecting step open is said on the list, once.
+  it('says an agent did not finish connecting, with its name as typed, and Close takes the line away', () => {
+    const spy = withKeyParams()
+    try {
+      const nav = { ...navigation(), setParams: jest.fn() }
+      const view = show(<AiAgentsScreen {...screenProps(nav, { notFinished: "Maya's tutor" })} />)
+      const line = view.getByTestId(id('ConnectNotFinishedLine'))
+      expect(line.props.accessibilityRole).toBe('alert')
+      const raw = { interpolation: { escapeValue: false } }
+      expect(
+        within(line).getByText(
+          `ConnectedAgents.ConnectNotFinishedLine ${JSON.stringify({ name: "Maya's tutor", ...raw })}`
+        )
+      ).toBeTruthy()
+      fireEvent.press(view.getByTestId(id('ConnectNotFinishedClose')))
+      expect(nav.setParams).toHaveBeenCalledWith({ notFinished: undefined })
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('CONTROL: opened with no name, the list draws no such line', () => {
+    const view = show(<AiAgentsScreen {...screenProps(navigation())} />)
+    expect(view.queryByTestId(id('ConnectNotFinishedLine'))).toBeNull()
+  })
+
   it("a pull on Your agents calls the hook's pull, and the spinner stops when it resolves", async () => {
     const held = heldPull()
     const refresh = jest.fn(async () => undefined)
@@ -4058,6 +4084,57 @@ describe('ConnectAgentScreen draws each pairing phase', () => {
     pairingIn(state)
     const view = connect()
     expect(view.getByTestId(id(testId))).toBeTruthy()
+  })
+
+  // td-006: a wait on the connecting step that runs long says what it waits for, and leaving cancels nothing; a wait
+  // that ends "Not finished" with the step open sends its name to the list, which says so.
+  describe('a long wait on the connecting step', () => {
+    const enrolling = {
+      phase: 'awaitingEnrolment',
+      choice: pending.choice,
+      vtaDid: 'did:web:vta',
+      grantedContexts: [],
+      grantedAt: NOW,
+    }
+    afterEach(() => jest.useRealTimers())
+
+    it('after a minute: the line and "Wait in the background", which goes to the list and cancels nothing', () => {
+      jest.useFakeTimers()
+      const pairing = pairingIn(enrolling)
+      const nav = navigation()
+      const view = connect(nav)
+      act(() => jest.advanceTimersByTime(CONNECTING_STILL_WAITING_MS - 1))
+      expect(view.queryByTestId(id('ConnectStillWaiting'))).toBeNull()
+      expect(view.queryAllByRole('button')).toHaveLength(0)
+      act(() => jest.advanceTimersByTime(1))
+      expect(view.getByTestId(id('ConnectStillWaiting'))).toHaveTextContent('ConnectedAgents.ConnectingStillWaiting')
+      // The busy step keeps its words and stays apart from the line and the button.
+      expect(view.getByTestId(id('ConnectConnecting')).props.accessibilityLabel).toBe('ConnectedAgents.Connecting')
+      fireEvent.press(view.getByTestId(id('ConnectWaitInBackground')))
+      expect(nav.navigate).toHaveBeenCalledWith(Screens.AiAgents)
+      expect(pairing.cancel).not.toHaveBeenCalled()
+    })
+
+    it('ends "Not finished" with the step open: the list is opened with its name', () => {
+      pairingIn(enrolling)
+      const nav = navigation()
+      const view = connect(nav)
+      pairingIn({ phase: 'notFinished' })
+      view.rerender(
+        <BasicAppContext>
+          <ConnectAgentScreen {...screenProps(nav)} />
+        </BasicAppContext>
+      )
+      expect(nav.navigate).toHaveBeenCalledWith(Screens.AiAgents, { notFinished: pending.choice.name })
+    })
+
+    it('CONTROL: "Not finished" with no connecting step seen goes to the list with no name, as before', () => {
+      pairingIn({ phase: 'notFinished' })
+      const nav = navigation()
+      connect(nav)
+      expect(nav.navigate).toHaveBeenCalledWith(Screens.AiAgents)
+      expect(nav.navigate).not.toHaveBeenCalledWith(Screens.AiAgents, expect.anything())
+    })
   })
 
   // The memory-access connect's number step has neutral words (12-05); the base pairing keeps its terminal title.

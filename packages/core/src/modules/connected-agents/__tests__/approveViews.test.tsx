@@ -10,7 +10,11 @@ import { StyleSheet } from 'react-native'
 import { BasicAppContext } from '../../../../__tests__/helpers/app'
 import { testIdWithKey } from '../../../utils/testable'
 import ApproveView, { ApproveViewProps } from '../screens/ApproveView'
-import ConnectedView, { CONNECT_AVATAR_SIZE, ConnectingView } from '../screens/ConnectedView'
+import ConnectedView, {
+  CONNECT_AVATAR_SIZE,
+  CONNECTING_STILL_WAITING_MS,
+  ConnectingView,
+} from '../screens/ConnectedView'
 
 jest.mock('@bifold/credo-tsp-adapter', () => ({}))
 
@@ -132,6 +136,32 @@ describe('ConnectingView', () => {
     expect(view.props.accessibilityLabel).toBe('ConnectedAgents.Connecting')
     expect(view.props.accessibilityState).toEqual({ busy: true })
     expect(tree.queryAllByRole('button')).toHaveLength(0)
+  })
+
+  // td-006: after a minute it says what it waits for; the button is drawn only when the screen gives somewhere to go.
+  describe('after a minute', () => {
+    beforeEach(() => jest.useFakeTimers())
+    afterEach(() => jest.useRealTimers())
+
+    it('adds the line and "Wait in the background", outside the busy step', () => {
+      const onWait = jest.fn()
+      const tree = show(<ConnectingView name="Notes helper" onWaitInBackground={onWait} />)
+      act(() => jest.advanceTimersByTime(CONNECTING_STILL_WAITING_MS - 1))
+      expect(tree.queryByTestId(id('ConnectStillWaiting'))).toBeNull()
+      act(() => jest.advanceTimersByTime(1))
+      const line = tree.getByTestId(id('ConnectStillWaiting'))
+      expect(line).toHaveTextContent('ConnectedAgents.ConnectingStillWaiting')
+      expect(within(tree.getByTestId(id('ConnectConnecting'))).queryByTestId(id('ConnectStillWaiting'))).toBeNull()
+      fireEvent.press(tree.getByTestId(id('ConnectWaitInBackground')))
+      expect(onWait).toHaveBeenCalledTimes(1)
+    })
+
+    it('CONTROL: with nowhere to go, the line alone and still nothing to press', () => {
+      const tree = show(<ConnectingView name="Notes helper" />)
+      act(() => jest.advanceTimersByTime(CONNECTING_STILL_WAITING_MS))
+      expect(tree.getByTestId(id('ConnectStillWaiting'))).toBeTruthy()
+      expect(tree.queryAllByRole('button')).toHaveLength(0)
+    })
   })
 
   // Run 2 on a phone (12-01): the robot read small. It leads the step, at the size the connected step uses too.

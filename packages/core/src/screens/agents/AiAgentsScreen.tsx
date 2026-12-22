@@ -458,12 +458,37 @@ const AgentCodeRefused: React.FC<{ why: AgentCodeRefusal; onClose: () => void }>
   )
 }
 
+/** A connect whose wait ended "Not finished" while its connecting step was open: said once; "Close" takes it away. */
+const AgentNotFinished: React.FC<{ name: string; onClose: () => void }> = ({ name, onClose }) => {
+  const { t } = useTranslation()
+  return (
+    <View
+      style={[noticeStyles.box, noticeStyles.refused]}
+      accessibilityRole="alert"
+      testID={testIdWithKey('ConnectNotFinishedLine')}
+    >
+      <ThemedText style={noticeStyles.text}>
+        {t('ConnectedAgents.ConnectNotFinishedLine', { name, interpolation: { escapeValue: false } })}
+      </ThemedText>
+      <Pressable
+        style={noticeStyles.action}
+        onPress={onClose}
+        accessibilityRole="button"
+        testID={testIdWithKey('ConnectNotFinishedClose')}
+      >
+        <ThemedText style={noticeStyles.actionText}>{t('Global.Close')}</ThemedText>
+      </Pressable>
+    </View>
+  )
+}
+
 const AiAgentsScreen: React.FC<AiAgentsScreenProps> = (props) => {
   // Shown again: a VTA that gave no list is asked again (bounded, hcpServed.ts).
   const shown = useIsFocused()
   const lane = useHcpLane(shown)
   // A code from the main scanner, a paste or a link opened from outside (agentCode.ts), once the lane is known.
   const { refusal, dismiss } = useAgentCodeArrival(props.navigation, lane, shown)
+  const notFinished = props.route?.params?.notFinished
   const list =
     lane === 'checking' ? <LaneChecking /> : lane === 'hcp' ? <HcpLaneList {...props} /> : <BaseAgentList {...props} />
   // One tree, with the words or without: the list is never rebuilt, with its reads and its state, when they come or go.
@@ -472,6 +497,9 @@ const AiAgentsScreen: React.FC<AiAgentsScreenProps> = (props) => {
   return (
     <View style={{ flex: 1 }}>
       {refusal ? <AgentCodeRefused why={refusal} onClose={dismiss} /> : null}
+      {notFinished ? (
+        <AgentNotFinished name={notFinished} onClose={() => props.navigation.setParams({ notFinished: undefined })} />
+      ) : null}
       {lane === 'hcp' ? <YourProfileRow onOpen={() => props.navigation.navigate(Screens.YourProfile)} /> : null}
       {list}
     </View>
