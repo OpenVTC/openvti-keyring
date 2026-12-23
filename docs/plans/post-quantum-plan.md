@@ -539,7 +539,7 @@ Acceptance: a level-2-shaped did:webvh document resolves to the `authentication`
 
 **Owner:** Keyring maintainers
 
-Add `claim/0.4`, `prove/0.6` with `identify/0.2`, `respond/0.4` with `grant/0.4` to `oobSignIn.ts` and `oobSignInAgent.ts`: try them first, fall back to the attested versions only on `unsupportedVersion`, require `authentication` on operational answers, checked for recipient (the lock key), issue window and replay. `grant/0.4` is still signed for `assertionMethod`.
+Add `claim/0.4`, `prove/0.6` with `identify/0.2`, `respond/0.4` with `grant/0.4` to `oobSignIn.ts` and `oobSignInAgent.ts`: a community whose DID document has `keyRoles` is claimed at `claim/0.4` first; any other is claimed at the attested versions first and at `claim/0.4` only if it refuses them, because the claim's version fixes the exchange before the agent is asked to sign, so a level-1 community keeps taking a member whose agent signs nothing newer; move to the next version only on an unsupported-version refusal (or unsupported type, before 0.4), require `authentication` on operational answers, checked for recipient (the lock key), issue window and replay. `grant/0.4` is still signed for `assertionMethod`.
 Acceptance: unit tests for each new document against the registry schemas; a mixed-purpose answer, one addressed to another key and a replayed one are refused; the farm sign-in tests stay unchanged; an agent that will not sign the new documents falls back to the attested exchange at a level-1 community; the fallback path keeps today's tests green; existing and new versions appear in the version table tests.
 
 ### 7.3 Level-2 lab
