@@ -300,7 +300,7 @@ describe('names are drawn as typed, with an apostrophe, not &#39;', () => {
     expect(lost.getByText(typed('ConnectedAgents.LostAccessTo', { memory: MEMORY }))).toBeTruthy()
   })
 
-  it('the HCP details: "What <name> can see"', () => {
+  it('the HCP details: the name at its head, and its "Memories" heading carries no name', () => {
     const tree = show(
       <HcpAgentDetailsView
         connection={{ ...HCP_CONNECTED, name: NAME }}
@@ -311,7 +311,8 @@ describe('names are drawn as typed, with an apostrophe, not &#39;', () => {
         answersOnOffered={false}
       />
     )
-    expect(tree.getByText(typed('ConnectedAgents.WhatItRemembers', { name: NAME }))).toBeTruthy()
+    expect(tree.getByText(NAME)).toBeTruthy()
+    expect(tree.getByText('Memories')).toBeTruthy()
   })
 
   describe('an agent linked both ways', () => {

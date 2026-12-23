@@ -1,6 +1,6 @@
 /**
  * Agent connect, the HCP agent's details as a view (backlog 5 part 5, HCP-DET; plan §6 "HCP lane screens"): the status,
- * the revoke's status line, "What <name> remembers" with "New memory" (only when the wiring gives it), no "Answers on"
+ * the revoke's status line, "Memories" with "New memory" (only when the wiring gives it), no "Answers on"
  * (12-05), "What it saw" (frame 52's label),
  * and Revoke. A view only: nothing here reads the store, revokes or saves.
  */
@@ -80,11 +80,12 @@ describe('HcpAgentDetailsView', () => {
     expect(tree.queryByTestId(id('HcpNoticeLine'))).toBeNull()
   })
 
-  it('draws "New memory" under "What <name> remembers", and it opens the new memory', () => {
+  it('draws "New memory" under "Memories", and it opens the new memory', () => {
     const { tree, onNewMemory, onRevoke } = details(HCP_CONNECTED)
     const group = within(tree.getByTestId(id('HcpAgentDetailsMemories')))
-    // The test i18n answers the key: the heading is ConnectedAgents.WhatItRemembers, in the same group as the row.
-    expect(group.getByText('ConnectedAgents.WhatItRemembers')).toBeTruthy()
+    // The heading is the HCP copy's own "Memories" (no agent name in it), in the same group as the row.
+    expect(group.getByText('Memories')).toBeTruthy()
+    expect(group.queryByText('ConnectedAgents.WhatItRemembers')).toBeNull()
     expect(group.getByTestId(id('HcpAgentDetailsNewMemory'))).toBeTruthy()
     expect(group.getByText('ConnectedAgents.NewMemory')).toBeTruthy()
     fireEvent.press(tree.getByTestId(id('HcpAgentDetailsNewMemory')))
@@ -92,7 +93,7 @@ describe('HcpAgentDetailsView', () => {
     expect(onRevoke).not.toHaveBeenCalled()
   })
 
-  it('draws no "What <name> remembers" group when onNewMemory is left out', () => {
+  it('draws no "Memories" group when onNewMemory is left out', () => {
     const { tree } = details(HCP_CONNECTED, { noNewMemory: true })
     expect(tree.queryByTestId(id('HcpAgentDetailsMemories'))).toBeNull()
     expect(tree.queryByTestId(id('HcpAgentDetailsNewMemory'))).toBeNull()

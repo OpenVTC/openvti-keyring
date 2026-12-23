@@ -123,7 +123,7 @@ describe('HcpApproveView', () => {
       expect(tree.queryByText(en('ApproveSiteTitle', { site: 'Notes helper' }))).toBeNull()
     })
 
-    it('shows the three lines, what the site says it wants, Reads and For, and no effect row on the main screen', () => {
+    it('shows the three lines, what the site asks for, Reads and For, and no effect row on the main screen', () => {
       const { tree } = simple()
       expect(textsOf(tree.getByTestId(id('HcpApproveWants')))).toEqual([
         en('ApproveSiteWants', { site: 'Notes helper', description: 'personalise its answers for you' }),
@@ -147,10 +147,10 @@ describe('HcpApproveView', () => {
       detail: { purpose: 'https://school.example/purpose/transfer', description: SCHOOL },
     }
 
-    it('shows the site’s own description, as sent, as the site’s claim (“<site>” says it wants: …)', () => {
+    it('shows the site’s own description, as sent, as what the site asks for (“<site>” asks for: …)', () => {
       const { tree } = simple({ name: 'Riverside School', view: withPurpose(schoolPurpose) })
       const line = textsOf(tree.getByTestId(id('HcpApproveWants')))
-      expect(line).toEqual(['“Riverside School” says it wants: Transfer enrollment: your name, grade and courses'])
+      expect(line).toEqual(['“Riverside School” asks for: Transfer enrollment: your name, grade and courses'])
       expect(line).toEqual([en('ApproveSiteWants', { site: 'Riverside School', description: SCHOOL })])
       // The first of the main lines, and short enough to need nothing under Details.
       expect(tree.getAllByTestId(/HcpApprove(Wants|Reads|Until)$/).map((n) => n.props.testID)).toEqual([
@@ -161,8 +161,8 @@ describe('HcpApproveView', () => {
       expect(within(openDetails(tree)).queryByTestId(id('HcpApproveWantsFull'))).toBeNull()
     })
 
-    // control: with no purpose description to show, no "says it wants" line: the purpose's own row, as before.
-    it('control: a purpose with no description to show keeps today’s purpose row, and no "says it wants" line', () => {
+    // control: with no purpose description to show, no "asks for" line: the purpose's own row, as before.
+    it('control: a purpose with no description to show keeps today’s purpose row, and no "asks for" line', () => {
       const { tree } = simple({ view: withPurpose({ kind: 'asSent' }) })
       expect(tree.queryByTestId(id('HcpApproveWants'))).toBeNull()
       expect(textsOf(tree.getByTestId(id('HcpApproveRow')))).toEqual([HCP_APPROVAL_VIEW_WORDED.rows[2]])
@@ -180,7 +180,7 @@ describe('HcpApproveView', () => {
       })
       const main = tree.getByTestId(id('HcpApproveWants'))
       const [shown] = textsOf(main)
-      expect(shown.startsWith('“Riverside School” says it wants: Transfer enrollment')).toBe(true)
+      expect(shown.startsWith('“Riverside School” asks for: Transfer enrollment')).toBe(true)
       expect(shown.endsWith('…')).toBe(true)
       expect(shown).not.toContain('and the rest.')
       expect(within(main).getByText(shown).props.numberOfLines).toBe(4)
@@ -194,7 +194,7 @@ describe('HcpApproveView', () => {
       const { tree } = simple({
         view: withPurpose({ ...schoolPurpose, detail: { ...schoolPurpose.detail, description: odd } }),
       })
-      expect(textsOf(tree.getByTestId(id('HcpApproveWants')))).toEqual([`“Notes helper” says it wants: ${odd}`])
+      expect(textsOf(tree.getByTestId(id('HcpApproveWants')))).toEqual([`“Notes helper” asks for: ${odd}`])
     })
 
     it.each([
