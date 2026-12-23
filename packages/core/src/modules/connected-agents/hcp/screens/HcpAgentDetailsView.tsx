@@ -16,11 +16,8 @@ import { HCP_CHIP_TONE } from './chipTone'
 import HcpNoticeLine from './HcpNoticeLine'
 import { hcpLanguageOf, useHcpCopy } from './useHcpCopy'
 
-/** Names are shown as typed: i18next's escaping would print an apostrophe as &#39; (as the agent list does). */
-const RAW = { interpolation: { escapeValue: false } }
-
 // Drawn like the base details (screens/AgentDetailsView, canvas frame 11): the robot, the name (no "AI agent" mark since
-// 12-05) and the status on a chip at the head; then the group "What <name> remembers" with its "New memory" row, the
+// 12-05) and the status on a chip at the head; then the group "Memories" with its "New memory" row, the
 // "What it saw" row (frame 52's label); Revoke at the foot.
 const styles = StyleSheet.create({
   body: { padding: 16, gap: 14, paddingBottom: 28 },
@@ -59,7 +56,7 @@ export interface HcpAgentDetailsViewProps {
   /** Formats an ISO-8601 instant for this phone. */
   formatTime: (iso: string) => string
   /**
-   * "New memory", under "What <name> remembers": the wiring opens `HcpNewMemoryView`. Drawn only while connected;
+   * "New memory", under "Memories": the wiring opens `HcpNewMemoryView`. Drawn only while connected;
    * left out, the group is not drawn (the wording of the new memory is now "a note about you", added from the agents list).
    */
   onNewMemory?: () => void
@@ -86,9 +83,9 @@ export interface HcpAgentDetailsViewProps {
  *
  * - The status, in words on a chip (`hcpStatusKept`), as on its list row. A revoked connection adds its notice line
  *   (`HcpNoticeLine`, frame 55): the after-revoke line is a status line on the details and on the list row.
- * - "What <name> remembers" (`ConnectedAgents.WhatItRemembers`), with "New memory" (`ConnectedAgents.NewMemory`) under
+ * - "Memories" (the HCP copy's `DetailsMemories`), with "New memory" (`ConnectedAgents.NewMemory`) under
  *   it, which opens the new memory (frame 51). No memories are listed: the HCP lane has no read of them in P0.
- * - "Revoke" only while connected, as on the list row. "What <name> remembers" also only while connected: a memory
+ * - "Revoke" only while connected, as on the list row. "Memories" also only while connected: a memory
  *   added "for" an agent that was revoked or has expired would never reach it (decided here, backlog 5 part 5).
  *
  * - No "AI agent" mark and no "Answers other people" row (decided 12-05): a memory-access reader is not an agent that
@@ -121,7 +118,7 @@ const HcpAgentDetailsView: React.FC<HcpAgentDetailsViewProps> = ({
   const tone = HCP_CHIP_TONE[status.key]
   const connected = hcpStatusLive(status)
   const site = connection.kind === 'site'
-  const remembers = t('ConnectedAgents.WhatItRemembers', { name: connection.name, ...RAW })
+  const remembers = hcp('DetailsMemories')
   const newMemory = t('ConnectedAgents.NewMemory')
   const revokeWord = hcp('Revoke')
   const sawLabel = hcpWhatItSawText({ key: 'WhatItSawAction' }, lang)
