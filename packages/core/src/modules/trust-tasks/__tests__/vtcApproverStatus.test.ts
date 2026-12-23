@@ -308,6 +308,12 @@ describe('what the list settles', () => {
 })
 
 describe('when the key was sent is not certain, it is kept', () => {
+  test('control: a time kept a day before the community’s reply is settled, and the key not on the list is deleted', async () => {
+    const did = await sentKey(LONG_AGO)
+    expect(await checkApproverStatus(checking())).toEqual({ approves: false, checked: true })
+    expect(stateOf(did)).toBeUndefined()
+  })
+
   test.each([
     ['in the future, as the phone’s clock moved', NOW + SETTLED_AFTER_MS],
     ['at no time kept', undefined],
@@ -327,6 +333,14 @@ describe('when the key was sent is not certain, it is kept', () => {
     expect(stateOf(did)).toBe('sent')
   })
 
+  test('control: when the community signs a day after the send, the key is deleted', async () => {
+    const did = await sentKey(NOW - 60_000)
+    const aDayOn = new Date(NOW - 60_000 + SETTLED_AFTER_MS).toISOString()
+    answer = (sent) => communityReply(sent, { approvers: [] }, { issuedAt: aDayOn })
+    await checkApproverStatus(checking())
+    expect(stateOf(did)).toBeUndefined()
+  })
+
   test.each([
     ['no time', null],
     ['something that is not a time', 'soon'],
@@ -340,6 +354,18 @@ describe('when the key was sent is not certain, it is kept', () => {
 })
 
 describe('a change while the list is asked for wins over the list', () => {
+  test('control: with nothing changed meanwhile, the list settles both keys', async () => {
+    const gone = await sentKey(LONG_AGO)
+    answer = async (sent) => communityReply(sent, { approvers: [] })
+    expect(await checkApproverStatus(checking())).toEqual({ approves: false, checked: true })
+    expect(stateOf(gone)).toBeUndefined()
+
+    const named = await sentKey(NOW)
+    answer = async (sent) => communityReply(sent, { approvers: [approver(named)] })
+    expect(await checkApproverStatus(checking())).toEqual({ approves: true, checked: true })
+    expect(stateOf(named)).toBe('enrolled')
+  })
+
   test('a setup that finishes meanwhile keeps its key', async () => {
     const did = await sentKey(LONG_AGO)
     answer = async (sent) => {
@@ -378,6 +404,17 @@ describe('a change while the list is asked for wins over the list', () => {
 describe('anything but a whole list the community signed changes nothing', () => {
   const error = { type: 'https://trusttasks.org/spec/trust-task-error/0.1' }
   const other = (n: number) => approver(`did:key:z6MkOther${n}`)
+  test('control: a whole list the community signed does change things', async () => {
+    const enrolled = await enrolledKey()
+    expect(await checkApproverStatus(checking())).toEqual({ approves: false, checked: true })
+    expect(stateOf(enrolled)).toBeUndefined()
+
+    const sent = await sentKey(LONG_AGO)
+    answer = listing(approver(sent))
+    expect(await checkApproverStatus(checking())).toEqual({ approves: true, checked: true })
+    expect(stateOf(sent)).toBe('enrolled')
+  })
+
   test.each<[string, (sent: Doc) => unknown]>([
     ['no reply', () => undefined],
     ['an unsigned list', (sent) => ({ ...communityReply(sent, { approvers: [] }), proof: null })],
