@@ -277,6 +277,8 @@ export class AgentActions {
       const entry = await entryOf(access, record)
       if (!entry) return fail('notListed')
       if (!entryLive(entry, now)) return fail('expired')
+      // The VTA's own end, too: one changed elsewhere (another phone of the owner's) is not cut short either.
+      if (!endsLater(expiresAt, entry.expiresAt)) return fail('notOffered')
       await access.narrowOrWidenCapabilities({ subject: entry.subject, expiresAt })
       const after = await entryOf(access, record)
       if (!after) return fail('notListed')

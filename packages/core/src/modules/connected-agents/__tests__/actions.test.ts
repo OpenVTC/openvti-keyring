@@ -705,6 +705,23 @@ describe('Extend (§7.7)', () => {
     expect(t.vta.writes).toHaveLength(1)
   })
 
+  // The VTA's own end counts too: an end moved later from elsewhere (another phone of the owner's) is not cut short,
+  // though this phone's record still shows the earlier one.
+  it("an entry whose VTA end is days away is not cut back to 1 day, whatever this phone's record says", async () => {
+    const record = agentRecord()
+    const t = setup(record)
+    await t.ready()
+    const elsewhere = new Date(FIXTURE_NOW + HOW_LONG_MS.sevenDays - 60_000).toISOString()
+    t.vta.put(record.agentDid, [...record.contexts], { expiresAt: elsewhere }, record.deviceId)
+    expect(await t.actions.extend(record.id, HOW_LONG_MS.oneDay)).toEqual({ ok: false, code: 'notOffered' })
+    expect(t.vta.writes).toEqual([])
+    expect(t.signed).toEqual([])
+    expect(await t.connections.get(record.id)).toEqual(record)
+    // 7 days from now still ends later than the VTA's end: that one goes through.
+    expect(await t.actions.extend(record.id, HOW_LONG_MS.sevenDays)).toEqual({ ok: true })
+    expect(t.vta.writes).toHaveLength(1)
+  })
+
   it('CONTROL: an agent with its 4 hours (or less) left is moved to 1 day', async () => {
     const t = setup(agentRecord())
     await t.ready()
