@@ -283,18 +283,19 @@ Each row has the same fields. "Merged" lists only pull requests merged into `fea
 
 ### L7. Another member's mention, "Answers other people" off: the fixed reply
 
-- **Claim:** with "Answers other people" off, a non-owner mention gets the fixed reply once per author per room per
-  hour and the model never sees it (Overview row; §3.13; §7.15; §7.17 "by another member (fixed reply)").
+- **Claim:** with "Answers other people" off, every non-owner mention gets the fixed reply, which mentions no one, and
+  the model never sees it (Overview row; §3.13; §7.15; §7.17 "by another member (fixed reply)").
 - **Preconditions:** L4 and L6; the setting off (the default).
 - **Needs from the lab lane:** the second member; the plugin's session log readable by the tester.
 - **Steps:** the second member mentions A twice within the hour in one room, then once in the other room. Restart the
-  plugin and mention again within the hour. Check the reply has no `@<handle>` and no `mentions` member.
+  plugin and mention again within the hour. Check each mention gets the reply, and that the reply has no `@<handle>` and
+  no `mentions` member.
 - **Evidence:** the reply record (`inReplyTo` the mention, the en text of §3.13 when OpenVTI Keyring's locale is en); the
-  reply count per author per room per hour, across the restart; the session transcript showing the mention never
+  owner's report lines, one per author per room per hour, across the restart; the session transcript showing the mention never
   reached the model; the owner's line in the agent chat ("<member> mentioned you in <room>.") with a screenshot.
 - **Merged:** #1169 (fb-P1g, `vectors/others-reply.json`), #1123 (`ConnectedAgents.OthersReply`), #1137 (T3, the
   reply's preview in the details).
-- **Missing:** plugin RM4, the fixed reply and its limits; the owner's report line: T5 and RM4's report are held on
+- **Missing:** plugin RM4, the fixed reply (its limit is gone since plugin #77); the owner's report line: T5 and RM4's report are held on
   backlog 3's ruling B2 (a structured `mention-report` or plugin text). Merged since `751580918`: fb-P1e (#1199, the
   re-created #1167).
 - **Status:** Not run.

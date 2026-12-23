@@ -176,7 +176,7 @@ export const HCP_PENDING = "pending VTI V1 (A7, H0 with A10 HTTP parity, H1), wh
 /** What this run does not cover, and where each is covered. Printed with every result. */
 export const NOT_COVERED = [
   "The phone: adding from the \"+\", the identity sheet, the Agents section as drawn, the §6 screens marked P1 and \"never 'instant'\" copy. The phone walk (e2e/lab-agent-connect) and the attended runs on iOS and Android cover them.",
-  "The plugin's own decisions: its owner gate, the fixed reply's once-per-author-per-room-per-hour limit, its handle matching and \"Answers other people\" on. This run writes what the plugin would write; the plugin's tests cover what it decides.",
+  "The plugin's own decisions: its owner gate, the fixed reply (no reply limit since plugin #77), its handle matching and \"Answers other people\" on. This run writes what the plugin would write; the plugin's tests cover what it decides.",
   "Keyring's refusal of an attributed or private room (tierNotSupported): Keyring's jest (addToRoom.ts). This run uses one open room.",
   "The HCP rows: recorded NOT RUN until VTI V1 is served.",
   "The Farm pass of the delivery cases in rooms: recorded when its operators allow, never a P1 exit condition.",
