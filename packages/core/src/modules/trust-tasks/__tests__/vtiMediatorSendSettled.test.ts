@@ -58,6 +58,13 @@ function sessionSending() {
   session['send'] = jest.fn(async (plaintext: DidCommV2PlaintextMessage) => {
     sent.push(plaintext)
   })
+  // The fence goes on the socket as it is (`sendOnSocket`): an open one that records what it is handed, packed as is.
+  session['socket'] = {
+    readyState: 1,
+    send: (packed: string) => sent.push(JSON.parse(packed)),
+    close: () => undefined,
+  } as never
+  session['packForMediator'] = jest.fn(async (plaintext: DidCommV2PlaintextMessage) => plaintext)
   session['acknowledge'] = jest.fn(async (_ids: string[]) => undefined)
   // A peer on our own mediator: one forward layer, no route to read.
   session['tspOnlyMediatorFor'] = jest.fn(async () => undefined)
@@ -221,10 +228,10 @@ describe('a settled send', () => {
   })
 
   test('a fence that cannot be sent leaves the bound to decide: the forward left, so the send does not fail', async () => {
-    const { session, sent } = sessionSending()
-    session['send'] = jest.fn(async (plaintext: DidCommV2PlaintextMessage) => {
-      if (plaintext.type === STATUS_REQUEST) throw new Error('socket closed while the message was packed')
-      sent.push(plaintext)
+    const { session } = sessionSending()
+    session['packForMediator'] = jest.fn(async (plaintext: DidCommV2PlaintextMessage) => {
+      if (plaintext.type === STATUS_REQUEST) throw new Error('the fence could not be packed')
+      return plaintext
     })
     await expect(session.forwardSettled(AGENT, INNER, { withinMs: 20 })).resolves.toMatchObject({
       settled: 'notRefusedWithin',
@@ -352,6 +359,103 @@ describe('the settled forward is the forward `forward` sends', () => {
     await session.forwardSettled(AGENT, INNER, { fence: false, withinMs: 1 })
     expect(sent[0]).toMatchObject({ body: { next: theirs.did } })
     expect(strip(sent[1])).toEqual(strip(sent[0]))
+    await session.stop()
+  })
+})
+
+describe('the fence goes on the forward’s socket, as it is, and is not waited for', () => {
+  /** The real `send`, on a socket that records what it carries; `reopen` puts in a new open socket and says so. */
+  function sessionOnSockets() {
+    const { session, sent, arrive } = sessionSending()
+    session['send'] = VtiMediatorSession.prototype['send']
+    type Socket = { readyState: number; carried: string[]; send: (packed: string) => void; close: () => void }
+    const socketMade = (): Socket => {
+      const socket: Socket = {
+        readyState: 1,
+        carried: [],
+        close: () => {
+          socket.readyState = 3
+        },
+        send: (packed: string) => {
+          const message = JSON.parse(packed)
+          socket.carried.push(message.type)
+          sent.push(message)
+        },
+      }
+      return socket
+    }
+    const first = socketMade()
+    const later: Socket[] = []
+    session['socket'] = first as never
+    const reopen = jest.fn(async () => {
+      const socket = socketMade()
+      later.push(socket)
+      session['socket'] = socket as never
+    })
+    session['reopen'] = reopen
+    return { session, sent, arrive, first, later, reopen, socketMade }
+  }
+
+  test('the forward’s socket closes as the forward leaves: no fence, no reopen, and the bound decides', async () => {
+    const { session, sent, first, later, reopen } = sessionOnSockets()
+    const carry = first.send
+    first.send = (packed: string) => {
+      carry(packed)
+      first.readyState = 3
+    }
+    const outcome = await session.forwardSettled(AGENT, INNER, { withinMs: 20 })
+    expect(outcome).toEqual({ id: sent[0].id, settled: 'notRefusedWithin', withinMs: 20 })
+    expect(first.carried).toEqual([FORWARD])
+    expect(reopen).not.toHaveBeenCalled()
+    expect(later).toHaveLength(0)
+    expect(session['settling'].size).toBe(0)
+    await session.stop()
+  })
+
+  test('a reopen replaces the socket while the fence is packed: the fence is not sent on the new one', async () => {
+    const { session, sent, first, socketMade } = sessionOnSockets()
+    const packing = gate()
+    session['packForMediator'] = jest.fn(async (plaintext: DidCommV2PlaintextMessage) => {
+      if (plaintext.type === STATUS_REQUEST) await packing.shut
+      return plaintext
+    })
+    const settled = session.forwardSettled(AGENT, INNER, { withinMs: 50 })
+    await new Promise((r) => setImmediate(r))
+    first.readyState = 3
+    const replacement = socketMade()
+    session['socket'] = replacement as never
+    packing.open()
+    await expect(settled).resolves.toMatchObject({ id: sent[0].id, settled: 'notRefusedWithin' })
+    expect(first.carried).toEqual([FORWARD])
+    expect(replacement.carried).toEqual([])
+    await session.stop()
+  })
+
+  test('a fence still being packed does not hold up a refusal of the forward', async () => {
+    const { session, sent, arrive } = sessionOnSockets()
+    session['packForMediator'] = jest.fn(async (plaintext: DidCommV2PlaintextMessage) => {
+      if (plaintext.type === STATUS_REQUEST) await new Promise(() => undefined)
+      return plaintext
+    })
+    const outcome = session.forwardSettled(AGENT, INNER, { withinMs: 60_000 }).then(
+      () => 'resolved',
+      (error: Error) => error.message
+    )
+    await new Promise((r) => setImmediate(r))
+    await arrive('refusal', refusal(sent[0].id))
+    const first = await Promise.race([outcome, new Promise((r) => setTimeout(() => r('still waiting'), 200))])
+    expect(first).toMatch(/refused: e\.p\.authorization\.send_forwarded/)
+    await session.stop()
+  })
+
+  test('CONTROL: the socket stays open: the fence goes on it, after the forward, and its answer fences the send', async () => {
+    const { session, sent, arrive, first, reopen } = sessionOnSockets()
+    const settled = session.forwardSettled(AGENT, INNER)
+    await new Promise((r) => setImmediate(r))
+    expect(first.carried).toEqual([FORWARD, STATUS_REQUEST])
+    await arrive('status', fenceAnswer(sent[1].id))
+    await expect(settled).resolves.toEqual({ id: sent[0].id, settled: 'fenced' })
+    expect(reopen).not.toHaveBeenCalled()
     await session.stop()
   })
 })
