@@ -121,7 +121,8 @@ const TabStack: React.FC = () => {
   // community's is.
   useVtiJoinWatch(agent)
   // …and every other identity this phone holds listens on its own, so what a
-  // community sends any of them arrives, whichever is chosen (IN-102).
+  // community sends any of them arrives, whichever is chosen (IN-102). Each is
+  // claimed from the agent before it connects (vtiCollectionClaims).
   useVtiIdentityListeners(agent, vti?.mediatorDid)
   useLookAtOtherAgents(agent)
   // Each persona's cards are kept by its agent too, so a new phone can get them back (226).
