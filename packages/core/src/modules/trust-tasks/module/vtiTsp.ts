@@ -68,8 +68,10 @@ export function createVtiVidResolver(agent: Agent): tsp.VidResolver {
         }
         return undefined
       }
+      // The key a peer signs frames with is its `authentication` one (affinidi-tsp `vid/did_resolver.rs`). At key
+      // assurance level 2 `assertionMethod` holds the attestation keys, which sign no message.
       const signingVm =
-        dereference(doc.assertionMethod, ['assertionMethod']) ?? dereference(doc.authentication, ['authentication'])
+        dereference(doc.authentication, ['authentication']) ?? dereference(doc.assertionMethod, ['assertionMethod'])
       if (!signingVm) throw new Error(`${LOG_PREFIX} no signing verification method on ${vid}`)
       const keyAgreementVm = dereference(doc.keyAgreement, ['keyAgreement'])
       if (!keyAgreementVm) throw new Error(`${LOG_PREFIX} no keyAgreement verification method on ${vid}`)
@@ -131,10 +133,11 @@ export async function tspSessionForPersona(agent: Agent, persona: VtiPersona): P
  */
 export async function tspSessionForManager(agent: Agent, managerDid: string): Promise<TspSessionIdentity> {
   const { didDocument, keys } = await agent.dids.resolveCreatedDidDocumentWithKeys(managerDid)
-  const signingRef = didDocument.assertionMethod?.[0] ?? didDocument.authentication?.[0]
+  // The same order as the resolver below, which names the public half.
+  const signingRef = didDocument.authentication?.[0] ?? didDocument.assertionMethod?.[0]
   const signingVm =
     typeof signingRef === 'string'
-      ? didDocument.dereferenceKey(signingRef, ['assertionMethod', 'authentication'])
+      ? didDocument.dereferenceKey(signingRef, ['authentication', 'assertionMethod'])
       : signingRef
   if (!signingVm) throw new Error(`${LOG_PREFIX} ${managerDid} has no signing verification method`)
   const kmsKey = (keys ?? []).find((key) => signingVm.id.endsWith(key.didDocumentRelativeKeyId))

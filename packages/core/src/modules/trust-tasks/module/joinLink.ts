@@ -247,8 +247,15 @@ export async function attachedManifest(
   if (document.issuer !== communityDid || payload.communityDid !== communityDid) return undefined
   const issuedAt = typeof document.issuedAt === 'string' ? Date.parse(document.issuedAt) : NaN
   if (!(issuedAt >= now - MANIFEST_MAX_AGE_MS && issuedAt <= now + MANIFEST_MAX_AHEAD_MS)) return undefined
+  // A level-2 community signs its replies with its operational key, for `authentication` (VTI-KEY-087); checked
+  // under the relationship the proof declares, so the key must be listed there.
+  const proof = Array.isArray(document.proof) ? document.proof[0] : document.proof
+  const signedForAuthentication = isObject(proof) && proof.proofPurpose === 'authentication'
   try {
-    if (!(await verifyDocumentProof(agent, document, communityDid))) return undefined
+    const verified = signedForAuthentication
+      ? await verifyDocumentProof(agent, document, communityDid, { proofPurpose: 'authentication' })
+      : await verifyDocumentProof(agent, document, communityDid)
+    if (!verified) return undefined
     return readManifest(payload, wire)
   } catch {
     // A proof that could not be checked, or a manifest that cannot be shown as it stands: Join's own read decides.
