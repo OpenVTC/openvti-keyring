@@ -197,6 +197,9 @@ export class CollectionClaims {
     const target: ClaimTarget = { did: identity.did, vtaDid: identity.vtaDid, contextId: identity.contextId }
     if (!port) return 'off'
     if (this.gone.has(target.did)) return 'notClaimable'
+    // Its agent is being unlinked, and its claims are released or about to be. The listeners stop for the whole unlink,
+    // but a sign-in of the shared session inside that window still goes ahead unclaimed: vtiAgent's guards cannot
+    // refuse one. The unlink ends the window.
     if (this.leaving.has(target.vtaDid)) return 'unclaimed'
     const now = this.now()
     const kept = this.held.get(target.did)
