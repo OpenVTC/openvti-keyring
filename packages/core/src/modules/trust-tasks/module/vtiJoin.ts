@@ -461,7 +461,7 @@ export type AskForCardOptions = Pick<
  * false`. A community that predates the field omits it, and would refuse a
  * poll carrying `resendCredentials` (its schema takes no unknown member). The
  * person asks (Check again, Check now), with ONE exception: the join watch
- * (`vtiJoinWatch`) asks on its own, for a `did:webs` community only, once per
+ * (`vtiJoinWatch`) asks on its own, for a `did:webs` or `did:webvh` community only, once per
  * request while it runs, and still only after the community's own answer says
  * `credentialsDelivered: false`. No other background caller may: a new one
  * needs those same three guards and its own switch. The community rate-limits

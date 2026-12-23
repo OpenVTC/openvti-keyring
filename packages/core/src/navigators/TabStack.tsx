@@ -117,8 +117,8 @@ const TabStack: React.FC = () => {
   // The community a link chose (else the build's suggestion) gets the inbox.
   const inboxCommunityDid = useChosenCommunityDid(vti?.communityDid)
   useVtiPersonaInbox(agent, { mediatorDid: vti?.mediatorDid, communityDid: inboxCommunityDid, onError: onInboxError })
-  // A join request at a did:webs community is asked about while the person is elsewhere (vtiJoinWatch); no other
-  // community's is.
+  // A join request at a did:webs or did:webvh community is asked about while the person is elsewhere (vtiJoinWatch);
+  // no other community's is.
   useVtiJoinWatch(agent)
   // …and every other identity this phone holds listens on its own, so what a
   // community sends any of them arrives, whichever is chosen (IN-102). Each is

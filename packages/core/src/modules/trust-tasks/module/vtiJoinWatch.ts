@@ -1,17 +1,24 @@
 /**
- * Where a join request at a `did:webs` community stands, looked at while the person is elsewhere in the app.
+ * Where a join request at a `did:webs` or `did:webvh` community stands, looked at while the person is elsewhere in the
+ * app.
  *
  * Nothing reads a request's status on a timer: a screen coming into view does, and Check again. A person who sends a
  * request and leaves the join page learns it was approved only by coming back, and a community that does not send the
  * card on approval (the SEDI VTC, 11-17: `credentialsDelivered: false`, report K2QJ-Z9G9) leaves them without one
  * until they tap Check again (3K8Y-BHKN).
  *
- * For a `did:webs` community ONLY (`watchesJoin`): while this phone holds an open request there, or an approved one
- * with no card, it asks where the request stands every `JOIN_WATCH_EVERY_MS`, and asks for the card once per request
- * when a look after the approval still finds none (`askForCardIfOwed`, with its own guards: only after the community
- * itself says `credentialsDelivered: false`). "Once" is per run of the watch: what it has asked is kept in memory
- * only, so after a restart it may ask once more, behind the same guard. A `did:webvh` community is never looked at
- * from here: its requests are read exactly as before.
+ * For a `did:webs` or a `did:webvh` community ONLY (`watchesJoin`): while this phone holds an open request there, or
+ * an approved one with no card, it asks where the request stands every `JOIN_WATCH_EVERY_MS`, and asks for the card
+ * once per request when a look after the approval still finds none (`askForCardIfOwed`, with its own guards: only
+ * after the community itself says `credentialsDelivered: false`). "Once" is per run of the watch: what it has asked is
+ * kept in memory only, so after a restart it may ask once more, behind the same guard. A community of any other method
+ * is never looked at from here: its requests are read exactly as before.
+ *
+ * `did:webvh` joined `did:webs` here because a did:webvh community's answers can be lost too: from vta-service 0.78.0
+ * the phone's own agent collects for the persona's inbox unless the phone has claimed it (vtiCollectionClaims), and
+ * it refuses there whatever is not a notification, a community's credential exchange included. A join then stayed on
+ * "deciding" with nothing to bring it back. The claim stops that from now on; this watch brings back a request whose
+ * answer was lost before, or while no claim could be had.
  *
  * A community that answers that it holds no such request (`notFound`) is believed, as a screen's own read believes
  * it: the request is recorded as lost, the person is told they can send again, and the watch asks nothing more for
@@ -43,9 +50,17 @@ export const JOIN_WATCH_EVERY_MS = 5_000
  */
 export const JOIN_WATCH_REST_MAX_MS = 60_000
 
-/** The communities whose requests are watched: `did:webs` only, and none while the switch is off (joinWatchSwitch). */
+/** The DID methods of the communities whose requests are watched. */
+const WATCHED_METHODS = ['did:webs:', 'did:webvh:'] as const
+
+/**
+ * The communities whose requests are watched: `did:webs` and `did:webvh` only, and none while the switch is off
+ * (joinWatchSwitch).
+ */
 export const watchesJoin = (communityDid: string | undefined): boolean =>
-  isJoinWatchOn() && typeof communityDid === 'string' && communityDid.startsWith('did:webs:')
+  isJoinWatchOn() &&
+  typeof communityDid === 'string' &&
+  WATCHED_METHODS.some((method) => communityDid.startsWith(method))
 
 /** One status ask as `persona`, which never signs in; throws `VtiNoOwnSession` when no session of its own is open. */
 export type StatusAs = (
