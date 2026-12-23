@@ -134,7 +134,7 @@ From VTI's `docs/02-vta/data-rooms.md` §7 and §9, and first checked against a 
 
 - The phone: adding from the "+", the identity sheet, the Agents section as drawn, the §6 screens marked P1 and the
   "never 'instant'" copy.
-- The plugin's decisions: the owner gate, the fixed reply's limit of once per author per room per hour, handle
+- The plugin's decisions: the owner gate, the fixed reply (with no reply limit since plugin #77), handle
   matching, and "Answers other people" on.
 - Keyring's refusal of an `attributed` or `private` room (`tierNotSupported`), which is Keyring's jest.
 - The HCP rows, until VTI V1 is served.
