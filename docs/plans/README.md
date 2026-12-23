@@ -108,3 +108,4 @@ See [`scripts/openvtc/README.md`](../../scripts/openvtc/README.md) for the full
 environment guide, and
 [`tsp-reference/`](../../tsp-reference/) for the runnable
 reference ladder that backs the plan's technical claims.
+| [post-quantum-plan.md](./post-quantum-plan.md) | Level-2 identities and post-quantum cryptography: peer signing keys and the operational sign-in exchange first, then verifying ML-DSA from communities, post-quantum relationship DIDs and sibling proofs between wallets, and hybrid TSP to peers, agents and communities | **Draft.** Nothing built. The compatibility fixes ship as their own PR first; two open decisions (§11) |
