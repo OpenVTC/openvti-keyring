@@ -1608,14 +1608,14 @@ export class VtiMediatorSession {
     await this.sendOnSocket(plaintext)
   }
 
-  /** Pack and send on the socket as it is now; never reopens it. */
-  private async sendOnSocket(plaintext: DidCommV2PlaintextMessage): Promise<void> {
-    if (!this.socket || this.socket.readyState !== 1) {
+  /** Pack and send on the socket as it is now; never reopens it. With `only`: on that socket, or not at all. */
+  private async sendOnSocket(plaintext: DidCommV2PlaintextMessage, only?: WebSocket): Promise<void> {
+    if (!this.socket || this.socket.readyState !== 1 || (only !== undefined && this.socket !== only)) {
       throw new Error(`${LOG_PREFIX} socket is not open`)
     }
     const packed = JSON.stringify(await this.packForMediator(plaintext))
-    // Packing takes time; the mediator may have closed the socket meanwhile.
-    if (!this.socket || this.socket.readyState !== 1) {
+    // Packing takes time; the mediator may have closed the socket meanwhile, or a reopen replaced it.
+    if (!this.socket || this.socket.readyState !== 1 || (only !== undefined && this.socket !== only)) {
       throw new Error(`${LOG_PREFIX} socket closed while the message was packed`)
     }
     this.socket.send(packed)
@@ -1744,18 +1744,29 @@ export class VtiMediatorSession {
       const fenceId = uuid()
       waiting.fenceId = fenceId
       this.settling.set(fenceId, waiting)
-      // The forward has left: a fence that cannot be sent leaves the bound to decide, never a failed send.
-      await this.send({
-        id: fenceId,
-        typ: PLAIN,
-        type: PICKUP_STATUS_REQUEST,
-        from: this.identity.did,
-        to: [this.mediator.did],
-        created_time: nowSec(),
-        expires_time: nowSec() + MEDIATOR_REQUEST_EXPIRY_SECS,
-        return_route: 'all',
-        body: { recipient_did: this.identity.did },
-      }).catch(() => {
+      // On the socket the forward left on, as it is now: never a reopen. A fence answered on a new socket says nothing
+      // of a forward on the old one (a refusal of it is lost with that socket), yet it counted as fenced. And not
+      // waited for: the forward has left, and the fence's answer or the bound decides, so a send whose fence is still
+      // being packed (or never can be) does not hold up the result. A fence that cannot be sent leaves the bound to
+      // decide, never a failed send.
+      const forwardSocket = this.socket
+      const fenceSent = forwardSocket
+        ? this.sendOnSocket(
+            {
+              id: fenceId,
+              typ: PLAIN,
+              type: PICKUP_STATUS_REQUEST,
+              from: this.identity.did,
+              to: [this.mediator.did],
+              created_time: nowSec(),
+              expires_time: nowSec() + MEDIATOR_REQUEST_EXPIRY_SECS,
+              return_route: 'all',
+              body: { recipient_did: this.identity.did },
+            },
+            forwardSocket
+          )
+        : Promise.reject(new Error(`${LOG_PREFIX} socket is not open`))
+      void fenceSent.catch(() => {
         if (this.settling.get(fenceId) === waiting) this.settling.delete(fenceId)
         waiting.fenceId = undefined
       })
