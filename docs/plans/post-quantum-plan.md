@@ -14,7 +14,7 @@
 > numbered precision part below is authoritative, and if the two disagree, the
 > precision part wins and this part is the bug.
 
-A person keeps joining communities, signing in by QR code and connecting with other people as they do today. Communities created on current software now use separate keys for separate jobs ("level 2"), and Keyring cannot fully talk to them: from reading the code, QR sign-in fails and some messages would be dropped. Those two fixes come first. After them, what people sign to each other and send each other, chat and contact cards included, gains protection meant to survive a future quantum computer, where both ends support it. It starts behind a developer switch, except where another party requires it, and once a contact has had it, Keyring does not silently go back. (§1, §2, §3.9, §3.10)
+A person keeps joining communities, signing in by QR code and connecting with other people as they do today. Communities created on current software now use separate keys for separate jobs ("level 2"), and Keyring cannot fully talk to them: from reading the code, QR sign-in fails and some messages would be dropped. Those two fixes come first. After them, what people sign to each other and send each other, chat and contact cards included, gains protection meant to survive a future quantum computer, where both ends support it. It starts behind a developer switch, except where another party requires it, and once a contact has had it, Keyring does not silently go back; the same holds for the person's agent. (§1, §2, §3.9, §3.10)
 
 ```mermaid
 flowchart LR
@@ -26,7 +26,7 @@ flowchart LR
 ```
 The journey is unchanged and no new screen is added; contact and chat screens gain a protection status, a refusal notice and a warning. (§6)
 
-**What it claims, and does not.** Between two wallets that both support it, with the switch on when they connect, the documents they exchange, and in the last step chat and the contact card, gain post-quantum signatures and encryption. Requests to the person's agent gain both; the agent's answers gain encryption, and communities get neither yet. Nothing already sent is protected. A relay can still see who is connected, when and how much. The credentials' own signatures, hardware-held keys and community logs stay classical. A community's post-quantum signature shows the content was not altered; it does not by itself prove origin while the community's published record is signed classically. (§1.2, §9)
+**What it claims, and does not.** Between two wallets that both support it, with the switch on when they connect, the documents they exchange, and in the last step chat and the contact card, gain post-quantum signatures and encryption. Requests to the person's agent gain both; the agent's answers gain encryption, and communities get neither yet. Nothing already sent is protected. The first messages that set a contact up stay classical, so someone able to break them live could still interfere at that moment. A relay can still see who is connected, when and how much. The credentials' own signatures, hardware-held keys and community logs stay classical. A community's post-quantum signature shows the content was not altered; it does not by itself prove origin while the community's published record is signed classically. (§1.2, §9)
 
 **What a person sees** (only with the developer switch on, or with a contact that has had the protection). (§6)
 
@@ -258,7 +258,7 @@ A did:peer:4, built by Keyring and created with `agent.dids.create` (numalgo 4, 
 - `#key-1` is first in `verificationMethod`: the continuity check, the ceremony VRC (`ceremony.ts:1455`) and `vrc-manager.ts:1255` read entry 0 and need Ed25519.
 - It has no service, `keyRoles` or `cryptoPosture`: a document may declare `hybrid` only at level 2 or 3, which a did:peer cannot be.
 - **Assumption:** the KEM key is written with `0x300000`, the codec affinidi reads. Reason: only wallets open these frames, and they read both. Fallback: `0x120e` for new DIDs if §7.10 lands after upstream moves (VTI-Q55).
-- The **long form** is the identifier everywhere, because the witness and later verifiers have no stored record. Computed length about 6,750 characters, under the 8,192 bound; §7.10 measures it and must fail creation above 8,192. **It must never be a mediator session or a TSP address a mediator resolves**, because the mediator refuses it (§2.3).
+- The **long form** is the identifier in documents, credentials and proofs, because the witness and later verifiers have no stored record. TSP frames name the short form (§3.6). Computed length about 6,750 characters, under the 8,192 bound; §7.10 measures it and must fail creation above 8,192. **It must never be a mediator session or a TSP address a mediator resolves**, because the mediator refuses it (§2.3).
 - did:peer:2 is not used here: any party holding stock Credo fails to resolve one with an ML-DSA key. It is used for the manager DID (§3.6), which only our own code and upstream resolve.
 - **Seeds:** one random 32-byte seed per PQ key per relationship, in a `PqSeedRepository` in the wallet's Askar store, so export and restore carry it. Never derived from another secret. Read per operation, zero-filled after use, never cached or logged; deleted with its relationship. It passes through the JS heap as a string that cannot be zeroed, unlike Ed25519 keys, which sign inside Askar.
 - **Assumption:** no Credo path converts every verification method of a relationship DID (the throwing paths found are DIDComm envelope code acting on connection DIDs). Fallback: a `.yarn/patches/` guard that skips unconvertible methods.
@@ -276,7 +276,9 @@ A did:peer:4, built by Keyring and created with `agent.dids.create` (numalgo 4, 
 - A wallet with the flag on answers discovery with the `vrc/relationships/propose` entry as `{ type, offeredExt: ["https://keyring.id/ext/pq-relationship/0.1"] }`. A separate type URI would never match the query's slug filter (`ceremony.ts:227`).
 - **Proposer:** in `openRelationshipExchange` (`ceremony.ts:477`), if the answer offers the extension, replace the bootstrap DID with a PQ relationship DID before proposing.
 - **Responder:** in `acceptRelationshipProposal` (`ceremony.ts:1288`), on a first exchange, if the propose names a well-formed PQ relationship DID, do the same before responding.
-- Replacement happens inside `getOrCreateRelationshipDid`'s per-counterparty serialisation, updates the repository and connection metadata together, is idempotent, and never happens on an upgrade exchange. The propose and response already overwrite the counterparty DID.
+- The extension also promises that the build opens hybrid frames, so a pair of PQ DIDs always means both can read them, whatever `contactTspCapability.ts` has recorded.
+- **Counterparty DID is pinned.** Three unsigned messages overwrite it today: the announcement (`vrc-manager.ts:1955`, which can also arrive late), the propose (`ceremony.ts:1302`) and its response (`:2109`). Once it is a PQ DID on a connection, none of them replaces it, with a did:peer:0 or another PQ DID; a different DID is logged and refused, and a new DID needs a new connection. `updateCounterpartyRelationshipDid` enforces it, for every caller.
+- Replacement happens inside `getOrCreateRelationshipDid`'s per-counterparty serialisation, updates the repository and connection metadata together, is idempotent, and never happens on an upgrade exchange. The propose and response already overwrite the counterparty's bootstrap DID.
 - With the flag on, the R-Card is issued after acceptance (`issueRCardForAcceptedExchange`), not at announcement, so nothing is signed under the bootstrap DID first.
 - A propose naming a PQ DID that is malformed, lists other keys than §3.3's, or puts another key first is answered with today's DID and handled as a classical exchange.
 - **Mixed pairs:** if only one side has the flag on or the feature, both use did:peer:0 and single proofs. Older peers never receive a PQ DID or a proof array.
@@ -301,13 +303,13 @@ The identities, and what each leg gets:
 | Wallet or persona to and from a VTC | persona DID (borrowed keys) | X25519 (VTI-Q59) | Ed25519 |
 | Wallet to and from a witness | connection DIDs | X25519 | Ed25519 |
 
-- **Wallet to wallet** needs no new route. `TspCarriage` keeps sending inside the existing DIDComm connection. When the connection's relationship record holds two PQ DIDs, it packs under them instead of the connection DIDs, and `unpackForConnection` also accepts that pair, and only that pair, as sender and receiver. The propose and its response stay classical, because the DIDs are not both known yet; every Trust Task document after them, including the relationship credential (VRC) inside `issue`, is hybrid. Chat and the R-Card move inside in the last step (§3.11). The outer DIDComm layer still shows a relay the connection, size and timing. What happens when a hybrid frame cannot be sent is §3.10.
+- **Wallet to wallet** needs no new route. `TspCarriage` keeps sending inside the existing DIDComm connection. When the connection's relationship record holds two PQ DIDs, it packs under them instead of the connection DIDs, and `unpackForConnection` also accepts that pair as sender and receiver. A frame under the connection DIDs is still opened, and is classical (§3.10, inbound). The propose and its response stay classical, because the DIDs are not both known yet; every Trust Task document after them, including the relationship credential (VRC) inside `issue`, is hybrid. Chat and the R-Card move inside in the last step (§3.11). A hybrid frame can overtake the response that names its sender; it is held until the response is handled, not dropped. **Assumption:** the frame's sender and receiver are the did:peer:4 **short forms**, which hash the whole document; our resolver finds the long form in the relationship record. Reason: a frame names the sender twice and the receiver once, so long forms add about 20 KB, computed at about 60 KB on the forward leg for a one-word message. Fallback: long forms, with the sizes of §7.13 recorded. The outer DIDComm layer still shows a relay the connection, size and timing. What happens when a hybrid frame cannot be sent is §3.10.
 - The direct TSP route of [`relationship-over-tsp-plan.md`](./relationship-over-tsp-plan.md) uses a did:peer:2 per encounter as its mediator session. If built, it takes the manager DID's shape, not the relationship DID's. This plan does not depend on it.
 - **Manager DID:** a did:peer:2 in this key order: Ed25519, X25519, ML-DSA-65, MLKEM768-X25519, with today's DIDComm service and `accept` `didcomm/v2` only. It has no ML-KEM-1024 key, because the wallet cannot open that envelope (§1.2). A VTA signs frames to it with Ed25519 because a did:peer has no place to declare a posture (§2.3), with or without that key; getting PQ-signed VTA replies is a follow-up (§11). Length about 4,600 characters, of which a mediator counts under 500.
   - *Resolving it:* `PqPeerDidResolver` extends Credo's `PeerDidResolver` and builds did:peer:2 documents through the registry; it replaces the stock one in `app/src/utils/bc-agent-modules.ts` and `packages/core/src/utils/agent.ts`, as `RetryingWebVhDidResolver` does for did:webvh. The string is built by Keyring and stored with `agent.dids.import`. **Assumption:** import keeps the document and key mapping. Fallback: keep both in `VtiIdentityStore`.
   - *When:* the VTA's document lists a hybrid TSP key, and either the flag is on or the VTA requires post-quantum (§3.9). Linking a new agent uses today's DID first, then moves, so an older agent never sees a long DID; a VTA that declares `pq` refuses today's DID, so linking to it uses this DID from the start.
   - **Assumption:** the linking flow of a `pq` VTA accepts a DID of this length. Reason: the access list is keyed by DID and the Trust Tasks bound is 8,192; how the DID reaches the list was not traced. Fallback: the app reports that it cannot link to this agent, and never links classically.
-  - *Moving:* the existing `acl/swap-key/0.1` path, with the successor recorded in `pendingNext` before the request leaves, so a lost answer is settled by asking which DID the VTA serves. The mediator must admit the new DID first; if it does not, nothing is swapped and the old DID stays.
+  - *Moving:* the existing `acl/swap-key/0.1` path, with the successor recorded in `pendingNext` before the request leaves, so a lost answer is settled by asking which DID the VTA serves. The mediator must admit the new DID first; if it does not, nothing is swapped and the old DID stays. The agent counts as protected (§3.10) once a hybrid TSP ask under the new DID has been answered; until then a `hybrid` agent keeps today's DIDComm fallback, so an unexplained TSP silence (VTI-Q58) cannot lock the person out of their agent. A `pq` agent never gets it.
   - *Signing:* every document signed under it carries an Ed25519 and an ML-DSA-65 proof: `VtaClient.ts:2018,2383`, `connected-agents/services.ts:195`, `module/foreignApproval.ts:166`. The swap's `linkProof` stays an Ed25519 JWS.
   - **Assumption:** a VTA accepts this four-key form (Brendan, 2026-12-23, subject to a lab check that is pending). Reason: VTI's client had the same shape before it added ML-KEM-1024, and it still upgrades such sessions. Fallback: stay classical to an agent that does not require post-quantum (VTI-Q56); for one that does, report that it cannot be used.
 - **Mediator floor:** v0.71.1. An older one refuses the manager DID's length, keeps a stale copy of a raised VTA's keys, or cannot relay hybrid frames. Classical traffic with level-1 peers keeps working through it. Wallet-to-wallet hybrid needs no particular mediator.
@@ -342,13 +344,13 @@ Every place the wallet signs, verifies, encrypts, decrypts or resolves a key wit
 | Relationship documents after the response (issue, witness-share) | both proofs; hybrid TSP | both required; hybrid TSP opened | one proof, today's carriage | 7.11, 7.13 |
 | VRC inside `issue` | classical JSON-LD signature; hybrid TSP | same | today's carriage | 7.13 |
 | R-Card | `card/0.1` document, both proofs, hybrid TSP | same | today's credential offer; §3.10 | 7.15 |
-| Legacy VRC offer | classical | classical | unchanged; PQ contacts never take it | none |
+| Legacy VRC offer | classical; refused to a protected contact | classical; declined from a protected contact | unchanged | 7.15 |
 | Later approvals and confirmations between contacts | both proofs | both required | one proof | 7.11 |
 | Chat, photos, reactions, timers, basic messages | hybrid TSP to a protected contact | same; plain from a protected contact is labelled | today's messages; §3.10 | 7.15 |
 | Contact continuity box | classical seal; carried as `text` to a protected contact | same | unchanged | 7.15 |
 | Shared connect | classical | proof sets read | unchanged | 7.11 |
 | Witness | wallet documents carry both proofs; transport classical | witness reply with sibling | one proof | 7.12 |
-| VTA requests and replies | proof set; hybrid TSP | operational key; one proof or a set; hybrid TSP | today's manager DID and one proof | 7.4, 7.7, 7.13 |
+| VTA requests and replies | proof set; hybrid TSP | operational key; one proof or a set; hybrid TSP | today's manager DID and one proof; after the move, §3.10 | 7.4, 7.7, 7.13 |
 | VTA linking and `acl/swap-key` | classical, then the move | classical | stays on today's DID | 7.13 |
 | Mediator session | manager DID signs in with its classical keys | classical DIDComm; opaque TSP relayed | an old mediator refuses the new DID: no move | 7.13 |
 | VTC join, notices, votes, statements | persona Ed25519 | operational key; proof sets | unchanged | 7.1, 7.4 |
@@ -367,19 +369,20 @@ A wallet downgraded to a build without this feature cannot sign for its PQ relat
 |---|---|---|
 | New relationship DIDs, manager DID move, hybrid toward a VTA or VTC that lists a key | none | the strongest both sides support |
 | Verifying received PQ proofs and frames; opening hybrid frames | on | on |
-| Relationships already PQ | keep signing both proofs and keep §3.10 | the same |
+| Relationships already PQ, and an agent already moved to (§3.6) | keep both proofs, hybrid TSP and §3.10 | the same |
 | A party that requires post-quantum | what it requires is provided | the same |
 | Compatibility fixes (§7.1, §7.2, §7.4, §7.14) | on; not flagged | on |
 
-- **A party requires post-quantum** when its document declares `cryptoPosture: pq` (VTI-KEY-225: VTA, VTC, mediator), its mediator account sets `requirePq`, or a Trust Task specification it serves requires a quantum-resistant suite. `hybrid` is not a requirement. A wallet peer has no way to require it.
+- **A party requires post-quantum** when its document declares `cryptoPosture: pq` (VTI-KEY-225: VTA, VTC, mediator), its mediator account sets `requirePq` (the mediator then answers a classical message to it with `trust.crypto.pq-required`), or a Trust Task specification it serves requires a quantum-resistant suite. `hybrid` is not a requirement. A wallet peer has no way to require it.
 - The code a requirement reaches (registry, seeds, signer, hybrid codec, manager DID) is release-ready and tested with the flag off (§7.13).
-- **What cannot be provided today** is refused with a reason, and no flag overrides it: hybrid TSP to a VTC (VTI-Q59), PQ keys for a VTA-held persona (§3.7), and a DIDComm leg to a mediator that refuses classical messages. **Assumption:** `requirePq` refuses DIDComm; its effect was not read. Fallback: §7.13 measures it and provides what the mediator accepts.
+- **What cannot be provided today** is refused with a reason, and no flag overrides it: hybrid TSP to a VTC (VTI-Q59), PQ keys for a VTA-held persona (§3.7), and, to an account with `requirePq`, any DIDComm message, since ours is classical. The setting belongs to the receiving account, not the mediator: it refuses messages classed classical or unencrypted, admits hybrid TSP, and does not touch the wallet's own mediator session (mediator `src/messages/delivery_gate.rs`, `src/messages/inbound/tsp.rs`).
+- **A requirement is remembered** with the agent or community. A later document without it does not lift it by itself, because a did:webvh log is signed classically; the person links again to accept that.
 
 ### 3.10 No silent downgrade
 
-- **A contact is PQ protected** once a connection's relationship record holds two PQ relationship DIDs (§3.5). The record keeps `pqSince`. It is in the wallet store, so export and restore keep it; a backup made before it does not have it. Removing the contact removes it.
+- **A contact is PQ protected** once a connection's relationship record holds two PQ relationship DIDs (§3.5). The record keeps `pqSince`, set when the pair completes and, for a pair made by an earlier build, at first start; nothing received clears it. It is in the wallet store, so export and restore keep it; a backup made before it does not have it. Removing the contact removes it.
 - It also covers every connection merged with that one into the same contact (`vrc/contacts/mergeContacts.ts`).
-- **One function, `protectionFor(agent, connectionId)`,** decides every send that carries what a person wrote or that identifies them: chat events, basic messages (including the resend in `chat/notice.ts`), the R-Card and Trust Task documents. Connection, discovery, acknowledgement, problem-report and capability messages are not gated.
+- **One function, `protectionFor(agent, connectionId)`,** decides every send that carries what a person wrote or that identifies them: chat events, basic messages (including the resend in `chat/notice.ts` and those of `lateStep.ts` and `vrc-biometric.ts`), the R-Card, the legacy VRC offer (`vrc-manager.ts:825`) and Trust Task documents. For a protected contact it replaces `selectCarriage`, whose TSP yes lapses after 7 days and then sends plain DIDComm, and `counterpartySpeaksChat`, which a forged problem report can turn to no. Connection, discovery, acknowledgement, problem-report and capability messages are not gated.
 
 | Contact | Can send hybrid on this connection | Fallback flag | Result |
 |---|---|---|---|
@@ -390,9 +393,13 @@ A wallet downgraded to a build without this feature cannot sign for its PQ relat
 | A party requires PQ and it cannot be provided | no | any | refused, with the reason |
 
 - "Can send hybrid" means: this connection holds the two PQ DIDs, the contact reads §3.11's messages, TSP sending is on (neither the Developer switch nor `TSP_SEND_REMOTE_OFF` turned it off), and this phone has the seeds. Turning TSP off therefore refuses; it does not downgrade.
-- The fallback is one switch, `allowPlainDidCommFallback`, off by default, read only by `protectionFor`, so plain DIDComm can later be deprecated and blocked by changing that one place. That needs knowledge of how many contacts still depend on it (the app sends no such telemetry today) and notice to people.
+- The fallback is one switch, `allowPlainDidCommFallback`, off by default, read only by `protectionFor`, so plain DIDComm can later be deprecated and blocked by changing that one place. That needs knowledge of how many contacts still depend on it (the app sends no such telemetry today) and notice to people. The switch is local to the phone: a release or remote setting may turn it off, never on.
 - The fallback changes the transport only. Documents under PQ DIDs still carry both proofs, because peers require them (§3.2).
-- **Inbound** plain chat from a protected contact is kept and labelled as received without protection, since dropping it loses messages. A plain R-Card offer from a protected contact is declined unless the fallback flag is on, since it would replace their details.
+- **Inbound** plain chat from a protected contact is kept and labelled as received without protection, since dropping it loses messages. A classical Trust Task document from one is accepted only under its pinned DID with both proofs. A plain R-Card offer from a protected contact is declined unless the fallback flag is on, since it would replace their details.
+- **When one side loses its record** (a restore from an older backup, a reinstall, a rollback), the other side still sends hybrid frames it cannot open. A phone that receives a frame addressed to a PQ DID it does not hold keeps nothing, marks that contact as needing to connect again, refuses sends to it as for a protected contact, and answers once with a notice that the frame was not readable. The notice is unsigned, so on the other phone it changes only what is shown ("They may not be able to read your messages"), never the protection. Until such a frame arrives, the restored phone does not know, and its plain messages are sent; the other phone labels them.
+- **Reconnecting** makes a new connection with its own state. With the flag off on either side it is classical, and nothing before the exchange tells the wallet that it is the same person. So the status row is shown, whatever the flag, on an unprotected contact that `findMergeCandidates` matches to a protected one, and merging the two says first that messages will be refused on the unprotected connection.
+- **Ways out of a refusal**, so nobody is stuck: connect again with the flag on at both ends; separate a merged contact (`separateContact`), after which each connection has its own state again; or turn the fallback flag on. A party that requires PQ has none of these.
+- **The person's agent is covered too.** Once it counts as protected (§3.6), requests to that agent go by hybrid TSP or are refused; `VtaClient.ts:2533`, which today turns an unanswered TSP ask into DIDComm for the rest of the session and repeats a read there, does not run for it unless the fallback flag is on, and never for one that requires PQ. An agent whose document stops listing its hybrid key is refused the same way. **Assumption:** the owner's rule for contacts extends to the agent. Reason: the same silent loss of protection. Fallback: today's DIDComm fallback with a visible warning. Notices a `hybrid` agent sends over DIDComm are still read.
 - This does not contradict §3.5: before the first PQ exchange there is nothing to remember, and a stripped capability there gives a classical relationship that is shown as such.
 
 ### 3.11 Chat and the R-Card inside hybrid TSP
@@ -400,10 +407,11 @@ A wallet downgraded to a build without this feature cannot sign for its PQ relat
 - **Carriage.** The same `TspEnvelopeMessage` and connection as §3.6, sealed and signed under the two PQ relationship DIDs. It works on DIDComm v1 and v2 connections; chat events are used on either, since the capability no longer depends on v1 message handlers.
 - **Payload.** A Trust Task document as today, or an application payload `{ "profile": "keyring.tsp-app/1", "kind": "chat.event" | "text", "body": … }`, told apart by `profile`. `chat.event` carries the `keyring/chat/1.0` event unchanged; `text` carries the string a BasicMessage would carry, so replies-as-text, continuity and late-step messages need no format of their own.
 - **Receiving.** The frame's verified sender stands for the DIDComm sender key that `chat/inbound.ts` requires. `chat.event` goes through `receiveChatEventMessage`'s checks; `text` is saved as a BasicMessage record and announced with the same record event, so the existing subscribers see it. Records carry `protection: 'pq' | 'none'`.
-- **Capability.** A build that reads these payloads registers `https://keyring.id/protocols/tsp-messages/0.1` in the feature registry whatever the flag says, asked and recorded as `contactTspCapability.ts` does for TSP. A yes does not expire, since expiry would end in a downgrade; a later explicit no makes sends refused. A contact rolled back to an older build drops frames without saying so.
+- **Capability.** A build that reads these payloads registers `https://keyring.id/protocols/tsp-messages/0.1` in the feature registry whatever the flag says, asked with the exchange's own discovery query, so it is normally known before the first chat, and recorded as `contactTspCapability.ts` does for TSP. While it is unknown, a chat send is held in the compose box and the contact is asked, since nothing says yet that they can read it. A yes does not expire, since expiry would end in a downgrade; it is asked again in the background every 7 days, and an explicit no makes sends refused. A contact rolled back to an older build drops frames without saying so until that answer.
+- **Delivery.** As today: the mediator queues for an offline phone, a chat event with a known `eventId` is dropped as a duplicate, and there is no delivery receipt, so "sent" does not mean read. Timeline order does not depend on the carriage. A problem report naming a chat event sent in a frame is ignored: it neither deletes the message nor resends it. History stays as stored; records from before have no `protection` value and are not labelled.
 - **R-Card.** A Trust Task, `https://keyring.id/spec/vrc/relationships/card/0.1`, payload `{ "card": <R-Card credential> }`, signed with both proofs, sent by both places that call `issueRCardCredential`. The card is still signed by Credo as today and stored as the same `W3cCredentialRecord`, so contact display is unchanged; it is not an `issue` payload, because the R-Card is not a DTGCredential subtype. No credential offer and no auto-accept are involved. If the contact's capability is not yet known, the card waits and is sent on the next envelope from them or chat open.
 - **Contacts without the capability**, and every contact that is not protected, use today's messages, subject to §3.10.
-- **Size.** A photo stays at most 256 KiB (`chat/media/checkAttachment.ts`). TSP adds one base64 layer under DIDComm's, so the largest photo is computed at about 810 KiB on the forward leg, against today's measured 2.37 times (about 610 KiB); it is under the 5 MB HTTP limit of today's mediator and the Affinidi mediator's `message_size` of 1,048,576 (see [rich-messaging-plan.md](./rich-messaging-plan.md) §4.4). **Assumption:** the 256 KiB limit stays. Fallback: lower it for hybrid sends to what this plan's §7.15 measures. The R-Card photo (12 KiB) is far inside it.
+- **Size.** A photo stays at most 256 KiB (`chat/media/checkAttachment.ts`). TSP adds one base64 layer under DIDComm's, so the largest photo is computed at about 810 KiB on the forward leg, against today's measured 2.37 times (about 610 KiB); it is under the 5 MB HTTP limit of today's mediator and the Affinidi mediator's `message_size` of 1,048,576 (see [rich-messaging-plan.md](./rich-messaging-plan.md) §4.4). **Assumption:** the 256 KiB limit stays. Fallback: lower it for hybrid sends to what this plan's §7.15 measures. The R-Card photo (12 KiB) is far inside it. A short message is computed at about 12 KB on the forward leg with short-form DIDs (this plan's §3.6), mostly the ML-DSA signature and the KEM ciphertext.
 
 ## 4. Constraints (cited)
 
@@ -446,14 +454,16 @@ No new screen. Existing screens gain the states below; all carry their meaning i
 |---|---|---|
 | Contact Details | protected | row "Post-quantum protected" (testID `ContactPqStatus`) |
 | Contact Details | not protected, flag on | row "Not post-quantum protected", second line "To protect this contact, connect with them again." |
+| Contact Details | needs to connect again (§3.10) | row "Not post-quantum protected", second line "They may not be able to read your messages. Connect with them again." |
+| Contact Details | merging a protected and an unprotected contact | in the existing merge confirmation, "Messages on the connection without post-quantum protection will be refused." |
 | Contact Details | card waiting or refused | second line "Your contact card has not been sent to them yet." |
 | Chat | send refused | notice titled "Message not sent", body "<name> has used post-quantum protection with you, and this message would not be protected." followed by one reason |
 | Chat | sent with the fallback flag | under the message "Sent without post-quantum protection" |
 | Chat | received plain from a protected contact | under the message "Received without post-quantum protection" |
 | Developer | switches | "Post-quantum" (testID `TogglePostQuantum`), "Allow plain DIDComm fallback" (testID `TogglePlainDidCommFallback`), beside the TSP switch |
 
-- The status row appears only when the flag is on or the contact is protected, so nothing changes for anyone else.
-- Reasons: "Their app cannot receive protected messages." / "Protected messaging is turned off on this phone." / "This phone cannot use its key for this contact." / "Use your newer chat with them." A required party that cannot be served: "<party> requires post-quantum protection, which this app cannot provide for it yet."
+- The status row appears only when the flag is on, the contact is protected, or §3.10's reconnect case applies, so nothing changes for anyone else.
+- Reasons: "Their app cannot receive protected messages." / "Protected messaging is turned off on this phone." / "Protected messaging is turned off in this version of the app." (the remote switch) / "Waiting to learn whether their app can receive protected messages." / "This phone cannot use its key for this contact." / "Use your newer chat with them." A required party that cannot be served: "<party> requires post-quantum protection, which this app cannot provide for it yet."
 - A refused message stays in the compose box. **Assumption:** this copy. Reason: none was given. Fallback: the owner's wording, with regenerated mockups.
 - **Existing contacts** are asked to connect again (the second line above, Brendan, 2026-12-23); the two entries can then be merged as today. An in-place upgrade is a follow-up (§11).
 - Sign-in keeps its screens and error copy.
@@ -586,7 +596,7 @@ Acceptance: `direct-hpke-base-pq` from both fixtures opens, verifies and re-pack
 **Owner:** Keyring maintainers
 
 §3.3 and §3.5.
-Acceptance: the DID resolves from its long form on a fresh agent; length is recorded and under 8,192; `verificationMethod[0]` is Ed25519 and the continuity check passes between two PQ DIDs; a malformed PQ DID in a propose gives a classical exchange; the real-order test (announce, discovery, propose, accept, response) ends with two PQ DIDs and no R-Card under a bootstrap DID; with either flag off, two did:peer:0 as today; a restart between replacement and propose resumes; DIDComm suites stay green.
+Acceptance: the DID resolves from its long form on a fresh agent; length is recorded and under 8,192; `verificationMethod[0]` is Ed25519 and the continuity check passes between two PQ DIDs; a malformed PQ DID in a propose gives a classical exchange; a late announcement, a propose and a response naming another DID leave a pinned one unchanged; the real-order test (announce, discovery, propose, accept, response) ends with two PQ DIDs and no R-Card under a bootstrap DID; with the flag off at either end, two did:peer:0 as today; a restart between replacement and propose resumes; DIDComm suites stay green.
 
 ### 7.11 Sibling proofs on relationship documents
 
@@ -609,8 +619,8 @@ Acceptance: a two-proof submit is accepted and a stripped one refused; the walle
 
 Two parts of §3.6: `TspCarriage` between PQ relationship DIDs, and the manager DID (`PqPeerDidResolver`, minting, the move, proof sets on its requests).
 Acceptance:
-- **Two wallets:** every Trust Task document after the response is a hybrid frame signed with ML-DSA-65, both ways (wallet logs name the KEM and signature code); a frame under a pair of DIDs that is not the connection's is refused; one side with the flag off exchanges as today; a contact that does not read TSP still gets both proofs over DIDComm.
-- **Wallet and a `hybrid` VTA**, mediator 0.71.1: frames are sealed to a hybrid key both ways; wallet frames are signed ML-DSA-65 and VTA frames Ed25519; after the move the old DID is refused and the new one works; the app killed before the swap's answer recovers; a mediator that refuses the new DID leaves the old one in use; notices still arrive over DIDComm.
+- **Two wallets:** every Trust Task document after the response is a hybrid frame signed with ML-DSA-65, both ways (wallet logs name the KEM and signature code); a frame under a pair of DIDs that is not the connection's is refused; a hybrid frame that arrives before the response is handled after it; one side with the flag off exchanges as today; sizes on each leg are recorded with short-form DIDs.
+- **Wallet and a `hybrid` VTA**, mediator 0.71.1: frames are sealed to a hybrid key both ways; wallet frames are signed ML-DSA-65 and VTA frames Ed25519; after the move the old DID is refused and the new one works; the app killed before the swap's answer recovers; a mediator that refuses the new DID leaves the old one in use; notices still arrive over DIDComm; before the first answered hybrid ask an unanswered one falls back to DIDComm, after it never.
 - **`pq` VTA, flag off:** a wallet already moved manages it; one not moved moves; a new wallet links with the §3.6 DID; anything that cannot be provided shows §6's reason and nothing classical is sent. This path passes the release checks.
 - **VTC:** frames stay classical, and a fixture VTC listing a hybrid key is sealed to with it.
 
@@ -631,7 +641,9 @@ Acceptance:
 - `protectionFor` unit tests cover every row of §3.10's table, merged connections, TSP switched off, the remote switch and a restored backup; a guard test fails on a gated send that does not go through it.
 - Against a build without the capability: a never-PQ contact chats as today; a protected one is refused, and with the fallback flag sends with the warning. A later "no" from a contact that said yes refuses.
 - With the flag off, an existing PQ contact still chats in hybrid frames.
-- A forged plain chat message from a protected contact is labelled; a plain card offer is declined.
+- A forged plain chat message from a protected contact is labelled; a plain card offer is declined; a forged problem report changes nothing.
+- One phone restored from a backup made before the exchange: the other's frame marks the contact on it, both show that they must connect again, and no further plain message leaves it. Reconnecting with the flag off shows the status row; merging warns; separating restores sending.
+- A capability yes older than 7 days still sends hybrid.
 
 ### 7.16 End-to-end proof
 
@@ -648,7 +660,7 @@ Acceptance: every row of this plan's §3.8 and §8 is run or marked covered by a
 | TSP hybrid | vector tests in `packages/core` | tamper, wrong KEM, wrong length | CI |
 | Level 2 against a real VTC | 7.3 stack, by hand | level-1 regression | recorded in PR |
 | Two-wallet PQ | `yarn e2e:vrc` and `:witnessed` with the flag on one side and both | one side off | by hand |
-| Chat, card and no silent downgrade | `cd packages/core && yarn test`, then two phones or emulator and simulator | older build, restored backup, TSP off, fallback flag | CI, then by hand |
+| Chat, card and no silent downgrade | `cd packages/core && yarn test`, then two phones or emulator and simulator | older build, restored older backup, reconnect with the flag off, late announcement, TSP off, fallback flag | CI, then by hand |
 | Required by another party, flag off | 7.3 stack with a `pq` VTA | new link, unmoved wallet, unprovidable requirement | by hand |
 | Hybrid to the VTA | 7.3 stack with the VTA raised to `hybrid`, then `pq` | classical wallet, old mediator, lost swap answer | by hand |
 | Speed and hardware attestation unaffected | physical iPhone and Android, `yarn e2e:vrc:devices` | | attended |
@@ -665,7 +677,7 @@ Simulators cannot show attestation or real signing speed. The lab says nothing a
 - **Size** grows by several kilobytes per document and DID; TSP's long frame form is exercised in 7.13.
 - **Privacy:** the manager DID's keys are visible to the mediator, as today's are; pairwise DIDs and per-relationship seeds add no correlator. The discovery extension tells a peer the wallet's capability.
 - **Migration:** no stored credential or existing relationship changes. New PQ DIDs apply to new relationships only; existing contacts connect again, and an in-place upgrade is planned before the default changes.
-- **Downgrade and availability:** §3.10 refuses rather than weakens, so a protected contact whose app lost the capability is unreachable until the fallback flag is on or they update.
+- **Downgrade and availability:** §3.10 refuses rather than weakens, so a protected contact whose app lost the capability is unreachable on that connection until they update, the two connect again, or the fallback flag is on. Two weaker moments remain: a phone restored from an older backup sends plain until it receives a frame it cannot open, and a new connection made with the flag off is classical, though shown as such.
 - **Rollout:** compatibility fixes ship first; verification (7.7) ships in a release before any wallet turns the flag on; the flag is per device and off by default.
 - **Flag becomes the default** once (Brendan, 2026-12-23): two-phone tests pass on iPhone and Android, signing speed is acceptable (§7.8), backup and restore works, and verification has shipped in an earlier release. The in-place upgrade of existing contacts is planned before then.
 - **Required use** (§3.9) is live from the release that carries §7.13, whatever the flag says.
@@ -678,7 +690,7 @@ Simulators cannot show attestation or real signing speed. The lab says nothing a
 | Settle the TSP ML-DSA CESR code and the KEM key codec, and publish PQ TSP vectors | VTI-Q55 | 7.9, 7.10 (stability, not start) | Read both codecs, write `0x300000`; follow affinidi; flag off by default |
 | Confirm the VTA and mediator accept a post-quantum did:peer:2 client DID without an ML-KEM-1024 key | VTI-Q56 | 7.13 (agent part) | Stay classical to an agent that does not require PQ; lab check pending |
 | State proof-set and `z`/`u` rules in the framework | VTI-Q57 | 7.7 (none) | VTI's behaviour |
-| Explain TSP to a did:peer timing out after the VTA's DID is raised | VTI-Q58 | 7.4 lab, 7.13 (agent part) | DIDComm to a raised VTA |
+| Explain TSP to a did:peer timing out after the VTA's DID is raised | VTI-Q58 | 7.4 lab, 7.13 (agent part) | DIDComm to a raised VTA until a hybrid ask to it has been answered |
 | Let a VTC open and send hybrid TSP | VTI-Q59 | none | Classical TSP or DIDComm to communities |
 
 Wallet-to-wallet work waits on nobody. Upstream delivers its own parts. Also needed: a mediator at 0.71.1 or later wherever testers connect (whoever runs each mediator), physical phones for 7.8, 7.15 and 7.16.
@@ -687,7 +699,7 @@ Wallet-to-wallet work waits on nobody. Upstream delivers its own parts. Also nee
 
 **Open questions:** none.
 
-**Assumptions to review** (each stated with its fallback where used): replies from a did:webvh signer are not held to the published-algorithm rule (§3.2); the KEM codec `0x300000` (§3.3); no Credo path converts every verification method of a relationship DID (§3.3); DID import keeps the key mapping, the VTA accepts the four-key manager DID, and a `pq` VTA can link it (§3.6); `requirePq` refuses DIDComm (§3.9); the 256 KiB photo limit holds under hybrid TSP (§3.11); the copy of §6; signing under 250 ms (§7.8).
+**Assumptions to review** (each stated with its fallback where used): replies from a did:webvh signer are not held to the published-algorithm rule (§3.2); the KEM codec `0x300000` (§3.3); no Credo path converts every verification method of a relationship DID (§3.3); DID import keeps the key mapping, the VTA accepts the four-key manager DID, and a `pq` VTA can link it (§3.6); short-form DIDs in TSP frames (§3.6); no silent downgrade applies to the agent (§3.10); the 256 KiB photo limit holds under hybrid TSP (§3.11); the copy of §6; signing under 250 ms (§7.8).
 
 **Follow-ups, not steps of this plan** (Keyring maintainers):
 - PQ signatures on stored credentials (VRC, R-Card).
@@ -702,3 +714,4 @@ Wallet-to-wallet work waits on nobody. Upstream delivers its own parts. Also nee
 | 1 | [`2026-12-23-bam.md`](./post-quantum-plan/2026-12-23-bam.md) — what upstream overtook in the earlier draft, the format choice, and the precision check |
 | 2 | [`2026-12-23-bam-2.md`](./post-quantum-plan/2026-12-23-bam-2.md) — independent review: interaction matrix, ML-DSA-65 hash, who signs hybrid frames, wallet-to-wallet route, manager DID form |
 | 3 | [`2026-12-23-bam-3.md`](./post-quantum-plan/2026-12-23-bam-3.md) — Brendan's decisions: developer flag and required use, no silent downgrade, chat and R-Card inside hybrid TSP |
+| 4 | [`2026-12-23-bam-4.md`](./post-quantum-plan/2026-12-23-bam-4.md) — independent review of revision 3: pinned counterparty DID, lost records and reconnecting, the agent's DIDComm fallback, frame size, `requirePq` |
