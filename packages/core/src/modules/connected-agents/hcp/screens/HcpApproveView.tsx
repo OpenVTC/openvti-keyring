@@ -106,7 +106,7 @@ export interface HcpApproveViewProps {
 /**
  * HCP Approve (canvas frame 50; plan §6 "HCP lane screens"), made simpler (12-05: "too dense on the eyes"): "Let
  * "<name>" read your profile?", then three lines made from the effects' details: the purpose description the request
- * gives, as the site's own claim ("“<name>” says it wants: …", cut when long), "Reads:" and "For:" (how long, never a
+ * gives, as the site's own claim ("“<name>” asks for: …", cut when long), "Reads:" and "For:" (how long, never a
  * clock time: the grant does not exist yet, and the screens after Approve show its own end). Any row OpenVTI Keyring
  * cannot fold into them is still drawn as before (a purpose with no description among them), and, when the request
  * named no purpose, the purposes it may use. "Details" (closed until pressed) holds the rest, none of it dropped: the
@@ -249,7 +249,7 @@ const HcpApproveView: React.FC<HcpApproveViewProps> = ({
     )
   }
 
-  // The site's own description, in its framing ("“<site>” says it wants: …"): cut on the main screen when long, and
+  // The site's own description, in its framing ("“<site>” asks for: …"): cut on the main screen when long, and
   // then whole under Details. Plain text, never markup.
   const wants = layout.wants !== undefined ? capLine(layout.wants) : undefined
   const wantsLine = (description: string) => hcp('ApproveSiteWants', { site: name, description })

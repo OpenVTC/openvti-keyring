@@ -328,7 +328,7 @@ describe('the HCP V0 demo script, on OpenVTI Keyring', () => {
     fireEvent.changeText(connect.getByTestId(id('ConnectNumberField')), NUMBER)
     fireEvent.press(connect.getByTestId(id('ConnectNumberContinue')))
 
-    // 4. Approve, made simpler: what the agent says it wants, "Reads:" and "For:" on the main screen, each in Keyring's
+    // 4. Approve, made simpler: what the agent asks for, "Reads:" and "For:" on the main screen, each in Keyring's
     // words from its detail (none of the VTA's summaries), and no effect row there. "For" is how long, never a clock
     // time, read at the tests' fixed Date.now (jestSetup.js, 2024-01-01), so the fixture's end is 25478 hours ahead of
     // it. Details holds the rest, with Keyring's own not-signing-in line.
