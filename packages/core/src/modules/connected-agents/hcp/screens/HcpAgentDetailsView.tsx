@@ -154,11 +154,17 @@ const HcpAgentDetailsView: React.FC<HcpAgentDetailsViewProps> = ({
         <HcpNoticeLine line={status.notice} formatTime={formatTime} revokedAt={connection.revokedAt} />
       ) : null}
 
+      {/* Whose name it is, as on its list row: a grant approved without a scan or found on the VTA says how; a scanned
+          one says what every scanned reader's row says, since the name is the one it gave itself either way. */}
       {connection.unchecked ? (
         <ThemedText testID={testIdWithKey('HcpAgentDetailsUnchecked')}>
           {hcp(connection.listed ? 'ConnectionListed' : 'ConnectionUnchecked', { name: connection.name })}
         </ThemedText>
-      ) : null}
+      ) : (
+        <ThemedText testID={testIdWithKey('HcpAgentDetailsNameUnchecked')}>
+          {t('ConnectedAgents.ReaderNameUnchecked')}
+        </ThemedText>
+      )}
 
       {connected && onNewMemory ? (
         <View style={styles.group} testID={testIdWithKey('HcpAgentDetailsMemories')}>
