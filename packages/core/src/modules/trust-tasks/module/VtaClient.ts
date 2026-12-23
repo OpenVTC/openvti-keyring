@@ -1831,6 +1831,22 @@ export class VtaClient {
     return this.connecting
   }
 
+  /**
+   * The end of the last session turn: each session opened for a connect, and each key-swap settlement, runs after the
+   * one before it has ended (`inSessionTurn`). Two that overlapped each took the same session as the one they replaced,
+   * each opened a new one, and the first of the two was left running beside the second: not the client's session, and
+   * never stopped. A swap settlement is one turn as a whole, so nothing opens a session between its two probes.
+   */
+  private sessionTurn: Promise<unknown> = Promise.resolve()
+
+  /** Run `work` once every session turn before it has ended (replacedSessionSwitch; off: at once, as before). */
+  private inSessionTurn<T>(work: () => Promise<T>): Promise<T> {
+    if (!isReplacedSessionStopsOn()) return work()
+    const run = this.sessionTurn.then(work)
+    this.sessionTurn = run.catch(() => undefined)
+    return run
+  }
+
   private async connectOnce(): Promise<void> {
     if (this.session?.isOpen) return
     this.mediator ??= await resolveVtaMediator(this.agent, this.vtaDid)
@@ -1846,7 +1862,11 @@ export class VtaClient {
       await this.resolvePendingSwap(record)
       return
     }
-    await this.openAs(did)
+    await this.inSessionTurn(async () => {
+      // A turn before this one may have opened the session meanwhile (a swap settled): that one is kept.
+      if (this.session?.isOpen) return
+      await this.openAs(did)
+    })
   }
 
   /** Open the session as `did`. */
@@ -2816,6 +2836,11 @@ export class VtaClient {
    * {@link ManagerKeyUnresolved}.
    */
   async resolvePendingSwap(record?: VtiManagerIdentity): Promise<string> {
+    return this.inSessionTurn(() => this.settlePendingSwap(record))
+  }
+
+  /** {@link resolvePendingSwap}, inside its session turn: the sessions it opens are opened here, never through a turn. */
+  private async settlePendingSwap(record?: VtiManagerIdentity): Promise<string> {
     const manager = record ?? (await this.store.getManager(this.vtaDid))
     if (!manager?.pendingNext) {
       if (!manager) throw new Error(`${LOG_PREFIX} no manager identity for ${this.vtaDid}`)
