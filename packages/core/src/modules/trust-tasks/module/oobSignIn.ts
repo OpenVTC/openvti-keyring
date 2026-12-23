@@ -14,9 +14,11 @@
  *  - the community's endpoints (`TrustTaskHTTPS`, `SignInPortal`) come from
  *    its verified DID document, by type — never from the link;
  *  - the claim is signed by a fresh throwaway key (K_a), and the answer must
- *    be signed by the community for `assertionMethod` and name this claim,
- *    this key, this request, this community, `login`, the portal's origin and
- *    a deadline still ahead.
+ *    be signed by the community and name this claim, this key, this request,
+ *    this community, `login`, the portal's origin and a deadline still ahead:
+ *    for `assertionMethod` in the attested exchange (claim 0.2 and 0.1), for
+ *    `authentication`, fresh and not seen before, in the operational one
+ *    (claim 0.4, {@link operationalReplyProblem}).
  *
  * The network, the DID resolver and the membership check are passed in, so
  * this is tested without either; nothing here is reachable from a screen yet.
@@ -28,7 +30,13 @@ import { TypedArrayEncoder, utils } from '@credo-ts/core'
 import { ed25519 } from '@noble/curves/ed25519.js'
 import { sha256 } from '@noble/hashes/sha2.js'
 
-import { jcsCanonicalize, verifyDocumentProof, wireTimestamp, type ProofPurpose } from '../documentProof'
+import {
+  TRUST_TASK_PROOF_CLOCK_SKEW_MS,
+  jcsCanonicalize,
+  verifyDocumentProof,
+  wireTimestamp,
+  type ProofPurpose,
+} from '../documentProof'
 
 import { resolveDidDocumentRetrying } from './VtiMediatorTransport'
 import { readTrigger, serviceEndpointOfType, triggerAction, type TriggerAccept } from './triggerLink'
@@ -57,14 +65,23 @@ export const OOB_TASKS = {
   prove03: 'https://trusttasks.org/spec/auth/oob/prove/0.3',
   grant03: 'https://trusttasks.org/spec/auth/oob/grant/0.3',
   respond03: 'https://trusttasks.org/spec/auth/oob/respond/0.3',
+  // The operational exchange (VTI #3417, VTI-KEY-087): the community signs steps 1 and 2 for `authentication`, so
+  // one at key assurance level 2 can answer. It serves only these; a level-1 community serves both exchanges. The
+  // grant is still the persona's attestation, signed for `assertionMethod`.
+  claim04: 'https://trusttasks.org/spec/auth/oob/claim/0.4',
+  identify02: 'https://trusttasks.org/spec/auth/oob/identify/0.2',
+  prove06: 'https://trusttasks.org/spec/auth/oob/prove/0.6',
+  grant04: 'https://trusttasks.org/spec/auth/oob/grant/0.4',
+  respond04: 'https://trusttasks.org/spec/auth/oob/respond/0.4',
 } as const
 
 /**
- * Which `prove` / `grant` / `respond` a sign-in runs at. 0.3 is tried first, then 0.2, then 0.1: a community that
- * does not serve one refuses it as a type or version it does not serve, before the request is touched. 0.1
- * delegates nothing.
+ * Which `grant` / `respond` a sign-in runs at. In the attested exchange `prove` has the same number: 0.3 is tried
+ * first, then 0.2, then 0.1; a community that does not serve one refuses it as a type or version it does not serve,
+ * before the request is touched. 0.1 delegates nothing. 0.4 is the operational exchange, whose prove is 0.6; which
+ * exchange runs is fixed at the claim ({@link claimSignIn}).
  */
-export type OobVersion = '0.1' | '0.2' | '0.3'
+export type OobVersion = '0.1' | '0.2' | '0.3' | '0.4'
 
 /** A sign-in's decision deadline, in epoch seconds: claim 0.2 / prove 0.3 say `decisionClosesAt`, earlier ones `decisionDeadline`. */
 export function decisionDeadlineOf(payload: Record<string, unknown>): number | undefined {
@@ -111,6 +128,9 @@ export function signingScopeProblem(scope: unknown): string | undefined {
  */
 export const isUnsupportedTaskCode = (code: string | undefined): boolean =>
   /(^|[:/])unsupported(Type|Version)$/.test(code ?? '')
+
+/** A refusal of the version alone: the community serves the task, at other versions. */
+const isUnsupportedVersionCode = (code: string | undefined): boolean => /(^|[:/])unsupportedVersion$/.test(code ?? '')
 
 /** The service types a sign-in community's DID document publishes. */
 export const TRUST_TASK_HTTPS = 'TrustTaskHTTPS'
@@ -411,6 +431,8 @@ export type SignInDeps = {
    * (farmSignIn.sendToFarm).
    */
   send?: (base: string, make: () => Record<string, unknown>) => Promise<SentDocument>
+  /** Never the operational exchange: a Farm's sign-in speaks claim 0.2 / prove, grant and respond 0.3 only. */
+  attestedOnly?: boolean
   /** A fresh K_a; a test passes its own. */
   newKey?: () => ThrowawayKey
   /** Now, in seconds. */
@@ -432,6 +454,8 @@ export type ClaimedSignIn = {
   keyA: ThrowawayKey
   /** The community's whole signed answer. */
   answer: Record<string, unknown>
+  /** Present when claimed at 0.4: the reply ids accepted so far, so that none is accepted twice. */
+  operational?: { seenReplyIds: Set<string> }
 }
 
 const nowSeconds = (deps: { now?: () => number }) => deps.now?.() ?? Math.floor(Date.now() / 1000)
@@ -493,6 +517,34 @@ function signInTrigger(link: string | TriggerAccept, now: number): TriggerAccept
   throw new SignInError(ui === 'pass-on' ? 'invalid' : ui)
 }
 
+/** How old an operational reply may be; how far ahead of this phone's clock, {@link TRUST_TASK_PROOF_CLOCK_SKEW_MS}. */
+const REPLY_MAX_AGE_SECONDS = 5 * 60
+
+/**
+ * What the operational exchange asks of a community's reply beyond its `authentication` proof, a reason when it
+ * fails: such a proof carries no challenge or domain, so the reply must be addressed to this claim key, be fresh,
+ * and have an id not accepted before (VTI-KEY-107). An id that passes is recorded.
+ */
+export function operationalReplyProblem(
+  reply: Record<string, unknown>,
+  expected: { keyA: string; seenReplyIds: Set<string>; now: number }
+): string | undefined {
+  if (reply.recipient !== expected.keyA) return 'the reply is not addressed to this claim key'
+  const issuedAt = typeof reply.issuedAt === 'string' ? Date.parse(reply.issuedAt) / 1000 : NaN
+  if (
+    !(
+      issuedAt >= expected.now - REPLY_MAX_AGE_SECONDS &&
+      issuedAt <= expected.now + TRUST_TASK_PROOF_CLOCK_SKEW_MS / 1000
+    )
+  ) {
+    return 'the reply was not issued just now'
+  }
+  if (typeof reply.id !== 'string' || !reply.id) return 'the reply has no id'
+  if (expected.seenReplyIds.has(reply.id)) return 'the reply was seen before'
+  expected.seenReplyIds.add(reply.id)
+  return undefined
+}
+
 /**
  * Check the community's answer to a claim; a reason when it fails. Every
  * check is one the spec asks of the wallet (claim/spec.md), and each was
@@ -508,13 +560,21 @@ async function answerProblem(
     requestId: string
     portalOrigin: string
     now: number
+    /** Set for claim 0.4. */
+    seenReplyIds?: Set<string>
   }
 ): Promise<string | undefined> {
   // The document already resolved is the one checked against: no second
   // resolution that could answer differently.
   const resolver = { dids: { resolveDidDocument: async () => expected.vtcDocument } } as unknown as Agent
-  if (!(await verifyDocumentProof(resolver, answer, expected.vtcDid, { proofPurpose: 'assertionMethod' }))) {
-    return "the answer is not signed by a key under the community's assertionMethod"
+  const proofPurpose: ProofPurpose = expected.seenReplyIds ? 'authentication' : 'assertionMethod'
+  if (!(await verifyDocumentProof(resolver, answer, expected.vtcDid, { proofPurpose }))) {
+    return `the answer is not signed by a key under the community's ${proofPurpose}`
+  }
+  if (expected.seenReplyIds) {
+    const { keyA, seenReplyIds, now } = expected
+    const problem = operationalReplyProblem(answer, { keyA, seenReplyIds, now })
+    if (problem) return problem
   }
   if (answer.threadId !== expected.claimId) return 'the answer does not thread to the claim'
   if (answer.recipient !== expected.keyA) return 'the answer is not addressed to this claim key'
@@ -571,17 +631,36 @@ export async function claimSignIn(link: string | TriggerAccept, deps: SignInDeps
     const document = claimAt(type)
     return { answer: await sendToCommunity(deps, base, document), document }
   }
-  // 0.2 first. A community that does not serve it refuses the type at dispatch, before the request is touched,
-  // so the request is claimed again at 0.1.
-  let sent: SentDocument
-  try {
-    sent = await send(OOB_TASKS.claim02)
-  } catch (error) {
-    if (!(error instanceof SignInError) || error.reason !== 'refused' || !isUnsupportedTaskCode(error.detail)) {
-      throw error
+  // The exchange is fixed by the claim's version: a community refuses a prove of the other one and ends the request.
+  // A community that does not serve a version refuses it at dispatch, before the request is touched, so it is
+  // claimed again at the next. One whose document has `keyRoles` (key assurance level 2 or above) is asked the
+  // operational exchange first. Any other is asked the attested one first, so that a level-1 community keeps taking
+  // a member whose agent signs nothing newer (the agent is only asked after the claim); a level-2 community refuses
+  // it, and is claimed at 0.4.
+  const newestFirst = [OOB_TASKS.claim04, OOB_TASKS.claim02, OOB_TASKS.claim]
+  const [operationalClaim, ...attested] = newestFirst
+  const ladder: string[] = deps.attestedOnly
+    ? attested
+    : vtcDocument.keyRoles
+      ? newestFirst
+      : [...attested, operationalClaim]
+  let type = ladder[0]
+  let sent: SentDocument | undefined
+  for (let i = 0; !sent; ) {
+    try {
+      sent = await send(type)
+    } catch (error) {
+      // Past claim/0.4 only for the version itself; claim 0.2 and 0.1 also for the type, as communities before
+      // 0.2 have answered it.
+      const unsupported =
+        error instanceof SignInError &&
+        error.reason === 'refused' &&
+        (type === OOB_TASKS.claim04 ? isUnsupportedVersionCode(error.detail) : isUnsupportedTaskCode(error.detail))
+      if (!unsupported || ++i >= ladder.length) throw error
+      type = ladder[i]
     }
-    sent = await send(OOB_TASKS.claim)
   }
+  const operational = type === OOB_TASKS.claim04 ? { seenReplyIds: new Set<string>() } : undefined
   const { answer } = sent
   const problem = await answerProblem(answer, {
     vtcDid,
@@ -591,6 +670,7 @@ export async function claimSignIn(link: string | TriggerAccept, deps: SignInDeps
     requestId,
     portalOrigin,
     now: nowSeconds(deps),
+    seenReplyIds: operational?.seenReplyIds,
   })
   if (problem) throw new SignInError('badAnswer', problem)
 
@@ -602,6 +682,7 @@ export async function claimSignIn(link: string | TriggerAccept, deps: SignInDeps
     decisionDeadline: decisionDeadlineOf(answer.payload as Record<string, unknown>) as number,
     keyA,
     answer,
+    ...(operational ? { operational } : {}),
   }
 }
 

@@ -442,6 +442,7 @@ export function agentSignInSteps(agent: Agent): SignInSteps {
   const farmClaimDeps: SignInDeps = {
     ...claimDeps,
     send: (base, make) => sendToFarm({ post: httpsPost }, base, make),
+    attestedOnly: true,
   }
   const farmDeps = (identity: FarmSignInIdentity): FarmSignInDeps => ({
     post: httpsPost,

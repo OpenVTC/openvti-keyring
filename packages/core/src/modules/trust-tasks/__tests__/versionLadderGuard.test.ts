@@ -57,6 +57,7 @@ const FLOOR: Record<string, string | null> = {
   'vtc/rooms/offers/list': 'modules/rooms/real/wire.ts',
   'vta/contexts/delete': 'modules/trust-tasks/module/VtaClient.ts',
   'auth/step-up/approve-response': 'modules/trust-tasks/module/stepUp.ts',
+  'auth/oob/claim': 'modules/trust-tasks/module/oobSignIn.ts',
 }
 
 type Kind =
