@@ -983,6 +983,7 @@
     "HardwareAttestationChangedEnterPIN": ["src/screens/PINVerify.tsx"],
     "HcpAgentDetails": ["src/modules/connected-agents/hcp/screens/HcpAgentDetailsView.tsx"],
     "HcpAgentDetailsMemories": ["src/modules/connected-agents/hcp/screens/HcpAgentDetailsView.tsx"],
+    "HcpAgentDetailsNameUnchecked": ["src/modules/connected-agents/hcp/screens/HcpAgentDetailsView.tsx"],
     "HcpAgentDetailsNewMemory": ["src/modules/connected-agents/hcp/screens/HcpAgentDetailsView.tsx"],
     "HcpAgentDetailsRevoke": ["src/modules/connected-agents/hcp/screens/HcpAgentDetailsView.tsx"],
     "HcpAgentDetailsStatus": ["src/modules/connected-agents/hcp/screens/HcpAgentDetailsView.tsx"],

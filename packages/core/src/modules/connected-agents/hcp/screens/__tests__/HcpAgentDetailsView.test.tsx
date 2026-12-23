@@ -93,6 +93,21 @@ describe('HcpAgentDetailsView', () => {
     expect(onRevoke).not.toHaveBeenCalled()
   })
 
+  // As its list row does: a scanned grant's details say its name is not checked, too.
+  it('a scanned grant says its name is not checked, as its list row does', () => {
+    const { tree } = details(HCP_CONNECTED)
+    expect(tree.getByTestId(id('HcpAgentDetailsNameUnchecked'))).toHaveTextContent(
+      'ConnectedAgents.ReaderNameUnchecked'
+    )
+    expect(tree.queryByTestId(id('HcpAgentDetailsUnchecked'))).toBeNull()
+  })
+
+  it('CONTROL: a grant approved without a scan says how instead, and not both', () => {
+    const { tree } = details({ ...HCP_CONNECTED, unchecked: true })
+    expect(tree.getByTestId(id('HcpAgentDetailsUnchecked'))).toBeTruthy()
+    expect(tree.queryByTestId(id('HcpAgentDetailsNameUnchecked'))).toBeNull()
+  })
+
   it('draws no "Memories" group when onNewMemory is left out', () => {
     const { tree } = details(HCP_CONNECTED, { noNewMemory: true })
     expect(tree.queryByTestId(id('HcpAgentDetailsMemories'))).toBeNull()
