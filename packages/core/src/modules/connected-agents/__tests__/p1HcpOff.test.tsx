@@ -272,6 +272,7 @@ const HCP_TEST_IDS: string[] = [
   'HcpAnswersUnconfirmed',
   'HcpApprove',
   'HcpApproveButton',
+  'HcpApproveCheckLine',
   'HcpApproveDecline',
   'HcpApproveDetails',
   'HcpApproveDetailsToggle',

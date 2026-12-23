@@ -29,7 +29,8 @@
  *   it. The hold ends when this screen's flow ends (done, cancelled, failed, expired) and when the screen closes for
  *   any reason, so a request not answered here shows in Requests again.
  * - From then on the flow's state picks the view (`HcpConnectFlowView`). Approve asks the owner to confirm with face,
- *   fingerprint or passcode (`askOwner`, which runs `confirmOwner`: the same check as the base path's Approve).
+ *   fingerprint or passcode once, inside the approve itself (`decide` runs `confirmOwner`); a check that does not
+ *   confirm brings Approve back, with its line under it.
  * - The wait for the agent's request says so after 30 s, with "Try again" (`HcpConnectFlowView`). Try again starts the
  *   flow again if it never got past its start (a read it needed failed), and otherwise asks the VTA connection to
  *   reconnect now, as Requests' "Try again" does (`vtaAgent.tryAgainNow`): the request reaches the phone through it.
@@ -74,7 +75,7 @@ import { localReaderNames } from '../../modules/trust-tasks/screens/readerNames'
 import { MyAgentStackParams, Screens } from '../../types/navigators'
 import { testIdWithKey } from '../../utils/testable'
 
-import { askOwner, formatAgentTime } from './AgentDetailsScreen'
+import { formatAgentTime } from './AgentDetailsScreen'
 
 /** Names are shown as typed: i18next's escaping would print an apostrophe as &#39; (as the agent list does). */
 const RAW = { interpolation: { escapeValue: false } }
@@ -310,9 +311,6 @@ const HcpConnectScreen: React.FC<HcpConnectScreenProps> = ({ navigation, route }
   const grantEnd = state.state === 'approved' ? hcpGrantEnd(flow.recorded) : undefined
   const until = grantEnd ? formatAgentTime(Date.parse(grantEnd)) : undefined
 
-  // The base path's owner confirmation (`askOwner`: face, fingerprint or passcode); the prompt carries Approve's title.
-  const confirm = useMemo(() => askOwner(t, t('ConnectedAgents.ApproveTitle', { name: name ?? '', ...RAW })), [name, t])
-
   if (!link) return <HandOffToBase navigation={navigation} code={route.params.link} />
   // Asked only when neither the code nor Requests gives a name; otherwise the flow's wait shows while it starts.
   if (name === undefined && suggested === undefined && !fromRequests)
@@ -324,8 +322,10 @@ const HcpConnectScreen: React.FC<HcpConnectScreenProps> = ({ navigation, route }
       name={name ?? suggested ?? ''}
       until={until}
       formatTime={(iso) => formatAgentTime(Date.parse(iso))}
-      confirm={confirm}
-      onApprove={() => void flow.approve().catch(() => undefined)}
+      // The one owner check, inside the approve (`decide`), with Approve's title in the person's language as its prompt.
+      onApprove={() =>
+        void flow.approve(t('ConnectedAgents.ApproveTitle', { name: name ?? '', ...RAW })).catch(() => undefined)
+      }
       onSubmitNumber={(digits) => void flow.typeNumber(digits).catch(() => undefined)}
       onCancel={() => void flow.cancel().catch(() => undefined)}
       onClose={back}

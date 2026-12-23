@@ -56,9 +56,20 @@ import AgentDetailsScreen from '../AgentDetailsScreen'
 import AgentMemoriesScreen from '../AgentMemoriesScreen'
 import AiAgentsScreen, { LIST_LOAD_WAIT_MS } from '../AiAgentsScreen'
 import ConnectAgentScreen, { AgentScanCamera } from '../ConnectAgentScreen'
-import { vtaAgent, type VtiApproval } from '../../../modules/trust-tasks/module/vtaAgent'
+import {
+  APPROVE_REASON,
+  vtaAgent,
+  VtaAgentController,
+  type VtiApproval,
+} from '../../../modules/trust-tasks/module/vtaAgent'
 import { holdForScan, isHeldForScan, releaseScanHold } from '../../../modules/trust-tasks/module/scanHeldRequests'
-import { hcpApproval } from '../../../modules/connected-agents/hcp/__tests__/fixtures/hcpApproval'
+import {
+  HELD_AT,
+  hcpApproval,
+  NUMBER as HCP_NUMBER,
+} from '../../../modules/connected-agents/hcp/__tests__/fixtures/hcpApproval'
+import { createHcpApproveFlow } from '../../../modules/connected-agents/hcp/approveFlow'
+import { ownerCheckLineKey } from '../../../modules/connected-agents/components/OwnerCheckLine'
 import AgentDetailsView from '../../../modules/connected-agents/screens/AgentDetailsView'
 import ConnectedView, { CONNECTING_STILL_WAITING_MS } from '../../../modules/connected-agents/screens/ConnectedView'
 import { formatAgentTime, retryPendingTitle } from '../AgentDetailsScreen'
@@ -2663,40 +2674,127 @@ describe('the HCP routes (backlog 4 part 5)', () => {
       expect(flow.typeNumber).toHaveBeenCalledWith('4821')
     })
 
-    it("Approve asks the owner's confirmation on the phone (confirmOwner), and only then approves", async () => {
-      ;(confirmOwner as jest.Mock).mockClear()
-      const { view, flow } = named({ state: 'approve', view: HCP_VIEW })
-      expect(view.getByTestId(id('HcpApprove'))).toBeTruthy()
-      expect(view.getByText('Run by Example Labs.')).toBeTruthy()
+    // The real approve flow over a real VTA controller (fake transport), whose `decide` asks the phone's owner check
+    // (this file's mocked `confirmOwner`) before it sends anything: the one owner check on the HCP approve path. The
+    // screen reads the flow's state as the real hook does.
+    const realFlow = () => {
+      setAgentConnectEnabled(true)
+      setHcpEnabled(true)
+      const decideConsent = jest.fn(async () => ({ status: 'granted' }))
+      const vta = new VtaAgentController()
+      vta.configure({ decisionDeadlineMs: 50, confirmOwner } as never)
+      const internals = vta as unknown as {
+        current?: { client: unknown; vtaDid: string }
+        set(next: Record<string, unknown>): void
+      }
+      internals.current = { client: { decideConsent }, vtaDid: 'did:webvh:vta' }
+      internals.set({ approvals: [hcpApproval()] })
+      const decide = jest.spyOn(vta, 'decide')
+      const flow = createHcpApproveFlow({
+        source: {
+          list: () => vta.getState().approvals,
+          subscribe: (l) => vta.subscribe(l),
+          decide: (...args) => vta.decide(...args),
+        },
+        lockout: { state: async () => ({ locked: false }), recordWrongNumber: async () => undefined } as never,
+        // The fixture's request is live at this clock (it ends five minutes after HELD_AT).
+        clock: () => new Date(HELD_AT + 10 * 1000),
+        beforeApprove: async () => undefined,
+        onApproved: async () => undefined,
+      })
+      mockHooks.useHcpApproveFlow = jest.fn(() => {
+        const state = React.useSyncExternalStore(flow.subscribe, flow.state)
+        return { state, start: flow.start, typeNumber: flow.typeNumber, approve: flow.approve, cancel: flow.cancel }
+      })
+      return { flow, decide, decideConsent }
+    }
+    /** Name, number, then the approve screen, through the screen itself. */
+    const toApprove = async (name = 'Notes helper') => {
+      const view = connect()
+      fireEvent.changeText(view.getByTestId(id('HcpConnectNameField')), name)
+      fireEvent.press(view.getByTestId(id('HcpConnectNameContinue')))
+      await waitFor(() => expect(view.getByTestId(id('ConnectNumberField'))).toBeTruthy())
+      fireEvent.changeText(view.getByTestId(id('ConnectNumberField')), HCP_NUMBER)
+      fireEvent.press(view.getByTestId(id('ConnectNumberContinue')))
+      await waitFor(() => expect(view.getByTestId(id('HcpApprove'))).toBeTruthy())
+      return view
+    }
+    const pressApprove = async (view: ReturnType<typeof connect>) => {
       await act(async () => {
         fireEvent.press(view.getByTestId(id('HcpApproveButton')))
       })
-      await waitFor(() => expect(flow.approve).toHaveBeenCalledTimes(1))
-      expect(confirmOwner as jest.Mock).toHaveBeenCalledTimes(1)
-      // The prompt carries Approve's own title, as the base path's does.
-      expect((confirmOwner as jest.Mock).mock.calls[0][0]).toBe('ConnectedAgents.ApproveTitle')
+    }
+
+    it("Approve asks the owner's check on the phone once, inside the approve (decide), and approves", async () => {
+      jest.mocked(confirmOwner).mockClear()
+      const t = realFlow()
+      const view = await toApprove()
+      expect(confirmOwner).not.toHaveBeenCalled()
+      await pressApprove(view)
+      await waitFor(() => expect(view.getByTestId(id('ConnectConnected'))).toBeTruthy())
+      // Once, not twice: the screen asks none of its own, and decide asks it before it sends the decision, with
+      // Approve's title in the person's language as its prompt (in place of decide's own fixed English words).
+      expect(jest.mocked(confirmOwner).mock.calls).toEqual([['ConnectedAgents.ApproveTitle']])
+      expect(t.decide.mock.calls).toEqual([
+        ['consent-1', 'approve', undefined, { skipHook: true, ownerPrompt: 'ConnectedAgents.ApproveTitle' }],
+      ])
+      expect(t.decideConsent).toHaveBeenCalledTimes(1)
+      expect(jest.mocked(confirmOwner).mock.invocationCallOrder[0]).toBeLessThan(
+        t.decideConsent.mock.invocationCallOrder[0]
+      )
       expect(requestBiometricConfirmationUI).not.toHaveBeenCalled()
     })
 
-    it("Approve's prompt names the agent as typed, never with &#39;", async () => {
-      jest.mocked(confirmOwner).mockClear()
+    // The one check is decide's, and its prompt is Approve's title naming the agent as typed: i18next is told not to
+    // escape it, so an apostrophe never reaches the prompt as &#39;. Never decide's own fixed English words.
+    it("Approve's one prompt names the agent as typed, never with &#39;, and is not decide's fixed words", async () => {
       const spy = withKeyParams()
       try {
-        const { view, flow } = named({ state: 'approve', view: HCP_VIEW })
-        await act(async () => {
-          fireEvent.press(view.getByTestId(id('HcpApproveButton')))
-        })
-        await waitFor(() => expect(flow.approve).toHaveBeenCalledTimes(1))
-        expect(jest.mocked(confirmOwner).mock.calls[0][0]).toBe(
-          `ConnectedAgents.ApproveTitle ${JSON.stringify({
-            name: 'Notes helper',
-            interpolation: { escapeValue: false },
-          })}`
-        )
+        jest.mocked(confirmOwner).mockClear()
+        realFlow()
+        const view = await toApprove("Maya's helper")
+        await pressApprove(view)
+        await waitFor(() => expect(view.getByTestId(id('ConnectConnected'))).toBeTruthy())
+        const raw = { interpolation: { escapeValue: false } }
+        expect(jest.mocked(confirmOwner).mock.calls).toEqual([
+          [`ConnectedAgents.ApproveTitle ${JSON.stringify({ name: "Maya's helper", ...raw })}`],
+        ])
+        expect(jest.mocked(confirmOwner).mock.calls.flat()).not.toContain(APPROVE_REASON)
       } finally {
         spy.mockRestore()
       }
     })
+
+    it.each([
+      ['cancelled', undefined],
+      ['failed', 'notConfirmed'],
+      ['unavailable', 'noScreenLock'],
+    ] as const)(
+      'control: an owner check that ends %s approves nothing, sends nothing, and Approve comes back',
+      async (reason, line) => {
+        jest.mocked(confirmOwner).mockClear()
+        jest.mocked(confirmOwner).mockResolvedValueOnce({ ok: false, reason })
+        const t = realFlow()
+        const view = await toApprove()
+        await pressApprove(view)
+        await waitFor(() => expect(t.flow.state()).toMatchObject({ state: 'approve' }))
+        expect(confirmOwner).toHaveBeenCalledTimes(1)
+        expect(t.decideConsent).not.toHaveBeenCalled()
+        expect(view.queryByTestId(id('ConnectConnected'))).toBeNull()
+        expect(view.getByTestId(id('HcpApproveButton')).props.accessibilityState.disabled).toBe(false)
+        // A cancel says nothing; any other end says why, under Approve.
+        if (line) {
+          expect(view.getByTestId(id('HcpApproveCheckLine')).props.accessibilityLabel).toBe(ownerCheckLineKey(line))
+        } else {
+          expect(view.queryByTestId(id('HcpApproveCheckLine'))).toBeNull()
+        }
+        // Another press asks the check once more (once per press), and with it passing, approves.
+        await pressApprove(view)
+        await waitFor(() => expect(view.getByTestId(id('ConnectConnected'))).toBeTruthy())
+        expect(confirmOwner).toHaveBeenCalledTimes(2)
+        expect(t.decideConsent).toHaveBeenCalledTimes(1)
+      }
+    )
 
     // Since #1681 Requests opens this screen too, with `{ link }` alone: that approve keeps the warning in view.
     it('opened the Requests way ({ link } only): the "Only continue if…" warning is on the main screen', () => {
@@ -2758,15 +2856,6 @@ describe('the HCP routes (backlog 4 part 5)', () => {
       const { view, flow } = named({ state: 'approve', view: HCP_VIEW })
       fireEvent.press(view.getByTestId(id('HcpApproveDecline')))
       expect(flow.cancel).toHaveBeenCalledTimes(1)
-      expect(flow.approve).not.toHaveBeenCalled()
-    })
-
-    it('control: an owner confirmation that is not ok does not approve', async () => {
-      ;(confirmOwner as jest.Mock).mockResolvedValueOnce({ ok: false, reason: 'cancelled' })
-      const { view, flow } = named({ state: 'approve', view: HCP_VIEW })
-      await act(async () => {
-        fireEvent.press(view.getByTestId(id('HcpApproveButton')))
-      })
       expect(flow.approve).not.toHaveBeenCalled()
     })
 

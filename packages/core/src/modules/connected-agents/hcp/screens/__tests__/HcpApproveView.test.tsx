@@ -1,9 +1,10 @@
 /**
- * Agent connect, the HCP approve flow as views (backlog Section C, U1; canvas frame 50): HcpApproveView with its face
- * or fingerprint check, HcpConnectFlowView's one view per state, the HCP copy's language, and the catalogue's HCP word
- * source. Views only: nothing here runs the flow.
+ * Agent connect, the HCP approve flow as views (backlog Section C, U1; canvas frame 50): HcpApproveView, whose Approve
+ * starts the approve (the flow's `decide` asks the phone's one owner check, never the view) and whose line under it says
+ * when that check did not confirm, HcpConnectFlowView's one view per state, the HCP copy's language, and the
+ * catalogue's HCP word source. Views only: nothing here runs the flow.
  */
-import { act, fireEvent, render, renderHook, waitFor, within } from '@testing-library/react-native'
+import { act, fireEvent, render, renderHook, within } from '@testing-library/react-native'
 import { readFileSync } from 'fs'
 import path from 'path'
 import React from 'react'
@@ -18,6 +19,7 @@ import {
   HCP_APPROVAL_VIEW_WORDED,
 } from '../../../__tests__/fixtures/screenStatesHcpApprove'
 import type { OwnerLockKind } from '../../../../trust-tasks/module/ownerConfirm'
+import { ownerCheckLineKey } from '../../../components/OwnerCheckLine'
 import type { HcpApproveState } from '../../approveFlow'
 import { HCP_COPY, hcpText } from '../../copy'
 import type { HcpRowDetail } from '../../types'
@@ -71,7 +73,6 @@ describe('HcpApproveView', () => {
     const props: HcpApproveViewProps = {
       name: 'Notes helper',
       view: HCP_APPROVAL_VIEW,
-      confirm: jest.fn(async () => true),
       onApprove: jest.fn(),
       ...over,
     }
@@ -317,15 +318,14 @@ describe('HcpApproveView', () => {
       expect(tree.getAllByTestId(id('ConnectNotice'))).toHaveLength(1)
     })
 
-    it('Approve names the phone’s lock, and still goes through the check; Decline calls onDecline', async () => {
+    it('Approve names the phone’s lock and calls onApprove; Decline calls onDecline', () => {
       const { tree, props } = simple({ lockKind: 'faceId' })
       expect(tree.getByTestId(id('HcpApproveButton')).props.accessibilityLabel).toBe('Approve with Face ID')
       fireEvent.press(tree.getByTestId(id('HcpApproveDecline')))
       expect(props.onDecline).toHaveBeenCalledTimes(1)
-      expect(props.confirm).not.toHaveBeenCalled()
+      expect(props.onApprove).not.toHaveBeenCalled()
       press(tree)
-      await waitFor(() => expect(props.onApprove).toHaveBeenCalledTimes(1))
-      expect(props.confirm).toHaveBeenCalledTimes(1)
+      expect(props.onApprove).toHaveBeenCalledTimes(1)
       expect(props.onDecline).toHaveBeenCalledTimes(1)
     })
 
@@ -483,10 +483,10 @@ describe('HcpApproveView', () => {
       expect(rowTexts(tree).map((t) => t[0])).toEqual(rows)
     })
 
-    it('Approve still goes through the check', async () => {
+    it('Approve still calls onApprove', () => {
       const { tree, props } = approve({ view, formatTime })
       press(tree)
-      await waitFor(() => expect(props.onApprove).toHaveBeenCalledTimes(1))
+      expect(props.onApprove).toHaveBeenCalledTimes(1)
     })
   })
 
@@ -535,69 +535,76 @@ describe('HcpApproveView', () => {
     expect(tree.getByText('<b>Run by</b> {{name}} & co.')).toBeTruthy()
   })
 
-  it('approves only after the face or fingerprint check passes', async () => {
+  // One owner check on this path, the approve's own (the flow's `decide`): the view asks none. Each press starts one
+  // approve; while it runs the flow is `approving` and the view is busy.
+  it('Approve calls onApprove once per press, at once, asking nothing itself', () => {
     const { props, tree } = approve()
     press(tree)
-    await waitFor(() => expect(props.onApprove).toHaveBeenCalledTimes(1))
-    expect(props.confirm).toHaveBeenCalledTimes(1)
-  })
-
-  it.each([
-    ['the check is declined', async () => false],
-    ['the check fails with an error', async () => Promise.reject(new Error('no biometrics'))],
-    ['the check answers something other than true', async () => 'confirmed' as unknown as boolean],
-    ['the check answers a truthy number', async () => 1 as unknown as boolean],
-  ])('never approves when %s', async (_, confirm) => {
-    const { props, tree } = approve({ confirm: jest.fn(confirm) })
-    press(tree)
-    await waitFor(() => expect(props.confirm).toHaveBeenCalledTimes(1))
-    await act(async () => undefined)
-    expect(props.onApprove).not.toHaveBeenCalled()
-    // And the person can try the check again.
-    expect(disabled(tree)).toBe(false)
-  })
-
-  it('approves once: after a passed check, Approve is spent', async () => {
-    const { props, tree } = approve()
-    press(tree)
-    await waitFor(() => expect(props.onApprove).toHaveBeenCalledTimes(1))
-    expect(disabled(tree)).toBe(true)
-    press(tree)
-    await act(async () => undefined)
-    expect(props.confirm).toHaveBeenCalledTimes(1)
     expect(props.onApprove).toHaveBeenCalledTimes(1)
+    // Not spent by the view: the flow decides what comes next (busy while approving, Approve back if the check did
+    // not confirm), so a second press is a second approve.
+    press(tree)
+    expect(props.onApprove).toHaveBeenCalledTimes(2)
   })
 
-  it('asks once while a check is open', async () => {
-    let answer: (value: boolean) => void = () => undefined
-    const confirm = jest.fn(() => new Promise<boolean>((resolve) => (answer = resolve)))
-    const { props, tree } = approve({ confirm })
+  it('never asks a check of its own, even when handed the old confirm prop', () => {
+    const confirm = jest.fn(async () => false)
+    // `confirm` is gone from the props: a caller still passing one is a type error, and the view ignores it.
+    const base = { name: 'Notes helper', view: HCP_APPROVAL_VIEW, onApprove: jest.fn() }
+    // @ts-expect-error HcpApproveView takes no confirm
+    const old: HcpApproveViewProps = { ...base, confirm }
+    const tree = show(<HcpApproveView {...old} />)
     press(tree)
-    press(tree)
-    expect(confirm).toHaveBeenCalledTimes(1)
-    await act(async () => answer(true))
-    expect(props.onApprove).toHaveBeenCalledTimes(1)
+    expect(confirm).not.toHaveBeenCalled()
+    expect(old.onApprove).toHaveBeenCalledTimes(1)
   })
 
-  it('busy: Approve is disabled and asks nothing', async () => {
+  it('busy: Approve is disabled and does nothing', async () => {
     const { props, tree } = approve({ busy: true })
     expect(disabled(tree)).toBe(true)
     press(tree)
     await act(async () => undefined)
-    expect(props.confirm).not.toHaveBeenCalled()
     expect(props.onApprove).not.toHaveBeenCalled()
   })
 
-  // control: the same press with a check that passes does approve, so the "never" cases above are not vacuous.
-  it('control: a passing check after a declined one approves', async () => {
-    const confirm = jest.fn<Promise<boolean>, []>().mockResolvedValueOnce(false).mockResolvedValueOnce(true)
-    const { props, tree } = approve({ confirm })
+  // control: the same press, not busy, does approve, so the busy case above is not vacuous.
+  it('control: not busy, Approve is enabled and the same press approves', () => {
+    const { props, tree } = approve({ busy: false })
+    expect(disabled(tree)).toBe(false)
     press(tree)
-    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1))
-    await act(async () => undefined)
-    expect(props.onApprove).not.toHaveBeenCalled()
-    press(tree)
-    await waitFor(() => expect(props.onApprove).toHaveBeenCalledTimes(1))
+    expect(props.onApprove).toHaveBeenCalledTimes(1)
+  })
+
+  describe("the line under Approve when the approve's own check did not confirm", () => {
+    it.each([
+      ['failed', 'notConfirmed'],
+      ['unavailable', 'noScreenLock'],
+    ] as const)('ownerCheck %s draws the %s line, right under Approve', (ownerCheck, failure) => {
+      const { tree } = approve({ ownerCheck, onDecline: jest.fn() })
+      const line = tree.getByTestId(id('HcpApproveCheckLine'))
+      expect(line.props.accessibilityLabel).toBe(ownerCheckLineKey(failure))
+      // Under Approve, before Decline.
+      const texts = textsOf(tree.toJSON())
+      expect(texts.slice(-3)).toEqual([en('Approve'), ownerCheckLineKey(failure), 'Global.Decline'])
+      // Approve stays there for another try.
+      expect(disabled(tree)).toBe(false)
+    })
+
+    it('control: the two lines differ, so each case above names its own', () => {
+      expect(ownerCheckLineKey('notConfirmed')).not.toBe(ownerCheckLineKey('noScreenLock'))
+    })
+
+    it('no ownerCheck (none yet, or a cancel) draws no line', () => {
+      const { tree } = approve({ onDecline: jest.fn() })
+      expect(tree.queryByTestId(id('HcpApproveCheckLine'))).toBeNull()
+      expect(textsOf(tree.toJSON()).slice(-2)).toEqual([en('Approve'), 'Global.Decline'])
+    })
+
+    it('after a failed check, a press still approves (the line does not block another try)', () => {
+      const { props, tree } = approve({ ownerCheck: 'failed' })
+      press(tree)
+      expect(props.onApprove).toHaveBeenCalledTimes(1)
+    })
   })
 })
 
@@ -607,7 +614,6 @@ describe('HcpConnectFlowView', () => {
       state,
       name: 'Notes helper',
       until: '14:30',
-      confirm: jest.fn(async () => true),
       onApprove: jest.fn(),
       onSubmitNumber: jest.fn(),
       onCancel: jest.fn(),
@@ -646,13 +652,28 @@ describe('HcpConnectFlowView', () => {
     expect(props.onCancel).toHaveBeenCalledTimes(1)
   })
 
-  it('approve draws HcpApproveView, and Approve goes through the check', async () => {
+  it('approve draws HcpApproveView, and Approve calls onApprove once', () => {
     const { props, tree } = flow({ state: 'approve', view: HCP_APPROVAL_VIEW })
     expect(tree.getByTestId(id('HcpApprove'))).toBeTruthy()
     expect(tree.getByTestId(id('HcpApproveButton')).props.accessibilityState.disabled).toBe(false)
     fireEvent.press(tree.getByTestId(id('HcpApproveButton')))
-    await waitFor(() => expect(props.onApprove).toHaveBeenCalledTimes(1))
-    expect(props.confirm).toHaveBeenCalledTimes(1)
+    expect(props.onApprove).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['failed', 'notConfirmed'],
+    ['unavailable', 'noScreenLock'],
+  ] as const)("approve with ownerCheck %s draws the approve's %s line under Approve", (ownerCheck, failure) => {
+    const { tree } = flow({ state: 'approve', view: HCP_APPROVAL_VIEW, ownerCheck })
+    expect(tree.getByTestId(id('HcpApproveCheckLine')).props.accessibilityLabel).toBe(ownerCheckLineKey(failure))
+  })
+
+  it('control: approve with no ownerCheck, and approving, draw no line', () => {
+    const plain = flow({ state: 'approve', view: HCP_APPROVAL_VIEW })
+    expect(plain.tree.queryByTestId(id('HcpApproveCheckLine'))).toBeNull()
+    plain.tree.unmount()
+    const busy = flow({ state: 'approving', view: HCP_APPROVAL_VIEW })
+    expect(busy.tree.queryByTestId(id('HcpApproveCheckLine'))).toBeNull()
   })
 
   it('approve: Decline is the flow’s cancel (as the number step’s Cancel), and approves nothing', () => {
@@ -660,7 +681,6 @@ describe('HcpConnectFlowView', () => {
     fireEvent.press(tree.getByTestId(id('HcpApproveDecline')))
     expect(props.onCancel).toHaveBeenCalledTimes(1)
     expect(props.onApprove).not.toHaveBeenCalled()
-    expect(props.confirm).not.toHaveBeenCalled()
   })
 
   it('approve: the warning is on the main screen by default, and under Details with fromOwnScan', () => {
@@ -679,7 +699,7 @@ describe('HcpConnectFlowView', () => {
     expect(tree.getByTestId(id('HcpApproveButton')).props.accessibilityState.disabled).toBe(true)
     fireEvent.press(tree.getByTestId(id('HcpApproveButton')))
     await act(async () => undefined)
-    expect(props.confirm).not.toHaveBeenCalled()
+    expect(props.onApprove).not.toHaveBeenCalled()
   })
 
   it('approved draws Done with "See details", and no chat, "Keep it connected" or "AI agent" mark', () => {
@@ -741,7 +761,6 @@ describe('HcpConnectFlowView', () => {
           name="Notes helper"
           {...(until ? { until } : {})}
           now={() => Date.parse(END) - ahead}
-          confirm={jest.fn(async () => true)}
           onApprove={jest.fn()}
           onSubmitNumber={jest.fn()}
           onCancel={jest.fn()}
