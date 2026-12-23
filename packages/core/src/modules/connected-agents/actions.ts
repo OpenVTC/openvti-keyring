@@ -277,7 +277,9 @@ export class AgentActions {
       const entry = await entryOf(access, record)
       if (!entry) return fail('notListed')
       if (!entryLive(entry, now)) return fail('expired')
-      // The VTA's own end, too: one changed elsewhere (another phone of the owner's) is not cut short either.
+      // The VTA's own end, too: one changed elsewhere (another phone of the owner's) is not cut short either. An entry
+      // with no end (or one that cannot be read) never ends, as after "Until you revoke it": no set length is later.
+      if (entry.expiresAt === undefined || Number.isNaN(Date.parse(entry.expiresAt))) return fail('notOffered')
       if (!endsLater(expiresAt, entry.expiresAt)) return fail('notOffered')
       await access.narrowOrWidenCapabilities({ subject: entry.subject, expiresAt })
       const after = await entryOf(access, record)

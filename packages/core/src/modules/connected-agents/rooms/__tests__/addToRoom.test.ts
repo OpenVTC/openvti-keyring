@@ -1166,7 +1166,7 @@ describe('after an add: Extend, the details and the re-issue', () => {
     const s = setup()
     if (added) expect((await s.add()).ok).toBe(true)
     const listing = s.ports.access.findAgentEntries
-    // The entry shows the new end only once Extend has written it, as a VTA does: before, its own end.
+    // The entry shows the new end only once Extend has written it, as a VTA does: before, the agent's current end.
     let extended = false
     const actions = new AgentActions({
       clock: () => FIXTURE_NOW,
@@ -1176,9 +1176,10 @@ describe('after an add: Extend, the details and the re-issue', () => {
           const found = await listing(q)
           return {
             ...found,
-            matches: extended
-              ? found.matches.map((m) => ({ ...m, entry: { ...m.entry, expiresAt: extendedTo } }))
-              : found.matches,
+            matches: found.matches.map((m) => ({
+              ...m,
+              entry: { ...m.entry, expiresAt: extended ? extendedTo : s.record.expiresAt },
+            })),
           }
         },
         narrowOrWidenCapabilities: async () => {

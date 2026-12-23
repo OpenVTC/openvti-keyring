@@ -722,6 +722,19 @@ describe('Extend (§7.7)', () => {
     expect(t.vta.writes).toHaveLength(1)
   })
 
+  // "Until you revoke it" chosen on another phone: the VTA's entry has no end, though this phone's record is temporary.
+  it('an entry the VTA lists with no end is not given one: every set length is notOffered, and nothing is sent', async () => {
+    const record = agentRecord()
+    const t = setup(record)
+    await t.ready()
+    t.vta.put(record.agentDid, [...record.contexts], { expiresAt: undefined }, record.deviceId)
+    for (const forMs of [HOW_LONG_MS.fourHours, HOW_LONG_MS.oneDay, HOW_LONG_MS.sevenDays])
+      expect([forMs, await t.actions.extend(record.id, forMs)]).toEqual([forMs, { ok: false, code: 'notOffered' }])
+    expect(t.vta.writes).toEqual([])
+    expect(t.signed).toEqual([])
+    expect(await t.connections.get(record.id)).toEqual(record)
+  })
+
   it('CONTROL: an agent with its 4 hours (or less) left is moved to 1 day', async () => {
     const t = setup(agentRecord())
     await t.ready()
