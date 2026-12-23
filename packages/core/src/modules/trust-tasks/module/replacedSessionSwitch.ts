@@ -1,11 +1,13 @@
 /**
  * Whether a VtaClient keeps to one session: it stops the session it is replacing before it opens the next
- * (`VtaClient.openAs`), and a second `connect()` joins the one in flight instead of opening another. Two values a
+ * (`VtaClient.openAs`), a second `connect()` joins the one in flight instead of opening another, and a session opened
+ * for a connect and a key-swap settlement take turns instead of overlapping (`VtaClient.inSessionTurn`). Two values a
  * release (an OTA included) sets, and nothing else:
  *
  * - `on`: the release's choice.
- * - `remoteOff`: the release's kill. Set it to `true` and both are as before this switch (a replaced session never
- *   stopped, every `connect()` its own), from the next start, whatever `on` says, until a release sets it back.
+ * - `remoteOff`: the release's kill. Set it to `true` and all three are as before this switch (a replaced session
+ *   never stopped, every `connect()` its own, no turns), from the next start, whatever `on` says, until a release sets
+ *   it back.
  *
  * Why: `connect()` opens a new session whenever the one it holds has no open socket (closed while the app was away,
  * or by the mediator). The old one was never stopped, so it kept its renewal timer and reopened its socket by itself,
