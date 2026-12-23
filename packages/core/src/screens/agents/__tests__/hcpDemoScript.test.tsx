@@ -63,7 +63,8 @@ import {
   type HcpValidators,
 } from '../../../modules/connected-agents/hcp/__tests__/fixtures/hcpSchemas'
 import { confirmOwner } from '../../../modules/trust-tasks/module/ownerConfirm'
-import type { VtiApproval } from '../../../modules/trust-tasks/module/vtaAgent'
+import { APPROVE_REASON, type VtiApproval } from '../../../modules/trust-tasks/module/vtaAgent'
+import { OwnerNotConfirmed } from '../../../modules/trust-tasks/module/vtaOwner'
 import { Screens } from '../../../types/navigators'
 import { testIdWithKey } from '../../../utils/testable'
 import { formatAgentTime } from '../AgentDetailsScreen'
@@ -190,15 +191,28 @@ function demoVta(clock: () => number) {
         listeners.delete(l)
       }
     },
-    decide: jest.fn(async (approvalId: string, decision: 'approve' | 'deny') => {
-      approvals = approvals.map((a) =>
-        a.id === approvalId ? { ...a, status: decision === 'approve' ? 'approved' : 'denied' } : a
-      )
-      // The VTA issues the grant on approval (HCP 8.1, "Any new grant").
-      if (decision === 'approve')
-        event(HCP_GRANT_ISSUED_EVENT, clock(), 'context-client', { data: { acr: null, modality: 'task-consent' } })
-      listeners.forEach((l) => l())
-    }),
+    decide: jest.fn(
+      async (
+        approvalId: string,
+        decision: 'approve' | 'deny',
+        _reason?: string,
+        options?: { ownerPrompt?: string }
+      ) => {
+        // As `vtaAgent.decide` does: approving asks the phone's owner check first (the one check on this path), and when
+        // it does not confirm, nothing is sent.
+        if (decision === 'approve') {
+          const answer = await confirmOwner(options?.ownerPrompt ?? APPROVE_REASON)
+          if (answer?.ok !== true) throw new OwnerNotConfirmed(answer?.reason ?? 'failed')
+        }
+        approvals = approvals.map((a) =>
+          a.id === approvalId ? { ...a, status: decision === 'approve' ? 'approved' : 'denied' } : a
+        )
+        // The VTA issues the grant on approval (HCP 8.1, "Any new grant").
+        if (decision === 'approve')
+          event(HCP_GRANT_ISSUED_EVENT, clock(), 'context-client', { data: { acr: null, modality: 'task-consent' } })
+        listeners.forEach((l) => l())
+      }
+    ),
   }
   const task = jest.fn(async (type: string, payload: Record<string, unknown>) => {
     expectValid(S[type].request, payload)
@@ -359,12 +373,17 @@ describe('the HCP V0 demo script, on OpenVTI Keyring', () => {
     await act(async () => {
       fireEvent.press(connect.getByTestId(id('HcpApproveButton')))
     })
-    // Only behind the owner's confirmation on the phone (face, fingerprint or passcode).
-    expect(confirmOwner).toHaveBeenCalled()
     await waitFor(() =>
-      expect(vta.source.decide).toHaveBeenCalledWith(hcpApproval().id, 'approve', undefined, { skipHook: true })
+      expect(vta.source.decide).toHaveBeenCalledWith(hcpApproval().id, 'approve', undefined, {
+        skipHook: true,
+        ownerPrompt: 'ConnectedAgents.ApproveTitle',
+      })
     )
     await waitFor(() => expect(connect.getByTestId(id('ConnectConnected'))).toBeTruthy())
+    // Only behind the owner's confirmation on the phone (face, fingerprint or passcode), asked once, by the approve
+    // itself: the screen asks none of its own.
+    expect(jest.mocked(confirmOwner).mock.calls).toEqual([['ConnectedAgents.ApproveTitle']])
+    expect(vta.source.decide).toHaveBeenCalledTimes(1)
     const recorded = await store.list()
     expect(recorded.map((c) => [c.id, c.name, c.threadId])).toEqual([[CLIENT_VID, NAME, THREAD]])
     // See details puts Your profile in place of the connect screen, and opens the new connection's details over it.

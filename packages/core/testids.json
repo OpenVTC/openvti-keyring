@@ -1010,6 +1010,7 @@
     "HcpAnswersUnconfirmed": ["src/modules/connected-agents/hcp/screens/HcpAnswersRow.tsx"],
     "HcpApprove": ["src/modules/connected-agents/hcp/screens/HcpApproveView.tsx"],
     "HcpApproveButton": ["src/modules/connected-agents/hcp/screens/HcpApproveView.tsx"],
+    "HcpApproveCheckLine": ["src/modules/connected-agents/hcp/screens/HcpApproveView.tsx"],
     "HcpApproveDecline": ["src/modules/connected-agents/hcp/screens/HcpApproveView.tsx"],
     "HcpApproveDetails": ["src/modules/connected-agents/hcp/screens/HcpApproveView.tsx"],
     "HcpApproveDetailsToggle": ["src/modules/connected-agents/hcp/screens/HcpApproveView.tsx"],

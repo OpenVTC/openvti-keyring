@@ -4398,7 +4398,11 @@ export class VtaAgentController {
     id: string,
     decision: 'approve' | 'deny',
     reason?: string,
-    options?: { skipHook?: boolean }
+    options?: {
+      skipHook?: boolean
+      /** The phone prompt's title for the owner check, in the person's language; `APPROVE_REASON` when left out. */
+      ownerPrompt?: string
+    }
   ): Promise<void> {
     const client = this.current?.client
     const approval = this.state.approvals.find((a) => a.id === id)
@@ -4415,7 +4419,7 @@ export class VtaAgentController {
     // passcode first (Alberto's iPhone, 10-06: Approve asked for nothing).
     // Declining grants nothing and stays one tap. Not confirmed: nothing is
     // sent, and the request still waits — it did not fail.
-    if (decision === 'approve') await this.confirmOwner(APPROVE_REASON)
+    if (decision === 'approve') await this.confirmOwner(options?.ownerPrompt ?? APPROVE_REASON)
     // A module that keeps its own record of what it approves (HCP) is asked before the approval and told after it.
     // A caller that writes the record itself (the scan) passes `skipHook`.
     const hook = decision === 'approve' && !options?.skipHook ? this.decideHooks.get(approval.taskType) : undefined

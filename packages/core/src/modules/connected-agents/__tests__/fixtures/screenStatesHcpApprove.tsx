@@ -14,7 +14,6 @@ import { HCP_WORD_SOURCE } from './hcpWordSource'
 import type { WordSource } from './wordSource'
 
 const none = () => undefined
-const yes = async () => true
 
 // Sample data: made-up names only. The rows are the VTA's six §5.1 effect summaries (client, category, purpose,
 // use-until, grant term, directives), data rather than words; Keyring's own "not signing in" line is `notSignIn`.
@@ -96,7 +95,6 @@ const flow = (state: HcpApproveState, fromOwnScan = false, until: string | null 
     name="Notes helper"
     {...(until ? { until } : {})}
     formatTime={() => '14:30'}
-    confirm={yes}
     onApprove={none}
     onSubmitNumber={none}
     onCancel={none}
