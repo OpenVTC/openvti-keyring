@@ -21,7 +21,7 @@
  *    the enrolled biometrics change. The cost: after such a change the key is
  *    gone ({@link UvKeyError} `lost`). An agent from before vta-service 0.98.0
  *    takes a new one; from 0.98.0 only the lost key could approve that, so the
- *    phone has to be removed from the agent and connected again
+ *    agent has to be unlinked from the phone and linked again
  *    (oobSignInAgent.approveSignInWithUvKey).
  *
  * The DID is kept beside it in an item with no access control, so naming the
@@ -78,7 +78,8 @@ export function ed25519DidKey(publicKey: Uint8Array): string {
 /** The verification method a `did:key` signs as: the DID, `#`, its own multibase. */
 export const didKeyVerificationMethod = (did: string): string => `${did}#${did.slice('did:key:'.length)}`
 
-async function storedDid(): Promise<string | undefined> {
+/** The DID of the stored UV key, or none. Never prompts; says nothing about whether the key still reads. */
+export async function storedUvDid(): Promise<string | undefined> {
   const item = await Keychain.getGenericPassword({ service: PUBLIC_SERVICE }).catch(() => false as const)
   return item && item.password.startsWith('did:key:') ? item.password : undefined
 }
@@ -113,7 +114,7 @@ async function createUvKey(prompt: string): Promise<string> {
  * prompt once the key exists.
  */
 export async function getUvDid(prompt = 'Set up approving sign-ins on this phone'): Promise<string> {
-  const known = await storedDid()
+  const known = await storedUvDid()
   if (known) return known
   try {
     return await createUvKey(prompt)
@@ -130,7 +131,7 @@ export async function getUvDid(prompt = 'Set up approving sign-ins on this phone
  * there is no signature. Answers the raw 64-byte Ed25519 signature.
  */
 export async function uvSign(bytes: Uint8Array, prompt: string): Promise<Uint8Array> {
-  const did = await storedDid()
+  const did = await storedUvDid()
   if (!did) throw new UvKeyError('lost', 'this phone has no approval key')
   let item: false | { username: string; password: string }
   try {
