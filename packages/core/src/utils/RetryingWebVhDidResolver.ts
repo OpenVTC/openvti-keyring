@@ -16,6 +16,8 @@ import { resolveDID } from 'didwebvh-ts'
  * document … HTTP error! status: 421", the same fault the status-list fetch already retries. `didwebvh-ts` does its
  * own fetching and reports the status only in its message, so that is what is read here.
  *
+ * **`@context`.** Returned with its strings only ({@link withStringContext}).
+ *
  * Credo's own resolver answers only the document, so the call it makes is made here, with the same signature check
  * (the agent's KMS) and the same answers for a failure.
  */
@@ -56,6 +58,17 @@ const failure = (did: string, error: string, detail: string): DidResolutionResul
   didResolutionMetadata: { error, message: `resolver_error: Unable to resolve did '${did}': ${detail}` },
 })
 
+/**
+ * The document with only the strings of its `@context`. Credo's `DidDocument` refuses any other entry, and a level-2
+ * community's context defines its terms in an object, so its document would not resolve at all. Nothing here reads the
+ * context; the log is verified before this, over the entries as published.
+ */
+function withStringContext<T>(doc: T): T {
+  const context = (doc as { '@context'?: unknown })['@context']
+  if (!Array.isArray(context)) return doc
+  return { ...doc, '@context': context.filter((entry) => typeof entry === 'string') }
+}
+
 /** The log's signatures, checked with the agent's KMS (as Credo's own `WebVhDidCrypto` does). */
 const kmsVerifier = (agentContext: AgentContext) => ({
   async verify(signature: Uint8Array, message: Uint8Array, publicKey: Uint8Array): Promise<boolean> {
@@ -85,7 +98,11 @@ async function resolveChecked(agentContext: AgentContext, did: string): Promise<
     }
     const problem = logProblem(did, doc, meta)
     if (problem) return failure(did, 'invalidDid', problem)
-    return { didDocument: DidDocument.fromJSON(doc), didDocumentMetadata: {}, didResolutionMetadata: {} }
+    return {
+      didDocument: DidDocument.fromJSON(withStringContext(doc)),
+      didDocumentMetadata: {},
+      didResolutionMetadata: {},
+    }
   } catch (error) {
     agentContext.config.logger.error(`Error resolving DID ${did}: ${error}`)
     return failure(did, 'notFound', String(error))

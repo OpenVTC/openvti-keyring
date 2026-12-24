@@ -3,11 +3,21 @@
  * attestation key, `keyRoles`, and an update key with a committed successor (pre-rotation). It has to resolve
  * through the app's resolver with `keyRoles` kept, since sign-in reads it from the resolved document.
  */
-import { TypedArrayEncoder } from '@credo-ts/core'
+import { DidDocument, TypedArrayEncoder } from '@credo-ts/core'
 import { ed25519 } from '@noble/curves/ed25519.js'
 import { createDID, deriveNextKeyHash, prepareDataForSigning } from 'didwebvh-ts'
 
 import { RetryingWebVhDidResolver } from '../../src/utils/RetryingWebVhDidResolver'
+
+/** A level-2 community's context, as vtc-service 0.58.0 writes it: terms defined in an object, after the URLs. */
+const CONTEXT = [
+  'https://www.w3.org/ns/did/v1',
+  'https://w3id.org/security/multikey/v1',
+  {
+    keyAssurance: { '@id': 'https://w3id.org/vti#keyAssurance', '@type': '@json' },
+    keyRoles: { '@container': '@index', '@id': 'https://w3id.org/vti#keyRoles', '@type': '@id' },
+  },
+]
 
 const multikey = (codec: number[], key: Uint8Array) =>
   `z${TypedArrayEncoder.toBase58(new Uint8Array([...codec, ...key]))}`
@@ -68,7 +78,7 @@ it('resolves a level-2 log with pre-rotation and keeps keyRoles and every relati
     updateKeys: [edKey(1)],
     nextKeyHashes: [await deriveNextKeyHash(edKey(2))],
     didDocument: {
-      '@context': ['https://www.w3.org/ns/did/v1', 'https://w3id.org/security/multikey/v1'],
+      '@context': CONTEXT,
       id: PLACEHOLDER,
       verificationMethod: [
         method('attestation-0', edKey(3)),
@@ -96,4 +106,7 @@ it('resolves a level-2 log with pre-rotation and keeps keyRoles and every relati
   expect(document.keyAssurance).toEqual({ level: 2, minimum: 2 })
   expect(result.didDocument!.authentication).toEqual([`${created.did}#operational-0`])
   expect(result.didDocument!.assertionMethod).toHaveLength(2)
+  // Credo takes only strings in @context, and reads its cached copy back the same way.
+  expect(document['@context']).toEqual(CONTEXT.slice(0, 2))
+  expect(() => DidDocument.fromJSON(document)).not.toThrow()
 })
