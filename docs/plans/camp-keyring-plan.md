@@ -140,7 +140,7 @@ User stories: not applicable, because this plan adds no user-facing flow; the st
 
 ### 1.3 Baseline
 
-This plan was written on tessero-keyring's plans branch at `3d50b1324`. The subtask plans measured Keyring on Tessero's branch, `origin/release/tessero` at `2ef03218b` (agent_access_subtask §1.3, web_space_subtask §1.3). Both commits are in `tessero-pbc/tessero-keyring`, not in this repository. The CAMP plan was read live from its shared document for the review in this plan's §12; it is a draft for discussion, and a later draft is re-read against §3 here.
+This plan was written in the partner repository at `3d50b1324`. The subtask plans measured Keyring in the partner repository at `2ef03218b` (agent_access_subtask §1.3, web_space_subtask §1.3). Neither commit is in this repository. The CAMP plan was read live from its shared document for the review in this plan's §12; it is a draft for discussion, and a later draft is re-read against §3 here.
 
 The step ids, flows and upstream asks this plan cites were checked against the subtask plans as reviewed in their companions (listed in each subtask plan's own reviews section), not only as at `3d50b1324`; their step ids are stable (each plan's §7.0), so a later revision appends steps rather than renumbering them.
 
@@ -655,9 +655,9 @@ Owner: the PWS draft's editors; the reference host's maintainers.
 
 | Rev | Companion |
 |---|---|
-| 6 | [`2026-12-24-al.md`](./camp-keyring-plan/2026-12-24-al.md): brought over from tessero-keyring with both subtask plans; the product name is "Keyring", the mockups are redrawn in this repository's theme |
+| 6 | [`2026-12-24-al.md`](./camp-keyring-plan/2026-12-24-al.md): brought over from the partner repository with both subtask plans; the product name is "Keyring", the mockups are redrawn in this repository's theme |
 | 5 | [`2026-12-23-al.md`](./camp-keyring-plan/2026-12-23-al.md): the second tool at CAMP step 7 is the research assistant page, a different app of ours over the same notes (Brendan and Alberto, 2026-12-22) |
-| 4 | [`2026-12-22-al.md`](./camp-keyring-plan/2026-12-22-al.md): Alberto's answers of 2026-12-22 (board D33) that touch this plan: the web space revoke words in the walk, "Revoke is one tap from the list, then a confirmation." in this plan's §3.3, and this plan's §5 items in order; the subtask plans' frames this plan cites re-checked |
+| 4 | [`2026-12-22-al.md`](./camp-keyring-plan/2026-12-22-al.md): Alberto's answers of 2026-12-22 that touch this plan: the web space revoke words in the walk, "Revoke is one tap from the list, then a confirmation." in this plan's §3.3, and this plan's §5 items in order; the subtask plans' frames this plan cites re-checked |
 | 3 | [`2026-12-22-bam.md`](./camp-keyring-plan/2026-12-22-bam.md): straight to completion with no intermediate releases, one release gate, non-blocking tryouts, screens and logic in parallel; what is valuable but not requested is unscheduled and kept in the appendices |
 | 2 | [`2026-12-16-bam.md`](./camp-keyring-plan/2026-12-16-bam.md): building in parallel with layered testing: the planning gate, the implementation graphs, review by area, and the setup work items |
 | 1 | [`2026-12-15-bam.md`](./camp-keyring-plan/2026-12-15-bam.md): what the CAMP plan requests is planned here and the sheet plan is timed separately; step 7.3, Keyring's part of the replication guide and onboarding kit; the two CAMP asks added (7.4 and the access plan's one-tap revoke); the open decision on how the draft reaches the web space; the backend dependency tables of this plan's §10 and the audit of every step for backend work, each row citing its ask (VTI-Q67 to VTI-Q69, VTI-Q72 to VTI-Q74); the demo client's harness pin |

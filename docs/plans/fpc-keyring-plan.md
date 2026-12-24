@@ -159,7 +159,7 @@ Access revoked during an action and a lost connection apply to the web space thr
 
 ### 1.3 Baseline
 
-tessero-keyring's plans branch at `3d50b1324`; code paths in §3.2 verified in that tree (`packages/core/src/…`, `app/src/…`). The CAMP subtask plans measured Keyring on Tessero's branch, `origin/release/tessero` at `2ef03218b`. Both commits are in `tessero-pbc/tessero-keyring`, not in this repository. The sheet was read live for this plan's review (§12); its row numbers are the sheet's own.
+The partner repository at `3d50b1324`; code paths in §3.2 verified in that tree (`packages/core/src/…`, `app/src/…`). The CAMP subtask plans measured Keyring in the partner repository at `2ef03218b`. Neither commit is in this repository. The sheet was read live for this plan's review (§12); its row numbers are the sheet's own.
 
 ### 1.4 Words
 
@@ -475,8 +475,8 @@ Beyond the ask: 7.3 waits for the web space plan's 7.7. What this plan's rows re
 
 | Rev | Companion |
 |---|---|
-| 5 | [`2026-12-24-al.md`](./fpc-keyring-plan/2026-12-24-al.md): brought over from tessero-keyring; the mockups are redrawn in this repository's theme |
-| 4 | [`2026-12-22-al.md`](./fpc-keyring-plan/2026-12-22-al.md): Alberto's answers of 2026-12-22 (board D33): search ignoring case and accents, the empty contacts words, a note's length count and deletion, the replace and name-already-there confirmations, "Clear" on files, any refusal as C2e, the deleted-space screen and back from "Export first", the host-not-answering state after 30 seconds; the screens drawn |
+| 5 | [`2026-12-24-al.md`](./fpc-keyring-plan/2026-12-24-al.md): brought over from the partner repository; the mockups are redrawn in this repository's theme |
+| 4 | [`2026-12-22-al.md`](./fpc-keyring-plan/2026-12-22-al.md): Alberto's answers of 2026-12-22: search ignoring case and accents, the empty contacts words, a note's length count and deletion, the replace and name-already-there confirmations, "Clear" on files, any refusal as C2e, the deleted-space screen and back from "Export first", the host-not-answering state after 30 seconds; the screens drawn |
 | 3 | [`2026-12-22-bam.md`](./fpc-keyring-plan/2026-12-22-bam.md): straight to completion with no intermediate releases, one release gate, non-blocking tryouts, screens and logic in parallel |
 | 2 | [`2026-12-16-bam.md`](./fpc-keyring-plan/2026-12-16-bam.md): the implementation graph, work types and review areas |
 | 1 | [`2026-12-15-bam.md`](./fpc-keyring-plan/2026-12-15-bam.md): not scheduled, timing agreed separately with the CAMP demonstration first; the plan covers the rows it schedules, the rest unscheduled with a proposed order; sheet ranges re-read; rows done by other parties marked as an assumption; no mockups recorded as a decision; the second-device story referenced |
