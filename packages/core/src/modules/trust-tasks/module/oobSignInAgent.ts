@@ -667,7 +667,7 @@ export async function approveSignInWithUvKey(
     // The key this phone names, sent as it is: refused by an agent that would refuse a new one too.
     await enrolUvKey(deps)
     if (lost) {
-      await deps.uvReset()
+      await forgetUvKey(deps)
       await enrolUvKey(deps)
     }
     return approveSignIn(proved, deps)
@@ -715,8 +715,17 @@ async function dropLostUvKey(deps: Pick<SignInAgentDeps, 'uvStoredDid' | 'uvSign
   } catch (error) {
     const failure = uvFailure(error)
     if (failure.reason !== 'uvKeyLost') throw failure
-    await deps.uvReset()
+    await forgetUvKey(deps)
   }
+}
+
+/**
+ * Forget the UV key, or stop: a reset reports no failure (uvKey.resetUvKey), and a DID left behind is the dead key's,
+ * which would then be the one enrolled.
+ */
+async function forgetUvKey(deps: Pick<SignInAgentDeps, 'uvStoredDid' | 'uvReset'>): Promise<void> {
+  await deps.uvReset()
+  if (await deps.uvStoredDid()) throw new SignInError('uvUnavailable', 'the approval key could not be forgotten')
 }
 
 /** `device/heartbeat:notRegistered` (operations/device.rs). */

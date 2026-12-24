@@ -200,7 +200,7 @@ export const SIGN_IN_FAILURE_MESSAGES: Record<SignInFailure, string> = {
   uvKeyLost:
     "Approving sign-ins couldn't be set up again after your Face ID or fingerprints changed. Try signing in again.",
   uvKeyNotReplaceable:
-    "Your agent won't accept a new approval key for this phone. This can happen after your Face ID or fingerprints change. Unlink your agent from this phone, then link it again.",
+    "Your agent won't accept a new approval key for this phone. This can happen after your Face ID or fingerprints change. First get a new link code for your agent, from another device or whoever runs your agent. Then unlink your agent from this phone and link it again.",
   uvUnavailable: "This phone couldn't approve the sign-in.",
   grantReplayed: 'This approval was already used. Refresh the sign-in page and scan the new code.',
   assertionMethodMissing: "Your identity in this community can't approve sign-ins yet.",

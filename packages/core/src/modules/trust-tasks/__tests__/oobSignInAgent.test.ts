@@ -357,6 +357,7 @@ function depsWith(
   vtaFake = fakeVta(),
   overrides: Partial<SignInAgentDeps> = {}
 ): SignInAgentDeps & { persona: { did: string; entryId: string } } {
+  let forgotten = false
   return {
     post: community.post,
     resolveDid: jest.fn(async (did: string) =>
@@ -365,9 +366,11 @@ function depsWith(
     now: () => NOW,
     vta: vtaFake.vta,
     uvDid: jest.fn(async () => UV_DID),
-    uvStoredDid: jest.fn(async () => UV_DID),
+    uvStoredDid: jest.fn(async () => (forgotten ? undefined : UV_DID)),
     uvSign: jest.fn(async (bytes: Uint8Array) => ed25519.sign(bytes, uvSecret)),
-    uvReset: jest.fn(async () => undefined),
+    uvReset: jest.fn(async () => {
+      forgotten = true
+    }),
     persona: { did: PERSONA, entryId: ENTRY_ID },
     ...overrides,
   }
@@ -810,6 +813,21 @@ describe('approving a sign-in', () => {
         expect(state.held).toBe(sent[0])
       }
     )
+
+    // resetUvKey swallows a keychain failure: the dead key's DID would still be there, and be the one enrolled.
+    it.each([
+      ['before an enrolment', null, true, 0],
+      ['after a lost key at approval', UV_DID, false, 1],
+    ])('a reset that leaves the key behind stops, %s', async (_, held, protects, beats) => {
+      const { vtaFake, sent } = agent(held, { protects })
+      const { deps, proved: p } = await proved(undefined, vtaFake)
+      lostAlways(deps)
+      deps.uvReset = jest.fn(async () => undefined)
+      expect((await failureOf(approveSignInWithUvKey(p, deps))).reason).toBe('uvUnavailable')
+      expect(deps.uvReset).toHaveBeenCalledTimes(1)
+      // At most the old agent's own check that it takes a replacement: nothing is sent after the failed reset.
+      expect(sent).toHaveLength(beats)
+    })
 
     it('a stored key that still reads is read once before it is enrolled, and kept', async () => {
       const { vtaFake, sent } = agent(null, { protects: true })
