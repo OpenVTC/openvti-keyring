@@ -10,12 +10,16 @@ import { JOIN_WATCH_EVERY_MS, startJoinWatch, watchesJoin, type StatusAs } from 
 
 // An attendee joins the SEDI VTC (a did:webs) and leaves the join page: nothing asked where the request stood until
 // they came back, and SEDI did not send the card on approval (K2QJ-Z9G9, 3K8Y-BHKN, 11-17). A did:webs community's
-// open request is asked about every 5 s, and its card asked for once; a did:webvh community's never is, from here.
+// open request is asked about every 5 s, and its card asked for once. A did:webvh community's is too: its answers could
+// be taken by the phone's own agent, collecting for the persona's inbox (vtiCollectionClaims), and a join stayed on
+// "deciding". A community of any other method is never asked about from here.
 
 jest.mock('@bifold/credo-tsp-adapter', () => ({}))
 
 const WEBS = 'did:webs:webvh.example:sedi-vtc:EN7G2PZkzjb3TTWBrG3-oE5-A71XwLeX4et38jeh0C-a'
 const WEBVH = 'did:webvh:QmCommunityScid12345:vtc.example:first-vtc'
+/** A method the watch does not take: the control for every row that says did:webs and did:webvh only. */
+const KEY = 'did:key:z6MkCommunityKey12345'
 const PERSONA = 'did:webvh:QmPersonaScid12345:vta.example:p'
 
 const logger = { info: jest.fn(), warn: jest.fn(), debug: jest.fn(), error: jest.fn() }
@@ -83,11 +87,23 @@ afterEach(() => {
 })
 
 describe('which communities are watched', () => {
-  it('a did:webs community, and no other', () => {
+  it('a did:webs or a did:webvh community, and no other', () => {
     expect(watchesJoin(WEBS)).toBe(true)
-    expect(watchesJoin(WEBVH)).toBe(false)
+    expect(watchesJoin(WEBVH)).toBe(true)
+    // CONTROL: a third method, and the near misses of the two, are not watched.
+    expect(watchesJoin(KEY)).toBe(false)
     expect(watchesJoin('did:web:vtc.example')).toBe(false)
+    expect(watchesJoin('did:scid:vh:1:QmCommunityScid12345')).toBe(false)
     expect(watchesJoin(undefined)).toBe(false)
+  })
+
+  it('neither while the switch is off', () => {
+    JOIN_WATCH.on = false
+    expect(watchesJoin(WEBS)).toBe(false)
+    expect(watchesJoin(WEBVH)).toBe(false)
+    JOIN_WATCH.on = true
+    JOIN_WATCH.remoteOff = true
+    expect(watchesJoin(WEBVH)).toBe(false)
   })
 })
 
@@ -109,21 +125,34 @@ describe('an open request, with the person elsewhere in the app', () => {
     expect(w.held.get(WEBS)?.status).toBe('approved')
   })
 
-  it('CONTROL: at a did:webvh community is never asked about from here', async () => {
+  it('at a did:webvh community is asked about every 5 s too, and what the community says is stored', async () => {
     const w = world([request(WEBVH)])
+    const { statusAs, asked } = asks(
+      { requestId: 'r-1', status: 'pending' },
+      { requestId: 'r-1', status: 'approved', credentialsDelivered: false }
+    )
+    stop = startJoinWatch(agent, { ...w, statusAs })
+    await looks(1)
+    expect(asked).toEqual([{ communityDid: WEBVH, requestId: 'r-1' }])
+    await looks(1)
+    expect(w.held.get(WEBVH)?.status).toBe('approved')
+  })
+
+  it('CONTROL: at a community of another method (did:key) is never asked about from here', async () => {
+    const w = world([request(KEY)])
     const { statusAs, asked } = asks({ requestId: 'r-1', status: 'approved', credentialsDelivered: false })
     stop = startJoinWatch(agent, { ...w, statusAs })
     await looks(6)
     expect(asked).toEqual([])
-    expect(w.held.get(WEBVH)?.status).toBe('pending')
+    expect(w.held.get(KEY)?.status).toBe('pending')
   })
 
-  it('with both held, only the did:webs one is asked about', async () => {
-    const w = world([request(WEBVH), request(WEBS)])
+  it('with three held, the did:webvh and the did:webs one are asked about, and the did:key one is not', async () => {
+    const w = world([request(WEBVH), request(KEY), request(WEBS)])
     const { statusAs, asked } = asks({ requestId: 'r-1', status: 'pending' })
     stop = startJoinWatch(agent, { ...w, statusAs })
-    await looks(3)
-    expect(asked.map((a) => a.communityDid)).toEqual([WEBS, WEBS, WEBS])
+    await looks(2)
+    expect(asked.map((a) => a.communityDid)).toEqual([WEBVH, WEBS, WEBVH, WEBS])
   })
 
   it('is not asked about once the card is held', async () => {
@@ -230,8 +259,20 @@ describe('approved, and the card did not come', () => {
     expect(asked.some((a) => a.resendCredentials)).toBe(false)
   })
 
-  it('CONTROL: is never asked for at a did:webvh community', async () => {
+  it('at a did:webvh community is asked for once too, behind the same guard', async () => {
     const w = world([request(WEBVH, { status: 'approved' })])
+    const { statusAs, asked } = asks({ requestId: 'r-1', status: 'approved', credentialsDelivered: false })
+    stop = startJoinWatch(agent, { ...w, statusAs })
+    await looks(6)
+    // The first look gives the community's own delivery its time; the second polls, then asks for the card, once.
+    expect(asked).toEqual([
+      { communityDid: WEBVH, requestId: 'r-1' },
+      { communityDid: WEBVH, requestId: 'r-1', resendCredentials: true },
+    ])
+  })
+
+  it('CONTROL: is never asked for at a community of another method (did:key)', async () => {
+    const w = world([request(KEY, { status: 'approved' })])
     const { statusAs, asked } = asks({ requestId: 'r-1', status: 'approved', credentialsDelivered: false })
     stop = startJoinWatch(agent, { ...w, statusAs })
     await looks(6)

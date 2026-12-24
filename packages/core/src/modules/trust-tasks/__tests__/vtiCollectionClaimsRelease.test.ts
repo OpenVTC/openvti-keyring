@@ -1,0 +1,215 @@
+/**
+ * A collection claim is released when nothing on the phone will listen as its identity again (VTI-NTF-084): when the
+ * identity is deleted (every caller goes through `forgetPersona`, leaving a community among them), and when its agent
+ * is unlinked, the current one or another linked one. The release goes over the agent's own session before the
+ * unlink tells the agent anything else, and only for a claim this phone holds.
+ */
+import { setCurrentAgentDid } from '../module/currentAgent'
+import { VtaAgentController } from '../module/vtaAgent'
+import type { CollectionReleaseOutcome } from '../module/VtaClient'
+import { collectionClaims, type ClaimTarget } from '../module/vtiCollectionClaims'
+import { GenericRecordsIdentityStore, type VtiPersona } from '../module/VtiIdentityStore'
+
+type Rec = { id: string; content: Record<string, unknown>; tags: Record<string, string>; createdAt: Date }
+
+/** An agent whose generic records are kept in memory (identityPerAgent.test.ts). */
+function fakeAgent() {
+  const records: Rec[] = []
+  let n = 0
+  const matches = (r: Rec, q: Record<string, string>) => Object.entries(q).every(([k, v]) => r.tags[k] === v)
+  return {
+    genericRecords: {
+      findAllByQuery: async (q: Record<string, string>) => records.filter((r) => matches(r, q)),
+      save: async ({ content, tags }: { content: Record<string, unknown>; tags: Record<string, string> }) => {
+        records.push({ id: `r${++n}`, content, tags, createdAt: new Date(Date.now() + n) })
+      },
+      update: async (r: Rec) => {
+        records[records.findIndex((x) => x.id === r.id)] = r
+      },
+      delete: async (r: Rec) => {
+        const i = records.findIndex((x) => x.id === r.id)
+        if (i >= 0) records.splice(i, 1)
+      },
+      deleteById: async (id: string) => {
+        const i = records.findIndex((x) => x.id === id)
+        if (i >= 0) records.splice(i, 1)
+      },
+    },
+  }
+}
+
+const WORK = 'did:webvh:QmWork:vta.example:work'
+const HOME = 'did:webvh:QmHome:vta.example:home'
+const persona = (vtaDid: string, name: string, communityDid = `did:webvh:QmC:vtc.example:${name}`): VtiPersona => ({
+  did: `did:webvh:Qm${name}:vta.example:${name}`,
+  communityDid,
+  vtaDid,
+  contextId: 'keyring',
+  vtaKeyIds: { signing: 's', keyAgreement: 'k' },
+  kmsKeyIds: { signing: 's', keyAgreement: 'k' },
+  createdAt: '2026-12-23T00:00:00Z',
+})
+
+let log: string[]
+let removeConnections: (() => void) | undefined
+/** Claims running with an agent that grants every claim; the port's releases logged. */
+function claimsRunning() {
+  const release = jest.fn(async (t: ClaimTarget): Promise<CollectionReleaseOutcome> => {
+    log.push(`port release ${t.did}`)
+    return { kind: 'released', identifier: t.did }
+  })
+  collectionClaims.start({
+    claim: async (t) => ({
+      kind: 'granted',
+      identifier: t.did,
+      endsAt: new Date(Date.now() + 86_400_000).toISOString(),
+      renewed: false,
+    }),
+    release,
+  })
+  removeConnections = collectionClaims.addConnections({
+    holds: () => true,
+    close: async (did) => void log.push(`close ${did}`),
+  })
+  return { release }
+}
+const settle = async () => {
+  for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve))
+}
+
+beforeEach(() => {
+  log = []
+})
+afterEach(() => {
+  removeConnections?.()
+  removeConnections = undefined
+  collectionClaims.stop()
+  setCurrentAgentDid(undefined)
+})
+
+describe('an identity deleted', () => {
+  it('its claim is released, after its connections close', async () => {
+    const { release } = claimsRunning()
+    const store = new GenericRecordsIdentityStore(fakeAgent() as never)
+    const a = persona(WORK, 'a')
+    await store.setPersona(a)
+    await collectionClaims.ensure(a)
+    await store.forgetPersona(a.communityDid, WORK)
+    await settle()
+    expect(release).toHaveBeenCalledWith({ did: a.did, vtaDid: WORK, contextId: 'keyring' })
+    expect(log).toEqual([`close ${a.did}`, `port release ${a.did}`])
+  })
+
+  it('CONTROL: an identity kept again under its agent (a write, not a deletion) is not released', async () => {
+    const { release } = claimsRunning()
+    const store = new GenericRecordsIdentityStore(fakeAgent() as never)
+    const a = persona(WORK, 'a')
+    await store.setPersona(a)
+    await collectionClaims.ensure(a)
+    await store.setPersona({ ...a, label: 'renamed' })
+    await settle()
+    expect(release).not.toHaveBeenCalled()
+  })
+
+  it('CONTROL: another agent’s identity for the same community is not released with it', async () => {
+    const { release } = claimsRunning()
+    const store = new GenericRecordsIdentityStore(fakeAgent() as never)
+    const work = persona(WORK, 'work', 'did:webvh:QmC:vtc.example:shared')
+    const home = persona(HOME, 'home', 'did:webvh:QmC:vtc.example:shared')
+    await store.setPersona(work)
+    await store.setPersona(home)
+    await collectionClaims.ensure(work)
+    await collectionClaims.ensure(home)
+    await store.forgetPersona(work.communityDid, WORK)
+    await settle()
+    expect(release.mock.calls.map(([t]) => t.did)).toEqual([work.did])
+  })
+})
+
+/** A client the unlink uses: every task and release logged, in order. */
+function fakeClient() {
+  return {
+    connect: async () => undefined,
+    disconnect: async () => undefined,
+    dropQueued: () => undefined,
+    isConnected: true,
+    task: jest.fn(async (type: string) => {
+      log.push(`task ${type.replace('https://trusttasks.org/spec/', '')}`)
+      return {}
+    }),
+    collectionRelease: jest.fn(async (request: { contextId: string; identifier: string }) => {
+      log.push(`release ${request.identifier}`)
+      return { kind: 'released', identifier: request.identifier }
+    }),
+  }
+}
+
+function controllerWith(client: ReturnType<typeof fakeClient>) {
+  const controller = new VtaAgentController()
+  controller.configure({
+    lookClient: () => client as never,
+    linkStore: () =>
+      ({
+        get: async () => undefined,
+        list: async () => [],
+        set: async () => undefined,
+        clear: async () => undefined,
+        remove: async () => undefined,
+      }) as never,
+    identityStore: () => ({ forgetManager: async () => undefined }) as never,
+  })
+  return controller
+}
+
+describe('an agent unlinked', () => {
+  it('another linked agent: each claim held with it released over its session, before the agent is told anything else', async () => {
+    const { release } = claimsRunning()
+    const a = persona(WORK, 'a')
+    const h = persona(HOME, 'h')
+    await collectionClaims.ensure(a)
+    await collectionClaims.ensure(h)
+    const client = fakeClient()
+    await controllerWith(client).unlinkAgent({} as never, WORK)
+    expect(client.collectionRelease).toHaveBeenCalledWith({ contextId: 'keyring', identifier: a.did })
+    const released = log.indexOf(`release ${a.did}`)
+    expect(log.indexOf(`close ${a.did}`)).toBeLessThan(released)
+    expect(log.findIndex((l) => l.startsWith('task '))).toBeGreaterThan(released)
+    // The other agent's claim is kept, and the port's own release is not used.
+    expect(client.collectionRelease).toHaveBeenCalledTimes(1)
+    expect(collectionClaims.heldUntil(h.did)).toBeDefined()
+    expect(release).not.toHaveBeenCalled()
+    // Once the unlink is over its identities may be claimed again (relinked, say).
+    await expect(collectionClaims.ensure(a)).resolves.toBe('held')
+  })
+
+  it("this phone's own agent, online: released over its session before it is told to stop waking the phone", async () => {
+    claimsRunning()
+    const a = persona(WORK, 'a')
+    await collectionClaims.ensure(a)
+    const client = fakeClient()
+    const controller = controllerWith(client)
+    const internals = controller as unknown as { set: (s: object) => void; current: unknown }
+    internals.set({ link: { kind: 'linked', vtaDid: WORK, connection: { kind: 'online' } } })
+    internals.current = { client, vtaDid: WORK, agent: {}, store: {} }
+    await controller.unlink({} as never)
+    expect(log.slice(0, 2)).toEqual([`close ${a.did}`, `release ${a.did}`])
+    expect(log.slice(2).every((l) => l.startsWith('task '))).toBe(true)
+    expect(log.length).toBeGreaterThan(2)
+    expect(collectionClaims.heldUntil(a.did)).toBeUndefined()
+  })
+
+  it("this phone's own agent, offline: its claims are forgotten here and their connections closed, nothing sent", async () => {
+    const { release } = claimsRunning()
+    const a = persona(WORK, 'a')
+    await collectionClaims.ensure(a)
+    const client = fakeClient()
+    const controller = controllerWith(client)
+    const internals = controller as unknown as { set: (s: object) => void; current: unknown }
+    internals.set({ link: { kind: 'linked', vtaDid: WORK, connection: { kind: 'offline' } } })
+    internals.current = { client, vtaDid: WORK, agent: {}, store: {} }
+    await controller.unlink({} as never)
+    expect(log).toEqual([`close ${a.did}`])
+    expect(client.collectionRelease).not.toHaveBeenCalled()
+    expect(release).not.toHaveBeenCalled()
+  })
+})

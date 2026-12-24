@@ -148,6 +148,9 @@ export const PHONE_SENDS: readonly string[] = [
   'vta/memory/put/0.3',
   'vta/memory/get/0.2',
   'vta/memory/delete/0.3',
+  // Collection claims for this phone's identities (vtiCollectionClaims): asked before each of them connects.
+  'vta/collection/claim/0.1',
+  'vta/collection/release/0.1',
   'vault/list/0.1',
   'vault/list/0.2',
   'vault/list/0.3',
