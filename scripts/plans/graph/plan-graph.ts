@@ -5,8 +5,8 @@
 //   node --experimental-strip-types scripts/plans/graph/plan-graph.ts ready [--ignore-gate]
 //   node --experimental-strip-types scripts/plans/graph/plan-graph.ts write      # regenerate the diagrams in the plans
 //   node --experimental-strip-types scripts/plans/graph/plan-graph.ts mermaid <plan>
-import {existsSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
-import {basename, dirname, join, resolve} from 'node:path'
+import {existsSync, readFileSync, readdirSync, realpathSync, writeFileSync} from 'node:fs'
+import {basename, dirname, join, resolve, sep} from 'node:path'
 
 export const TYPES = ['SEC', 'DEVICE', 'FLOW', 'BACKEND', 'UI', 'LOGIC', 'DOCS']
 export const AREAS = ['ask-approve', 'who-can-read', 'web-space', 'activity', 'start-recover', 'demo-page', 'contacts', 'journeys']
@@ -441,12 +441,26 @@ export function staleDiagrams(loaded: Loaded[]): string[] {
   })
 }
 
+// `write` rewrites the file a graph names as its "doc", so that file must be inside the plans folder (links followed).
+export function docsOutside(plansDir: string, loaded: Loaded[]): string[] {
+  const real = (p: string) => (existsSync(p) ? realpathSync(p) : resolve(p))
+  const root = real(plansDir) + sep
+  return loaded
+    .filter((l) => !real(resolve(dirname(l.path), l.graph.doc)).startsWith(root))
+    .map((l) => `${l.path}: "doc" ${l.graph.doc} is outside docs/plans; nothing written`)
+}
+
 if (process.argv[1]?.endsWith('plan-graph.ts')) {
   const plans = resolve(dirname(process.argv[1]), '../../../docs/plans')
   const loaded = load(plans)
   const [cmd = 'check', ...rest] = process.argv.slice(2)
   if (cmd === 'mermaid') console.log(mermaid(loaded, rest[0]))
   else if (cmd === 'write') {
+    const outside = docsOutside(plans, loaded)
+    if (outside.length) {
+      console.error(outside.join('\n'))
+      process.exit(1)
+    }
     for (const l of loaded) {
       if (!BLOCK.test(l.text)) console.error(`${l.graph.doc}: no plan-graph:diagram markers`)
       else writeFileSync(resolve(dirname(l.path), l.graph.doc), l.text.replace(BLOCK, () => diagramBlock(loaded, l.graph.plan)))

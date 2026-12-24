@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
-import {readdirSync} from 'node:fs'
-import {dirname, resolve} from 'node:path'
+import {mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {dirname, join, resolve} from 'node:path'
 import {test} from 'node:test'
 import {fileURLToPath} from 'node:url'
 
 import {
   check,
   diagramBlock,
+  docsOutside,
   load,
   longestChain,
   mermaid,
@@ -143,6 +145,23 @@ test('a split step is one box, a reference to it means all its PRs, and stale di
   assert.match(staleDiagrams(l)[0], /no generated diagram/)
   assert.deepEqual(staleDiagrams([plan(nodes, doc + diagramBlock(l, 'a'))]), [])
   assert.match(staleDiagrams([plan(nodes, doc + diagramBlock(l, 'a').replace('flowchart LR', 'flowchart TD'))])[0], /stale/)
+})
+
+test('write is refused for a doc outside docs/plans, by path, by a sibling folder or through a link', () => {
+  const root = mkdtempSync(join(tmpdir(), 'plan-graph-'))
+  try {
+    const plans = join(root, 'plans')
+    mkdirSync(join(plans, 'a'), {recursive: true})
+    mkdirSync(join(root, 'plans-other'))
+    for (const f of ['plans/a.md', 'plans-other/a.md', 'README.md']) writeFileSync(join(root, f), '')
+    symlinkSync(join(root, 'README.md'), join(plans, 'link.md'))
+    const at = (doc: string) => docsOutside(plans, [{...plan(good(), '', {doc}), path: join(plans, 'a/a.graph.json')}])
+    assert.deepEqual(at('../a.md'), [])
+    for (const doc of ['../../README.md', '../../plans-other/a.md', join(root, 'README.md'), '../link.md', '../../new.md'])
+      assert.match(at(doc)[0], /outside docs\/plans/, doc)
+  } finally {
+    rmSync(root, {recursive: true, force: true})
+  }
 })
 
 test('the graphs in docs/plans agree with their plans', () => {
