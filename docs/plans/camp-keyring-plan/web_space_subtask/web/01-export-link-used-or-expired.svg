@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" font-family="system-ui, sans-serif">
+  <title>web 01: the browser at a used or hour-old export link (web_space_subtask §6.6, frame F3x)</title>
+  <desc>Plain web frame for web_space_subtask.md, in the SVG 1.1 presentation subset; the grey box at the foot is the frame's note, not part of the page.</desc>
+  <rect width="1440" height="900" fill="#F7F7F8"/>
+  <rect width="1440" height="52" fill="#E9E9EC"/>
+  <circle cx="24" cy="26" r="6" fill="#C9C9CF"/>
+  <circle cx="44" cy="26" r="6" fill="#C9C9CF"/>
+  <circle cx="64" cy="26" r="6" fill="#C9C9CF"/>
+  <rect x="110" y="12" width="1220" height="28" rx="14" fill="#FFFFFF"/>
+  <text x="130" y="31" font-size="14" fill="#6B7280">&lt;export link&gt;</text>
+  <rect x="420" y="260" width="600" height="180" rx="10" fill="#FFFFFF" stroke="#E5E7EB"/>
+  <text x="460" y="330" font-size="24" font-weight="700" fill="#1F2328">This link was already used or has expired.</text>
+  <text x="460" y="372" font-size="20" fill="#1F2328">Export again.</text>
+  <rect x="40" y="760" width="1360" height="64" rx="8" fill="#F3F4F6" stroke="#E5E7EB"/>
+  <text x="56" y="798" font-size="14" fill="#6B7280">US-20. Served by the VTA, never the host (§3.7). The page uses the import's words (F5x, screen 20), which cover a used link as well as an hour-old one.</text>
+</svg>

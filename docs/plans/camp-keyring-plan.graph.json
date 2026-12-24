@@ -1,0 +1,12 @@
+{
+  "plan": "camp",
+  "doc": "./camp-keyring-plan.md",
+  "gate": "pending",
+  "checkStack": true,
+  "nodes": [
+    {"id":"camp:7.1","step":"7.1","type":"FLOW","area":"journeys","title":"CAMP walk on our stack","needs":["access:7.6","access:7.7","access:7.9","access:7.10","access:7.13","pws:7.4","pws:7.5","pws:7.8"]},
+    {"id":"camp:7.2","step":"7.2","type":"DEVICE","area":"journeys","title":"CAMP walk with the additions","needs":["camp:7.1","access:7.14","access:7.16","pws:7.7"]},
+    {"id":"camp:7.3","step":"7.3","type":"DOCS","area":"journeys","title":"guide and onboarding kit","needs":["camp:7.1","camp:7.2"],"startNeeds":["camp:7.1"]},
+    {"id":"camp:7.4","step":"7.4","type":"FLOW","area":"journeys","title":"tests in the combined suite","needs":["camp:7.1"]}
+  ]
+}
