@@ -669,6 +669,37 @@ describe('approving a sign-in', () => {
     })
   })
 
+  // vta-service from #3059: a heartbeat carrying a UV key over an enrolled one needs that key's approval, the same
+  // key included. Measured on VTI 62fbf618: every sign-in after a phone's first ended here.
+  describe('a phone whose key is already enrolled', () => {
+    const refuses = (vtaFake: ReturnType<typeof fakeVta>) => {
+      vtaFake.vta.heartbeat = jest.fn(async () => {
+        throw new VtiRefusal(
+          'taskFailed',
+          "device/heartbeat:device:uvKeyChangeProofRequired — replacing this device's UV key needs approval",
+          { code: 'device:uvKeyChangeProofRequired' }
+        )
+      })
+    }
+
+    it('approves with it', async () => {
+      const { deps, vtaFake, proved: p } = await proved()
+      refuses(vtaFake)
+      await expect(approveSignInWithUvKey(p, deps)).resolves.toEqual({ status: 'approved' })
+    })
+
+    it('another key is enrolled: the VTA refuses the approval itself', async () => {
+      const {
+        deps,
+        vtaFake,
+        proved: p,
+      } = await proved(undefined, fakeVta({ enrolledUv: didKeyOf(new Uint8Array(32).fill(7)) }))
+      refuses(vtaFake)
+      const error = await failureOf(approveSignInWithUvKey(p, deps))
+      expect(error).toMatchObject({ reason: 'agentRefused', detail: 'oobUvInvalid' })
+    })
+  })
+
   it('maps the VTA refusing a decision signed by a key it does not know', async () => {
     const { deps, proved: p } = await proved(undefined, fakeVta({ enrolledUv: didKeyOf(new Uint8Array(32).fill(7)) }))
     const error = await failureOf(approveSignIn(p, deps))

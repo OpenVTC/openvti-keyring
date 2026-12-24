@@ -9,6 +9,9 @@
  * (`docs/spikes/20261011-oob-sign-in-findings.md`, ref-23, ref-24, G1, G2,
  * G9–G11):
  *
+ *  - a sign-in claimed at 0.4 goes on in the operational exchange
+ *    (`identify/0.2`, `prove/0.6`, `grant/0.4`, `respond/0.4`), whose
+ *    community replies are signed for `authentication`;
  *  - the phone never signs as the persona: the VTA signs `identify` (for
  *    `authentication`) and the grant (for `assertionMethod`) with
  *    `vault/sign-trust-task`, from the persona's `did-self-issued` vault
@@ -40,6 +43,7 @@ import {
   decisionDeadlineOf,
   isUnsupportedTaskCode,
   oobEnvelope,
+  operationalReplyProblem,
   sendToCommunity,
   signingScopeProblem,
   signWithSigner,
@@ -82,16 +86,19 @@ const PROVE_AT: Record<OobVersion, string> = {
   '0.1': OOB_TASKS.prove,
   '0.2': OOB_TASKS.prove02,
   '0.3': OOB_TASKS.prove03,
+  '0.4': OOB_TASKS.prove06,
 }
 const GRANT_AT: Record<OobVersion, string> = {
   '0.1': OOB_TASKS.grant,
   '0.2': OOB_TASKS.grant02,
   '0.3': OOB_TASKS.grant03,
+  '0.4': OOB_TASKS.grant04,
 }
 const RESPOND_AT: Record<OobVersion, string> = {
   '0.1': OOB_TASKS.respond,
   '0.2': OOB_TASKS.respond02,
   '0.3': OOB_TASKS.respond03,
+  '0.4': OOB_TASKS.respond04,
 }
 
 /** The Face ID prompt's words when approving. */
@@ -332,8 +339,14 @@ export async function step2Problem(
   expected: { claimed: ClaimedSignIn; vtcDocument: SignInDidDocument; proveId: string; persona: string; now: number }
 ): Promise<string | undefined> {
   const { claimed } = expected
-  if (!(await proofVerifies(step2, claimed.vtcDid, expected.vtcDocument, 'assertionMethod'))) {
-    return "step 2 is not signed by a key under the community's assertionMethod"
+  const purpose: ProofPurpose = claimed.operational ? 'authentication' : 'assertionMethod'
+  if (!(await proofVerifies(step2, claimed.vtcDid, expected.vtcDocument, purpose))) {
+    return `step 2 is not signed by a key under the community's ${purpose}`
+  }
+  if (claimed.operational) {
+    const { seenReplyIds } = claimed.operational
+    const problem = operationalReplyProblem(step2, { keyA: claimed.keyA.did, seenReplyIds, now: expected.now })
+    if (problem) return problem
   }
   if (step2.threadId !== expected.proveId) return 'step 2 does not thread to the prove'
   if (step2.recipient !== claimed.keyA.did) return 'step 2 is not addressed to this claim key'
@@ -385,7 +398,8 @@ export async function identifyAndProve(
   const { requestId, vtcDid, keyA, base } = claimed
 
   const unsignedIdentify = personaDocument(
-    OOB_TASKS.identify,
+    // version-pinned: the claim fixed the exchange, and each exchange carries one identify
+    claimed.operational ? OOB_TASKS.identify02 : OOB_TASKS.identify,
     { requestId, approverKey: keyA.did, enteredNumber: number },
     persona.did,
     vtcDid
@@ -396,7 +410,8 @@ export async function identifyAndProve(
     keyA.sign(oobEnvelope(PROVE_AT[at], { identify }, keyA.did, vtcDid, requestId), 'authentication')
   // Newest first: 0.3, then 0.2, then 0.1. A community that does not serve one refuses the type at dispatch,
   // before the request is touched, so the same identify proves again one version down.
-  const ladder: OobVersion[] = ['0.3', '0.2', '0.1']
+  // The operational exchange has one version: the claim fixed it, and there is no other to step to.
+  const ladder: OobVersion[] = claimed.operational ? ['0.4'] : ['0.3', '0.2', '0.1']
   let version: OobVersion = ladder[0]
   let prove = proveAt(version)
   const provesTried: OobVersion[] = [version]
@@ -485,8 +500,10 @@ export async function approveSignIn(proved: ProvedSignIn, deps: SignInAgentDeps)
         origin: portalOrigin,
         // Over the whole signed step 2 as received, proof included (grant spec producer rule 1).
         contextDigest: digestMultibase(step2),
+        // 0.4 says what it authorizes; only `login` gets this far (claimSignIn).
+        ...(at === '0.4' ? { purpose: 'login' } : {}),
         // 0.3 names the same instant `sessionEndsAt`, as RFC 3339 (auth/oob/grant/0.3).
-        ...(at === '0.3'
+        ...(at === '0.3' || at === '0.4'
           ? { sessionEndsAt: wireTimestamp(new Date((now + GRANT_LIFETIME_SECONDS) * 1000)) }
           : { notAfter: now + GRANT_LIFETIME_SECONDS }),
         ...(at !== '0.1' && proved.signingScope ? { signingScope: proved.signingScope } : {}),
@@ -547,7 +564,8 @@ export async function approveSignIn(proved: ProvedSignIn, deps: SignInAgentDeps)
 
   const respond = keyA.sign(oobEnvelope(RESPOND_AT[version], { grant }, keyA.did, vtcDid, requestId), 'authentication')
   const answer = await sendToCommunity(deps, base, respond, { responded: true })
-  // The answer is the community's attestation, signed for `assertionMethod`
+  // In the operational exchange the answer is signed for `authentication`, like steps 1 and 2. In the attested
+  // one it is the community's attestation, signed for `assertionMethod`
   // like steps 1 and 2, since VTI b345ebd1 (2026-10-11, #2024). A community
   // on an earlier build signs it for `authentication` (findings G2, VTI
   // 03a3562f); both are the community's own key, so either is taken. Pinning
@@ -557,12 +575,20 @@ export async function approveSignIn(proved: ProvedSignIn, deps: SignInAgentDeps)
     throw new SignInError(e.reason, e.detail, { responded: true })
   })
   if (
-    !(await proofVerifies(answer, vtcDid, vtcDocument, 'assertionMethod')) &&
+    !(claimed.operational ? false : await proofVerifies(answer, vtcDid, vtcDocument, 'assertionMethod')) &&
     !(await proofVerifies(answer, vtcDid, vtcDocument, 'authentication'))
   ) {
     throw new SignInError('badAnswer', "the respond answer is not signed by the community's own key", {
       responded: true,
     })
+  }
+  if (claimed.operational) {
+    const { seenReplyIds } = claimed.operational
+    const problem =
+      answer.threadId !== respond.id
+        ? 'the reply does not thread to the respond'
+        : operationalReplyProblem(answer, { keyA: keyA.did, seenReplyIds, now: nowSeconds(deps) })
+    if (problem) throw new SignInError('badAnswer', problem, { responded: true })
   }
   const status = isObject(answer.payload) ? answer.payload.status : undefined
   if (status !== 'approved') {
@@ -631,8 +657,9 @@ export async function ensureSignInVaultEntry(
  * A key the OS no longer reads (Face ID or fingerprints changed) read as
  * `uvKeyLost` on every approval after, since the DID kept beside it still
  * named it and no new key was ever made. Now it is forgotten, a new one is
- * made and enrolled (a heartbeat replaces the UV key, vta-service
- * operations/device.rs:252-272), and the approval asked once more. `uvKeyLost`
+ * made and enrolled, and the approval asked once more. A vta-service from
+ * #3059 refuses that enrolment (only the lost key could approve it), which
+ * is said as the agent refusing. `uvKeyLost`
  * is thrown before the agent signs anything or the community hears of it, so
  * asking again is safe; a second loss is said as it is.
  */
@@ -640,7 +667,11 @@ export async function approveSignInWithUvKey(
   proved: ProvedSignIn,
   deps: SignInAgentDeps
 ): Promise<{ status: 'approved' }> {
-  await enrolUvKey(deps)
+  // From vta-service #3059 a heartbeat carrying a UV key over an enrolled one needs that key's approval, the same
+  // key included. A refusal for that means a key is enrolled; the approval below says whether it is this one.
+  await enrolUvKey(deps).catch((error) => {
+    if (!(error instanceof SignInError) || error.detail !== 'device:uvKeyChangeProofRequired') throw error
+  })
   try {
     return await approveSignIn(proved, deps)
   } catch (error) {
@@ -653,9 +684,10 @@ export async function approveSignInWithUvKey(
 
 /**
  * Enrol the phone's UV key with the member's VTA, so it can approve grants.
- * Idempotent: a heartbeat carrying the key replaces whatever key the binding
- * had (vta-service operations/device.rs:252-272) — the same key again changes
- * nothing. A phone not registered yet registers with it instead.
+ * Before vta-service #3059 a heartbeat carrying the key replaces whatever key
+ * the binding had; from it, one over an enrolled key is refused
+ * (`device:uvKeyChangeProofRequired`), the same key included. A phone not
+ * registered yet registers with it instead.
  *
  * `hardwareBacked: false`: the key is an Ed25519 key in Keychain/Keystore
  * storage behind biometric access control, not in the Secure Enclave

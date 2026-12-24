@@ -100,8 +100,8 @@ export async function proveDocument(
   enteredNumber: string
 ): Promise<Record<string, unknown>> {
   const identify = await administrator.sign(
-    // version-pinned: deviceEnrol exists only at draft #1386's versions, so there is nothing to step down to
     administratorDocument(
+      // version-pinned: deviceEnrol exists only at draft #1386's versions, so there is nothing to step down to
       DEVICE_ENROL_TASK.identify,
       { requestId, approverKey: lock.did, enteredNumber },
       administrator.did,

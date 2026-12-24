@@ -259,6 +259,7 @@ export async function farmIdentifyAndProve(
   const identify = await signedAsLogin(
     deps.login,
     loginDocument(
+      // version-pinned: the Farm serves one version of each step, identify 0.1 with prove 0.3
       OOB_TASKS.identify,
       { requestId, approverKey: keyA.did, enteredNumber: number },
       identity.did,
