@@ -1,0 +1,18 @@
+{
+  "regenerate": "node --experimental-strip-types scripts/plans/mockup-kit/kit.ts sheet docs/plans/post-quantum-plan/mockups",
+  "layout": 1,
+  "tokens": "d74c55633a62",
+  "columns": 3,
+  "width": 1968,
+  "height": 1752,
+  "sheet": {
+    "file": "sheet.png",
+    "sha256": "798ea6971e117151acd5d836d25879a174c536d7ed589710c5b21b50af595ca2"
+  },
+  "svgs": {
+    "01-contact-protected.svg": "b1f5296254a1fd35ff4305d5604c75c842955669cac345f9295d81bdc425a58e",
+    "02-contact-reconnect.svg": "e7c6a916cbe0f6ad1917c73d89920b45ae31c40e365c9d40e53af685ac5b60a9",
+    "03-chat-refused.svg": "8ef9e217259e8b5a5efa4123c2c2dcc9b1cd0a70b09d84c484c3ec9b9d8b0c69",
+    "04-chat-unprotected.svg": "6db0e64551c02128b3874afb81cee186b4e0ee715fb6d44c29aa6cebf0f23160"
+  }
+}
