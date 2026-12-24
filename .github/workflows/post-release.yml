@@ -58,7 +58,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20.19.2
+          node-version: 24.20.0
 
       - name: Smoke the released commit
         id: smoke
@@ -93,7 +93,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20.19.2
+          node-version: 24.20.0
 
       # A red may be the runner, not the bundle (10-29: the emulator's launcher hung): re-run the failed jobs once.
       - name: Re-run the red smoke once

@@ -35,7 +35,7 @@ review them as a pair.
 
 ## 2. Setup
 
-Requirements: **Node `>=20.19.2 <21`**, **Yarn 4.9.2** via corepack.
+Requirements: **Node `>=24.20.0 <25`**, **Yarn 4.9.2** via corepack.
 
 ```sh
 # submodule + install (preinstall builds bifold, postinstall fixes portal symlinks)

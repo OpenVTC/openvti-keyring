@@ -54,19 +54,19 @@ someone else's mediator. Now you run your own with one command.
 | Tool | Version | What it is for |
 |---|---|---|
 | [Git](https://git-scm.com/) | any recent | Fetching the code |
-| [Node.js](https://nodejs.org) | `>=20.19.2 <21` | Runs the build and the mediator |
+| [Node.js](https://nodejs.org) | `>=24.20.0 <25` | Runs the build and the mediator |
 | Yarn | `4.9.2` | Installs dependencies |
 | [JDK](https://www.azul.com/downloads/?package=jdk#zulu) | **17** | Compiles the Android app |
 | [Android Studio](https://developer.android.com/studio) | latest | Android SDK + the emulator |
 
-**Node must be in the 20.x range.** Newer versions fail in ways that are hard
+**Node must be in the 24.x range.** Newer versions fail in ways that are hard
 to read. The repo pins the exact version in `.nvmrc`, so with
 [nvm](https://github.com/nvm-sh/nvm):
 
 ```sh
-nvm install 20.19.2
-nvm use 20.19.2
-node -v            # must print v20.19.2
+nvm install 24.20.0
+nvm use 24.20.0
+node -v            # must print v24.20.0
 ```
 
 Yarn comes from Node itself — do not `npm install -g yarn`:

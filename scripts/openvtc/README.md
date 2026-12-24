@@ -33,8 +33,8 @@ reports without changing anything. Note that if you have a *branch* checked out
 in a clone (e.g. a staged upstream contribution), setup will move you back to
 the pinned commit — the branch ref is untouched, just `git switch` back to it.
 
-Toolchains, only if you need them: **Node 20+** for everything here, **Node 24+**
-to build `vta-browser-plugin`, **Rust ≥ 1.95** to build the VTA.
+Toolchains, only if you need them: **Node 24+** for everything here, including
+building `vta-browser-plugin`, and **Rust ≥ 1.95** to build the VTA.
 
 ## Staying current
 

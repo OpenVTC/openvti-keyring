@@ -54,7 +54,7 @@
   },
   "devDependencies": {
     "@types/jest": "^29.5.0",
-    "@types/node": "^20.0.0",
+    "@types/node": "^24.0.0",
     "@types/qrcode": "^1.5.5",
     "@types/selfsigned": "^2.0.4",
     "@types/ws": "^8.18.1",

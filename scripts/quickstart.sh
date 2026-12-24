@@ -25,7 +25,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
-NODE_VERSION="$(cat .nvmrc 2>/dev/null || echo 20.19.2)"
+NODE_VERSION="$(cat .nvmrc 2>/dev/null || echo 24.20.0)"
 YARN_VERSION="4.9.2"
 ANDROID_API="33"
 AVD_NAME="Keyring_API_${ANDROID_API}"
@@ -117,7 +117,7 @@ load_nvm() {
 
 node_version_ok() {
   command -v node >/dev/null 2>&1 || return 1
-  [ "$(node -p 'process.versions.node.split(".")[0]')" = "20" ]
+  [ "$(node -p 'process.versions.node.split(".")[0]')" = "24" ]
 }
 
 install_node() {
@@ -250,7 +250,7 @@ load_nvm || true
 if node_version_ok; then
   ok "Node $(node -v)"
 else
-  bad "Node 20.x (found: $(command -v node >/dev/null 2>&1 && node -v || echo 'not installed'))"
+  bad "Node 24.x (found: $(command -v node >/dev/null 2>&1 && node -v || echo 'not installed'))"
   MISSING+=("node")
 fi
 
@@ -334,7 +334,7 @@ else
   fi
 
   step "Re-checking"
-  node_version_ok && ok "Node $(node -v)" || die "Node is still not 20.x — open a new terminal and re-run"
+  node_version_ok && ok "Node $(node -v)" || die "Node is still not 24.x — open a new terminal and re-run"
   if [ "$PLATFORM" = "android" ]; then
     java_17_ok && ok "JDK 17" || die "JDK 17 is still not the active java — check JAVA_HOME"
     command -v adb >/dev/null 2>&1 && ok "adb" || die "adb still not on PATH"
