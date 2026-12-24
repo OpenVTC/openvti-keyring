@@ -4,7 +4,9 @@
   // must be mirrored here, or the ratchet keeps checking that path and blames the next PR.
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "noEmit": true
+    "noEmit": true,
+    // Tests use Array.prototype.at (ES2022). @types/node 20 declared it as a side effect; @types/node 24 does not.
+    "lib": ["es2021", "es2022.array"]
   },
   "exclude": ["node_modules", "babel.config.js", "jest.config.js", "jestSetup.js", "lib", "build", "scripts"]
 }
