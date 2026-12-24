@@ -1,5 +1,5 @@
-# Node 20.19 or later: the witness require()s @openvtc/vti-tsp-js, an ES module (tsp-esm-preload.cjs).
-FROM node:20
+# Node 24 (20.19 is the minimum): the witness require()s @openvtc/vti-tsp-js, an ES module (tsp-esm-preload.cjs).
+FROM node:24
 WORKDIR /usr/src/app
 
 # Enable Corepack to use the correct Yarn version
