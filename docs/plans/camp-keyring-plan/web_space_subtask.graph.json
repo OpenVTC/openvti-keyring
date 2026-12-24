@@ -1,0 +1,23 @@
+{
+  "plan": "pws",
+  "doc": "./web_space_subtask.md",
+  "gate": "pending",
+  "checkStack": true,
+  "nodes": [
+    {"id":"pws:7.2:contract","step":"7.2","contract":true,"type":"SEC","area":"web-space","title":"capability task messages and fixture schema","needs":[]},
+    {"id":"pws:7.2:port","step":"7.2","type":"SEC","area":"web-space","title":"capability port and adapter","needs":[],"startNeeds":["pws:7.2:contract"],"touches":["VtaClient.ts"]},
+    {"id":"pws:7.2:host","step":"7.2","type":"SEC","area":"web-space","title":"fixture host","needs":[],"touches":[],"startNeeds":["pws:7.2:contract"]},
+    {"id":"pws:7.2:handler","step":"7.2","type":"SEC","area":"web-space","title":"fixture VTA handler and lab","needs":["pws:7.2:port","pws:7.2:host"],"touches":[]},
+    {"id":"pws:7.3:approve","step":"7.3","type":"SEC","area":"web-space","title":"web space approve screen","needs":["pws:7.2","access:7.3","access:7.4","access:7.19"],"startNeeds":["pws:7.2:contract","access:7.3","access:7.19","access:7.4"],"touches":["locale files","navigation"]},
+    {"id":"pws:7.3:list","step":"7.3","type":"SEC","area":"web-space","title":"web space rows, revoke and host down","needs":["pws:7.3:approve"],"touches":["locale files","navigation"]},
+    {"id":"pws:7.7:list","step":"7.7","type":"SEC","area":"web-space","title":"Your web space file list","needs":["pws:7.2"],"startNeeds":["pws:7.2:contract"],"touches":["VtaClient.ts","locale files","navigation"]},
+    {"id":"pws:7.7:export","step":"7.7","type":"SEC","area":"web-space","title":"signed export","needs":["pws:7.7:list"],"touches":["VtaClient.ts","locale files","navigation"]},
+    {"id":"pws:7.7:import","step":"7.7","type":"SEC","area":"web-space","title":"import with its checks","needs":["pws:7.7:export"],"touches":["VtaClient.ts","locale files","navigation"]},
+    {"id":"pws:7.4:rows","step":"7.4","type":"SEC","area":"web-space","title":"sub-agent rows","needs":["pws:7.2","pws:7.3"],"touches":["VtaClient.ts","locale files"]},
+    {"id":"pws:7.4:sweep","step":"7.4","type":"SEC","area":"web-space","title":"revoke sweep","needs":["pws:7.4:rows"],"touches":["VtaClient.ts","locale files"]},
+    {"id":"pws:7.8","step":"7.8","type":"UI","area":"activity","title":"web space events in Activity","needs":["pws:7.3","access:7.8"],"startNeeds":["pws:7.3","access:7.8:contract"],"touches":["locale files"]},
+    {"id":"pws:7.9","step":"7.9","type":"SEC","area":"web-space","title":"two linked phones","needs":["pws:7.3","access:7.23"],"touches":["locale files"]},
+    {"id":"pws:7.5:map","step":"7.5","type":"BACKEND","area":"web-space","title":"reference host mapping and conformance","needs":["pws:7.3"]},
+    {"id":"pws:7.5:journey","step":"7.5","type":"BACKEND","area":"web-space","title":"journey on the reference host","needs":["pws:7.5:map","pws:7.4"],"startNeeds":["pws:7.5:map"]}
+  ]
+}
