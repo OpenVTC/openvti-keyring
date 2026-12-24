@@ -15,6 +15,7 @@ core/src/modules/trust-tasks/__tests__/fixtures/acl-schemas/*.json
 core/src/modules/trust-tasks/__tests__/fixtures/acl-schemas-0.3/*.json
 core/src/modules/trust-tasks/__tests__/fixtures/vtc-join-schemas/*.json
 core/src/modules/trust-tasks/__tests__/fixtures/vetting-schemas/*.json
+core/src/modules/trust-tasks/__tests__/fixtures/auth-oob-operational/*.json
 core/src/modules/trust-tasks/__tests__/fixtures/pcs-vetter-schemas/*.json
 core/src/modules/polls/__tests__/fixtures/polls-schemas/*.json
 core/src/modules/rooms/__tests__/fixtures/rooms-schemas/**/*.json

@@ -342,7 +342,7 @@ describe('which exchange a sign-in runs', () => {
   })
 
   it('does not fall back from claim/0.4 on any other refusal', async () => {
-    const post = jest.fn(async () => errorDocument('unsupportedType'))
+    const post = jest.fn(async (_url: string, _document: Record<string, unknown>) => errorDocument('unsupportedType'))
     const community = { ...fakeCommunity(), post }
     await expect(setUp(levelTwoDocument, community).claim()).rejects.toMatchObject({ reason: 'refused' })
     expect(post).toHaveBeenCalledTimes(1)
