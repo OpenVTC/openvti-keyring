@@ -180,7 +180,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20.19.2
+          node-version: 24.20.0
           cache: npm
           cache-dependency-path: e2e/package-lock.json
 
@@ -335,7 +335,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20.19.2
+          node-version: 24.20.0
           cache: npm
           cache-dependency-path: e2e/package-lock.json
 

@@ -32,7 +32,7 @@ This demo implements:
 
 ## Prerequisites
 
-- Node.js v22+
+- Node.js v24+
 - Yarn package manager
 
 ```sh

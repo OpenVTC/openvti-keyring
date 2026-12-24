@@ -237,7 +237,7 @@ on the `history/bifold` ref, where the paths carry that prefix (`bifold/packages
 
 | Tool | Version | Notes |
 |---|---|---|
-| [Node.js](https://nodejs.org) | `>=20.19.2 <21` | [`.nvmrc`](.nvmrc) pins 20.19.2 |
+| [Node.js](https://nodejs.org) | `>=24.20.0 <25` | [`.nvmrc`](.nvmrc) pins 24.20.0 |
 | [Yarn](https://yarnpkg.com/) | 4.9.2 | `corepack enable` |
 | [JDK](https://www.azul.com/downloads/?package=jdk#zulu) | 17 | Zulu recommended |
 | [Android Studio](https://developer.android.com/studio) | Latest | Android SDK 36 |
