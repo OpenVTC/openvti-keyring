@@ -8,6 +8,11 @@ Paths: since Phase 2 of [single-codebase-plan.md](./single-codebase-plan.md) the
 stood before the move (and, before the fold of 2026-11-22, in the `keyring-bifold` repository); those documents are
 history and are not rewritten.
 
+Shared and product plans: a plan about shared code belongs in this folder and is the same in every repository that
+carries it, whichever product builds it first. A plan about one product's brand, stores, releases or business goes in
+that product's own folder here, named after its brand pack in `brands/`, with its own `README.md` index. That folder
+never syncs. It is not private: this repository is public.
+
 | Plan | Scope | Status |
 |---|---|---|
 | [openvtc-integration-plan.md](./openvtc-integration-plan.md) | Making Keyring interoperable with the OpenVTC / First Person Project infrastructure — TSP as the message envelope, Trust Tasks as the operation layer, the VTA as the server-side counterpart | Active. Phase A/B complete, Phase C in progress |
@@ -40,6 +45,8 @@ history and are not rewritten.
 | [data-rooms-performance-plan.md](./data-rooms-performance-plan.md) | How fast a data room reaches the screen and how it stays current: the chain from Keyring's start through the VTA, the community and the room to drawn messages; what the phone keeps and in what order it refreshes; how it hears of new records; several identities. The product owner's brainstorm of 2026-11-22, recorded as requirements with a measurement step first | Brainstorm. Nothing designed or decided; Phase 0 measures the loading chain |
 | [single-codebase-plan.md](./single-codebase-plan.md) | Folding the `keyring-bifold` submodule into this repository: one repository, one commit and one PR per change, the framework's history kept on a `history/bifold` ref because `main` accepts only signed commits, two moves (same paths first, then `packages/*` with one install), the OTA transition at store build 281, and how the parallel DIDComm v2 workstream is carried across. Companions: [research and decisions](./single-codebase-plan/2026-11-20-al.md), [review](./single-codebase-plan/2026-11-20-bam.md). | **Proposed 2026-11-20**, top priority. Phase 0 (record the cut, rehearse the squash on a throwaway repository) starting; nothing merged |
 | [sedi-demos-move-plan.md](./sedi-demos-move-plan.md) | Moving every SEDI demo (State card pass, Guardian card link, state-office screen, state roots, demo switches and Developer rows), the guardianship flow and trusted approvers ("Who approves") off `main` onto a `sedi-demos` branch, while keeping the `did:webs` resolution that joining, signing in to and being vetted by a `did:webs` community use. Decides that state-verified approvers go with the demo, that the verifying resolver loses its demo gate, and that the KERI holder plan's code moves with the demo. Everything removed stays on `sedi-demos`; a live join to the `sedi-vtc` community proves the result (S7b). Companions: [inventory](./sedi-demos-move-plan/2026-11-23-bam.md), [review](./sedi-demos-move-plan/2026-11-23-al.md), [requirements and review findings applied](./sedi-demos-move-plan/2026-11-23-bam-2.md). | **Draft**, reviewed 2026-11-23; "Confirm it's you" stays and the KERI holder plan is parked (Alberto). Nothing built |
+| [camp-keyring-plan.md](./camp-keyring-plan.md) | The Keyring part of the CAMP plan (Context, Agents, Models, Protections) as one deliverable: who it is for, which CAMP step each step serves, what a reviewer can do with it. It owns two subtask plans: [`agent_access_subtask.md`](./camp-keyring-plan/agent_access_subtask.md) (approvals, the shared grant layer, safety settings, activity, revocation and write-back over HCP) and [`web_space_subtask.md`](./camp-keyring-plan/web_space_subtask.md) (a person's web space: folder and file grants issued and revoked by the VTA) | Draft, not yet reviewed |
+| [fpc-keyring-plan.md](./fpc-keyring-plan.md) | The First Person Cooperative's capabilities sheet mapped onto Keyring: which rows the CAMP subtask plans cover, and the few rows this plan adds | Draft, not yet reviewed |
 
 ## Why documents instead of only pull-request threads
 
@@ -90,12 +97,30 @@ invisible to an agent reading the codebase. So:
    the Plan structure workflow on PRs touching `docs/plans/`. Legacy plans are
    skipped until they migrate ([`CLAUDE.md`](./CLAUDE.md), "Checking a plan's
    structure").
-8. **Tiers, lanes and asks.** A new plan carries `<!-- plan-format: tiers -->`:
-   P0, P1 and P2 are iterative MVPs (each works on its own; none depends on a
-   later tier), steps have owners and sit in lanes with a stack table showing
-   what can run in parallel, and upstream asks are recorded with the step and
-   tier they block and a fallback, not filed ([`CLAUDE.md`](./CLAUDE.md), "Tiers,
-   lanes and upstream asks").
+8. **Steps, lanes and asks.** A new plan carries `<!-- plan-format: steps -->`
+   and drives straight to completion, with one release gate at the end. Screens
+   and business logic are built in parallel so a person can try each flow early;
+   every step says what a person can newly see or do. Steps have owners and sit
+   in lanes with a stack table showing what can run in parallel, and upstream
+   asks are recorded with the step they block and a fallback, not filed
+   ([`CLAUDE.md`](./CLAUDE.md), "Steps, lanes and upstream asks").
+9. **Flows are walked through, not only described.** A plan that adds or changes
+   a user-facing flow walks through each one frame by frame: who does it, where
+   it starts, what the person sees (the exact copy), does and is told next,
+   including the empty, error, waiting, expired, cancel and permission-denied
+   frames, and the step and test behind each frame. The default is a screen
+   sequence from the mockup kit; a linked video with a timestamped transcript
+   is accepted where motion or device behaviour matters. A plan with no such
+   flow says so in one line ([`CLAUDE.md`](./CLAUDE.md), "Flow walkthroughs").
+10. **User stories come before the flows.** The same plans open with who they
+    are for: a short list of personas and a table of user stories ("As a …, I
+    want …, so that …"), each with a stable id, one observable
+    acceptance sentence, the flow that walks it through and the step and test
+    that prove it, or "not claimed" with a reason. Stories cover the bad days
+    as well as the good: access revoked mid-action, a lost connection, a second
+    device, the empty state, first run. Every flow names the stories it carries,
+    so nothing is drawn that nobody needs and nothing needed goes undrawn
+    ([`CLAUDE.md`](./CLAUDE.md), "User stories").
 
 ## Working on this workstream
 

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" font-family="system-ui, sans-serif">
+  <title>web 12: the demo chat after the request expires (agent_access_subtask §6.1, after screen 05)</title>
+  <desc>Plain web frame for agent_access_subtask.md, in the SVG 1.1 presentation subset; the grey box at the foot is the frame's note, not part of the page.</desc>
+  <rect width="1440" height="900" fill="#F7F7F8"/>
+  <rect width="1440" height="52" fill="#E9E9EC"/>
+  <circle cx="24" cy="26" r="6" fill="#C9C9CF"/>
+  <circle cx="44" cy="26" r="6" fill="#C9C9CF"/>
+  <circle cx="64" cy="26" r="6" fill="#C9C9CF"/>
+  <rect x="110" y="12" width="1220" height="28" rx="14" fill="#FFFFFF"/>
+  <text x="130" y="29" font-size="14" fill="#6B7280"><tspan x="130" >localhost:&lt;port&gt;/assistant</tspan></text>
+  <rect y="52" width="1440" height="64" fill="#FFFFFF"/><line x1="0" y1="116" x2="1440" y2="116" stroke="#E5E7EB"/>
+  <text x="120" y="92" font-size="20" font-weight="700" fill="#1F2328"><tspan x="120" >Demo assistant</tspan></text>
+  <text x="1010" y="97" font-size="15" fill="#3E63DD"><tspan x="1010" >Sign in with your community (optional)</tspan></text>
+  <rect x="120" y="140" width="538.8" height="43" rx="8" fill="#F1F2F4" stroke="#E5E7EB"/>
+  <text x="138" y="165" font-size="16" fill="#1F2328"><tspan x="138" >&lt;the assistant greets her and asks what she is working on&gt;</tspan></text>
+  <rect x="1168.2" y="197" width="151.8" height="43" rx="8" fill="#3E63DD" stroke="#3E63DD"/>
+  <text x="1186.2" y="222" font-size="16" fill="#FFFFFF"><tspan x="1186.2" >&lt;her message&gt;</tspan></text>
+  <rect x="120" y="254" width="607.6" height="66" rx="8" fill="#F1F2F4" stroke="#E5E7EB"/>
+  <text x="138" y="279" font-size="16" fill="#1F2328"><tspan x="138" >&lt;the assistant says it needs her context for this, and asks her to</tspan><tspan x="138" dy="23">connect&gt;</tspan></text>
+  <rect x="120" y="334" width="1080" height="44" rx="8" fill="#F7F7F8" stroke="#E5E7EB"/>
+  <text x="140" y="360" font-size="15" fill="#1F2328"><tspan x="140" >The request expired. Nothing was shared.</tspan></text>
+  <rect x="120" y="392" width="109.39999999999999" height="36" rx="6" fill="#3E63DD" stroke="#3E63DD"/>
+  <text x="174.7" y="415" font-size="15" font-weight="600" fill="#FFFFFF" text-anchor="middle">Ask again</text>
+  <rect x="120" y="680" width="1080" height="48" rx="8" fill="#FFFFFF" stroke="#E5E7EB"/>
+  <text x="140" y="708" font-size="16" fill="#6B7280"><tspan x="140" >Message the assistant</tspan></text>
+  <rect x="1214" y="686" width="66.4" height="36" rx="6" fill="#3E63DD" stroke="#3E63DD"/>
+  <text x="1247.2" y="709" font-size="15" font-weight="600" fill="#FFFFFF" text-anchor="middle">Send</text>
+  <rect x="40" y="760" width="1360" height="64" rx="8" fill="#F3F4F6" stroke="#E5E7EB"/>
+  <text x="56" y="786" font-size="14" fill="#6B7280"><tspan x="56" >Proposal 2: the chat's own expired state (screen 05). &quot;Ask again&quot; shows a new code. Draft words.</tspan></text>
+</svg>

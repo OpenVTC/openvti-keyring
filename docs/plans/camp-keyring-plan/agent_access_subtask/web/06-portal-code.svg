@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" font-family="system-ui, sans-serif">
+  <title>web 06: the community's member portal shows the sign-in code (agent_access_subtask §6.1, frame F1)</title>
+  <desc>Plain web frame for agent_access_subtask.md, in the SVG 1.1 presentation subset; the grey box at the foot is the frame's note, not part of the page.</desc>
+  <rect width="1440" height="900" fill="#F7F7F8"/>
+  <rect width="1440" height="52" fill="#E9E9EC"/>
+  <circle cx="24" cy="26" r="6" fill="#C9C9CF"/>
+  <circle cx="44" cy="26" r="6" fill="#C9C9CF"/>
+  <circle cx="64" cy="26" r="6" fill="#C9C9CF"/>
+  <rect x="110" y="12" width="1220" height="28" rx="14" fill="#FFFFFF"/>
+  <text x="130" y="29" font-size="14" fill="#6B7280"><tspan x="130" >localhost:&lt;port&gt;/portal/sign-in</tspan></text>
+  <rect y="52" width="1440" height="64" fill="#FFFFFF"/><line x1="0" y1="116" x2="1440" y2="116" stroke="#E5E7EB"/>
+  <text x="120" y="92" font-size="20" font-weight="700" fill="#1F2328"><tspan x="120" >&lt;community&gt; member portal</tspan></text>
+  <text x="120" y="188" font-size="28" font-weight="700" fill="#1F2328"><tspan x="120" >Sign in with Keyring</tspan></text>
+  <text x="120" y="221" font-size="17" fill="#1F2328"><tspan x="120" >Scan this code with Keyring, then type the number below on your phone.</tspan></text>
+  <rect x="120" y="241" width="170" height="170" rx="8" fill="#FFFFFF" stroke="#1F2328"/>
+  <rect x="132" y="253" width="17" height="17" fill="#1F2328"/>
+  <rect x="132" y="316" width="17" height="17" fill="#1F2328"/>
+  <rect x="132" y="337" width="17" height="17" fill="#1F2328"/>
+  <rect x="153" y="253" width="17" height="17" fill="#1F2328"/>
+  <rect x="153" y="274" width="17" height="17" fill="#1F2328"/>
+  <rect x="153" y="295" width="17" height="17" fill="#1F2328"/>
+  <rect x="153" y="316" width="17" height="17" fill="#1F2328"/>
+  <rect x="153" y="337" width="17" height="17" fill="#1F2328"/>
+  <rect x="153" y="358" width="17" height="17" fill="#1F2328"/>
+  <rect x="153" y="379" width="17" height="17" fill="#1F2328"/>
+  <rect x="174" y="295" width="17" height="17" fill="#1F2328"/>
+  <rect x="174" y="316" width="17" height="17" fill="#1F2328"/>
+  <rect x="174" y="379" width="17" height="17" fill="#1F2328"/>
+  <rect x="195" y="274" width="17" height="17" fill="#1F2328"/>
+  <rect x="195" y="316" width="17" height="17" fill="#1F2328"/>
+  <rect x="195" y="358" width="17" height="17" fill="#1F2328"/>
+  <rect x="216" y="253" width="17" height="17" fill="#1F2328"/>
+  <rect x="216" y="316" width="17" height="17" fill="#1F2328"/>
+  <rect x="216" y="337" width="17" height="17" fill="#1F2328"/>
+  <rect x="237" y="253" width="17" height="17" fill="#1F2328"/>
+  <rect x="237" y="274" width="17" height="17" fill="#1F2328"/>
+  <rect x="237" y="295" width="17" height="17" fill="#1F2328"/>
+  <rect x="237" y="316" width="17" height="17" fill="#1F2328"/>
+  <rect x="237" y="337" width="17" height="17" fill="#1F2328"/>
+  <rect x="237" y="358" width="17" height="17" fill="#1F2328"/>
+  <rect x="237" y="379" width="17" height="17" fill="#1F2328"/>
+  <rect x="258" y="295" width="17" height="17" fill="#1F2328"/>
+  <rect x="258" y="316" width="17" height="17" fill="#1F2328"/>
+  <rect x="258" y="379" width="17" height="17" fill="#1F2328"/>
+  <text x="340" y="347" font-size="56" font-weight="700" fill="#1F2328"><tspan x="340" >42</tspan></text>
+  <text x="120" y="446" font-size="15" fill="#6B7280"><tspan x="120" >Back to Demo assistant after you approve.</tspan></text>
+  <rect x="40" y="760" width="1360" height="64" rx="8" fill="#F3F4F6" stroke="#E5E7EB"/>
+  <text x="56" y="786" font-size="14" fill="#6B7280"><tspan x="56" >US-20. The VTC's member portal, not Keyring and not the page, is the relying party (§3.8); its words are the portal's own. &quot;42&quot; stands for the two-digit number F3 asks for</tspan><tspan x="56" dy="20">(screen 67).</tspan></text>
+</svg>

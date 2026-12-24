@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" font-family="system-ui, sans-serif">
+  <title>web 14: the second tool as a different app (parent plan §5, step 7.13)</title>
+  <desc>Plain web frame for agent_access_subtask.md, in the SVG 1.1 presentation subset; the grey box at the foot is the frame's note, not part of the page.</desc>
+  <rect width="1440" height="900" fill="#F7F7F8"/>
+  <rect width="1440" height="52" fill="#E9E9EC"/>
+  <circle cx="24" cy="26" r="6" fill="#C9C9CF"/>
+  <circle cx="44" cy="26" r="6" fill="#C9C9CF"/>
+  <circle cx="64" cy="26" r="6" fill="#C9C9CF"/>
+  <rect x="110" y="12" width="1220" height="28" rx="14" fill="#FFFFFF"/>
+  <text x="130" y="29" font-size="14" fill="#6B7280"><tspan x="130" >localhost:&lt;port&gt;/research</tspan></text>
+  <rect y="52" width="1440" height="64" fill="#FFFFFF"/><line x1="0" y1="116" x2="1440" y2="116" stroke="#E5E7EB"/>
+  <text x="120" y="92" font-size="20" font-weight="700" fill="#1F2328"><tspan x="120" >Research assistant</tspan></text>
+  <rect x="0" y="117" width="340" height="783" fill="#ECF6F2"/>
+  <text x="40" y="155" font-size="15" font-weight="700" fill="#0E7C66"><tspan x="40" >Sources</tspan></text>
+  <text x="40" y="184" font-size="15" fill="#1F2328"><tspan x="40" >• &lt;source&gt;</tspan></text>
+  <text x="40" y="213" font-size="15" fill="#1F2328"><tspan x="40" >• &lt;source&gt;</tspan></text>
+  <text x="40" y="242" font-size="15" fill="#1F2328"><tspan x="40" >• &lt;source&gt;</tspan></text>
+  <text x="400" y="166" font-size="26" font-weight="700" fill="#1F2328"><tspan x="400" >Ask a research question</tspan></text>
+  <text x="400" y="201" font-size="17" fill="#6B7280"><tspan x="400" >&lt;her question&gt;</tspan></text>
+  <rect x="400" y="221" width="900" height="150" rx="8" fill="#FFFFFF" stroke="#0E7C66"/>
+  <text x="420" y="257" font-size="16" fill="#6B7280"><tspan x="420" >&lt;the findings, with what it read from her VTA&gt;</tspan></text>
+  <rect x="40" y="760" width="1360" height="64" rx="8" fill="#F3F4F6" stroke="#E5E7EB"/>
+  <text x="56" y="786" font-size="14" fill="#6B7280"><tspan x="56" >Proposal 8 (low priority): the second tool is our own page with a different job and look, reading the same notes under its own grant. Revoking the writing assistant leaves</tspan><tspan x="56" dy="20">this one reading (US-9, US-21). Draft words.</tspan></text>
+</svg>
