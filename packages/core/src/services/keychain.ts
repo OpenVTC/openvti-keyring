@@ -29,7 +29,9 @@ export interface WalletKey {
 
 export const optionsForKeychainAccess = (service: KeychainServices, useBiometrics = false): SetOptions => {
   const opts: SetOptions = {
-    accessible: useBiometrics ? ACCESSIBLE.WHEN_UNLOCKED_THIS_DEVICE_ONLY : ACCESSIBLE.ALWAYS,
+    accessible: useBiometrics
+      ? ACCESSIBLE.WHEN_UNLOCKED_THIS_DEVICE_ONLY
+      : ACCESSIBLE.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
     service,
   }
 
