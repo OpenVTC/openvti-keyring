@@ -137,6 +137,7 @@ const LOGIN = 'login'
  *  - `noUvKey` / `uvRequired`: the agent has no Face ID approval key for this phone, or got no approval;
  *  - `uvCancelled`: the person cancelled the Face ID prompt; nothing was sent;
  *  - `uvKeyLost`: the approval key is gone (Face ID or fingerprints changed) and setting it up again failed too;
+ *  - `uvKeyNotReplaceable`: the agent holds an approval key that this phone's cannot replace (vta-service 0.98.0 on);
  *  - `uvUnavailable`: the phone could not use its approval key;
  *  - `grantReplayed`: the agent already signed this approval;
  *  - `assertionMethodMissing`: the persona's DID document cannot approve sign-ins;
@@ -166,6 +167,7 @@ export type SignInFailure =
   | 'uvRequired'
   | 'uvCancelled'
   | 'uvKeyLost'
+  | 'uvKeyNotReplaceable'
   | 'uvUnavailable'
   | 'grantReplayed'
   | 'assertionMethodMissing'
@@ -197,6 +199,8 @@ export const SIGN_IN_FAILURE_MESSAGES: Record<SignInFailure, string> = {
   uvCancelled: "The sign-in wasn't approved.",
   uvKeyLost:
     "Approving sign-ins couldn't be set up again after your Face ID or fingerprints changed. Try signing in again.",
+  uvKeyNotReplaceable:
+    "Your agent won't accept a new approval key for this phone. This can happen after your Face ID or fingerprints change. Remove this phone from your agent (from another device, or ask whoever runs your agent), then connect it again.",
   uvUnavailable: "This phone couldn't approve the sign-in.",
   grantReplayed: 'This approval was already used. Refresh the sign-in page and scan the new code.',
   assertionMethodMissing: "Your identity in this community can't approve sign-ins yet.",

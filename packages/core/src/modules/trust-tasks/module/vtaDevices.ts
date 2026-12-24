@@ -317,14 +317,14 @@ export async function registerThisDevice(
 
 /**
  * Tell the agent this phone is still here, with `ext` when the beat carries one (the sign-in's UV key,
- * oobSignInAgent enrolUvKey).
+ * oobSignInAgent enrolUvKey). Answers the response payload.
  */
 export async function heartbeat(
   port: AgentDevicePort,
   ext?: Record<string, unknown>,
   timeoutMs?: number
-): Promise<void> {
-  await sendHeartbeat(port, ext ? { ext } : {}, timeoutMs)
+): Promise<unknown> {
+  return (await sendHeartbeat(port, ext ? { ext } : {}, timeoutMs)).answer
 }
 
 /**

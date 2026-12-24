@@ -19,9 +19,10 @@
  *  - with `BIOMETRY_ANY`, someone who learns the passcode can enrol their own
  *    face or finger and then approve. `CURRENT_SET` invalidates the item when
  *    the enrolled biometrics change. The cost: after such a change the key is
- *    gone ({@link UvKeyError} `lost`), and the phone makes a new one and
- *    enrols it again (a heartbeat replaces the UV key, vta-service
- *    operations/device.rs:252-272).
+ *    gone ({@link UvKeyError} `lost`). An agent from before vta-service 0.98.0
+ *    takes a new one; from 0.98.0 only the lost key could approve that, so the
+ *    phone has to be removed from the agent and connected again
+ *    (oobSignInAgent.approveSignInWithUvKey).
  *
  * The DID is kept beside it in an item with no access control, so naming the
  * key ({@link getUvDid}) never prompts on iOS. On Android, react-native-keychain's
