@@ -1,5 +1,5 @@
-# Node 20.19 or later: the witness require()s @openvtc/vti-tsp-js, an ES module (tsp-esm-preload.cjs).
-FROM node:20
+# Node 24 (20.19 is the minimum): the witness require()s @openvtc/vti-tsp-js, an ES module (tsp-esm-preload.cjs).
+FROM node:24
 WORKDIR /usr/src/app
 
 # Enable Corepack to use the correct Yarn version
@@ -41,12 +41,14 @@ RUN yarn workspaces focus @bifold/witness-server
 # Now copy full source for all workspace packages
 COPY packages/vrc-contexts ./packages/vrc-contexts
 COPY packages/vrc-shared ./packages/vrc-shared
+COPY packages/dtg-vocab ./packages/dtg-vocab
 COPY packages/trust-tasks ./packages/trust-tasks
 COPY packages/credo-tsp-adapter ./packages/credo-tsp-adapter
 COPY packages/witness-server ./packages/witness-server
 
 # Build workspace packages in dependency order
 RUN yarn workspace @bifold/vrc-contexts build && \
+    yarn workspace @bifold/dtg-vocab build && \
     yarn workspace @bifold/vrc-shared build && \
     yarn workspace @bifold/trust-tasks build && \
     yarn workspace @bifold/credo-tsp-adapter build && \
