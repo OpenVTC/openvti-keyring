@@ -25,8 +25,8 @@ in community rooms.
 
 OpenVTI Keyring was built at the [Applied Social Media Lab](https://asml.cyber.harvard.edu/)
 of Harvard's [Berkman Klein Center for Internet & Society](https://cyber.harvard.edu/),
-and its development continues at the [Applied Technology Lab](https://www.appliedtechnologylab.org)
-at the Harvard John A. Paulson School of Engineering and Applied Sciences (SEAS).
+and is now developed in this
+repository under [OpenVTC](https://github.com/OpenVTC).
 It is built as a reference mobile app for the
 [OpenVTC](https://github.com/OpenVTC) / First Person Project ecosystem, and builds
 on the Trust over IP [Decentralized Trust Graph (DTG)](https://github.com/trustoverip/dtgwg-cred-spec)
@@ -37,12 +37,8 @@ specifications.
 > builds. See [issues](https://github.com/OpenVTC/openvti-keyring/issues).
 
 **Getting the app.** OpenVTI Keyring is available only as a test build. It has no
-public store listing.
-
-- **iPhone:** join the beta on [TestFlight](https://testflight.apple.com/join/NQYt25SQ).
-- **Android:** join [Google Play open testing](https://play.google.com/store/apps/details?id=org.openvti.keyring).
-
-Both links are also on [openvtc.net](https://openvtc.net) as QR codes, to scan from a computer screen.
+public store listing. See [openvtc.net](https://openvtc.net/#tools) for current
+test builds.
 
 ## Talk to us
 
