@@ -32,7 +32,7 @@ export const PLUGIN_REPO = 'albertoleon7794/vta-agent-memory'
  * never names, so an install that does not name the tag gets upstream's plugin or none. Bump it with each plugin release
  * this build is tested with (the demo baseline's tag names it).
  */
-export const PLUGIN_TAG = 'v0.8.4-fork.18'
+export const PLUGIN_TAG = 'v0.8.4-fork.19'
 
 /**
  * Where `install.sh` puts the plugin: `~/.cargo/bin`. A computer without Rust has no such folder on its PATH, so a bare
@@ -77,11 +77,12 @@ export function pairCommand(vtaDid: string | undefined, granterDid: string | und
 }
 
 /**
- * How the agent is started once it is paired: Claude Code with the plugin's chat channel, in the folder where the plugin
- * was added to Claude Code (the getting-started page's steps 2 and 4), never the plugin's own folder, where the agent
- * cannot start. As the plugin's README gives it (v0.8.4-fork.12); the page shows the same line.
+ * How the agent is started once it is paired: the plugin's `daemon`, run by its full path ({@link PLUGIN_BIN}), in the
+ * folder where the plugin was added (the getting-started page's steps 2 and 4). Each message from the phone is one short
+ * Claude Code run with the agent's memories and none of the person's other tools, and from v0.8.4-fork.19 it answers
+ * mentions in rooms too. As the plugin's README gives it; the page shows the same line.
  */
-export const START_COMMAND = 'claude --dangerously-load-development-channels plugin:vta-agent-memory@vta-agent-memory'
+export const START_COMMAND = `${PLUGIN_BIN} daemon --provider claude`
 
 /**
  * Rooms from v0.8.4-fork.14: the agent's own process answers room mentions in the background, with no second terminal

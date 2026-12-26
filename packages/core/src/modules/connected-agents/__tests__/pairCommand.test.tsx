@@ -39,9 +39,9 @@ const VTA = 'did:webvh:QmAbc123:vta.example.com:mine'
 const PHONE = 'did:peer:2.Vz6MkThisPhone00000001'
 const COMMAND = `~/.cargo/bin/vta-agent-memory pair --vta-did ${VTA} --granter-did ${PHONE}`
 const INSTALL =
-  'curl -fsSL https://raw.githubusercontent.com/albertoleon7794/vta-agent-memory/v0.8.4-fork.18/scripts/install.sh | VTA_AGENT_MEMORY_REPO=albertoleon7794/vta-agent-memory bash -s -- --version v0.8.4-fork.18'
+  'curl -fsSL https://raw.githubusercontent.com/albertoleon7794/vta-agent-memory/v0.8.4-fork.19/scripts/install.sh | VTA_AGENT_MEMORY_REPO=albertoleon7794/vta-agent-memory bash -s -- --version v0.8.4-fork.19'
 const MARKETPLACE =
-  "claude plugin marketplace add 'https://github.com/albertoleon7794/vta-agent-memory.git#v0.8.4-fork.18'"
+  "claude plugin marketplace add 'https://github.com/albertoleon7794/vta-agent-memory.git#v0.8.4-fork.19'"
 const PLUGIN = 'claude plugin install vta-agent-memory@vta-agent-memory --scope project'
 const REMOVE = 'claude plugin marketplace remove vta-agent-memory'
 /** What Share sends under the test i18n, which returns the key. */
@@ -57,7 +57,7 @@ const SHARED = [
   COMMAND,
   '',
   'ConnectedAgents.PairShareStep2',
-  'claude --dangerously-load-development-channels plugin:vta-agent-memory@vta-agent-memory',
+  '~/.cargo/bin/vta-agent-memory daemon --provider claude',
   '',
   'ConnectedAgents.PairShareStep3',
   '~/.cargo/bin/vta-agent-memory room-session',
@@ -110,7 +110,7 @@ describe('pairShareText: four numbered steps', () => {
         COMMAND,
         '',
         '3. When that finishes, start your agent in the same folder as step 1, then say hi:',
-        'claude --dangerously-load-development-channels plugin:vta-agent-memory@vta-agent-memory',
+        '~/.cargo/bin/vta-agent-memory daemon --provider claude',
         '',
         '4. Rooms: your agent answers mentions in the background, with no second terminal. Sign it in for rooms once: run this, sign in when it asks, then close it:',
         '~/.cargo/bin/vta-agent-memory room-session',
@@ -134,11 +134,9 @@ describe('pairShareText: four numbered steps', () => {
     expect(lines.indexOf(START_COMMAND)).toBeLessThan(lines.indexOf(ROOM_SESSION_COMMAND))
   })
 
-  it("starts the agent with the plugin's own command at v0.8.4-fork.12 (its README; the getting-started page step 4)", () => {
+  it("starts the agent with the plugin's daemon, run by its full path (its README; the getting-started page step 4)", () => {
     // Pinned here, not read from the page: a page edit is a docs-only change that runs no app test.
-    expect(START_COMMAND).toBe(
-      'claude --dangerously-load-development-channels plugin:vta-agent-memory@vta-agent-memory'
-    )
+    expect(START_COMMAND).toBe('~/.cargo/bin/vta-agent-memory daemon --provider claude')
   })
 
   it("signs the room session in once with the plugin's own command, run by its full path (its README; the getting-started page step 6)", () => {
