@@ -231,8 +231,9 @@ export class GenericRecordsIdentityStore implements VtiIdentityStore {
       ...(await this.removeWhere('persona', communityDid, (c) => !vtaDid || c.vtaDid === vtaDid)),
     ]
     // The identity is gone: its collection claim is released, once its connections close (vtiCollectionClaims,
-    // VTI-NTF-084). Not while another community's record still holds it (sharedIdentity): the phone goes on listening
-    // as it. Not waited on: the release is bounded and never fails the forgetting.
+    // VTI-NTF-084). Not while a record left still names the same identity (`sameIdentity`: the same DID, or its
+    // did:scid:vh:1 form), such as another community's record of it that sharedIdentity keeps: the phone goes on
+    // listening as it. Not waited on: the release is bounded and never fails the forgetting.
     const left = removed.length ? await this.listPersonas() : []
     for (const persona of removed as unknown as Partial<VtiPersona>[]) {
       if (
