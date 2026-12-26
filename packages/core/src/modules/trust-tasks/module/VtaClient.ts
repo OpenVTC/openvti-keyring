@@ -102,7 +102,7 @@ import { GenericRecordsTspProbeStore, runTspProbe, type TspProbeOutcome, type Ts
 import { purposeForDocumentType } from './proofPurpose'
 import { checkVtaReply } from './vtaReplyProof'
 import { releaseWarn } from './releaseLog'
-import { CLAIM_DURATION_SECS, collectionClaims } from './vtiCollectionClaims'
+import { CLAIM_DURATION_SECS, collectionClaims, NOT_CLAIMABLE_RECHECK_MS } from './vtiCollectionClaims'
 import { isConnectDrainEarlyOn } from './connectDrainSwitch'
 import { isKeyCopiesTogetherOn } from './keyCopySweep'
 import { isReplacedSessionStopsOn } from './replacedSessionSwitch'
@@ -3446,20 +3446,33 @@ export class VtaClient {
    * vtiCollectionClaims). Both tasks are optional: an agent older than vta-service 0.78.0 serves neither, and there a
    * claim is a quiet no-op (`notServed`), since such an agent never collects for an identity and there is nothing to
    * agree with it. Whether it serves them is read from its own discovery answer (`supportedTypes`), as `servesPcs`
-   * reads it; an agent that lists nothing is asked anyway, and its `unsupportedType` refusal is the same no-op. The
-   * verdict is kept for the life of this client, so discovery is asked once, not before every claim.
+   * reads it; an agent that lists nothing is asked anyway, and its `unsupportedType` refusal is the same no-op. A yes
+   * is kept for the life of this client, so discovery is asked once, not before every claim. A no is kept for
+   * {@link NOT_CLAIMABLE_RECHECK_MS}, as vtiCollectionClaims keeps it, and asked again after that: the agent may be
+   * upgraded while the app stays open, and a no kept for the client's life left such a phone never claiming.
    *
    * Both are the phone's own housekeeping, so one held for consent is refused at once, as `memoryDelete` is, rather
    * than waited on.
    */
 
-  /** Whether this agent serves collection claims: undefined until known. */
-  private collectionServed?: boolean
+  /** This agent serves collection claims, known for the life of this client. */
+  private collectionServed = false
+  /** It does not, as last asked: kept until this time, by this phone's clock. */
+  private collectionNotServedUntil = 0
 
+  private collectionNotServed(): void {
+    this.collectionServed = false
+    this.collectionNotServedUntil = Date.now() + NOT_CLAIMABLE_RECHECK_MS
+  }
+
+  /** Whether this agent serves collection claims: undefined when it cannot be told. */
   private async servesCollection(): Promise<boolean | undefined> {
-    if (this.collectionServed !== undefined) return this.collectionServed
+    if (this.collectionServed) return true
+    if (Date.now() < this.collectionNotServedUntil) return false
     const uris = await this.supportedTypes()
-    if (uris) this.collectionServed = uris.includes(VTA_TASK.collectionClaim01)
+    if (!uris) return undefined
+    if (uris.includes(VTA_TASK.collectionClaim01)) this.collectionServed = true
+    else this.collectionNotServed()
     return this.collectionServed
   }
 
@@ -3475,7 +3488,7 @@ export class VtaClient {
       return answer
     } catch (error) {
       if (isUnsupportedVersionRefusal(error)) {
-        this.collectionServed = false
+        this.collectionNotServed()
         return undefined
       }
       throw error
