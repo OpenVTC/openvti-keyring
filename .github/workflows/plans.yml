@@ -38,10 +38,10 @@ jobs:
       # of this repository since the one-codebase fold: no submodule step.
       - uses: actions/checkout@v4
 
-      # Node 22 runs the TypeScript checker with --experimental-strip-types; no install needed.
+      # Node 24 runs the TypeScript checker with --experimental-strip-types; no install needed.
       - uses: actions/setup-node@v4
         with:
-          node-version: "22.16.0"
+          node-version: "24.20.0"
 
       - name: Checker, mockup-kit and plan-graph tests
         run: node --experimental-strip-types --no-warnings --test scripts/plans/check-plans.test.ts scripts/plans/mockup-kit/tokens.test.ts scripts/plans/mockup-kit/kit.test.ts scripts/plans/graph/plan-graph.test.ts
