@@ -22,7 +22,9 @@
 import type { Agent } from '@credo-ts/core'
 import { isAgentsOwnPersona } from './agentOwnIdentity'
 import { currentAgentDid } from './currentAgent'
+import { sameIdentity } from './didScid'
 import { getKeyed, listKeyed, putKeyed, withKeyLock } from './keyedRecords'
+import { collectionClaims } from './vtiCollectionClaims'
 
 export interface VtiManagerIdentity {
   /** The VTA this identity manages. */
@@ -177,12 +179,21 @@ export class GenericRecordsIdentityStore implements VtiIdentityStore {
    * Records whose content passes `which`, kept under (kind, key): removed under
    * the key's lock, so a write in progress is not undone.
    */
-  private removeWhere(kind: string, key: string, which: (content: Record<string, unknown>) => boolean) {
+  private removeWhere(
+    kind: string,
+    key: string,
+    which: (content: Record<string, unknown>) => boolean
+  ): Promise<Record<string, unknown>[]> {
     return withKeyLock(`${RECORD_TYPE}|${kind}|${key}`, async () => {
       const records = await this.agent.genericRecords.findAllByQuery({ recordType: RECORD_TYPE, kind, key })
+      const removed: Record<string, unknown>[] = []
       for (const record of records) {
-        if (which((record.content ?? {}) as Record<string, unknown>)) await this.agent.genericRecords.delete(record)
+        const content = (record.content ?? {}) as Record<string, unknown>
+        if (!which(content)) continue
+        await this.agent.genericRecords.delete(record)
+        removed.push(content)
       }
+      return removed
     })
   }
 
@@ -215,8 +226,25 @@ export class GenericRecordsIdentityStore implements VtiIdentityStore {
   }
 
   async forgetPersona(communityDid: string, vtaDid: string | undefined = currentAgentDid()) {
-    if (vtaDid) await this.removeWhere('persona', agentScoped(vtaDid, communityDid), () => true)
-    await this.removeWhere('persona', communityDid, (c) => !vtaDid || c.vtaDid === vtaDid)
+    const removed = [
+      ...(vtaDid ? await this.removeWhere('persona', agentScoped(vtaDid, communityDid), () => true) : []),
+      ...(await this.removeWhere('persona', communityDid, (c) => !vtaDid || c.vtaDid === vtaDid)),
+    ]
+    // The identity is gone: its collection claim is released, once its connections close (vtiCollectionClaims,
+    // VTI-NTF-084). Not while another community's record still holds it (sharedIdentity): the phone goes on listening
+    // as it. Not waited on: the release is bounded and never fails the forgetting.
+    const left = removed.length ? await this.listPersonas() : []
+    for (const persona of removed as unknown as Partial<VtiPersona>[]) {
+      if (
+        typeof persona.did === 'string' &&
+        !left.some((p) => sameIdentity(p.did, persona.did as string)) &&
+        typeof persona.vtaDid === 'string' &&
+        typeof persona.contextId === 'string'
+      )
+        void collectionClaims
+          .forgotten({ did: persona.did, vtaDid: persona.vtaDid, contextId: persona.contextId })
+          .catch(() => undefined)
+    }
   }
 
   /** A mint is asked of the agent this phone acts with now, so its key is kept under that agent. */

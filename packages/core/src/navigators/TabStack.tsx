@@ -115,13 +115,18 @@ const TabStack: React.FC = () => {
   // read "(no name published yet)" until My Agent had been opened in that run (IN-814).
   useSavedCommunityNames(agent)
   // The community a link chose (else the build's suggestion) gets the inbox.
+  // ORDER: this effect is declared before useVtiIdentityListeners', which adds the shared session's claim guard
+  // (vtiAgent.beforeSignIn). It is safe only because React runs every effect of one commit before the inbox's connect
+  // reaches the guards (it awaits several steps first). A refactor that lets a sign-in reach them sooner, or moves the
+  // guard into a later commit, must install the guard first, or that first sign-in goes unclaimed.
   const inboxCommunityDid = useChosenCommunityDid(vti?.communityDid)
   useVtiPersonaInbox(agent, { mediatorDid: vti?.mediatorDid, communityDid: inboxCommunityDid, onError: onInboxError })
-  // A join request at a did:webs community is asked about while the person is elsewhere (vtiJoinWatch); no other
-  // community's is.
+  // A join request at a did:webs or did:webvh community is asked about while the person is elsewhere (vtiJoinWatch);
+  // no other community's is.
   useVtiJoinWatch(agent)
   // …and every other identity this phone holds listens on its own, so what a
-  // community sends any of them arrives, whichever is chosen (IN-102).
+  // community sends any of them arrives, whichever is chosen. Each is claimed
+  // from the agent before it connects (vtiCollectionClaims).
   useVtiIdentityListeners(agent, vti?.mediatorDid)
   useLookAtOtherAgents(agent)
   // Each persona's cards are kept by its agent too, so a new phone can get them back (226).

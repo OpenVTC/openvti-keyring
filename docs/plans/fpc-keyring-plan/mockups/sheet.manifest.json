@@ -1,0 +1,37 @@
+{
+  "regenerate": "node --experimental-strip-types scripts/plans/mockup-kit/kit.ts sheet docs/plans/fpc-keyring-plan/mockups",
+  "layout": 1,
+  "tokens": "d74c55633a62",
+  "columns": 3,
+  "width": 1968,
+  "height": 6936,
+  "sheet": {
+    "file": "sheet.png",
+    "sha256": "2bc4a7530231c82b918c913159a57c651d6c24ab3d0ea9e6496829d1f5449925"
+  },
+  "svgs": {
+    "01-search-contacts.svg": "139b9fb56a764b617cd2849852a3126596d3b00a46b73bcbc1b19bf1e42323e2",
+    "02-search-no-match.svg": "2e0f8f20f263b60fc35fab58a21ade8bc6b4f7d33f5d6d373d6e163191091dde",
+    "03-contact-notes.svg": "d2496aec446dfc90be1bd7acdfbfe1332ce928c9a7785d97bffb8e697b615856",
+    "04-note-editor.svg": "e3c8efca954940c86f9cdaa742a77d82cfbf9f8db906cc9d67fc5b9bdd77be1e",
+    "05-web-space-files.svg": "e564087bee655c2183eab3fc6bf1ace3cf1457883d3d393d122e85952c9e1f0b",
+    "06-delete-file.svg": "dec2749e60f9d668207149340b18451e9daf0a70a9cc6859dd8f5b3560f49566",
+    "07-delete-web-space.svg": "cb5ae57dbc4835891011b0781b362479d1bdd86b927c87933f69ff4a040a7863",
+    "08-search-filtered.svg": "40439793ddd1782bb1fd00dfd8671da75e03de089cbb4d992f7ea203bf97847b",
+    "09-contacts-empty.svg": "4eabf515f4dd9346045db12f01baf0c67f7f7ee951513719583f58c379edb818",
+    "10-notes-empty.svg": "635ed605eb808eff315e46c706e0254069d1883112a3941bf9885c6d0e6a8232",
+    "11-note-not-saved.svg": "55676fd6de97fa6f0758c3a88a4f5d3643a9f7f479c1e7cc7485ed410cbb1368",
+    "12-web-space-empty.svg": "da8c5a44e35ecb058cca31c6dbaac47a1471a2d1a4d79fa747b7855e3ef2d839",
+    "13-adding-a-file.svg": "75156a17cef5c25d4d6ebd0d379ed6f467a8a67773ceb0615ecb738453fc5d74",
+    "14-host-did-not-accept.svg": "f9c0fea5b80837e0a771a9b879bc1952dbe82226551477156917266d7f9b1816",
+    "15-searching-files.svg": "3fa8a38bc3fab61d0df04fc7c8637bd32488504355dc535d059b38d2658fc751",
+    "16-no-files-match.svg": "cefd03a8285ce3cbd504fb927599f0be7c9b1f4f2060dd12439ad21b27e992d1",
+    "17-host-not-answering.svg": "ced5e1dc10bbc9de56551692637b2c62d6fad26ac69d291868cc8879d8d6bb74",
+    "18-replace-confirm.svg": "d736e2bbd3fece712296e30a86e354309de88cbff16e74b7751e343b6c579860",
+    "19-replacing.svg": "a023207c74fbc09f3b3e4b9bb2f1cce592fc3065c7aa0b814a0d952efdb1c31d",
+    "20-name-already-there.svg": "796dc5af0a627ff6077fbe15b0ab6d37e5491afc1c10627eb4696bd0867a9b18",
+    "21-web-space-deleted.svg": "8df97077e076e96fc0f3d965c53bf0ff821a2aa4b54345d745dc4d44a1949fbd",
+    "22-note-length.svg": "48456da25648021642e788e3c23fd72fac3932388e4bbd8e64c347e0300f9768",
+    "23-delete-a-note.svg": "18fa9d74c0f429dbeb7363d690542a9ecee69ce95b7b790565886bf1771500e0"
+  }
+}

@@ -43,11 +43,16 @@ jobs:
         with:
           node-version: "22.16.0"
 
-      - name: Checker and mockup-kit tests
-        run: node --experimental-strip-types --no-warnings --test scripts/plans/check-plans.test.ts scripts/plans/mockup-kit/tokens.test.ts scripts/plans/mockup-kit/kit.test.ts
+      - name: Checker, mockup-kit and plan-graph tests
+        run: node --experimental-strip-types --no-warnings --test scripts/plans/check-plans.test.ts scripts/plans/mockup-kit/tokens.test.ts scripts/plans/mockup-kit/kit.test.ts scripts/plans/graph/plan-graph.test.ts
 
       # Also fails a mockups/sheet.png whose sheet.manifest.json no longer matches its SVGs or the token
       # fingerprint. A hash compare, so no browser here; the author regenerates the sheet locally with
       # `kit.ts sheet docs/plans/<plan>/mockups` and commits it.
       - name: Check plans
         run: node --experimental-strip-types --no-warnings scripts/plans/check-plans.ts
+
+      # Each plan's graph agrees with its text, and the diagram generated from it is up to date. The author
+      # regenerates a stale one with `plan-graph.ts write` and commits it.
+      - name: Check plan graphs
+        run: node --experimental-strip-types --no-warnings scripts/plans/graph/plan-graph.ts check

@@ -106,7 +106,7 @@ Between wallets, protected documents, chat and contact cards travel inside the c
 | Level-2 documents | Reads signing keys by verification relationship, speaks the operational sign-in exchange, checks key roles, is tested against fresh level-2 VTCs |
 | Wallet to wallet | Verifies and signs ML-DSA sibling proofs under relationship DIDs; hybrid TSP between those DIDs, inside the existing DIDComm connection, carrying documents, chat and the R-Card; no silent downgrade |
 | VTA | Verifies its replies and proof sets at level 2; hybrid TSP and ML-DSA proof sets for the DID the wallet manages its agent with; approval versions for a level-2 persona |
-| VTC | Verifies ML-DSA on credentials, invitations and status lists; key-role checks; classical transport until a VTC can open hybrid TSP (VTI-Q59) |
+| VTC | Verifies ML-DSA on credentials, invitations and status lists; key-role checks; classical transport until a VTC can open hybrid TSP (VTI-Q108) |
 | Transports | TSP hybrid suite in our codec; mediator floor; TLS inventory; DIDComm stays classical |
 | Crypto agility | One registry of key types, KEMs and suites; a crypto inventory |
 
@@ -198,13 +198,13 @@ Nothing in Keyring reads `keyRoles` or `keyAssurance`. An agent on default setti
 - **VTC transport:** `vtc-service` loads one Ed25519 and one X25519 key for messaging and nothing that opens hybrid TSP (`setup/bundle.rs`, `server.rs`; read, not measured).
 - **TLS:** VTI prefers X25519MLKEM768 (VTI #3057, #3061).
 - `vta-browser-plugin` `packages/tsp-js` is classical only; its `packages/core/src/did/key-assurance.ts` reads `keyRoles` and is the oracle for our port.
-- **Lab observation** (VTI `62fbf618`, mediator 0.71.1, stand-in client, not the app): a level-2 VTC accepts a classical member's Ed25519 signatures and X25519 encryption. After raising the VTA's own DID, a TSP exchange with a did:peer site timed out; not root-caused (VTI-Q58). A client choosing the VTA's attestation key, as this plan's §2.1 describes for Keyring, would show the same symptom. DIDComm kept working. With mediator 0.57.0 a raise gives HTTP 403 for about 5.5 minutes.
+- **Lab observation** (VTI `62fbf618`, mediator 0.71.1, stand-in client, not the app): a level-2 VTC accepts a classical member's Ed25519 signatures and X25519 encryption. After raising the VTA's own DID, a TSP exchange with a did:peer site timed out; not root-caused (VTI-Q107). A client choosing the VTA's attestation key, as this plan's §2.1 describes for Keyring, would show the same symptom. DIDComm kept working. With mediator 0.57.0 a raise gives HTTP 403 for about 5.5 minutes.
 - **Lab measurement, four-key client DID** (2026-12-23; VTI `62fbf618`, vta-service 0.111.0, mediator v0.71.1; images rebuilt from those refs; client upstream's `pnm` 0.90.0, patched, not Keyring):
   - A did:peer:2 with Ed25519, X25519, ML-DSA-65 and MLKEM768-X25519, DIDComm `accept` `didcomm/v2` only, 4,621 characters, was admitted by the mediator and took over the access entry with `acl/swap-key/0.1`, run over TSP and, separately, over DIDComm.
   - The VTA accepted its Ed25519 + ML-DSA-65 proof sets over TSP and DIDComm and refused a wrong ML-DSA key beside a valid Ed25519 one (`proofInvalid`).
   - TSP frames from the VTA to it were sealed with MLKEM768-X25519 and signed Ed25519; DIDComm from the VTA was classical.
   - The same held with the VTA at level 1 and after it was raised to level 2 with posture `hybrid`. A five-key control (6,804 characters) behaved the same except that it also got hybrid DIDComm envelopes.
-  - After the raise, TSP replies to the did:peer client kept working (`pnm` verifies them with the operational key). The case of VTI-Q58, the VTA sending first to a did:peer site after a relationship invite, was not re-run.
+  - After the raise, TSP replies to the did:peer client kept working (`pnm` verifies them with the operational key). The case of VTI-Q107, the VTA sending first to a did:peer site after a relationship invite, was not re-run.
   - **Not measured:** TSP frames from the client signed ML-DSA-65 (`pnm` signs frames Ed25519 only); a mediator that admits only registered DIDs; the proofs on the VTA's replies; postures `pq` and level 3.
   - Unpatched `vta-sdk` expects ML-KEM-1024 at `#key-4` and the TSP KEM key at `#key-5` (`session.rs`), so upstream's client cannot hold the four-key form. The VTA and mediator accepted it.
 
@@ -265,7 +265,7 @@ A did:peer:4, built by Keyring and created with `agent.dids.create` (numalgo 4, 
 - One ML-DSA-65 key serves documents and TSP (Brendan, 2026-12-23): `mldsa65-jcs-2024` exists and affinidi TSP takes no other ML-DSA size.
 - `#key-1` is first in `verificationMethod`: the continuity check, the ceremony VRC (`ceremony.ts:1455`) and `vrc-manager.ts:1255` read entry 0 and need Ed25519.
 - It has no service, `keyRoles` or `cryptoPosture`: a document may declare `hybrid` only at level 2 or 3, which a did:peer cannot be.
-- **Assumption:** the KEM key is written with `0x300000`, the codec affinidi reads. Reason: only wallets open these frames, and they read both. Fallback: `0x120e` for new DIDs if §7.10 lands after upstream moves (VTI-Q55).
+- **Assumption:** the KEM key is written with `0x300000`, the codec affinidi reads. Reason: only wallets open these frames, and they read both. Fallback: `0x120e` for new DIDs if §7.10 lands after upstream moves (VTI-Q104).
 - The **long form** is the identifier in documents, credentials and proofs, because the witness and later verifiers have no stored record. TSP frames name the short form (§3.6). Computed length about 6,750 characters, under the 8,192 bound; §7.10 measures it and must fail creation above 8,192. **It must never be a mediator session or a TSP address a mediator resolves**, because the mediator refuses it (§2.3).
 - did:peer:2 is not used here: any party holding stock Credo fails to resolve one with an ML-DSA key. It is used for the manager DID (§3.6), which only our own code and upstream resolve.
 - **Seeds:** one random 32-byte seed per PQ key per relationship, in a `PqSeedRepository` in the wallet's Askar store, so export and restore carry it. Never derived from another secret. Read per operation, zero-filled after use, never cached or logged; deleted with its relationship. It passes through the JS heap as a string that cannot be zeroed, unlike Ed25519 keys, which sign inside Askar.
@@ -308,7 +308,7 @@ The identities, and what each leg gets:
 | Wallet to wallet | the §3.3 relationship DID | hybrid, both ways | ML-DSA-65, both ways |
 | Wallet to VTA | the manager DID below | hybrid, when the VTA is `hybrid` or `pq` | ML-DSA-65 (**Assumption:** below, not measured) |
 | VTA to wallet | the manager DID below | hybrid, once we publish the key | Ed25519, so no post-quantum authentication is claimed for replies |
-| Wallet or persona to and from a VTC | persona DID (borrowed keys) | X25519 (VTI-Q59) | Ed25519 |
+| Wallet or persona to and from a VTC | persona DID (borrowed keys) | X25519 (VTI-Q108) | Ed25519 |
 | Wallet to and from a witness | connection DIDs | X25519 | Ed25519 |
 
 - **Wallet to wallet** needs no new route. `TspCarriage` keeps sending inside the existing DIDComm connection. When the connection's relationship record holds two PQ DIDs, it packs under them instead of the connection DIDs, and `unpackForConnection` also accepts that pair as sender and receiver. A frame under the connection DIDs is still opened, and is classical (§3.10, inbound). The propose and its response stay classical, because the DIDs are not both known yet; every Trust Task document after them, including the relationship credential (VRC) inside `issue`, is hybrid. Chat and the R-Card move inside in the last step (§3.11). A hybrid frame can overtake the response that names its sender; it is held until the response is handled, not dropped. **Assumption:** the frame's sender and receiver are the did:peer:4 **short forms**, which hash the whole document; our resolver finds the long form in the relationship record. Reason: a frame names the sender twice and the receiver once, so long forms add about 20 KB, computed at about 60 KB on the forward leg for a one-word message. Fallback: long forms, with the sizes of §7.13 recorded. The outer DIDComm layer still shows a relay the connection, size and timing. What happens when a hybrid frame cannot be sent is §3.10.
@@ -317,9 +317,9 @@ The identities, and what each leg gets:
   - *Resolving it:* `PqPeerDidResolver` extends Credo's `PeerDidResolver` and builds did:peer:2 documents through the registry; it replaces the stock one in `app/src/utils/bc-agent-modules.ts` and `packages/core/src/utils/agent.ts`, as `RetryingWebVhDidResolver` does for did:webvh. The string is built by Keyring and stored with `agent.dids.import`. **Assumption:** import keeps the document and key mapping. Fallback: keep both in `VtiIdentityStore`.
   - *When:* the VTA's document lists a hybrid TSP key, and either the flag is on or the VTA requires post-quantum (§3.9). Linking a new agent uses today's DID first, then moves, so an older agent never sees a long DID; a VTA that declares `pq` refuses today's DID, so linking to it uses this DID from the start.
   - **Assumption:** the linking flow of a `pq` VTA accepts a DID of this length. Reason: the access list is keyed by DID and the Trust Tasks bound is 8,192; how the DID reaches the list was not traced. Fallback: the app reports that it cannot link to this agent, and never links classically.
-  - *Moving:* the existing `acl/swap-key/0.1` path, with the successor recorded in `pendingNext` before the request leaves, so a lost answer is settled by asking which DID the VTA serves. The mediator must admit the new DID first; if it does not, nothing is swapped and the old DID stays. The agent counts as protected (§3.10) once a hybrid TSP ask under the new DID has been answered; until then a `hybrid` agent keeps today's DIDComm fallback, so an unexplained TSP silence (VTI-Q58) cannot lock the person out of their agent. A `pq` agent never gets it.
+  - *Moving:* the existing `acl/swap-key/0.1` path, with the successor recorded in `pendingNext` before the request leaves, so a lost answer is settled by asking which DID the VTA serves. The mediator must admit the new DID first; if it does not, nothing is swapped and the old DID stays. The agent counts as protected (§3.10) once a hybrid TSP ask under the new DID has been answered; until then a `hybrid` agent keeps today's DIDComm fallback, so an unexplained TSP silence (VTI-Q107) cannot lock the person out of their agent. A `pq` agent never gets it.
   - *Signing:* every document signed under it carries an Ed25519 and an ML-DSA-65 proof: `VtaClient.ts:2018,2383`, `connected-agents/services.ts:195`, `module/foreignApproval.ts:166`. The swap's `linkProof` stays an Ed25519 JWS.
-  - **Four-key form:** a VTA and mediator accept it, its proof sets and the swap (§2.3, lab measurement; VTI-Q56). The measurement used upstream's client, patched, and a mediator with an open access policy. A mediator that admits only registered DIDs needs the new DID admitted first. **Assumption:** that admission takes this DID like any other; untested. Fallback: the move does not happen and the old DID stays; for an agent that requires post-quantum, report that it cannot be used.
+  - **Four-key form:** a VTA and mediator accept it, its proof sets and the swap (§2.3, lab measurement; VTI-Q105). The measurement used upstream's client, patched, and a mediator with an open access policy. A mediator that admits only registered DIDs needs the new DID admitted first. **Assumption:** that admission takes this DID like any other; untested. Fallback: the move does not happen and the old DID stays; for an agent that requires post-quantum, report that it cannot be used.
   - **Our own keys and ids:** in this DID the TSP KEM key is `#key-4`. Unpatched `vta-sdk` cannot load such a bundle (§2.3), so Keyring mints and stores the manager DID and its keys with its own code, finds each key by type (§3.1), and does not share this session with `pnm` or another `vta-sdk` client.
   - **Assumption:** a VTA accepts a TSP frame signed ML-DSA-65 by this DID. Not measured: `pnm` signs frames Ed25519 only. Fallback: toward a `hybrid` VTA sign frames Ed25519, keeping hybrid encryption and the proof set on each request, and claim no post-quantum frame signature; toward a `pq` VTA, report that it cannot be used. §7.13 checks this first.
 - **Mediator floor:** v0.71.1. An older one refuses the manager DID's length, keeps a stale copy of a raised VTA's keys, or cannot relay hybrid frames. Classical traffic with level-1 peers keeps working through it. Wallet-to-wallet hybrid needs no particular mediator.
@@ -335,7 +335,7 @@ The identities, and what each leg gets:
 | QR sign-in | operational exchange, falling back to the attested one only on `unsupportedVersion` | none |
 | Manager requests to a VTA | signs as today | proof set from the manager DID of §3.6 |
 | Persona proofs to a VTC (join, statements, votes, notices) | level-1 persona signs as today, with the borrowed Ed25519 key | none from the wallet; accepted classically |
-| Transport to a VTC | operational key verifies its frames | none (VTI-Q59) |
+| Transport to a VTC | operational key verifies its frames | none (VTI-Q108) |
 | A `pq` VTA, VTC or mediator | | refuses classical peers. Keyring reads the declared posture first and provides what is required (§3.9); where it cannot, it says why rather than timing out, and never falls back |
 | A persona raised to level 2 | approval versions of §2.3; the wallet adopts the operational and X25519 keys, by role | the VTA signs its own proof set |
 | A persona raised to `hybrid` | as above | not supported: peers seal to a hybrid key the wallet has no copy of. Keyring detects the listed key, keeps DIDComm for that persona, and logs why |
@@ -385,7 +385,7 @@ A wallet downgraded to a build without this feature cannot sign for its PQ relat
 
 - **A party requires post-quantum** when its document declares `cryptoPosture: pq` (VTI-KEY-225: VTA, VTC, mediator), its mediator account sets `requirePq` (the mediator then answers a classical message to it with `trust.crypto.pq-required`), or a Trust Task specification it serves requires a quantum-resistant suite. `hybrid` is not a requirement. A wallet peer has no way to require it.
 - The code a requirement reaches (registry, seeds, signer, hybrid codec, manager DID) is release-ready and tested with the flag off (§7.13).
-- **What cannot be provided today** is refused with a reason, and no flag overrides it: hybrid TSP to a VTC (VTI-Q59), PQ keys for a VTA-held persona (§3.7), and, to an account with `requirePq`, any DIDComm message, since ours is classical. The setting belongs to the receiving account, not the mediator: it refuses messages classed classical or unencrypted, admits hybrid TSP, and does not touch the wallet's own mediator session (mediator `src/messages/delivery_gate.rs`, `src/messages/inbound/tsp.rs`).
+- **What cannot be provided today** is refused with a reason, and no flag overrides it: hybrid TSP to a VTC (VTI-Q108), PQ keys for a VTA-held persona (§3.7), and, to an account with `requirePq`, any DIDComm message, since ours is classical. The setting belongs to the receiving account, not the mediator: it refuses messages classed classical or unencrypted, admits hybrid TSP, and does not touch the wallet's own mediator session (mediator `src/messages/delivery_gate.rs`, `src/messages/inbound/tsp.rs`).
 - **A requirement is remembered** with the agent or community. A later document without it does not lift it by itself, because a did:webvh log is signed classically; the person links again to accept that.
 
 ### 3.10 No silent downgrade
@@ -434,7 +434,7 @@ Key-role rules are from `trustoverip/dtgwg-vti-spec` `spec/04a-key-roles.md` at 
 - VTI-KEY-089 and VTI-KEY-234: level-2 approvals are verified under `authentication`, only by an `operational` key (VTI #3464). VTI-KEY-235: a decision signed by a key acting for the approver **MUST** be refused.
 - VTI-KEY-223: a node "**MUST NOT** bind a key of an algorithm whose cryptosuite or transport binding it cannot itself use".
 - VTI-KEY-225: an identity declaring `hybrid` or `pq` **MUST** be at level 2 or 3; under `pq` a node **MUST** refuse classical traffic and **MUST NOT** fall back.
-- Trust Tasks framework 1.0: a consumer that does not implement a proof's `cryptosuite` **MUST** reject with `proofInvalid`; a recipient publishing an ML-DSA key is taken to verify ML-DSA; a task specification may require a quantum-resistant suite. It describes `proof` as one object and is silent on sets (VTI-Q57).
+- Trust Tasks framework 1.0: a consumer that does not implement a proof's `cryptosuite` **MUST** reject with `proofInvalid`; a recipient publishing an ML-DSA key is taken to verify ML-DSA; a task specification may require a quantum-resistant suite. It describes `proof` as one object and is silent on sets (VTI-Q106).
 - FIPS 203 and 204. ML-DSA cryptosuites, HPKE PQ KEMs and the multicodec codes are drafts.
 - `packages/trust-tasks` takes no Node-only or RN-only imports.
 
@@ -564,7 +564,7 @@ Acceptance, recorded in the PR: the VTC document shows level 2, `keyRoles`, one 
 **Owner:** Keyring maintainers
 
 Implement the rest of §3.1 at every site this plan's §2.1 lists: roles, `expectedReplyPurpose`, `keyAgreement` and own keys by type, no `#key-0` literals, persona keys adopted by role, unknown key types skipped.
-Acceptance: on the 7.3 fixtures a reply signed by an attestation key and a credential signed by the operational key are refused; a reply for another recipient, outside its window or repeated is refused; a level-2 VTA's answer passes each listed site, as one proof and as a set; a document listing an ML-KEM key first still yields X25519; a persona whose signing key is not `#key-0` can sign in; a manager DID with a separate X25519 key opens and signs. **Lab:** the 7.3 pass repeated with the VTA's own DID raised to level 2, TSP included, which also tests VTI-Q58's likely cause.
+Acceptance: on the 7.3 fixtures a reply signed by an attestation key and a credential signed by the operational key are refused; a reply for another recipient, outside its window or repeated is refused; a level-2 VTA's answer passes each listed site, as one proof and as a set; a document listing an ML-KEM key first still yields X25519; a persona whose signing key is not `#key-0` can sign in; a manager DID with a separate X25519 key opens and signs. **Lab:** the 7.3 pass repeated with the VTA's own DID raised to level 2, TSP included, which also tests VTI-Q107's likely cause.
 
 ### 7.5 Registry and crypto inventory
 
@@ -697,11 +697,11 @@ Simulators cannot show attestation or real signing speed. The lab says nothing a
 
 | Ask | Id | Blocks (step) | Fallback meanwhile |
 |---|---|---|---|
-| Settle the TSP ML-DSA CESR code and the KEM key codec, and publish PQ TSP vectors | VTI-Q55 | 7.9, 7.10 (stability, not start) | Read both codecs, write `0x300000`; follow affinidi; flag off by default |
-| Keep accepting a post-quantum did:peer:2 client DID without an ML-KEM-1024 key (accepted in the lab, §2.3; not stated upstream as supported) | VTI-Q56 | none | If a later release refuses it, stay classical to an agent that does not require PQ |
-| State proof-set and `z`/`u` rules in the framework | VTI-Q57 | 7.7 (none) | VTI's behaviour |
-| Explain TSP to a did:peer timing out after the VTA's DID is raised | VTI-Q58 | 7.4 lab, 7.13 (agent part) | DIDComm to a raised VTA until a hybrid ask to it has been answered |
-| Let a VTC open and send hybrid TSP | VTI-Q59 | none | Classical TSP or DIDComm to communities |
+| Settle the TSP ML-DSA CESR code and the KEM key codec, and publish PQ TSP vectors | VTI-Q104 | 7.9, 7.10 (stability, not start) | Read both codecs, write `0x300000`; follow affinidi; flag off by default |
+| Keep accepting a post-quantum did:peer:2 client DID without an ML-KEM-1024 key (accepted in the lab, §2.3; not stated upstream as supported) | VTI-Q105 | none | If a later release refuses it, stay classical to an agent that does not require PQ |
+| State proof-set and `z`/`u` rules in the framework | VTI-Q106 | 7.7 (none) | VTI's behaviour |
+| Explain TSP to a did:peer timing out after the VTA's DID is raised | VTI-Q107 | 7.4 lab, 7.13 (agent part) | DIDComm to a raised VTA until a hybrid ask to it has been answered |
+| Let a VTC open and send hybrid TSP | VTI-Q108 | none | Classical TSP or DIDComm to communities |
 
 Wallet-to-wallet work waits on nobody. Upstream delivers its own parts. Also needed: a mediator at 0.71.1 or later wherever testers connect (whoever runs each mediator), physical phones for 7.8, 7.15 and 7.16.
 
@@ -725,4 +725,4 @@ Wallet-to-wallet work waits on nobody. Upstream delivers its own parts. Also nee
 | 2 | [`2026-12-23-bam-2.md`](./post-quantum-plan/2026-12-23-bam-2.md) — independent review: interaction matrix, ML-DSA-65 hash, who signs hybrid frames, wallet-to-wallet route, manager DID form |
 | 3 | [`2026-12-23-bam-3.md`](./post-quantum-plan/2026-12-23-bam-3.md) — Brendan's decisions: developer flag and required use, no silent downgrade, chat and R-Card inside hybrid TSP |
 | 4 | [`2026-12-23-bam-4.md`](./post-quantum-plan/2026-12-23-bam-4.md) — independent review of revision 3: pinned counterparty DID, lost records and reconnecting, the agent's DIDComm fallback, frame size, `requirePq` |
-| 5 | [`2026-12-23-bam-5.md`](./post-quantum-plan/2026-12-23-bam-5.md) — lab measurement of the four-key manager DID against a VTA and mediator (VTI-Q56) |
+| 5 | [`2026-12-23-bam-5.md`](./post-quantum-plan/2026-12-23-bam-5.md) — lab measurement of the four-key manager DID against a VTA and mediator (VTI-Q105) |
