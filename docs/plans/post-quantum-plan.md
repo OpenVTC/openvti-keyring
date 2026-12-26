@@ -128,7 +128,7 @@ The plan has no tiers. Every step is in scope; §7.0 gives the order and what ru
 
 ### 1.3 Baseline
 
-- Keyring: `OpenVTC/openvti-keyring` `main` `0aa75d30` (2026-12-23).
+- Keyring: `OpenVTC/openvti-keyring` `main` `0aa75d30` (2026-12-23). The `VtaClient.ts` line numbers are as of `803c082c` (2026-12-26).
 - Upstream, read through GitHub at these heads (newer than `scripts/openvtc/PINS.json`): `OpenVTC/verifiable-trust-infrastructure` `b68ff511e` (2026-12-23; releases `vta-service-v0.111.0`, `vtc-service-v0.58.0`); `affinidi/affinidi-tdk-rs` `237611e95` (2026-12-23); `affinidi/affinidi-messaging-mediator` `2bc21cda9` (2026-12-22; release v0.71.1); `OpenVTC/vta-browser-plugin` `050365b0c` (2026-12-23); `trustoverip/dtgwg-trust-tasks-tf` `1f9715b11` (2026-12-23).
 - `@noble/post-quantum` is not installed. `@credo-ts/*` is the patched `0.7.1-pr-2704-20260909134930`; Askar is `0.6.0`. Neither has a post-quantum key type.
 
@@ -149,6 +149,30 @@ The plan has no tiers. Every step is in scope; §7.0 gives the order and what ru
 - **Posture:** `classical`, `hybrid` or `pq`, declared in a DID document as `cryptoPosture`. Upstream computes an **effective posture**: the declared one, capped at what the listed keys and services support.
 - **Manager DID:** the DID whose keys this phone holds and uses to manage its agent (`createVtiClientDid`), a did:peer:2.
 - **PQ relationship DID:** the did:peer:4 of §3.3. **Bootstrap DID:** the did:peer:0 announced when a connection completes.
+
+### 1.5 User stories
+
+**Personas:**
+- Member: joins communities and signs in to them by QR code.
+- Tester: turns the developer switch on to try the protection with a contact.
+- Protected contact holder: a person with a contact that has had the protection, who expects it to stay.
+
+| Story id | Persona | Story | Acceptance | Flow | Step / test |
+|---|---|---|---|---|---|
+| US-1 | Member | As a Member, I want to sign in to a level-2 community by QR code, so that newer communities work like older ones | The sign-in completes on today's screens | A | 7.2, sign-in unit tests (§8), then the 7.3 lab |
+| US-2 | Member | As a Member, I want to be told when my agent is too old for a community, so that I know why sign-in failed | A level-2 community reports that the agent needs an update | A2e | 7.2, sign-in unit tests (§8) |
+| US-3 | Tester | As a Tester, I want to turn the protection on for the first time, so that new contacts can use it | The Developer screen has the "Post-quantum" switch, off until turned on | B1 | 7.10, DID tests (§8) |
+| US-4 | Tester | As a Tester, I want to see that a new contact is protected, so that I know the switch worked | Contact Details shows "Post-quantum protected" | B | 7.10, 7.11, two-wallet runs (§8) |
+| US-5 | Tester | As a Tester, I want to be told that an existing contact is not protected, so that I can connect with them again | Contact Details shows "Not post-quantum protected" and asks to connect again | B3 | 7.15, two-wallet runs (§8) |
+| US-6 | Protected contact holder | As a Protected contact holder, I want a message that would lose protection to be refused, so that nothing goes out weaker without my knowing | "Message not sent" with a reason; the message stays in the compose box | C2e | 7.15, `protectionFor` unit tests (§8) |
+| US-7 | Protected contact holder | As a Protected contact holder, I want to choose to send without protection, so that I am not stuck | With the fallback switch on the message is sent and marked "Sent without post-quantum protection" | C2f | 7.15, `protectionFor` unit tests (§8) |
+| US-8 | Protected contact holder | As a Protected contact holder, I want to know when a message reached me without protection, so that I can judge it | The message shows "Received without post-quantum protection" | C3 | 7.15, `protectionFor` unit tests (§8) |
+| US-9 | Protected contact holder | As a Protected contact holder, I want to be told when a contact's phone lost our keys through a restore or reinstall, so that we can connect again | Contact Details shows that they may not be able to read my messages | D1 | 7.15, restored older backup run (§8) |
+| US-10 | Protected contact holder | As a Protected contact holder, I want a message sent while a phone is offline to arrive later still protected, so that a lost connection does not weaken it | The message arrives when the other phone is back, as today | C1w | 7.15, two-wallet runs (§8) |
+| US-11 | Protected contact holder | As a Protected contact holder, I want to be warned before merging a protected and an unprotected contact, so that refusals do not surprise me | The merge confirmation says that messages on the unprotected connection will be refused | D2 | 7.15, reconnect with the switch off (§8) |
+| US-12 | Member | As a Member, I want to be told when a party requires protection the app cannot provide, so that I am not left with a timeout | The screen says which party requires it and that the app cannot provide it yet | E1e | 7.13, required-by-another-party run (§8) |
+
+A declined request and a revoked access are not listed: this plan adds no request and no grant of access.
 
 ## 2. Current state
 
@@ -318,7 +342,7 @@ The identities, and what each leg gets:
   - *When:* the VTA's document lists a hybrid TSP key, and either the flag is on or the VTA requires post-quantum (§3.9). Linking a new agent uses today's DID first, then moves, so an older agent never sees a long DID; a VTA that declares `pq` refuses today's DID, so linking to it uses this DID from the start.
   - **Assumption:** the linking flow of a `pq` VTA accepts a DID of this length. Reason: the access list is keyed by DID and the Trust Tasks bound is 8,192; how the DID reaches the list was not traced. Fallback: the app reports that it cannot link to this agent, and never links classically.
   - *Moving:* the existing `acl/swap-key/0.1` path, with the successor recorded in `pendingNext` before the request leaves, so a lost answer is settled by asking which DID the VTA serves. The mediator must admit the new DID first; if it does not, nothing is swapped and the old DID stays. The agent counts as protected (§3.10) once a hybrid TSP ask under the new DID has been answered; until then a `hybrid` agent keeps today's DIDComm fallback, so an unexplained TSP silence (VTI-Q107) cannot lock the person out of their agent. A `pq` agent never gets it.
-  - *Signing:* every document signed under it carries an Ed25519 and an ML-DSA-65 proof: `VtaClient.ts:2018,2383`, `connected-agents/services.ts:195`, `module/foreignApproval.ts:166`. The swap's `linkProof` stays an Ed25519 JWS.
+  - *Signing:* every document signed under it carries an Ed25519 and an ML-DSA-65 proof: `VtaClient.ts:2054,2419`, `connected-agents/services.ts:195`, `module/foreignApproval.ts:166`. The swap's `linkProof` stays an Ed25519 JWS.
   - **Four-key form:** a VTA and mediator accept it, its proof sets and the swap (§2.3, lab measurement; VTI-Q105). The measurement used upstream's client, patched, and a mediator with an open access policy. A mediator that admits only registered DIDs needs the new DID admitted first. **Assumption:** that admission takes this DID like any other; untested. Fallback: the move does not happen and the old DID stays; for an agent that requires post-quantum, report that it cannot be used.
   - **Our own keys and ids:** in this DID the TSP KEM key is `#key-4`. Unpatched `vta-sdk` cannot load such a bundle (§2.3), so Keyring mints and stores the manager DID and its keys with its own code, finds each key by type (§3.1), and does not share this session with `pnm` or another `vta-sdk` client.
   - **Assumption:** a VTA accepts a TSP frame signed ML-DSA-65 by this DID. Not measured: `pnm` signs frames Ed25519 only. Fallback: toward a `hybrid` VTA sign frames Ed25519, keeping hybrid encryption and the proof set on each request, and claim no post-quantum frame signature; toward a `pq` VTA, report that it cannot be used. §7.13 checks this first.
@@ -409,7 +433,7 @@ A wallet downgraded to a build without this feature cannot sign for its PQ relat
 - **When one side loses its record** (a restore from an older backup, a reinstall, a rollback), the other side still sends hybrid frames it cannot open. A phone that receives a frame addressed to a PQ DID it does not hold keeps nothing, marks that contact as needing to connect again, refuses sends to it as for a protected contact, and answers once with a notice that the frame was not readable. The notice is unsigned, so on the other phone it changes only what is shown ("They may not be able to read your messages"), never the protection. Until such a frame arrives, the restored phone does not know, and its plain messages are sent; the other phone labels them.
 - **Reconnecting** makes a new connection with its own state. With the flag off on either side it is classical, and nothing before the exchange tells the wallet that it is the same person. So the status row is shown, whatever the flag, on an unprotected contact that `findMergeCandidates` matches to a protected one, and merging the two says first that messages will be refused on the unprotected connection.
 - **Ways out of a refusal**, so nobody is stuck: connect again with the flag on at both ends; separate a merged contact (`separateContact`), after which each connection has its own state again; or turn the fallback flag on. A party that requires PQ has none of these.
-- **The person's agent is covered too.** Once it counts as protected (§3.6), requests to that agent go by hybrid TSP or are refused; `VtaClient.ts:2533`, which today turns an unanswered TSP ask into DIDComm for the rest of the session and repeats a read there, does not run for it unless the fallback flag is on, and never for one that requires PQ. An agent whose document stops listing its hybrid key is refused the same way. **Assumption:** the owner's rule for contacts extends to the agent. Reason: the same silent loss of protection. Fallback: today's DIDComm fallback with a visible warning. Notices a `hybrid` agent sends over DIDComm are still read.
+- **The person's agent is covered too.** Once it counts as protected (§3.6), requests to that agent go by hybrid TSP or are refused; `VtaClient.ts:2569`, which today turns an unanswered TSP ask into DIDComm for the rest of the session and repeats a read there, does not run for it unless the fallback flag is on, and never for one that requires PQ. An agent whose document stops listing its hybrid key is refused the same way. **Assumption:** the owner's rule for contacts extends to the agent. Reason: the same silent loss of protection. Fallback: today's DIDComm fallback with a visible warning. Notices a `hybrid` agent sends over DIDComm are still read.
 - This does not contradict §3.5: before the first PQ exchange there is nothing to remember, and a stripped capability there gives a classical relationship that is shown as such.
 
 ### 3.11 Chat and the R-Card inside hybrid TSP
@@ -477,6 +501,83 @@ No new screen. Existing screens gain the states below; all carry their meaning i
 - A refused message stays in the compose box. **Assumption:** this copy. Reason: none was given. Fallback: the owner's wording, with regenerated mockups.
 - **Existing contacts** are asked to connect again (the second line above, Brendan, 2026-12-23); the two entries can then be merged as today. An in-place upgrade is a follow-up (§11).
 - Sign-in keeps its screens and error copy.
+
+### 6.1 Flow walkthroughs
+
+Copy is this section's copy. A screen with no mockup link is not drawn.
+
+#### Flow A: sign in to a level-2 community
+
+**Who:** a Member
+**Entry:** scanning a community's sign-in QR code
+**Preconditions:** onboarded, online, with an agent
+**Stories:** US-1, US-2
+
+| Frame | Screen | Sees | Does | System does | Next | Step, test |
+|---|---|---|---|---|---|---|
+| A1 | today's sign-in screens, not drawn | the existing copy | scans and approves | runs the operational exchange, or the attested one on `unsupportedVersion` (§3.7) | end, or A2e | 7.2, sign-in unit tests |
+| A2e | today's sign-in error, not drawn | the existing error copy; the agent needs an update (§3.7; wording not set here) | closes it | signs nothing in | end | 7.2, sign-in unit tests |
+
+**Alternate states:** empty none, because there is no list · error A2e · waiting none, because the existing waiting state is unchanged · expired none, because the existing expiry is unchanged · cancel none, because the existing cancel is unchanged · permission denied none, because no new permission is asked
+
+#### Flow B: turn the protection on and connect
+
+**Who:** a Tester
+**Entry:** the Developer screen
+**Preconditions:** onboarded; the other wallet has the feature and its switch on
+**Stories:** US-3, US-4, US-5
+
+| Frame | Screen | Sees | Does | System does | Next | Step, test |
+|---|---|---|---|---|---|---|
+| B1 | Developer, not drawn | "Post-quantum" | turns it on | offers the extension in discovery (§3.5) | B2 | 7.10, DID tests |
+| B2 | [01 contact protected](./post-quantum-plan/mockups/01-contact-protected.svg) | "Post-quantum protected" | connects with the other person and opens the contact | both sides use PQ relationship DIDs | end | 7.10, 7.11, two-wallet runs |
+| B3 | [02 contact reconnect](./post-quantum-plan/mockups/02-contact-reconnect.svg) | "Not post-quantum protected", "To protect this contact, connect with them again." | opens a contact made before the switch | nothing changes on that connection | B2 | 7.15, two-wallet runs |
+
+**Alternate states:** empty none, because a contact screen needs a contact · error none, because a failed capability gives an ordinary contact shown as in B3 (§3.5) · waiting none, because connecting is unchanged · expired none, because nothing here expires · cancel none, because turning the switch off returns to today's behaviour for new contacts (§9) · permission denied none, because no permission is asked
+
+#### Flow C: chat with a protected contact
+
+**Who:** a Protected contact holder
+**Entry:** the contact's chat
+**Preconditions:** the contact is protected (§3.10)
+**Stories:** US-6, US-7, US-8, US-10
+
+| Frame | Screen | Sees | Does | System does | Next | Step, test |
+|---|---|---|---|---|---|---|
+| C1 | chat, not drawn | today's chat | sends a message | sends it in a hybrid frame | C1w, C2e, C2f or end | 7.15, two-wallet runs |
+| C1w | chat, the other phone offline, not drawn | today's chat; "sent" does not mean read (§3.11) | waits | the mediator queues the frame | end | 7.15, two-wallet runs |
+| C2e | [03 chat refused](./post-quantum-plan/mockups/03-chat-refused.svg) | "Message not sent", "<name> has used post-quantum protection with you, and this message would not be protected." and a reason | reads the reason | keeps the message in the compose box | C1, after a way out of §3.10 | 7.15, `protectionFor` unit tests |
+| C2f | [04 chat unprotected](./post-quantum-plan/mockups/04-chat-unprotected.svg) | "Sent without post-quantum protection" | sends with the fallback switch on | sends plain DIDComm | end | 7.15, `protectionFor` unit tests |
+| C3 | chat, not drawn | "Received without post-quantum protection" | reads | keeps and labels the plain message | end | 7.15, `protectionFor` unit tests |
+
+**Alternate states:** empty none, because an empty chat is unchanged · error C2e · waiting C1w · expired none, because a capability yes does not expire (§3.11) · cancel none, because no new dialog is added · permission denied none, because no new permission is asked
+
+#### Flow D: a contact that lost the protection, or is connected again
+
+**Who:** a Protected contact holder
+**Entry:** Contact Details
+**Preconditions:** the contact is protected
+**Stories:** US-9, US-11
+
+| Frame | Screen | Sees | Does | System does | Next | Step, test |
+|---|---|---|---|---|---|---|
+| D1 | Contact Details, as [02](./post-quantum-plan/mockups/02-contact-reconnect.svg) with other second-line copy | "Not post-quantum protected", "They may not be able to read your messages. Connect with them again." | connects with them again | this phone sent a frame the other could not open, and got its notice; the notice changes only what is shown, not the protection (§3.10) | D2 | 7.15, restored older backup run |
+| D2 | merge confirmation, not drawn | "Messages on the connection without post-quantum protection will be refused." | merges, or cancels | covers both connections with the protection | end | 7.15, reconnect with the switch off |
+
+**Alternate states:** empty none, because there is a contact · error none, because an unreadable frame leads to D1 · waiting none, because connecting is unchanged · expired none, because nothing here expires · cancel D2, leaving the contacts separate · permission denied none, because no permission is asked
+
+#### Flow E: a party requires protection the app cannot provide
+
+**Who:** a Member
+**Entry:** an action toward an agent, community or mediator that declares it requires post-quantum
+**Preconditions:** onboarded and online
+**Stories:** US-12
+
+| Frame | Screen | Sees | Does | System does | Next | Step, test |
+|---|---|---|---|---|---|---|
+| E1e | the screen of that action, not drawn | "<party> requires post-quantum protection, which this app cannot provide for it yet." | reads it | sends nothing classical | end | 7.13, required-by-another-party run |
+
+**Alternate states:** empty none, because there is no list · error E1e · waiting none, because the posture is read before sending (§3.7) · expired none, because a requirement is remembered (§3.9) · cancel none, because nothing was started · permission denied none, because no permission is asked
 
 ## 7. Steps and acceptance criteria
 
