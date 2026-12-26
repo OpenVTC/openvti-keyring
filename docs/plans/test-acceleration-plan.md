@@ -113,7 +113,7 @@ What already runs in Node, on the same patched `@credo-ts/*` `0.7.1-pr-2704-2026
 
 What is missing, and which step adds it:
 
-- **A Node version** (T1.1). `package.json` says `>=24.20.0 <25.0.0`, `.nvmrc` says 24.20.0, and the `vrc-reference` README asks for Node 24+.
+- **A Node version** (T1.1). `package.json` and `bifold/package.json` say `>=20.19.2 <21.0.0` and `.nvmrc` says 20.19.2; the `vrc-reference` README asks for Node 22+.
 - **Native bindings** (T2.2). `askar-nodejs` is in `bifold/yarn.lock`; `@hyperledger/anoncreds-nodejs` and `@hyperledger/indy-vdr-nodejs` are in neither lockfile. Matching Node versions exist on npm and are understood to fetch the same Rust release tags as the React Native wrappers; the FFI layer differs (koffi against JSI), so parity there is a hypothesis, checked on a device by canary run 1.
 - **An in-memory DIDComm transport** (T2.1). Credo's inbound and outbound transport interfaces are small (`start`/`stop`, `sendMessage`); a local pair removes port allocation. Whether Credo publishes one is unverified.
 - **A hermetic fixture set** (T2.1): a local mediator, the witness-server, a software issuer and seeded personas, with no Farm and no tunnel.
