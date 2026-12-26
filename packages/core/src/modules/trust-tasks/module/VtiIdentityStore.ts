@@ -22,8 +22,10 @@
 import type { Agent } from '@credo-ts/core'
 import { isAgentsOwnPersona } from './agentOwnIdentity'
 import { currentAgentDid } from './currentAgent'
+import { didPrefix } from './didPrefix'
 import { sameIdentity } from './didScid'
 import { getKeyed, listKeyed, putKeyed, withKeyLock } from './keyedRecords'
+import { releaseWarn } from './releaseLog'
 import { collectionClaims } from './vtiCollectionClaims'
 
 export interface VtiManagerIdentity {
@@ -234,7 +236,23 @@ export class GenericRecordsIdentityStore implements VtiIdentityStore {
     // VTI-NTF-084). Not while a record left still names the same identity (`sameIdentity`: the same DID, or its
     // did:scid:vh:1 form), such as another community's record of it that sharedIdentity keeps: the phone goes on
     // listening as it. Not waited on: the release is bounded and never fails the forgetting.
-    const left = removed.length ? await this.listPersonas() : []
+    if (!removed.length) return
+    let left: VtiPersona[]
+    try {
+      left = await this.listPersonas()
+    } catch (error) {
+      // What is left cannot be read, so whether another record still names the identity cannot be told: nothing is
+      // released (an empty list would release a claim still in use), and the forgetting, already done, stands. The
+      // claim ends at its end, or at its half-time once nothing connects as it.
+      for (const persona of removed as unknown as Partial<VtiPersona>[])
+        if (typeof persona.did === 'string')
+          releaseWarn(
+            `[VTI] collection claim for ${didPrefix(persona.did)}: not released (the identities left could not be read: ${
+              error instanceof Error ? error.message : String(error)
+            })`
+          )
+      return
+    }
     for (const persona of removed as unknown as Partial<VtiPersona>[]) {
       if (
         typeof persona.did === 'string' &&
