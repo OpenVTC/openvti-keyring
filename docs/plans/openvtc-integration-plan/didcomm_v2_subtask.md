@@ -285,9 +285,8 @@ Quoted, cited, pinned:
   before any fleet mixes.
 - **Node.** The 0.7 migration guide says Node 20 is no longer supported, but
   `@credo-ts/core@0.7.0` publishes **no `engines` field** — nothing enforces
-  it. Root `package.json` pins `>=20.19.2 <21`. V1 measures whether Node 20
-  works before touching the toolchain; a bump to 22 is the fallback, not the
-  plan.
+  it. Root `package.json` pins `>=24.20.0 <25`, a version the 0.7 line
+  supports, so the hop does not move the toolchain.
 - **Selection policy** is the parent's §4.2 verbatim: prefer by DID-document
   capability (`TSPTransport` > `DIDCommMessaging` with `accept: didcomm/v2` >
   v1), TTL cache, loud connect-time fallback, documents byte-identical across
