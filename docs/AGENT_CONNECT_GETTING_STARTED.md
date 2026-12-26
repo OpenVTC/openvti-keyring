@@ -118,7 +118,8 @@ Start it in the folder from step 2, once `pair` has finished: its last lines say
 VTA as an AI agent." and give its config, and the prompt comes back.
 
 Run it with `daemon`. It needs no Claude Code window: each message from Keyring is one short run of Claude Code (or
-Codex) that has the agent's memories and none of your other tools, and it answers your mentions in rooms too (step 6).
+Codex) that has the agent's memories and none of your other tools; with Codex, Codex's own read-only shell stays too,
+so it can read files on this computer. It answers your mentions in rooms as well (step 6).
 
 ```bash
 cd ~/path/to/your-folder
@@ -173,8 +174,8 @@ sign in when it asks, then close it:
 ~/.cargo/bin/vta-agent-memory room-session
 ```
 
-Or use your own Claude account. Make a token with `claude setup-token`, set it in the terminal you start Claude Code
-from (before step 4), and run this once in that terminal:
+Or use your own Claude account. Make a token with `claude setup-token`, set it in the terminal you start your agent
+from (the daemon or Claude Code, before step 4), and run this once in that terminal:
 
 ```bash
 export CLAUDE_CODE_OAUTH_TOKEN=<the token>
