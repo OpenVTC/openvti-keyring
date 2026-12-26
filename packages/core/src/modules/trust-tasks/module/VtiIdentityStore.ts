@@ -22,6 +22,7 @@
 import type { Agent } from '@credo-ts/core'
 import { isAgentsOwnPersona } from './agentOwnIdentity'
 import { currentAgentDid } from './currentAgent'
+import { sameIdentity } from './didScid'
 import { getKeyed, listKeyed, putKeyed, withKeyLock } from './keyedRecords'
 import { collectionClaims } from './vtiCollectionClaims'
 
@@ -230,10 +231,13 @@ export class GenericRecordsIdentityStore implements VtiIdentityStore {
       ...(await this.removeWhere('persona', communityDid, (c) => !vtaDid || c.vtaDid === vtaDid)),
     ]
     // The identity is gone: its collection claim is released, once its connections close (vtiCollectionClaims,
-    // VTI-NTF-084). Not waited on: the release is bounded and never fails the forgetting.
+    // VTI-NTF-084). Not while another community's record still holds it (sharedIdentity): the phone goes on listening
+    // as it. Not waited on: the release is bounded and never fails the forgetting.
+    const left = removed.length ? await this.listPersonas() : []
     for (const persona of removed as unknown as Partial<VtiPersona>[]) {
       if (
         typeof persona.did === 'string' &&
+        !left.some((p) => sameIdentity(p.did, persona.did as string)) &&
         typeof persona.vtaDid === 'string' &&
         typeof persona.contextId === 'string'
       )

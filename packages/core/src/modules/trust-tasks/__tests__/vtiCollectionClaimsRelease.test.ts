@@ -124,6 +124,26 @@ describe('an identity deleted', () => {
     await settle()
     expect(release.mock.calls.map(([t]) => t.did)).toEqual([work.did])
   })
+
+  it('an identity kept for two communities is released only when neither record is left', async () => {
+    const { release } = claimsRunning()
+    const store = new GenericRecordsIdentityStore(fakeAgent() as never)
+    const first = persona(WORK, 'a', 'did:webvh:QmC:vtc.example:first')
+    const second = persona(WORK, 'a', 'did:webvh:QmC:vtc.example:second')
+    await store.setPersona(first)
+    await store.setPersona(second)
+    await collectionClaims.ensure(first)
+
+    await store.forgetPersona(second.communityDid, WORK)
+    await settle()
+    expect(log).toEqual([])
+    await expect(collectionClaims.ensure(first)).resolves.toBe('held')
+
+    await store.forgetPersona(first.communityDid, WORK)
+    await settle()
+    expect(release).toHaveBeenCalledTimes(1)
+    expect(log).toEqual([`close ${first.did}`, `port release ${first.did}`])
+  })
 })
 
 /** A client the unlink uses: every task and release logged, in order. */
