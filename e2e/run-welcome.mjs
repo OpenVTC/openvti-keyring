@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * The welcome slides (wallet #339, 238), on a fresh install before onboarding:
- *   welcome-learn-more   the welcome slide's "Learn more about the Keyring project" link (LearnMoreAboutTheKeyringProject)
+ *   welcome-learn-more   the welcome slide's "Learn more about the {{appName}} project" link (its testID carries the
+ *                        active brand's name: LearnMoreAboutTheOpenVTIKeyringProject for OpenVTI Keyring)
  *                        opens https://www.appliedtechnologylab.org/projects#keyring (Safari comes to the front; on
  *                        Android, a browser package takes the foreground)
  *   agent-slide-words    the agent slide's paragraph begins "Not that kind of agent —"
@@ -23,9 +24,13 @@ import { createRows } from "./lib/rows.js";
 import { readFileSync, writeFileSync } from "node:fs";
 import { runPath } from "./lib/runDir.js";
 import { checkLayout, counted, layoutLines, parsePageSource, readAllow, rootWindow } from "./lib/layoutRules.js";
+import { activeAppName, testIdFromLabel } from "./lib/brandLabel.js";
 
 const BID = process.env.E2E_APP_ID || "org.openvti.keyring";
 const PLATFORM = process.env.PLATFORM === "android" ? "android" : "ios";
+// The link's label is "Learn more about the {{appName}} project" (Onboarding.LearnMoreLink), and the app derives its
+// testID from the label, so the id names the brand the bundle was built with (lib/brandLabel.js).
+const LEARN_MORE = testIdFromLabel(`Learn more about the ${activeAppName()} project`);
 const rows = createRows({ label: "welcome" });
 const secs = (t0) => ((Date.now() - t0) / 1000).toFixed(1);
 // iOS page source labels the text; Android's has it in text=.
@@ -52,7 +57,7 @@ try {
   // runner shows the first slide late on both platforms: an iOS simulator on a slow host had the link in its tree
   // 19 s after activation (run 38059701844; the failure capture showed it), and an emulator can have System UI's own
   // "isn't responding" dialog over it (run 38045665103). Both wait 45 s; Android also dismisses that dialog once.
-  let link = await existsTestId(d, "LearnMoreAboutTheKeyringProject", 45000);
+  let link = await existsTestId(d, LEARN_MORE, 45000);
   let anr = "";
   if (!link && PLATFORM === "android") {
     const wait = await d.$("id=android:id/aerr_wait");
@@ -60,13 +65,13 @@ try {
       await wait.click().catch(() => undefined);
       console.log("[welcome] a System UI ANR dialog was over the app; tapped Wait");
       await sleep(2000);
-      link = await existsTestId(d, "LearnMoreAboutTheKeyringProject", 20000);
+      link = await existsTestId(d, LEARN_MORE, 20000);
       anr = link ? "; found after dismissing a System UI ANR dialog" : " (a System UI ANR dialog was over the app; dismissed, still no link)";
     }
   }
   let opened = "";
   if (link) {
-    await tapTestId(d, "LearnMoreAboutTheKeyringProject", 10000);
+    await tapTestId(d, LEARN_MORE, 10000);
     // The browser takes a while to come forward on a slow host (run 38060729020: the app was still in front after a
     // fixed 4 s): look for up to 20 s, once a second.
     for (let i = 0; i < 20; i++) {
@@ -82,7 +87,7 @@ try {
   const browserCame = PLATFORM === "android" ? opened !== "?" && opened !== BID : opened === "com.apple.mobilesafari";
   await rows.row("welcome-learn-more", () => ({
     ok: link && browserCame,
-    detail: link ? `the link is there; tapping it brought ${opened} forward${anr}` : `no LearnMoreAboutTheKeyringProject on the first slide${anr}`,
+    detail: link ? `the link is there; tapping it brought ${opened} forward${anr}` : `no ${LEARN_MORE} on the first slide${anr}`,
   }));
 
   // To the agent slide: Next until its words show (4th of 5). Each slide's page source is kept for the layout rules.
