@@ -40,10 +40,11 @@
  *
  * A claim held is renewed at half-time, and when the app comes back to the foreground. A renewal that does not come
  * through by the end, less {@link CLAIM_SKEW_MS} (upstream's own `clock_skew_secs`), closes every connection the phone
- * holds as that identity (VTI-NTF-083); whatever reconnects then asks for a new claim first. At half-time an identity
- * the phone no longer connects as (its listener closed in the background, say) is released instead of renewed, so the
- * agent collects for it meanwhile. An identity deleted, a community left with its identity, and an agent unlinked
- * release their claims, after the connections close.
+ * holds as that identity (VTI-NTF-083); whatever reconnects then asks for a new claim first. Only an identity the phone
+ * connects as is renewed, on either path. At half-time one it no longer connects as (its listener closed in the
+ * background, or an identity of an agent it has switched away from) is released instead, so the agent collects for it
+ * meanwhile; in the foreground it is left to its half-time. An identity deleted, a community left with its identity,
+ * and an agent unlinked release their claims, after the connections close.
  *
  * What is kept here is in memory only: after a lock or a restart every identity is claimed again as it reconnects,
  * which the agent answers as a renewal.
@@ -68,6 +69,8 @@ export const CLAIM_RETRY_MAX_MS = 30 * 60_000
 export const RENEW_RETRY_MS = 5 * 60_000
 /** Back in the foreground, a claim older than this is renewed. */
 export const FOREGROUND_RENEW_AFTER_MS = 15 * 60_000
+/** Back in the foreground, renewals wait this long: the listeners closed for the background are opening again. */
+export const FOREGROUND_RENEW_SETTLE_MS = 30_000
 /** An agent that serves no claims, or an identity it does not collect for, is asked again after this. */
 export const NOT_CLAIMABLE_RECHECK_MS = 60 * 60_000
 /** The longest a release, or a claim it waits for, is waited on. */
@@ -138,6 +141,8 @@ export class CollectionClaims {
   private readonly leaving = new Set<string>()
   /** Identities deleted while this ran: never claimed again (a new one has a new DID). */
   private readonly gone = new Set<string>()
+  /** The foreground's renewals, once the listeners have had their time to open again. */
+  private foregroundTimer?: ReturnType<typeof setTimeout>
   private readonly now: () => number
 
   constructor(options: { now?: () => number } = {}) {
@@ -164,6 +169,8 @@ export class CollectionClaims {
     this.port = undefined
     for (const kept of this.held.values()) this.clearTimers(kept)
     for (const retry of this.retries.values()) clearTimeout(retry.timer)
+    clearTimeout(this.foregroundTimer)
+    this.foregroundTimer = undefined
     this.held.clear()
     this.inFlight.clear()
     this.retries.clear()
@@ -212,14 +219,32 @@ export class CollectionClaims {
     return within(running, CLAIM_WAIT_BEFORE_CONNECT_MS, 'unclaimed')
   }
 
-  /** Back in the foreground: claims past their end close now; the others, if older than a while, are renewed. */
+  /**
+   * Back in the foreground: claims past their end close now; the others, if older than a while, are renewed after
+   * {@link FOREGROUND_RENEW_SETTLE_MS}, each only if the phone then connects as its identity (`renew`).
+   *
+   * Not at once: the app's return reopens the listeners closed for the background, and at this moment those hold no
+   * connection yet, so a check made now cannot tell an identity the phone is about to listen as from one it never will
+   * again. Renewing them all regardless renews forever the claims of an agent the phone has switched away from, each
+   * return pushing their half-time out again; releasing what is not held now releases every listener's claim at each
+   * return. After the wait one still not held is left alone, not released: its half-time stands, and releases it then
+   * if nothing connects as it by that time. A listener slower than the wait costs only this early renewal.
+   */
   foreground(): void {
     const now = this.now()
-    for (const kept of [...this.held.values()]) {
-      if (now >= kept.lapseAt) void this.lapse(kept.target.did)
-      else if (!kept.notRenewable && (now >= kept.renewAt || now - kept.grantedAt >= FOREGROUND_RENEW_AFTER_MS))
-        void this.renew(kept.target.did, 'foreground')
-    }
+    for (const kept of [...this.held.values()]) if (now >= kept.lapseAt) void this.lapse(kept.target.did)
+    clearTimeout(this.foregroundTimer)
+    const generation = this.generation
+    this.foregroundTimer = setTimeout(() => {
+      this.foregroundTimer = undefined
+      if (generation !== this.generation) return
+      const at = this.now()
+      for (const kept of [...this.held.values()]) {
+        if (at >= kept.lapseAt) void this.lapse(kept.target.did)
+        else if (!kept.notRenewable && (at >= kept.renewAt || at - kept.grantedAt >= FOREGROUND_RENEW_AFTER_MS))
+          void this.renew(kept.target.did, 'foreground')
+      }
+    }, FOREGROUND_RENEW_SETTLE_MS)
   }
 
   /** An identity was deleted: its connections close, then its claim is released. */
@@ -404,15 +429,16 @@ export class CollectionClaims {
   }
 
   /**
-   * Renew a claim held. At half-time (and a retry of it) an identity the phone holds no connection as is released
-   * instead: nothing here collects for it, so the agent may.
+   * Renew a claim held, only while the phone holds a connection as its identity. At half-time (and a retry of it) one
+   * it holds none as is released instead: nothing here collects for it, so the agent may. In the foreground one it
+   * holds none as is left to its half-time (`foreground` says why).
    */
   private async renew(did: string, why: 'half-time' | 'retry' | 'foreground'): Promise<void> {
     const kept = this.held.get(did)
     const port = this.port
     if (!kept || !port || kept.notRenewable || kept.renewing) return
-    if (why !== 'foreground' && !this.holdsConnection(did)) {
-      await this.releaseHeld(kept, (t) => port.release(t), 'no connection as it is open')
+    if (!this.holdsConnection(did)) {
+      if (why !== 'foreground') await this.releaseHeld(kept, (t) => port.release(t), 'no connection as it is open')
       return
     }
     kept.renewing = true
