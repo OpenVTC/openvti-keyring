@@ -78,6 +78,14 @@ export interface Graph {
   nodes: Node[]
 }
 
+// Every field of the types above: `check` reports any other, so a misspelled `waitsFor` cannot pass as no wait.
+// Typed by `keyof`, so a field added to a type has to be added here.
+const NODE_FIELDS: Record<keyof Node, true> = {
+  id: true, step: true, contract: true, fix: true, round: true, type: true, area: true, title: true, needs: true,
+  startNeeds: true, touches: true, repo: true, blockedBy: true, state: true, waitsFor: true,
+}
+const GRAPH_FIELDS: Record<keyof Graph, true> = {plan: true, doc: true, gate: true, checkStack: true, storyModes: true, links: true, nodes: true}
+
 export interface Loaded {
   graph: Graph
   path: string
@@ -105,8 +113,8 @@ const stepOf = (id: string) => id.split(':')[1]
 
 const PLAN_ID = /^[a-z0-9-]{1,64}$/
 const REPO_NAME = /^[A-Za-z0-9-]{1,39}\/(?!\.\.?$)[A-Za-z0-9._-]{1,100}$/
-/** Tag names, tag prefixes and branch names. */
-const REF_NAME = /^(?!.*(\.\.|@\{))[A-Za-z0-9][A-Za-z0-9._/@+-]{0,127}$/
+/** Tag names, tag prefixes and branch names, as far as they can be read: no `..` or `//`, at most 100 characters. */
+const REF_NAME = /^(?!.*(\.\.|\/\/))[A-Za-z0-9][A-Za-z0-9._/+-]{0,99}$/
 const LINKED_REF = /^[a-z0-9-]+:7\.\d+[a-z]?(:[\w.-]+)?$/
 const WAIT_FIELDS = ['repo', 'pull', 'commit', 'tag', 'until', 'tags', 'branch', 'before', 'expected']
 
@@ -359,6 +367,7 @@ export function check(loaded: Loaded[]): string[] {
   const linkedTo = new Map<string, string>()
   for (const {graph, path} of loaded) {
     const where = path.split('/').slice(-2).join('/')
+    for (const k of Object.keys(graph)) if (!Object.hasOwn(GRAPH_FIELDS, k)) errors.push(`${where}: unknown field ${k}`)
     if (graph.links !== undefined && !isObject(graph.links)) errors.push(`${where}: links maps a plan id to owner/name`)
     for (const [id, repo] of Object.entries(linksOf(graph))) {
       if (!PLAN_ID.test(id)) errors.push(`${where}: links has a badly formed plan id ${id}`)
@@ -378,6 +387,7 @@ export function check(loaded: Loaded[]): string[] {
     return seen
   }
   for (const n of all) {
+    for (const k of Object.keys(n)) if (!Object.hasOwn(NODE_FIELDS, k)) errors.push(`${n.id}: unknown field ${k}`)
     if (!TYPES.includes(n.type)) errors.push(`${n.id}: unknown work type ${n.type}`)
     if (!AREAS.includes(n.area)) errors.push(`${n.id}: unknown review area ${n.area}`)
     if (n.state !== undefined && !STATES.includes(n.state)) errors.push(`${n.id}: unknown state ${n.state}`)

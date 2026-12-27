@@ -1019,6 +1019,10 @@ node --experimental-strip-types scripts/plans/graph/plan-graph.ts mermaid access
   | `commit` (40 hex digits) + the same `until` | as for a pull request, from that commit |
   | `tag` (exact name) | the tag exists |
 
+  Tag names, prefixes and branch names are at most 100 letters, digits, `.`,
+  `_`, `/`, `+` and `-`, start with a letter or digit, and have no `..` or `//`.
+  A field that a graph, node or wait does not have is an error.
+
   Use `tagged` for code we build on and `merged` for code we only read.
   `before: "merge"` lets the step start early and holds only its merge (the
   default, `"start"`, holds both). `expected` (`YYYY-MM-DD`) is a forecast date

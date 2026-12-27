@@ -208,6 +208,27 @@ test('a wait on another repository takes one of pull, commit and tag, with the f
   assert.match(errors(withFirst({waitsFor: Array(9).fill(pull)}), named), /at most 8/)
 })
 
+test('a misspelled field on a node or a graph is an error, not a missing wait', () => {
+  assert.match(errors(withFirst({waitFor: [pull]} as Partial<Node>)), /a:7.1: unknown field waitFor/)
+  assert.match(errors(good(), doc, {link: links} as Partial<Graph>), /a.graph.json: unknown field link$/m)
+  const parsed = JSON.parse('{"__proto__": 1, "constructor": 1}') as Partial<Node>
+  assert.match(errors([{...good()[0], ...parsed}, good()[1]]), /unknown field constructor/)
+  // every known field passes
+  const all = {contract: false, fix: false, round: 1, startNeeds: [], touches: [], repo: 'openvti-starter', blockedBy: '', state: 'done', waitsFor: []}
+  assert.doesNotMatch(errors(withFirst(all), doc, {checkStack: false, storyModes: {}, links: {}}), /unknown field/)
+})
+
+test('a tag, prefix or branch name that could never be read is an error', () => {
+  const tag = (name: string) => ({repo: pull.repo, tag: name})
+  const long = 'v'.repeat(100)
+  assert.equal(waits(tag(long), named.replace('#12.', `#12 ${long}.`)), '')
+  for (const name of [`${long}v`, 'client@1.0.0', 'a//b', 'a..b', '/v1', '-v1', 'v 1', 'v1\n']) {
+    assert.match(waits(tag(name)), /badly formed tag/, name)
+    assert.match(waits({...pull, tags: name}), /badly formed tags/, name)
+    assert.match(waits({...pull, branch: name}), /badly formed branch/, name)
+  }
+})
+
 test("a wait is named in the step's own section", () => {
   assert.match(waits(pull, doc), /section of step 7.1 does not name example-org\/upstream #12, tagged client-v\*/)
   assert.match(waits(pull, doc.replace('### 7.2 Two', '### 7.2 Two\nexample-org/upstream#12')), /does not name/)
