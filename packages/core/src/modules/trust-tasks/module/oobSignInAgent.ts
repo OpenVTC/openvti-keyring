@@ -657,9 +657,8 @@ export async function ensureSignInVaultEntry(
  * A key the OS no longer reads (Face ID or fingerprints changed) read as
  * `uvKeyLost` on every approval after, since the DID kept beside it still
  * named it and no new key was ever made. Now it is forgotten, a new one is
- * made and enrolled, and the approval asked once more. A vta-service from
- * #3059 refuses that enrolment (only the lost key could approve it), which
- * is said as the agent refusing. `uvKeyLost`
+ * made and enrolled (a heartbeat replaces the UV key, vta-service
+ * operations/device.rs:252-272), and the approval asked once more. `uvKeyLost`
  * is thrown before the agent signs anything or the community hears of it, so
  * asking again is safe; a second loss is said as it is.
  */
@@ -667,11 +666,7 @@ export async function approveSignInWithUvKey(
   proved: ProvedSignIn,
   deps: SignInAgentDeps
 ): Promise<{ status: 'approved' }> {
-  // From vta-service #3059 a heartbeat carrying a UV key over an enrolled one needs that key's approval, the same
-  // key included. A refusal for that means a key is enrolled; the approval below says whether it is this one.
-  await enrolUvKey(deps).catch((error) => {
-    if (!(error instanceof SignInError) || error.detail !== 'device:uvKeyChangeProofRequired') throw error
-  })
+  await enrolUvKey(deps)
   try {
     return await approveSignIn(proved, deps)
   } catch (error) {
@@ -684,10 +679,9 @@ export async function approveSignInWithUvKey(
 
 /**
  * Enrol the phone's UV key with the member's VTA, so it can approve grants.
- * Before vta-service #3059 a heartbeat carrying the key replaces whatever key
- * the binding had; from it, one over an enrolled key is refused
- * (`device:uvKeyChangeProofRequired`), the same key included. A phone not
- * registered yet registers with it instead.
+ * Idempotent: a heartbeat carrying the key replaces whatever key the binding
+ * had (vta-service operations/device.rs:252-272) — the same key again changes
+ * nothing. A phone not registered yet registers with it instead.
  *
  * `hardwareBacked: false`: the key is an Ed25519 key in Keychain/Keystore
  * storage behind biometric access control, not in the Secure Enclave
