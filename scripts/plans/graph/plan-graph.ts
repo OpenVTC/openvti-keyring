@@ -155,18 +155,35 @@ function checkWait(w: unknown): string[] {
   return out
 }
 
-/** The text under a step's heading, up to the next heading of its level or above. */
-function stepSection(text: string, step: string): string {
-  const lines = text.split('\n')
-  const at = lines.findIndex((l) => l.startsWith(`### ${step} `))
-  if (at < 0) return ''
-  let fenced = false
-  let end = at + 1
-  for (; end < lines.length; end++) {
-    if (/^\s*(```|~~~)/.test(lines[end])) fenced = !fenced
-    else if (!fenced && /^#{1,3} /.test(lines[end])) break
+/**
+ * The text under each step's heading, up to the next heading of its level or above that is outside a code fence opened
+ * since. One pass over the text for all the steps: `check` runs on whatever a graph's plan holds.
+ */
+function stepSections(text: string): Map<string, string> {
+  const out = new Map<string, string>()
+  // steps still open, by whether an odd or even number of fence lines came before their heading
+  const open: {step: string; from: number}[][] = [[], []]
+  const close = (side: number, end: number) => {
+    for (const s of open[side].splice(0)) out.set(s.step, text.slice(s.from, end))
   }
-  return lines.slice(at, end).join('\n')
+  const seen = new Set<string>()
+  let side = 0
+  let from = 0
+  for (const line of text.split('\n')) {
+    if (/^\s*(```|~~~)/.test(line)) side = 1 - side
+    else if (/^#{1,3} /.test(line)) {
+      close(side, from - 1)
+      const step = /^### ([^ ]+) /.exec(line)?.[1]
+      if (step && !seen.has(step)) {
+        seen.add(step)
+        open[side].push({step, from})
+      }
+    }
+    from += line.length + 1
+  }
+  close(0, text.length)
+  close(1, text.length)
+  return out
 }
 
 /** Whether a section names a wait: its repository, and its pull request number, commit or tag. */
@@ -430,9 +447,10 @@ export function check(loaded: Loaded[]): string[] {
     for (const step of heads.keys()) if (!own.some((n) => n.step === step)) errors.push(`${where}: step ${step} has no node`)
     for (const n of graph.nodes) if (!heads.has(n.step)) errors.push(`${n.id}: the plan has no step ${n.step}`)
     if (graph.checkStack) errors.push(...checkStackTable(graph, text, where, names))
-    for (const n of graph.nodes) {
-      if (!heads.has(n.step)) continue
-      const section = stepSection(text, n.step)
+    const waiting = graph.nodes.filter((n) => heads.has(n.step) && waitsOf(n).length)
+    const sections = waiting.length ? stepSections(text) : new Map<string, string>()
+    for (const n of waiting) {
+      const section = sections.get(n.step) ?? ''
       for (const w of waitsOf(n))
         if (!checkWait(w).length && !isNamed(section, w)) errors.push(`${n.id}: the section of step ${n.step} does not name ${waitLabel(w)}`)
     }

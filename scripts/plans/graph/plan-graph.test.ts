@@ -215,6 +215,26 @@ test("a wait is named in the step's own section", () => {
   assert.equal(waits(pull, named.replace('upstream#12.', 'upstream in https://github.com/example-org/upstream/pull/12')), '')
 })
 
+test('a step section runs past headings inside a code fence, and ends at the next heading outside one', () => {
+  const after = (body: string) => doc.replace('### 7.1 One', `### 7.1 One\n${body}`)
+  assert.equal(waits(pull, after('```sh\n# a comment\n```\nexample-org/upstream#12')), '')
+  assert.match(waits(pull, after('## Next\nexample-org/upstream#12')), /does not name/)
+  // an unclosed fence runs to the end of the plan
+  assert.equal(waits(pull, `${after('~~~')}\nexample-org/upstream#12`), '')
+})
+
+test('the plan is split into step sections once, however many nodes wait', (t) => {
+  const text = named + 'x\n'.repeat(1000)
+  const nodes = (n: number) => [...good(), ...Array.from({length: n}, (_, i) => node(`a:7.1:p${i}`, {step: '7.1', waitsFor: [pull]}))]
+  const split = t.mock.method(String.prototype, 'split')
+  const splits = (n: number) => {
+    split.mock.resetCalls()
+    assert.deepEqual(check([plan(nodes(n), text)]), [])
+    return split.mock.calls.filter((c) => String(c.this) === text).length
+  }
+  assert.equal(splits(50), splits(1))
+})
+
 test('links name plans in other repositories, and needs may name their steps', () => {
   const nodes = [node('a:7.1'), node('a:7.2', {needs: ['a:7.1', 'farm:7.4']})]
   assert.deepEqual(check([plan(nodes, doc, {links})]), [])
