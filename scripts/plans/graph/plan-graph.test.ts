@@ -17,9 +17,11 @@ import {
   staleDiagrams,
   stories,
   testNodes,
+  waitLabel,
   type Graph,
   type Loaded,
   type Node,
+  type Wait,
 } from './plan-graph.ts'
 
 const node = (id: string, extra: Partial<Node> = {}): Node => ({
@@ -162,6 +164,122 @@ test('write is refused for a doc outside docs/plans, by path, by a sibling folde
   } finally {
     rmSync(root, {recursive: true, force: true})
   }
+})
+
+const links = {farm: 'example-org/farm'}
+const pull: Wait = {repo: 'example-org/upstream', pull: 12, until: 'tagged', tags: 'client-v', expected: '2027-01-15'}
+const named = doc.replace('### 7.1 One', `### 7.1 One
+Waits for example-org/upstream#12.`)
+const waits = (w: unknown, text = named) => errors(withFirst({waitsFor: [w] as Wait[]}), text)
+
+test('a wait on another repository takes one of pull, commit and tag, with the fields that go with it', () => {
+  const sha = 'a1b2c3d4'.repeat(5)
+  const text = named.replace('#12.', `#12, commit a1b2c3d4 and tag client-v1.2.3.`)
+  for (const w of [
+    pull,
+    {repo: 'example-org/upstream', pull: 12, until: 'merged', branch: 'release/1', before: 'merge'},
+    {repo: 'example-org/upstream', commit: sha, until: 'merged'},
+    {repo: 'example-org/upstream', tag: 'client-v1.2.3', before: 'start'},
+  ])
+    assert.equal(waits(w, text), '', JSON.stringify(w))
+  const bad: [unknown, RegExp][] = [
+    ['#12', /is not an object/],
+    [{pull: 12, until: 'merged'}, /needs a repo/],
+    [{...pull, repo: 'upstream'}, /badly formed repo/],
+    [{...pull, repo: 'example-org/..'}, /badly formed repo/],
+    [{repo: pull.repo, until: 'merged'}, /exactly one of/],
+    [{...pull, tag: 'v1'}, /exactly one of/],
+    [{...pull, pull: 0}, /badly formed pull/],
+    [{...pull, pull: '12'}, /badly formed pull/],
+    [{repo: pull.repo, commit: 'a1b2c3d4', until: 'merged'}, /badly formed commit/],
+    [{repo: pull.repo, pull: 12}, /needs until/],
+    [{repo: pull.repo, pull: 12, until: 'tagged'}, /needs tags/],
+    [{...pull, until: 'merged'}, /goes only with until: tagged/],
+    [{...pull, tags: 'v"] --> x'}, /badly formed tags/],
+    [{repo: pull.repo, tag: 'v1', until: 'merged'}, /does not go with tag/],
+    [{...pull, branch: 'a..b'}, /badly formed branch/],
+    [{...pull, before: 'review'}, /not start or merge/],
+    [{...pull, expected: '2027-02-30'}, /not a date/],
+    [{...pull, expected: 'soon'}, /not a date/],
+    [{...pull, befor: 'merge'}, /unknown field befor/],
+  ]
+  for (const [w, why] of bad) assert.match(waits(w), why, JSON.stringify(w))
+  assert.match(errors(withFirst({waitsFor: pull as unknown as Wait[]})), /waitsFor is a list/)
+  assert.match(errors(withFirst({waitsFor: Array(9).fill(pull)}), named), /at most 8/)
+})
+
+test("a wait is named in the step's own section", () => {
+  assert.match(waits(pull, doc), /section of step 7.1 does not name example-org\/upstream #12, tagged client-v\*/)
+  assert.match(waits(pull, doc.replace('### 7.2 Two', '### 7.2 Two\nexample-org/upstream#12')), /does not name/)
+  assert.match(waits(pull, named.replace('#12', '#123')), /does not name/)
+  assert.equal(waits(pull, named.replace('upstream#12.', 'upstream in https://github.com/example-org/upstream/pull/12')), '')
+})
+
+test('links name plans in other repositories, and needs may name their steps', () => {
+  const nodes = [node('a:7.1'), node('a:7.2', {needs: ['a:7.1', 'farm:7.4']})]
+  assert.deepEqual(check([plan(nodes, doc, {links})]), [])
+  assert.match(errors(nodes), /unknown dependency farm:7.4/)
+  assert.match(errors([nodes[0], node('a:7.2', {needs: ['farm:four']})], doc, {links}), /is not <plan>:<step>/)
+  assert.match(errors(good(), doc, {links: {a: 'example-org/farm'}}), /link a is also a plan of this repository/)
+  assert.match(errors(good(), doc, {links: {Farm: 'example-org/farm'}}), /badly formed plan id/)
+  assert.match(errors(good(), doc, {links: {farm: 'farm'}}), /link farm is not owner\/name/)
+  assert.match(errors(good(), doc, {links: [] as unknown as Record<string, string>}), /links maps a plan id/)
+  const other = plan([node('b:7.1')], '### 7.1 One\n', {plan: 'b', links: {farm: 'example-org/other'}})
+  assert.match(check([plan(nodes, doc, {links}), other]).join('\n'), /in another graph/)
+  // a linked step's state is unknown here
+  assert.deepEqual(check([plan([node('a:7.1', {state: 'done'}), node('a:7.2', {needs: ['farm:7.4'], state: 'done'})], doc, {links})]), [])
+})
+
+test('a linked start edge is in needs or is a contract of a needed step', () => {
+  const second = (startNeeds: string[]) => [node('a:7.1'), node('a:7.2', {needs: ['farm:7.4'], startNeeds})]
+  assert.deepEqual(check([plan(second(['farm:7.4:contract']), doc, {links})]), [])
+  assert.match(errors(second(['farm:7.5']), doc, {links}), /neither in needs nor a contract/)
+})
+
+test('the stack table names a linked step by its id', () => {
+  const nodes = [node('a:7.1'), node('a:7.2', {needs: ['a:7.1', 'farm:7.4'], startNeeds: ['a:7.1', 'farm:7.4:contract']})]
+  const extra = {checkStack: true, links}
+  assert.deepEqual(check([plan(nodes, table('none', 'PR 1, farm:7.4 contract; merges after farm:7.4'), extra)]), [])
+  assert.match(errors(nodes, table('none', 'PR 1'), extra), /farm:7.4/)
+  assert.deepEqual(stackDeps('| 1 of 1 | 7.1 | x | farm:7.4:contract, farm:7.5 |', 'a', {}, ['farm']).get('7.1'), {
+    start: ['farm:7.4:contract', 'farm:7.5'],
+    needs: ['farm:7.5'],
+  })
+})
+
+test('ready lists a step held by a link or a wait as waiting, never as ready', () => {
+  const nodes = [
+    node('a:7.1', {waitsFor: [pull]}),
+    node('a:7.2', {needs: ['farm:7.4']}),
+    node('a:7.3', {waitsFor: [{...pull, before: 'merge'}]}),
+    node('a:7.4', {needs: ['farm:7.4'], startNeeds: []}),
+    node('a:7.5', {needs: ['a:7.1', 'farm:7.4']}),
+    node('a:7.6', {blockedBy: 'a: Why?', waitsFor: [pull]}),
+  ]
+  const r = ready([plan(nodes, doc, {links})])
+  assert.deepEqual(r.nodes.map((n) => n.id), ['a:7.3', 'a:7.4'])
+  assert.deepEqual(r.waiting.map((w) => [w.node.id, w.on]), [
+    ['a:7.1', [waitLabel(pull)]],
+    ['a:7.2', ['farm:7.4']],
+  ])
+  assert.deepEqual(ready([plan(nodes, doc, {links, gate: 'pending'})]).waiting, [])
+})
+
+test('diagrams draw linked steps and waits as dashed boxes, and say what holds only the merge', () => {
+  const nodes = [
+    node('a:7.1', {waitsFor: [pull]}),
+    node('a:7.2', {needs: ['a:7.1', 'farm:7.4'], startNeeds: ['a:7.1'], waitsFor: [{...pull, before: 'merge'}]}),
+  ]
+  const out = mermaid([plan(nodes, doc, {links})], 'a')
+  assert.match(out, /farm_7_4\["farm 7\.4"\]/)
+  assert.match(out, /farm_7_4 -\. before merge \.-> a_7_2/)
+  assert.match(out, /wait0\["example-org\/upstream #12, tagged client-v\*"\]/)
+  assert.match(out, /wait0 --> a_7_1/)
+  assert.match(out, /wait0 -\. before merge \.-> a_7_2/)
+  assert.match(out, /class wait0,farm_7_4 outside/)
+  assert.doesNotMatch(mermaid([plan(good(), doc)], 'a'), /outside/)
+  // a malformed graph is reported by check, and does not stop the diagrams
+  assert.doesNotThrow(() => mermaid([plan(withFirst({waitsFor: [null] as unknown as Wait[]}), doc, {links: 5 as never})], 'a'))
 })
 
 test('the graphs in docs/plans agree with their plans', () => {
