@@ -4298,6 +4298,7 @@
     "HowLongUntilBody": "It stays connected until {{time}}. Nothing else changes.",
     "HowLongUntilRevokedBody": "It stays connected until you revoke it. Nothing ends it on its own, and it can't go back to a set time.",
     "KeepConnectedTitle": "Keep \"{{name}}\" connected until you revoke it?",
+    "ExtendTitle": "Extend \"{{name}}\"?",
     "NeedsScreenLockIos": "{{appName}} checks it's you with your phone's lock before an AI agent gets access. Turn on Face ID, Touch ID or a passcode in Settings first.",
     "NeedsScreenLockAndroid": "{{appName}} checks it's you with your phone's lock before an AI agent gets access. Turn on a fingerprint, face unlock or a screen lock in Settings first.",
     "FailExpired": "This code has expired. Run the command again.",
