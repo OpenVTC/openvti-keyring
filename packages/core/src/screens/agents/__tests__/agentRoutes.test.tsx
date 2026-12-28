@@ -1151,7 +1151,7 @@ describe('AiAgentsScreen: How long from a row', () => {
     // The phone is asking, and has not answered: still nothing is sent.
     expect(confirmOwner).toHaveBeenCalledTimes(1)
     expect(agentActions.extend).not.toHaveBeenCalled()
-    expect((confirmOwner as jest.Mock).mock.calls).toEqual([['ConnectedAgents.ExtendTitle']])
+    expect((confirmOwner as jest.Mock).mock.calls).toEqual([['ConnectedAgents.ExtendPromptTitle']])
     await act(async () => answer({ ok: true }))
     await waitFor(() => expect(agentActions.extend).toHaveBeenCalledTimes(1))
     expect(agentActions.extend).toHaveBeenCalledWith('did:key:agent-1', HOW_LONG_MS.fourHours)
@@ -1171,7 +1171,7 @@ describe('AiAgentsScreen: How long from a row', () => {
     })
     await waitFor(() => expect(agentActions.extend).toHaveBeenCalledTimes(1))
     expect(agentActions.extend).toHaveBeenCalledWith('did:key:agent-1', forMs)
-    expect((confirmOwner as jest.Mock).mock.calls).toEqual([['ConnectedAgents.ExtendTitle']])
+    expect((confirmOwner as jest.Mock).mock.calls).toEqual([['ConnectedAgents.ExtendPromptTitle']])
   })
 
   // The agent is already connected: its prompt says Extend, naming it as typed, never Approve's "Connect <name>?".
@@ -1187,7 +1187,7 @@ describe('AiAgentsScreen: How long from a row', () => {
       await waitFor(() => expect(agentActions.extend).toHaveBeenCalledTimes(1))
       const raw = { interpolation: { escapeValue: false } }
       expect((confirmOwner as jest.Mock).mock.calls).toEqual([
-        [`ConnectedAgents.ExtendTitle ${JSON.stringify({ name: 'Notes helper', ...raw })}`],
+        [`ConnectedAgents.ExtendPromptTitle ${JSON.stringify({ name: 'Notes helper', ...raw })}`],
       ])
       // CONTROL: Approve's title is not what it asks.
       expect(String((confirmOwner as jest.Mock).mock.calls[0][0])).not.toContain('ConnectedAgents.ApproveTitle')
@@ -4215,7 +4215,7 @@ describe('AgentDetailsScreen', () => {
       await waitFor(() => expect(agentActions.extend).toHaveBeenCalledWith('did:key:agent-1', HOW_LONG_MS.fourHours))
       expect(agentActions.extend).toHaveBeenCalledTimes(1)
       expect(agentActions.keepConnected).not.toHaveBeenCalled()
-      expect((confirmOwner as jest.Mock).mock.calls).toEqual([['ConnectedAgents.ExtendTitle']])
+      expect((confirmOwner as jest.Mock).mock.calls).toEqual([['ConnectedAgents.ExtendPromptTitle']])
       await waitFor(() => expect(view.queryByTestId(id('HowLongSheet'))).toBeNull())
       expect(view.queryByTestId(id('AgentDetailsExtendLine'))).toBeNull()
     })
@@ -4232,7 +4232,7 @@ describe('AgentDetailsScreen', () => {
       })
       await waitFor(() => expect(agentActions.extend).toHaveBeenCalledTimes(1))
       expect(agentActions.extend).toHaveBeenCalledWith('did:key:agent-1', forMs)
-      expect((confirmOwner as jest.Mock).mock.calls).toEqual([['ConnectedAgents.ExtendTitle']])
+      expect((confirmOwner as jest.Mock).mock.calls).toEqual([['ConnectedAgents.ExtendPromptTitle']])
     })
 
     it('"Not now" closes the sheet: nothing is asked of the phone and nothing is sent', async () => {
@@ -4898,7 +4898,7 @@ describe('ConnectAgentScreen draws each pairing phase', () => {
     await act(async () => {
       fireEvent.press(view.getByTestId(id('HowLongSheetConfirm')))
     })
-    expect(ask.mock.calls).toEqual([['ConnectedAgents.ExtendTitle']])
+    expect(ask.mock.calls).toEqual([['ConnectedAgents.ExtendPromptTitle']])
     await waitFor(() => expect(agentActions.extend).toHaveBeenCalledTimes(1))
     expect(agentActions.extend).toHaveBeenCalledWith('did:key:agent-1', HOW_LONG_MS.fourHours)
     expect(agentActions.keepConnected).not.toHaveBeenCalled()
@@ -5420,7 +5420,7 @@ describe("the owner's confirmation gates each act that gives an agent something"
     },
     {
       act: 'How long, a set length (Extend)',
-      reason: 'ConnectedAgents.ExtendTitle',
+      reason: 'ConnectedAgents.ExtendPromptTitle',
       line: 'HowLongSheetCheckLine',
       again: 'HowLongSheetConfirm',
       run: async () => {

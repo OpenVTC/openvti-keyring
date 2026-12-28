@@ -251,7 +251,7 @@ export const AgentHowLongSheet: React.FC<{
     )
     return longer.some((choice) => choice !== 'untilRevoked') ? longer : offered
   }, [keepOffered, endsAt, openedAt])
-  const askExtend = useMemo(() => askOwnerQuietly(t('ConnectedAgents.ExtendTitle', { name, ...RAW })), [name, t])
+  const askExtend = useMemo(() => askOwnerQuietly(t('ConnectedAgents.ExtendPromptTitle', { name, ...RAW })), [name, t])
   const askKeep = useMemo(() => askKeepConnected(t, name), [t, name])
   const confirm = useCallback(
     (choice: HowLongChoice) => (choice === 'untilRevoked' ? askKeep() : askExtend()),
