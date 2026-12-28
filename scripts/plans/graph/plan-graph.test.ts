@@ -256,6 +256,45 @@ test('the plan is split into step sections once, however many nodes wait', (t) =
   assert.equal(splits(50), splits(1))
 })
 
+test('a wait is named by whole repository, tag and commit names', () => {
+  const tag: Wait = {repo: 'example-org/upstream', tag: 'v1'}
+  const section = (body: string) => doc.replace('### 7.1 One', `### 7.1 One\n${body}`)
+  for (const body of [
+    'example-org/upstream v1',
+    'Tag `v1` of example-org/upstream.',
+    'Waits for example-org/upstream to tag v1.',
+    'https://github.com/example-org/upstream/releases/tag/v1',
+  ])
+    assert.equal(waits(tag, section(body)), '', body)
+  for (const body of [
+    'example-org/upstream v1.2.3',
+    'example-org/upstream v10',
+    'example-org/upstream v1-rc1',
+    'example-org/upstream release/v1',
+    'example-org/upstream rev1',
+    'example-org/upstream-fork v1',
+    'example-org/upstream.js v1',
+    'my-example-org/upstream v1',
+  ])
+    assert.match(waits(tag, section(body)), /does not name/, body)
+  const commit = {repo: 'example-org/upstream', commit: 'a1b2c3d4'.repeat(5), until: 'merged'}
+  assert.equal(waits(commit, section('example-org/upstream a1b2c3d4a1b2')), '')
+  for (const body of ['example-org/upstream a1b2c3d4ffff', 'example-org/upstream ffa1b2c3d4', 'example-org/upstream a1b2c3d'])
+    assert.match(waits(commit, section(body)), /does not name/, body)
+})
+
+test('a step heading inside a code fence is not the step section', () => {
+  const real = '### 7.1 One\nNothing here.'
+  const fenced = '### 7.1 One\nexample-org/upstream#12'
+  for (const [open, close] of [['```md', '```'], ['~~~', '~~~'], ['````', '````'], ['~~~\n```', '~~~']]) {
+    const before = doc.replace('### 7.1 One', `${open}\n${fenced}\n${close}\n\n${real}`)
+    assert.match(waits(pull, before), /does not name/, open)
+    // the real section is still read, and a fenced heading does not end it
+    const after = doc.replace('### 7.1 One', `### 7.1 One\n${open}\n## Example\n${close}\nexample-org/upstream#12`)
+    assert.equal(waits(pull, after), '', open)
+  }
+})
+
 test('links name plans in other repositories, and needs may name their steps', () => {
   const nodes = [node('a:7.1'), node('a:7.2', {needs: ['a:7.1', 'farm:7.4']})]
   assert.deepEqual(check([plan(nodes, doc, {links})]), [])

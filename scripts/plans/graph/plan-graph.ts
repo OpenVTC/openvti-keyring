@@ -164,42 +164,55 @@ function checkWait(w: unknown): string[] {
 }
 
 /**
- * The text under each step's heading, up to the next heading of its level or above that is outside a code fence opened
- * since. One pass over the text for all the steps: `check` runs on whatever a graph's plan holds.
+ * The text under each step's heading, up to the next heading of its level or above. A heading inside a code fence is
+ * code: it neither starts nor ends a section. One pass over the text for all the steps: `check` runs on whatever a
+ * graph's plan holds.
  */
 function stepSections(text: string): Map<string, string> {
   const out = new Map<string, string>()
-  // steps still open, by whether an odd or even number of fence lines came before their heading
-  const open: {step: string; from: number}[][] = [[], []]
-  const close = (side: number, end: number) => {
-    for (const s of open[side].splice(0)) out.set(s.step, text.slice(s.from, end))
+  let open: {step: string; from: number} | undefined
+  const close = (end: number) => {
+    if (open && !out.has(open.step)) out.set(open.step, text.slice(open.from, end))
+    open = undefined
   }
-  const seen = new Set<string>()
-  let side = 0
+  let fence = ''
   let from = 0
   for (const line of text.split('\n')) {
-    if (/^\s*(```|~~~)/.test(line)) side = 1 - side
-    else if (/^#{1,3} /.test(line)) {
-      close(side, from - 1)
-      const step = /^### ([^ ]+) /.exec(line)?.[1]
-      if (step && !seen.has(step)) {
-        seen.add(step)
-        open[side].push({step, from})
+    if (fence) {
+      // only the same character, at least as many times and with nothing after it, closes a fence
+      const end = /^\s*(`{3,}|~{3,})\s*$/.exec(line)?.[1]
+      if (end?.startsWith(fence)) fence = ''
+    } else {
+      fence = /^\s*(`{3,}(?=[^`]*$)|~{3,})/.exec(line)?.[1] ?? ''
+      if (/^#{1,3} /.test(line)) {
+        close(from - 1)
+        const step = /^### ([^ ]+) /.exec(line)?.[1]
+        if (step) open = {step, from}
       }
     }
     from += line.length + 1
   }
-  close(0, text.length)
-  close(1, text.length)
+  close(text.length)
   return out
 }
 
-/** Whether a section names a wait: its repository, and its pull request number, commit or tag. */
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/**
+ * Whether a section names a wait: its repository, and its pull request number, commit or tag, each as a whole name.
+ * `v1` is not named by `v1.2.3` or `release/v1`, nor `org/app` by `org/app-server`.
+ */
 function isNamed(section: string, w: Wait): boolean {
-  if (!section.includes(w.repo)) return false
-  if (w.tag !== undefined) return section.includes(w.tag)
-  if (w.pull !== undefined) return new RegExp(`(#|/pull/)${w.pull}(?!\\d)`).test(section)
-  return section.includes(String(w.commit).slice(0, 8))
+  // not followed by more of a name: punctuation that ends a sentence or a URL segment is not
+  if (!new RegExp(`(?<![\\w.-])${escapeRegExp(w.repo)}(?![\\w-]|\\.\\w)`).test(section)) return false
+  if (w.tag !== undefined) {
+    // a slash before the tag is part of another tag's name, unless it ends a URL or ref path
+    const before = '(?:(?<![\\w./+-])|(?<=/releases/tag/|/tree/|refs/tags/))'
+    return new RegExp(`${before}${escapeRegExp(w.tag)}(?![./+-]*\\w)(?![+-])`).test(section)
+  }
+  if (w.pull !== undefined) return new RegExp(`(#|/pull/)${w.pull}(?!\\w)`).test(section)
+  const commit = String(w.commit)
+  return (section.match(/\b[0-9a-f]{8,40}\b/g) ?? []).some((c) => commit.startsWith(c))
 }
 
 /** Step headings: `### 7.3 Title`. A step moved to another plan is a stub and has no node. */
