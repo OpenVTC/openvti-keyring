@@ -1136,7 +1136,7 @@ node --experimental-strip-types scripts/plans/check-plans.ts <file.md>  # one fi
 node --experimental-strip-types --test scripts/plans/check-plans.test.ts scripts/plans/mockup-kit/*.test.ts
 ```
 
-It needs Node 22.6 or later (the app's Node 20 cannot strip types), or
+The repository's Node 24 runs it as shown, or
 `bun scripts/plans/check-plans.ts`. CI runs it as **Plan structure**
 (`.github/workflows/plans.yml`) on PRs touching `docs/plans/**`; it is not a
 required check.
