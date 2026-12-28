@@ -1,5 +1,5 @@
 /**
- * The plugin's `hcp-fetch.json` (plugin #124), copied unchanged into `vectors/`: the one-scan fetch
+ * The one-scan vector `hcp-fetch.json`, copied unchanged into `vectors/` from VTI #3418 (first from plugin #124): the one-scan fetch
  * (`hcp/grants/fetch-request` 0.1 and `hcp/grants/issued` 0.1). The code the site shows (`code.link`, type
  * `/vti/flow/hcp-fetch/0.1`), the fetch request Keyring would send its VTA as the Management Client (`legA`), and the
  * legs the VTA and the site exchange (`legB` to `ack`).
