@@ -357,6 +357,7 @@ function depsWith(
   vtaFake = fakeVta(),
   overrides: Partial<SignInAgentDeps> = {}
 ): SignInAgentDeps & { persona: { did: string; entryId: string } } {
+  let forgotten = false
   return {
     post: community.post,
     resolveDid: jest.fn(async (did: string) =>
@@ -365,8 +366,11 @@ function depsWith(
     now: () => NOW,
     vta: vtaFake.vta,
     uvDid: jest.fn(async () => UV_DID),
+    uvStoredDid: jest.fn(async () => (forgotten ? undefined : UV_DID)),
     uvSign: jest.fn(async (bytes: Uint8Array) => ed25519.sign(bytes, uvSecret)),
-    uvReset: jest.fn(async () => undefined),
+    uvReset: jest.fn(async () => {
+      forgotten = true
+    }),
     persona: { did: PERSONA, entryId: ENTRY_ID },
     ...overrides,
   }
@@ -624,9 +628,59 @@ describe('approving a sign-in', () => {
     expect((await failureOf(approveSignIn(p, deps))).reason).toBe('uvKeyLost')
   })
 
-  // A lost key read as uvKeyLost on every approval after: the DID kept beside it still named it, and nothing made a
-  // new one. Now it is set up again once, and the approval asked once more.
-  describe('a lost approval key is set up again, once', () => {
+  // vta-service from 0.98.0 (VTI #3059): a heartbeat carrying a UV key over an enrolled one needs that key's
+  // approval, the same key included. Every approval sent the key, so only a phone's first sign-in worked.
+  describe('the approval key the agent holds', () => {
+    const OTHER_DID = didKeyOf(new Uint8Array(32).fill(7))
+
+    /**
+     * The agent's side of `device/heartbeat` for the UV key (vta-service operations/device.rs): a plain beat
+     * answers the summary of the held key, naming no key; a beat carrying one enrols it, and over a held one is
+     * accepted before 0.98.0 and refused from it.
+     */
+    const agent = (held: string | null, options: { protects: boolean }) => {
+      const state = { held }
+      const vtaFake = fakeVta({ enrolledUv: null })
+      const sent: string[] = []
+      vtaFake.vta.heartbeat = jest.fn(async (ext?: Record<string, unknown>) => {
+        const key = (ext?.[EXT_UV_KEY] as { did: string } | undefined)?.did
+        if (key) {
+          sent.push(key)
+          if (state.held && options.protects) {
+            throw new VtiRefusal(
+              'taskFailed',
+              "device/heartbeat:device:uvKeyChangeProofRequired — replacing this device's UV key needs approval",
+              { code: 'device:uvKeyChangeProofRequired' }
+            )
+          }
+          state.held = key
+        }
+        return state.held ? { ext: { [EXT_UV_KEY]: { kind: 'hardwareKey' } } } : {}
+      })
+      const signed = vtaFake.signTrustTask.getMockImplementation()!
+      // The decision is checked against the key held now, as the VTA does.
+      vtaFake.signTrustTask.mockImplementation(async (request) => {
+        const decision = (request.ext?.[EXT_UV_CONSENT] as { decision?: Doc } | undefined)?.decision
+        if (!decision) return signed(request)
+        const refusal = !state.held
+          ? ['oobNoUvKey', 'this device has no UV key']
+          : decision.issuer !== state.held
+            ? ['oobUvInvalid', "the UV decision is not signed by the device's UV key"]
+            : undefined
+        if (refusal) {
+          const [code, why] = refusal
+          throw new VtiRefusal('taskFailed', `vault/sign-trust-task:${code} — ${why}`, { code })
+        }
+        return fakeVta({ enrolledUv: state.held }).signTrustTask(request)
+      })
+      return { vtaFake, state, sent }
+    }
+
+    const lostAlways = (deps: SignInAgentDeps) => {
+      deps.uvSign = jest.fn(async () => {
+        throw new UvKeyError('lost', 'the approval key is no longer readable')
+      })
+    }
     const lostOnce = (deps: SignInAgentDeps) => {
       const sign = deps.uvSign
       let first = true
@@ -639,33 +693,207 @@ describe('approving a sign-in', () => {
       })
     }
 
-    it('forgets the key, enrols a new one and approves', async () => {
-      const { deps, vtaFake, proved: p } = await proved()
+    it('none yet: enrols this key and approves', async () => {
+      const { vtaFake, sent } = agent(null, { protects: true })
+      const { deps, proved: p } = await proved(undefined, vtaFake)
+      await expect(approveSignInWithUvKey(p, deps)).resolves.toEqual({ status: 'approved' })
+      expect(sent).toEqual([UV_DID])
+    })
+
+    it('already enrolled: the key is not sent again, at this sign-in or the next', async () => {
+      const { vtaFake, sent } = agent(UV_DID, { protects: true })
+      for (let i = 0; i < 2; i++) {
+        const { deps, proved: p } = await proved(undefined, vtaFake)
+        await expect(approveSignInWithUvKey(p, deps)).resolves.toEqual({ status: 'approved' })
+        expect(deps.uvReset).not.toHaveBeenCalled()
+      }
+      expect(sent).toEqual([])
+    })
+
+    it('biometrics changed, agent protects the key: said so, and the key is not forgotten', async () => {
+      const { vtaFake, state } = agent(UV_DID, { protects: true })
+      const { deps, proved: p } = await proved(undefined, vtaFake)
+      lostAlways(deps)
+      const error = await failureOf(approveSignInWithUvKey(p, deps))
+      expect(error).toMatchObject({ reason: 'uvKeyNotReplaceable', responded: false })
+      expect(deps.uvReset).not.toHaveBeenCalled()
+      expect(state.held).toBe(UV_DID)
+    })
+
+    it('local key lost and made anew, agent protects the old one: said so', async () => {
+      const { vtaFake, state } = agent(OTHER_DID, { protects: true })
+      const { deps, proved: p } = await proved(undefined, vtaFake)
+      const error = await failureOf(approveSignInWithUvKey(p, deps))
+      expect(error).toMatchObject({ reason: 'uvKeyNotReplaceable', responded: false })
+      expect(error.message).toBe(SIGN_IN_FAILURE_MESSAGES.uvKeyNotReplaceable)
+      expect(deps.uvReset).not.toHaveBeenCalled()
+      expect(state.held).toBe(OTHER_DID)
+    })
+
+    it('biometrics changed, agent from before 0.98.0: a new key is made, enrolled and approves', async () => {
+      const { vtaFake, sent } = agent(UV_DID, { protects: false })
+      const { deps, proved: p } = await proved(undefined, vtaFake)
       lostOnce(deps)
       await expect(approveSignInWithUvKey(p, deps)).resolves.toEqual({ status: 'approved' })
       expect(deps.uvReset).toHaveBeenCalledTimes(1)
-      // Enrolled before the first try, and again with the new key.
-      expect(vtaFake.vta.heartbeat).toHaveBeenCalledTimes(2)
+      expect(sent).toHaveLength(2)
       expect(deps.uvSign).toHaveBeenCalledTimes(2)
     })
 
-    it('lost again: said as lost, after one setting-up only', async () => {
-      const { deps, vtaFake, proved: p } = await proved()
-      deps.uvSign = jest.fn(async () => {
-        throw new UvKeyError('lost', 'the approval key is no longer readable')
-      })
-      expect((await failureOf(approveSignInWithUvKey(p, deps))).reason).toBe('uvKeyLost')
-      expect(deps.uvReset).toHaveBeenCalledTimes(1)
-      expect(vtaFake.signTrustTask).toHaveBeenCalledTimes(1) // identify only: no grant was signed
+    it('another key held by an agent from before 0.98.0: this one takes its place', async () => {
+      const { vtaFake, state } = agent(OTHER_DID, { protects: false })
+      const { deps, proved: p } = await proved(undefined, vtaFake)
+      await expect(approveSignInWithUvKey(p, deps)).resolves.toEqual({ status: 'approved' })
+      expect(state.held).toBe(UV_DID)
+      expect(deps.uvReset).not.toHaveBeenCalled()
     })
 
-    it('a cancelled prompt is not a lost key: nothing is reset', async () => {
-      const { deps, proved: p } = await proved()
+    it('lost again: said as lost, after one setting-up only', async () => {
+      const { vtaFake } = agent(UV_DID, { protects: false })
+      const { deps, proved: p } = await proved(undefined, vtaFake)
+      lostAlways(deps)
+      expect((await failureOf(approveSignInWithUvKey(p, deps))).reason).toBe('uvKeyLost')
+      expect(deps.uvReset).toHaveBeenCalledTimes(1)
+    })
+
+    /**
+     * The phone's one key as uvKey.ts keeps it: the DID stays when the secret stops reading, and only a reset gives
+     * another.
+     */
+    const phoneKey = (deps: SignInAgentDeps) => {
+      const phone = { secret: uvSecret as Uint8Array | undefined, lost: false }
+      const made = () => (phone.secret ??= new Uint8Array(32).fill(8))
+      deps.uvDid = jest.fn(async () => didKeyOf(made()))
+      deps.uvStoredDid = jest.fn(async () => (phone.secret ? didKeyOf(phone.secret) : undefined))
+      deps.uvSign = jest.fn(async (bytes: Uint8Array) => {
+        if (!phone.secret || phone.lost) throw new UvKeyError('lost', 'the approval key is no longer readable')
+        return ed25519.sign(bytes, phone.secret)
+      })
+      deps.uvReset = jest.fn(async () => {
+        phone.secret = undefined
+        phone.lost = false
+      })
+      return phone
+    }
+
+    it.each([
+      ['registered', false],
+      ['not registered yet', true],
+    ])(
+      'unlinked and linked again after a lost key (new row %s): a new key is enrolled, not the dead one',
+      async (_, unregistered) => {
+        const { vtaFake, state, sent } = agent(UV_DID, { protects: true })
+        const { deps, proved: p } = await proved(undefined, vtaFake)
+        const phone = phoneKey(deps)
+        phone.lost = true
+        expect((await failureOf(approveSignInWithUvKey(p, deps))).reason).toBe('uvKeyNotReplaceable')
+
+        // Linking again gives the phone a row that holds no key; the dead key's DID is still on the phone.
+        state.held = null
+        sent.length = 0
+        if (unregistered) {
+          const beat = vtaFake.vta.heartbeat
+          let registered = false
+          vtaFake.vta.register = jest.fn(async (ext: Record<string, unknown>) => {
+            registered = true
+            await beat(ext)
+            return 'registered' as const
+          })
+          vtaFake.vta.heartbeat = jest.fn(async (ext?: Record<string, unknown>) => {
+            if (!registered) throw new VtiRefusal('notFound', 'device/heartbeat:notRegistered — no DeviceBinding')
+            return beat(ext)
+          })
+        }
+        const again = await proved(undefined, vtaFake)
+        const key = phoneKey(again.deps)
+        key.lost = true
+        await expect(approveSignInWithUvKey(again.proved, again.deps)).resolves.toEqual({ status: 'approved' })
+        expect(again.deps.uvReset).toHaveBeenCalledTimes(1)
+        expect(sent).toEqual([didKeyOf(new Uint8Array(32).fill(8))])
+        expect(state.held).toBe(sent[0])
+      }
+    )
+
+    // resetUvKey swallows a keychain failure: the dead key's DID would still be there, and be the one enrolled.
+    it.each([
+      ['before an enrolment', null, true, 0],
+      ['after a lost key at approval', UV_DID, false, 1],
+    ])('a reset that leaves the key behind stops, %s', async (_, held, protects, beats) => {
+      const { vtaFake, sent } = agent(held, { protects })
+      const { deps, proved: p } = await proved(undefined, vtaFake)
+      lostAlways(deps)
+      deps.uvReset = jest.fn(async () => undefined)
+      expect((await failureOf(approveSignInWithUvKey(p, deps))).reason).toBe('uvUnavailable')
+      expect(deps.uvReset).toHaveBeenCalledTimes(1)
+      // At most the old agent's own check that it takes a replacement: nothing is sent after the failed reset.
+      expect(sent).toHaveLength(beats)
+    })
+
+    it('a stored key that still reads is read once before it is enrolled, and kept', async () => {
+      const { vtaFake, sent } = agent(null, { protects: true })
+      const { deps, proved: p } = await proved(undefined, vtaFake)
+      phoneKey(deps)
+      await expect(approveSignInWithUvKey(p, deps)).resolves.toEqual({ status: 'approved' })
+      expect(sent).toEqual([UV_DID])
+      expect(deps.uvSign).toHaveBeenCalledTimes(2)
+      expect(deps.uvReset).not.toHaveBeenCalled()
+    })
+
+    it('no key yet: the one made now is enrolled without that read', async () => {
+      const { vtaFake, sent } = agent(null, { protects: true })
+      const { deps, proved: p } = await proved(undefined, vtaFake)
+      phoneKey(deps).secret = undefined
+      await expect(approveSignInWithUvKey(p, deps)).resolves.toEqual({ status: 'approved' })
+      expect(sent).toHaveLength(1)
+      expect(deps.uvSign).toHaveBeenCalledTimes(1)
+    })
+
+    it('that read cancelled: nothing is sent or forgotten', async () => {
+      const { vtaFake, sent } = agent(null, { protects: true })
+      const { deps, proved: p } = await proved(undefined, vtaFake)
+      deps.uvSign = jest.fn(async () => {
+        throw new UvKeyError('cancelled', 'User canceled the operation')
+      })
+      expect((await failureOf(approveSignInWithUvKey(p, deps))).reason).toBe('uvCancelled')
+      expect(sent).toEqual([])
+      expect(deps.uvReset).not.toHaveBeenCalled()
+    })
+
+    it('another reason for oobUvInvalid is the agent refusing: no replacement is tried', async () => {
+      const { vtaFake, sent } = agent(UV_DID, { protects: true })
+      const { deps, proved: p } = await proved(undefined, vtaFake)
+      const sign = vtaFake.signTrustTask.getMockImplementation()!
+      vtaFake.signTrustTask.mockImplementation(async (request) => {
+        if (!request.ext) return sign(request)
+        throw new VtiRefusal('taskFailed', 'vault/sign-trust-task:oobUvInvalid — the UV decision is stale', {
+          code: 'oobUvInvalid',
+        })
+      })
+      const error = await failureOf(approveSignInWithUvKey(p, deps))
+      expect(error).toMatchObject({ reason: 'agentRefused', detail: 'oobUvInvalid' })
+      expect(sent).toEqual([])
+    })
+
+    it('a cancelled prompt is not a lost key: nothing is sent or reset', async () => {
+      const { vtaFake, sent } = agent(UV_DID, { protects: true })
+      const { deps, proved: p } = await proved(undefined, vtaFake)
       deps.uvSign = jest.fn(async () => {
         throw new UvKeyError('cancelled', 'User canceled the operation')
       })
       expect((await failureOf(approveSignInWithUvKey(p, deps))).reason).toBe('uvCancelled')
       expect(deps.uvReset).not.toHaveBeenCalled()
+      expect(sent).toEqual([])
+    })
+
+    it('an agent that will not say what it holds, and refuses the key: the approval still goes on', async () => {
+      const { deps, proved: p, vtaFake } = await proved()
+      vtaFake.vta.heartbeat = jest.fn(async (ext?: Record<string, unknown>) => {
+        if (!ext) return {}
+        throw new VtiRefusal('taskFailed', 'device/heartbeat:device:uvKeyChangeProofRequired — refused', {
+          code: 'device:uvKeyChangeProofRequired',
+        })
+      })
+      await expect(approveSignInWithUvKey(p, deps)).resolves.toEqual({ status: 'approved' })
     })
   })
 

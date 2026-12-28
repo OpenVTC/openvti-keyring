@@ -52,7 +52,7 @@ import {
 import type { VtaClient, VtaSealedSecret, VtaVaultEntry } from './VtaClient'
 import { defaultDeviceName, heartbeat as beatAgent, registerThisDevice } from './vtaDevices'
 import { VtiRefusal } from './vtiAgent'
-import { didKeyVerificationMethod, getUvDid, resetUvKey, uvSign, UvKeyError } from './uvKey'
+import { didKeyVerificationMethod, getUvDid, resetUvKey, storedUvDid, uvSign, UvKeyError } from './uvKey'
 
 /** The decision version the VTA verifies a UV approval as (oob_sign_in.rs:92, :624-635; not grant spec's `consent/decision`, G9). */
 export const UV_DECISION_TASK = 'https://trusttasks.org/spec/task-consent/decision/0.2'
@@ -97,6 +97,9 @@ const RESPOND_AT: Record<OobVersion, string> = {
 /** The Face ID prompt's words when approving. */
 export const UV_APPROVE_PROMPT = 'Approve signing in'
 
+/** Signed only to show that a stored UV key can still be read, then discarded: no decision's signing input. */
+const UV_KEY_PROBE = new TextEncoder().encode('org.openvtc.keyring/uv-key-probe/v1')
+
 /** The member's VTA, as the sign-in steps use it. Production: {@link vtaSignInPort}. */
 export interface SignInVta {
   /** The VTA's DID: the UV decision is addressed to it (oob_sign_in.rs:644-649). */
@@ -113,8 +116,8 @@ export interface SignInVta {
   vaultUpsert(payload: Record<string, unknown>): Promise<{ entry?: VtaVaultEntry; created?: boolean }>
   /** Seal a cleartext vault secret to the VTA (`didcomm-authcrypt`, from the caller). */
   sealVaultSecret(secret: Record<string, unknown>): Promise<VtaSealedSecret>
-  /** `device/heartbeat/0.2` carrying `ext`. */
-  heartbeat(ext: Record<string, unknown>): Promise<void>
+  /** `device/heartbeat`, carrying `ext` when there is one; answers the response payload. */
+  heartbeat(ext?: Record<string, unknown>): Promise<unknown>
   /** `device/register/0.2` carrying `ext`; `alreadyRegistered` when the phone already is. */
   register(ext: Record<string, unknown>): Promise<'registered' | 'alreadyRegistered'>
 }
@@ -123,6 +126,8 @@ export type SignInAgentDeps = Pick<SignInDeps, 'post' | 'resolveDid' | 'now'> & 
   vta: SignInVta
   /** The UV key's `did:key` (uvKey.getUvDid). */
   uvDid: () => Promise<string>
+  /** The stored UV key's `did:key`; undefined when none was ever made. Never prompts, never makes one. */
+  uvStoredDid: () => Promise<string | undefined>
   /** Sign with the UV key; shows the system Face ID prompt (uvKey.uvSign). */
   uvSign: (bytes: Uint8Array, prompt: string) => Promise<Uint8Array>
   /** Forget the UV key, so the next `uvDid` makes a new one (uvKey.resetUvKey). */
@@ -236,7 +241,11 @@ export function signInFailureFromAgent(error: unknown, options: { responded?: bo
   if (error instanceof SignInError) return error
   if (error instanceof VtiRefusal) {
     const code = agentRefusalCode(error)
-    return new SignInError(AGENT_REFUSALS[code] ?? 'agentRefused', code, options)
+    const failure = new SignInError(AGENT_REFUSALS[code] ?? 'agentRefused', code, options)
+    // Of everything `oobUvInvalid` covers (a stale or malformed decision too), only this says the key is another
+    // one (vta-service oob_sign_in.rs, verify_uv_decision).
+    if (code === 'oobUvInvalid' && /not signed by the device's UV key/.test(error.message)) failure.otherUvKey = true
+    return failure
   }
   return new SignInError('agentUnreachable', error instanceof Error ? error.message : String(error), options)
 }
@@ -626,36 +635,107 @@ export async function ensureSignInVaultEntry(
 }
 
 /**
- * Enrol the UV key and approve, setting the key up again once if it is gone.
+ * Approve with the phone's UV key, enrolling it only when the agent holds none.
  *
- * A key the OS no longer reads (Face ID or fingerprints changed) read as
- * `uvKeyLost` on every approval after, since the DID kept beside it still
- * named it and no new key was ever made. Now it is forgotten, a new one is
- * made and enrolled (a heartbeat replaces the UV key, vta-service
- * operations/device.rs:252-272), and the approval asked once more. `uvKeyLost`
- * is thrown before the agent signs anything or the community hears of it, so
- * asking again is safe; a second loss is said as it is.
+ * From vta-service 0.98.0 (VTI #3059) an enrolled UV key is replaced only with that key's own approval
+ * (`ext["org.openvtc.uv-key-change"]`), and a heartbeat carrying the same key again is refused too. So the key is
+ * sent only when the agent holds none ({@link ensureUvKeyEnrolled}).
+ *
+ * The phone has one approval key. When it cannot approve any more (Face ID or fingerprints changed, so the OS no
+ * longer reads it), or the agent holds another one (the stored key was lost and a new one made), it cannot sign
+ * the change either, so no change approval is built here. An agent from before 0.98.0 takes the new key without
+ * one. A newer agent refuses, and the person is told to unlink the agent from this phone and link it again
+ * (`uvKeyNotReplaceable`). Linking again gives the phone a new device row, which holds no key.
+ *
+ * While the agent holds a key, a lost one is forgotten only after the agent has shown that it takes another: a read
+ * that failed for another reason must not destroy the only key a newer agent accepts. Every failure here comes before the agent signs a
+ * grant or the community hears of it, so asking again is safe.
  */
 export async function approveSignInWithUvKey(
   proved: ProvedSignIn,
   deps: SignInAgentDeps
 ): Promise<{ status: 'approved' }> {
-  await enrolUvKey(deps)
+  const enrolment = await ensureUvKeyEnrolled(deps)
   try {
     return await approveSignIn(proved, deps)
   } catch (error) {
-    if (!(error instanceof SignInError) || error.reason !== 'uvKeyLost') throw error
-    await deps.uvReset()
+    if (!(error instanceof SignInError)) throw error
+    const lost = error.reason === 'uvKeyLost'
+    // A key the agent already held may be another one. An agent from before 0.98.0 takes this phone's instead.
+    const otherKey = enrolment === 'held' && error.otherUvKey === true
+    if (!lost && !otherKey) throw error
+    // The key this phone names, sent as it is: refused by an agent that would refuse a new one too.
     await enrolUvKey(deps)
+    if (lost) {
+      await forgetUvKey(deps)
+      await enrolUvKey(deps)
+    }
     return approveSignIn(proved, deps)
   }
 }
 
+/** A heartbeat answer's UV key summary (`ext["org.openvtc.uv-key"]`): present when the agent holds a key. */
+const holdsUvKey = (answer: unknown) => isObject(answer) && isObject(answer.ext) && isObject(answer.ext[EXT_UV_KEY])
+
 /**
- * Enrol the phone's UV key with the member's VTA, so it can approve grants.
- * Idempotent: a heartbeat carrying the key replaces whatever key the binding
- * had (vta-service operations/device.rs:252-272) — the same key again changes
- * nothing. A phone not registered yet registers with it instead.
+ * Enrol the phone's UV key if the agent holds none for it. A plain heartbeat says whether it does (vta-service
+ * operations/device.rs, the response's summary, which names no key). An agent that says nothing is sent the key.
+ *
+ * A stored key is read once before it is sent ({@link dropLostUvKey}): its DID outlives a key the phone can no longer
+ * read, and an agent that enrolled that DID would accept neither its approvals nor another key.
+ */
+export async function ensureUvKeyEnrolled(
+  deps: Pick<SignInAgentDeps, 'vta' | 'uvDid' | 'uvStoredDid' | 'uvSign' | 'uvReset'>
+): Promise<'held' | 'enrolled'> {
+  try {
+    if (holdsUvKey(await deps.vta.heartbeat())) return 'held'
+  } catch (error) {
+    // Not registered yet: enrolUvKey registers with the key.
+    if (!isNotRegistered(error)) throw signInFailureFromAgent(error)
+  }
+  await dropLostUvKey(deps)
+  try {
+    await enrolUvKey(deps)
+  } catch (error) {
+    // Refused as a replacement, so a key is held after all: the approval says whether it is this one.
+    if (error instanceof SignInError && error.reason === 'uvKeyNotReplaceable') return 'held'
+    throw error
+  }
+  return 'enrolled'
+}
+
+/**
+ * Forget a stored UV key the phone can no longer read, so the key enrolled next is a new one. Shows the biometric
+ * prompt once when there is a stored key; a key made later in the same sign-in needs no such check.
+ */
+async function dropLostUvKey(deps: Pick<SignInAgentDeps, 'uvStoredDid' | 'uvSign' | 'uvReset'>): Promise<void> {
+  if (!(await deps.uvStoredDid())) return
+  try {
+    await deps.uvSign(UV_KEY_PROBE, UV_APPROVE_PROMPT)
+  } catch (error) {
+    const failure = uvFailure(error)
+    if (failure.reason !== 'uvKeyLost') throw failure
+    await forgetUvKey(deps)
+  }
+}
+
+/**
+ * Forget the UV key, or stop: a reset reports no failure (uvKey.resetUvKey), and a DID left behind is the dead key's,
+ * which would then be the one enrolled.
+ */
+async function forgetUvKey(deps: Pick<SignInAgentDeps, 'uvStoredDid' | 'uvReset'>): Promise<void> {
+  await deps.uvReset()
+  if (await deps.uvStoredDid()) throw new SignInError('uvUnavailable', 'the approval key could not be forgotten')
+}
+
+/** `device/heartbeat:notRegistered` (operations/device.rs). */
+const isNotRegistered = (error: unknown) =>
+  error instanceof VtiRefusal && /notRegistered/.test(`${error.code} ${error.message}`)
+
+/**
+ * Send the phone's UV key to the member's VTA, so it can approve grants. A phone not registered yet registers with
+ * it instead. An agent that holds no key enrols it. One that holds a key replaces it before vta-service 0.98.0;
+ * from 0.98.0 it refuses without the held key's approval, the same key included (`uvKeyNotReplaceable`).
  *
  * `hardwareBacked: false`: the key is an Ed25519 key in Keychain/Keystore
  * storage behind biometric access control, not in the Secure Enclave
@@ -676,14 +756,16 @@ export async function enrolUvKey(deps: Pick<SignInAgentDeps, 'vta' | 'uvDid'>): 
       await deps.vta.heartbeat(ext)
       return
     } catch (error) {
-      // `device/heartbeat:notRegistered` (operations/device.rs:228-237).
-      const text = error instanceof VtiRefusal ? `${error.code} ${error.message}` : ''
-      if (!/notRegistered/.test(text)) throw error
+      if (!isNotRegistered(error)) throw error
     }
     // A phone that registered in between is already registered: beat with it.
     if ((await deps.vta.register(ext)) === 'alreadyRegistered') await deps.vta.heartbeat(ext)
   } catch (error) {
-    throw signInFailureFromAgent(error)
+    const failure = signInFailureFromAgent(error)
+    if (failure.detail === 'device:uvKeyChangeProofRequired') {
+      throw new SignInError('uvKeyNotReplaceable', failure.detail)
+    }
+    throw failure
   }
 }
 
@@ -728,6 +810,7 @@ export function signInAgentDeps(agent: Agent, client: VtaClient, device: { platf
     resolveDid: agentDidResolver(agent),
     vta: vtaSignInPort(client, device),
     uvDid: () => getUvDid(),
+    uvStoredDid: storedUvDid,
     uvSign,
     uvReset: resetUvKey,
   }
