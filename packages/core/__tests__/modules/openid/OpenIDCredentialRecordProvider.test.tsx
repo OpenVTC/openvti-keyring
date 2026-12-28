@@ -1,5 +1,5 @@
 import React, { PropsWithChildren } from 'react'
-import { renderHook, waitFor } from '@testing-library/react-native'
+import { act, renderHook, waitFor } from '@testing-library/react-native'
 import { ClaimFormat, MdocRecord, SdJwtVcRecord, W3cCredentialRecord } from '@credo-ts/core'
 
 import {
@@ -17,7 +17,7 @@ import {
 } from '../../../src/modules/openid/credentialRecord'
 import { getCredentialForDisplay } from '../../../src/modules/openid/display'
 import { buildFieldsFromW3cCredsCredential } from '../../../src/utils/oca'
-import { recordsAddedByType, recordsRemovedByType } from '@bifold/react-hooks'
+import { recordsAddedByType, recordsRemovedByType, recordsUpdatedByType } from '@bifold/react-hooks'
 
 jest.mock('../../../src/utils/agent', () => ({
   useAppAgent: jest.fn(),
@@ -49,6 +49,7 @@ jest.mock('../../../src/utils/oca', () => ({
 jest.mock('@bifold/react-hooks', () => ({
   recordsAddedByType: jest.fn(),
   recordsRemovedByType: jest.fn(),
+  recordsUpdatedByType: jest.fn(),
 }))
 
 jest.mock('react-i18next', () => ({
@@ -70,6 +71,7 @@ const mockGetCredentialForDisplay = getCredentialForDisplay as jest.Mock
 const mockBuildFieldsFromW3cCredsCredential = buildFieldsFromW3cCredsCredential as jest.Mock
 const mockRecordsAddedByType = recordsAddedByType as jest.Mock
 const mockRecordsRemovedByType = recordsRemovedByType as jest.Mock
+const mockRecordsUpdatedByType = recordsUpdatedByType as jest.Mock
 
 describe('OpenIDCredentialRecordProvider', () => {
   const logger = {
@@ -120,6 +122,33 @@ describe('OpenIDCredentialRecordProvider', () => {
     mockRecordsRemovedByType.mockReturnValue({
       subscribe: jest.fn(() => createSubscription()),
     })
+    mockRecordsUpdatedByType.mockReturnValue({
+      subscribe: jest.fn(() => createSubscription()),
+    })
+  })
+
+  test('case 1', async () => {
+    const stored = createRecord(W3cCredentialRecord.prototype, {
+      id: 'vwc',
+      getTags: jest.fn().mockReturnValue({ claimFormat: ClaimFormat.LdpVc }),
+    })
+    const marked = createRecord(W3cCredentialRecord.prototype, { id: 'vwc' })
+    let update: (record: W3cCredentialRecord) => void = () => undefined
+    mockRecordsUpdatedByType.mockReturnValue({
+      subscribe: jest.fn((next: typeof update) => {
+        update = next
+        return { unsubscribe: jest.fn() }
+      }),
+    })
+    mockUseAppAgent.mockReturnValue({ agent: createAgentMock({ w3cRecords: [stored] }) })
+
+    const { result } = renderHook(() => useOpenIDCredentials(), { wrapper })
+    await waitFor(() => expect(result.current.openIdState.isLoading).toBe(false))
+    await waitFor(() => expect(mockRecordsUpdatedByType).toHaveBeenCalled())
+    act(() => update(marked))
+
+    expect(result.current.openIdState.w3cCredentialRecords).toEqual([marked])
+    expect(result.current.openIdState.w3cCredentialRecords[0]).toBe(marked)
   })
 
   test('loads and filters W3C and SD-JWT records into provider state', async () => {
