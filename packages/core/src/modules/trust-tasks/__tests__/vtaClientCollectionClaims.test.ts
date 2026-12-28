@@ -15,7 +15,7 @@ import { PHONE_SENDS } from '../module/approvalRules'
 import { DISCOVERY_TASK, DISCOVERY_TASK_03 } from '../module/pcsVtaPayloads'
 import { VTA_TASK, VtaClient, vtaTaskRefusal } from '../module/VtaClient'
 import { VtiRefusal } from '../module/vtiAgent'
-import { collectionClaims } from '../module/vtiCollectionClaims'
+import { collectionClaims, NOT_CLAIMABLE_RECHECK_MS } from '../module/vtiCollectionClaims'
 
 jest.mock('react-native-config', () => ({ __esModule: true, default: {} }))
 jest.mock('@bifold/credo-tsp-adapter', () => ({}))
@@ -207,6 +207,57 @@ describe('an agent that does not serve collection claims (before vta-service 0.7
     const { vta, asked } = client(() => GRANT)
     await vta.collectionClaim({ contextId: CONTEXT, identifier: PERSONA })
     expect(asked()).toHaveLength(1)
+  })
+
+  it('upgraded while the app stays open: asked again once the hour vtiCollectionClaims waits is over, and claimed', async () => {
+    let clock = Date.parse('2026-12-23T10:00:00Z')
+    jest.spyOn(Date, 'now').mockImplementation(() => clock)
+    const listed = ['https://trusttasks.org/spec/vta/memory/put/0.3']
+    const { vta, asked, sent } = client(() => GRANT, listed)
+    await expect(vta.collectionClaim({ contextId: CONTEXT, identifier: PERSONA })).resolves.toEqual({
+      kind: 'notServed',
+    })
+    // The agent is upgraded; within the hour the no stands, and discovery is not asked again.
+    listed.push(VTA_TASK.collectionClaim01, VTA_TASK.collectionRelease01)
+    clock += NOT_CLAIMABLE_RECHECK_MS - 1
+    await expect(vta.collectionClaim({ contextId: CONTEXT, identifier: PERSONA })).resolves.toEqual({
+      kind: 'notServed',
+    })
+    expect(sent.filter((s) => isDiscovery(s.type))).toHaveLength(1)
+    clock += 1
+    await expect(vta.collectionClaim({ contextId: CONTEXT, identifier: PERSONA })).resolves.toMatchObject({
+      kind: 'granted',
+    })
+    expect(asked()).toHaveLength(1)
+  })
+
+  it('refused as a type it does not serve, then upgraded: asked again after the hour', async () => {
+    let clock = Date.parse('2026-12-23T10:00:00Z')
+    jest.spyOn(Date, 'now').mockImplementation(() => clock)
+    let upgraded = false
+    const { vta, asked } = client((type) => {
+      if (!upgraded) throw refusal(type, 'unsupportedType')
+      return GRANT
+    }, 'refused')
+    await expect(vta.collectionClaim({ contextId: CONTEXT, identifier: PERSONA })).resolves.toEqual({
+      kind: 'notServed',
+    })
+    upgraded = true
+    clock += NOT_CLAIMABLE_RECHECK_MS
+    await expect(vta.collectionClaim({ contextId: CONTEXT, identifier: PERSONA })).resolves.toMatchObject({
+      kind: 'granted',
+    })
+    expect(asked()).toHaveLength(2)
+  })
+
+  it('CONTROL: a yes is kept: discovery is asked once, however long the client lives', async () => {
+    let clock = Date.parse('2026-12-23T10:00:00Z')
+    jest.spyOn(Date, 'now').mockImplementation(() => clock)
+    const { vta, sent } = client(() => GRANT)
+    await vta.collectionClaim({ contextId: CONTEXT, identifier: PERSONA })
+    clock += 2 * NOT_CLAIMABLE_RECHECK_MS
+    await vta.collectionClaim({ contextId: CONTEXT, identifier: PERSONA })
+    expect(sent.filter((s) => isDiscovery(s.type))).toHaveLength(1)
   })
 })
 
