@@ -39,7 +39,7 @@ const HCP_FETCH: {
 const FETCH_TYPE = '/vti/flow/hcp-fetch/0.1'
 const SPEC = 'https://trusttasks.org/spec/'
 
-describe("the plugin's hcp-fetch vector (plugin #124)", () => {
+describe('the hcp-fetch vector (VTI #3418)', () => {
   it('holds the code, the fetch request OpenVTI Keyring would send, and the legs between the VTA and the site', () => {
     expect(HCP_FETCH.code.link).toContain(`_type=${FETCH_TYPE}`)
     expect(HCP_FETCH.code.linkFromSite).toBe(`${HCP_FETCH.code.link}&_c=site`)
@@ -50,6 +50,11 @@ describe("the plugin's hcp-fetch vector (plugin #124)", () => {
     })
     expect(HCP_FETCH.issued.type).toBe(`${SPEC}hcp/grants/issued/0.1`)
     expect(HCP_FETCH.ack.type).toBe(`${SPEC}hcp/grants/issued/0.1#response`)
+  })
+
+  it('has a request id in canonical base64url', () => {
+    const { requestId } = HCP_FETCH.code
+    expect(Buffer.from(requestId, 'base64url').toString('base64url')).toBe(requestId)
   })
 
   describe('what OpenVTI Keyring does with the code today', () => {
