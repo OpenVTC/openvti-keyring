@@ -10,7 +10,8 @@
 #             derives is LearnMoreAboutTheExampleKeyringProject, which the app cannot have: welcome-learn-more must
 #             FAIL with "no <that id> on the first slide", while agent-slide-words still PASSes (the app ran; the
 #             control failed on the id alone)
-# Exit 0 when the real run passed and the control failed as it should, 3 when either did not, 1 when a setup step broke.
+# Exit 0 when the real run passed and the control failed as it should, 3 when either did not, 1 when a setup step
+# (install, build, emulator boot, app install) broke, 4 when this was a second copy of the command and ran nothing.
 set -uo pipefail
 ROOT=$PWD OUT=$PWD/.cloud-out
 LOGS=$OUT/logs VIDEO=$OUT/video
@@ -25,19 +26,22 @@ exec 9> "$ROOT/.cloud-out/.lock"
 if ! flock -n 9; then
   echo "a second copy of this command started (pid $$, parent $PPID: $(ps -o args= -p $PPID 2>/dev/null | cut -c1-120)); leaving it to the first"
   ps -eo pid,ppid,etimes,args --forest 2>/dev/null | cut -c1-160 | grep -v ' \[' | tail -40
-  exit 0
+  exit 4
 fi
 echo "pid $$ parent $PPID: $(ps -o args= -p $PPID 2>/dev/null | cut -c1-120)"
 # On the way out, whatever this job started and left running (the emulator, adb's server, build daemons) is stopped:
 # the job's unit otherwise waits 90 s for them and then reports exit 1, whatever this script returned.
 cleanup() {
-  local rc=$? cg left
+  local rc=$? cg keep p left
   cg=/sys/fs/cgroup$(cut -d: -f3- /proc/self/cgroup | head -1)
-  left=$(grep -vxE "$$|$PPID" "$cg/cgroup.procs" 2>/dev/null | tr '\n' ' ')
+  # Never this script or any of its ancestors (timeout, the runner's unit): every pid from $$ up to 1 is kept.
+  keep=$$ p=$$
+  while [ "${p:-1}" -gt 1 ]; do p=$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' '); [ -n "$p" ] && keep="$keep|$p"; done
+  left=$(grep -vxE "$keep" "$cg/cgroup.procs" 2>/dev/null | tr '\n' ' ')
   if [ -n "${left// /}" ]; then
     echo "cleanup: stopping $(ps -o pid=,comm= -p "$(echo $left | tr ' ' ',')" 2>/dev/null | tr -s ' ' | tr '\n' ';')"
     kill $left 2>/dev/null; sleep 5
-    left=$(grep -vxE "$$|$PPID" "$cg/cgroup.procs" 2>/dev/null | tr '\n' ' ')
+    left=$(grep -vxE "$keep" "$cg/cgroup.procs" 2>/dev/null | tr '\n' ' ')
     [ -z "${left// /}" ] || kill -9 $left 2>/dev/null
   fi
   exit $rc
@@ -78,7 +82,8 @@ step boot timeout 600 bash -c "adb -s $SERIAL wait-for-device; until [ \"\$(adb 
   || { tail -30 "$LOGS/emulator.txt"; die "emulator did not boot"; }
 echo "emulator: $(adb -s $SERIAL shell getprop ro.product.model | tr -d '\r'), API $(adb -s $SERIAL shell getprop ro.build.version.sdk | tr -d '\r'), $(adb -s $SERIAL shell getprop ro.product.cpu.abi | tr -d '\r')"
 step settle bash e2e/gate/ci/android-settle.sh "$SERIAL" 180
-step install bash -c "adb -s $SERIAL uninstall $BID >/dev/null 2>&1; adb -s $SERIAL install -r '$APK' 2>&1 | tail -1"
+step install bash -c "adb -s $SERIAL uninstall $BID >/dev/null 2>&1; adb -s $SERIAL install -r '$APK' 2>&1 | tail -1 | grep -x Success" \
+  || die "the APK did not install"
 step e2e-install bash -c 'cd e2e && npm ci --no-audit --no-fund > "$0/npm-ci.txt" 2>&1' "$LOGS" || { tail -30 "$LOGS/npm-ci.txt"; die "npm ci"; }
 
 # The screen, in chunks under three minutes (screenrecord's own limit), kept on the device until the end.

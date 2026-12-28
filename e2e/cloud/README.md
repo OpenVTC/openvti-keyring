@@ -24,8 +24,15 @@ cloudrun run --class emulator-pair --timeout 120m --timestamps --plan <name> \
 cloudrun fetch <jobId> --out <dir>
 ```
 
-`emulator-pair` for its 16 cores, which the Gradle build uses; only one emulator runs. The job exits 0 when the
-real run passed and the control failed as it should, 3 when either did not, and 1 when a setup step broke.
+`emulator-pair` for its 16 cores, which the Gradle build uses; only one emulator runs. The job exits:
+
+- 0: the real run passed and the control failed as it should (its log ends with a `VERDICT` line saying so)
+- 3: either did not
+- 1: a setup step broke (install, build, emulator boot, or installing the APK)
+- 4: this was a second copy of the command on the same machine, which runs nothing and leaves the first to finish
+
+On Android, `welcome-learn-more` proves only that another app (here Chrome) came forward after the tap. Neither the
+browser nor the address is checked: the driver passes on any foreground package other than the app.
 
 What it keeps, under `.cloud-out/`:
 
