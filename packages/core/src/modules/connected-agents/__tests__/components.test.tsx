@@ -106,13 +106,14 @@ describe('ConnectedAgents words', () => {
   // The plan's §6 is the source: a string it quotes is settled, one it does not is a proposal (or a no-room cut of a
   // settled one). Derived, not kept by hand, so the list cannot drift from the plan in either direction.
   const PLAN = readFileSync(path.resolve(__dirname, '../../../../../../docs/plans/agent-connect-plan.md'), 'utf8')
-  const SECTION_6 = PLAN.slice(PLAN.indexOf('\n## 6. UX'), PLAN.indexOf('\n## 7. Steps'))
   // The plan quotes the words as this product reads them: {{appName}} is the active brand pack's name there, read from
-  // disk (jest's @keyring/brand is the tests' pack, which the plan never names).
+  // disk (jest's @keyring/brand is the tests' pack, which the plan never names). A plan line may also write {{appName}}
+  // itself, so that a plan shared by two products names neither.
   const BRANDS = path.resolve(__dirname, '../../../../../../brands')
   const ACTIVE = JSON.parse(readFileSync(path.join(BRANDS, 'active.json'), 'utf8')).brand
   const PRODUCT = JSON.parse(readFileSync(path.join(BRANDS, ACTIVE, 'brand.json'), 'utf8')).identity.appName
   const asProduct = (text: string) => text.split('{{appName}}').join(PRODUCT)
+  const SECTION_6 = asProduct(PLAN.slice(PLAN.indexOf('\n## 6. UX'), PLAN.indexOf('\n## 7. Steps')))
   const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   // "{{name}}" in a locale string is "<name>" (or "<n>", "<time>") in the plan's prose, and "{{name}}" itself in its
   // key list, which quotes the i18n strings as they are written.
