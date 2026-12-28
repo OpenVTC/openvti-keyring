@@ -212,11 +212,12 @@ export const AgentRevokeSheet: React.FC<{
  * "How long?" (Alberto, 2026-12-21; §7.7, §7.28, D42), as one sheet for the list, the details and the Connected screen
  * alike, in place of Extend and Keep it connected: `HowLongSheet` offers 4 more hours (picked when it opens), 1 day,
  * 7 days and, only where Keep it connected is offered (`useKeepConnectedOffered`), "Until you revoke it". The owner
- * confirms on the phone ({@link askOwnerQuietly}): a set length with Approve's prompt title, as Extend had, and "Until
- * you revoke it" with Keep it connected's ({@link askKeepConnected}), which says what persistent access means. Only then
- * does `actions.extend(id, length)` or `actions.keepConnected(id)` run. On success the sheet closes; a result that did
- * not fully happen is drawn on the sheet, in place of "Confirm", and handed to `onLine`. A throw, or a rejection
- * anywhere in that, is drawn as not confirmed, never as nothing. "Not now" sends nothing.
+ * confirms on the phone ({@link askOwnerQuietly}): a set length with Extend's own prompt title ("Extend "<name>"?",
+ * not Approve's: the agent is already connected), and "Until you revoke it" with Keep it connected's
+ * ({@link askKeepConnected}), which says what persistent access means. Only then does `actions.extend(id, length)`
+ * or `actions.keepConnected(id)` run. On success the sheet closes; a result that did not fully happen is drawn on the
+ * sheet, in place of "Confirm", and handed to `onLine`. A throw, or a rejection anywhere in that, is drawn as not
+ * confirmed, never as nothing. "Not now" sends nothing.
  */
 export const AgentHowLongSheet: React.FC<{
   agentId: string
@@ -250,7 +251,7 @@ export const AgentHowLongSheet: React.FC<{
     )
     return longer.some((choice) => choice !== 'untilRevoked') ? longer : offered
   }, [keepOffered, endsAt, openedAt])
-  const askExtend = useMemo(() => askOwnerQuietly(t('ConnectedAgents.ApproveTitle', { name, ...RAW })), [name, t])
+  const askExtend = useMemo(() => askOwnerQuietly(t('ConnectedAgents.ExtendPromptTitle', { name, ...RAW })), [name, t])
   const askKeep = useMemo(() => askKeepConnected(t, name), [t, name])
   const confirm = useCallback(
     (choice: HowLongChoice) => (choice === 'untilRevoked' ? askKeep() : askExtend()),
