@@ -206,3 +206,72 @@ What it keeps, under `.cloud-out/`:
   DID host's build, install, mediator, Gradle, Metro, both emulators, both logcats, `trust.txt` (the CA, hosts and reverse on each
   emulator)
 - `build.txt` (commit, APK, every DID), `steps.tsv`, `resources.tsv`
+
+## Prompts, a reader asking again, and an expired code (`hcp-android.sh`)
+
+`hcp-proofs.mjs` on one emulator, on the same stack as the two-phone job, with three changes: phone A's VTA starts with
+an `[hcp]` section (`HCP_ON_A=1`: `vta-entrypoint.sh` appends it at first boot, as the lab's HCP VTA does), the job
+builds a small tools image (`tools.Dockerfile`: the library the plugin's Linux build loads, and tesseract), and it
+downloads two of the plugin's released Linux builds, `v0.8.4-fork.19` and, for one control, `v0.8.4-fork.17`, each
+checked against the sha256 its release lists.
+
+```sh
+cloudrun run --class emulator-pair --timeout 210m --timestamps --plan <name> \
+  --artifact '.cloud-out/**' -- bash -c "$(cat e2e/cloud/hcp-android.sh)"
+```
+
+The phone onboards, sets a screen-lock PIN (1111), links its VTA, joins the community (an agent pairing needs the
+persona that gives), and becomes its VTA's HCP Management Client (`stack.mjs hcp-manage a`: the phone's administrator
+DID from `acl/list` into `[hcp] management_client`, then the VTA restarts). Rows `setup-onboarded`, `setup-linked`,
+`setup-joined`, `setup-managed`.
+
+**The plugin runs in a container** on the stack's network (`docker run --network civta_lab`, the stack's names mapped to
+its proxy, the job's CA as its CA bundle), as a terminal or a site's server would run it: the host cannot resolve the
+stack's names, and the containers can.
+
+**The system's owner prompt is read off the emulator's own screenshot.** It is a secure window: `screencap` and
+UiAutomator2 show nothing of it. `adb emu screenrecord screenshot` gets the screen as the emulator draws it, tesseract
+reads its text, and a `uiautomator dump` of the same moment is kept beside it, under `run/prompts/<name>/`. A title
+row passes when the title's words are there in order (the quotes and line breaks are left to OCR).
+
+### The parts (`PARTS`, default `prompts,reask,expiry`)
+
+**prompts.** The plugin's `pair` pairs an agent ("Lab agent"); Approve's prompt is read, then answered with the PIN. On
+Connected, "How long?" › 1 day asks with Extend's title, and "Until you revoke it" with Keep it connected's; both
+prompts are read and cancelled (only their titles are under test). Rows `prompt-approve` (`Connect "Lab agent"?`),
+`prompt-extend` (`Extend "Lab agent"?`), `prompt-keep` (`Keep "Lab agent" connected until you revoke it?`), and
+`prompt-hcp-approve` (the reader's Approve, read in `reask`). **Controls**, which must FAIL: `prompt-extend-old-title`
+reads the Extend prompt for Approve's words, which that prompt showed before it had its own; `prompt-none` reads the
+Connected screen, with no prompt up, for Extend's title.
+
+**reask.** A site connects by one scan (`hcp connect --await-vta --label "Reading site" --identity-store <dir>`): the
+phone pastes its code, says which VTA, types the number and approves. Then the site asks again, naming the VTA, with
+the same folder (`hcp connect --vta-did <VTA> --identity-store <dir>`), and the phone opens that request from Requests,
+types its number and reads the approve screen; the second ask is declined. Rows `reask-first-connect`,
+`reask-same-key` (the CLI's `connected` event names the same key both times) and `reask-named` (the Requests card
+starts with "Reading site", and the approve screen names it, not "Unnamed reader"). **Control**: the same with
+fork.17, from before the plugin kept the one-scan key for the VTA it was given: `old-reask-first-connect` must pass,
+and `old-reask-same-key` and `old-reask-named` must FAIL, the latter on "Unnamed reader".
+
+**expiry.** A site asks by naming the VTA; the phone takes its link, a name and the number, and the site goes away (the
+CLI is stopped, so nothing asks the VTA again). Approve raises the owner prompt, which stays up until the request has
+run out (5 minutes from the ask, the VTA's hold, and 45 s more). Then the check fails: the PIN goes in, but the app is
+paused (`kill -STOP`, adbd is root on these images) for 8 s first, so it reads its owner-confirm key after the key's
+5-second window and the keystore refuses it, the failure the lab saw on some cold boots. Rows `expiry-check-failed`
+(the keystore's refusal is in the app's log after the PIN, and no second prompt came) and `expiry-one-error` (exactly
+one error shows, the expired code). **Control**: the approve screens as they were before their one-check fix
+(`git apply -R` of that merge's own diff under `packages/core/src`, tests left out, kept as
+`run/control-reverted.diff`), served by Metro after an app restart: `old-expiry-check-failed` must pass and
+`old-expiry-one-error` must FAIL with "2 errors" (the expired code, and "couldn't confirm it's you" in an alert).
+
+The job ends with one `VERDICT` line per part and a `VERDICT all` line. Exit codes: 0 every real run passed and every
+control failed as it should, 3 any did not, 1 a setup step broke, 4 a second copy of the command.
+
+What it keeps, under `.cloud-out/`:
+
+- `run/`: `driver.out` (its ROW lines), screenshots and page sources at each step, `prompts/<name>/` (the emulator's
+  screenshot, `ocr.txt`, `uiautomator.xml`), the plugin's output per run (`plugin-<run>.stdout`, `.stderr`,
+  `.events.jsonl`), `expiry-<new|old>-keystore.txt`, `control-reverted.diff`, the screen every 15 s
+- `video/emulator-5554/`: the screen, in chunks of under three minutes (the secure prompt shows black there)
+- `logs/`: as the two-phone job's, with `plugins.txt` (the two builds' sha256), `tools-build.txt` and `vta-a-hcp.txt`
+  (the VTA's `[hcp]` section at the start)
