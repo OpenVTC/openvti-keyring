@@ -33,7 +33,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createSession, ensureAppium, existsTestId, byTestId, scrollToTestId, sleep, stopAppium, tapTestId, waitForTestId } from "../lib/driver.js";
-import { completeOnboarding, ensureDeveloperToggle, handleBiometricConfirmIfPresent, CONFIRM_APPEARS_WITHIN_MS, openMyVta, returnToContacts } from "../lib/flows.js";
+import { completeOnboarding, handleBiometricConfirmIfPresent, CONFIRM_APPEARS_WITHIN_MS, openDeveloperScreen, openMyVta, restartApp, returnToContacts } from "../lib/flows.js";
 import { androidCaps, ANDROID_AVD, ANDROID_AVD2, APP_ID } from "../lib/config.js";
 import { ADD_DOORS, agents, answerOwnerCheck } from "../lib/pages/agents.js";
 import { join as joinPage } from "../lib/pages/join.js";
@@ -91,8 +91,7 @@ const owner = (who) => (tag) => answerOwnerCheck(D[who], tag, { pin: PIN, adb: (
 /** Your agent's home, then its Rooms card, then the rooms list (RoomsHome). */
 async function openRooms(who) {
   const d = D[who];
-  await returnToContacts(d).catch(() => undefined);
-  await openMyVta(d, 30000);
+  await toMyVta(who);
   const card = await scrollToTestId(d, "RoomsCard", 8, { from: 0.7 }).catch(() => undefined);
   if (!card) throw new Error("no Rooms card on Your agent");
   await tapTestId(d, "RoomsCard", 15000);
@@ -224,6 +223,46 @@ async function readOtherLabel(who, roomId, theirText) {
 }
 
 
+/** The room-names switch's state from the page source: "true", "false", or "" when no Switch follows its row. */
+async function namesSwitch(d) {
+  const src = await d.getPageSource();
+  const at = src.indexOf("ToggleEnableRoomNameWriting");
+  if (at < 0) return "";
+  return (src.slice(at).match(/class="android\.widget\.Switch"[^>]*?checked="(true|false)"/) || [])[1] ?? "";
+}
+
+/**
+ * Developer options' "Let me give myself a name in rooms" on, read back from the switch itself, then the app
+ * restarted (the switch is read at start). A fresh install has it off, so a row whose switch cannot be read is
+ * tapped once and read again.
+ */
+async function roomNamesOn(who) {
+  const d = D[who];
+  await openDeveloperScreen(d);
+  const row = await scrollToTestId(d, "ToggleEnableRoomNameWriting", 10);
+  const before = await namesSwitch(d);
+  if (before !== "true") {
+    await row.click();
+    await sleep(1500);
+  }
+  const after = await namesSwitch(d);
+  await shot[who]("room-names-switch");
+  await sleep(1000);
+  await returnToContacts(d);
+  await restartApp(d);
+  if (after !== "true" && !(before === "" && after === "")) throw new Error(`the room-names switch reads "${after}" after a tap (was "${before}")`);
+  return `room names switch ${before || "unread"} -> ${after || "unread (tapped once)"}`;
+}
+
+/** Your agent's home through Settings' My VTA row, which a visit to Developer options can leave scrolled out of view. */
+async function toMyVta(who) {
+  const d = D[who];
+  await returnToContacts(d).catch(() => undefined);
+  await tapTestId(d, "Settings", 30000);
+  await scrollToTestId(d, "MyVtaRow", 8, { direction: "up" }).catch(() => undefined);
+  await openMyVta(d, 30000);
+}
+
 /**
  * The app's JS from Metro: a debug build asks 10.0.2.2:8081 (the emulator's alias for the host) first, and one phone's
  * first ask can time out there ("Unable to load script", seen on a cold emulator). Then the dev host is pointed at
@@ -268,10 +307,10 @@ try {
   else log(`JS: A ${loaded.values[0]}, B ${loaded.values[1]}`);
   const onboarded = await both(async (who) => {
     await completeOnboarding(D[who], { firstName: PEOPLE[who].first, lastName: PEOPLE[who].last });
-    await ensureDeveloperToggle(D[who], "ToggleEnableRoomNameWriting", "room names");
     await shot[who]("onboarded");
+    return roomNamesOn(who);
   });
-  await rows.row("setup-onboarded", () => ({ ok: onboarded.ok, detail: onboarded.ok ? "both onboarded; room names on in Developer options" : onboarded.fails.join("; ") }));
+  await rows.row("setup-onboarded", () => ({ ok: onboarded.ok, detail: onboarded.ok ? `both onboarded; A ${onboarded.values[0]}, B ${onboarded.values[1]}` : onboarded.fails.join("; ") }));
   if (!onboarded.ok) throw new Error("onboarding failed");
 
   // The owner check needs a screen lock: a PIN, set after onboarding (the app's own PIN is separate).
@@ -283,7 +322,7 @@ try {
 
   const linked = await both(async (who) => {
     const d = D[who];
-    await openMyVta(d, 30000);
+    await toMyVta(who);
     let door;
     for (const key of ADD_DOORS) if (!door && (await existsTestId(d, key, 1500))) door = key;
     if (!door) await agents.add(d, { owner: owner(who) });
