@@ -663,27 +663,18 @@ async function expiry(tag) {
   // The check fails: the PIN goes in, the app is paused 8 s first, so its key is read after its 5-second window.
   const pid = adb("shell", "pidof", APP_ID).trim().split(/\s+/)[0];
   const mark = logcatLines().length;
+  // The pause makes the system call the app not responding (its window took the focus back while it was stopped). Its
+  // dialog, raised again 5 s after each Wait, would cover the app's own screen and any alert on it, so the job hides the
+  // system's error dialogs (hide_error_dialogs, set before the emulator's last boot); the ANR is still logged, and said
+  // in the rows.
   adb("shell", "input", "text", PIN);
   const paused = adb("shell", `kill -STOP ${pid} && input keyevent 66 && sleep 8 && kill -CONT ${pid} && echo paused-and-resumed`).trim();
   log(`expiry-${tag}: app pid ${pid}: ${paused}`);
-  await sleep(10000);
-  // The pause leaves the system's "isn't responding" dialog over the app (the app was stopped while its window took the
-  // focus back): it is answered with its Wait, found through Appium (a `uiautomator dump` cannot run beside it), and
-  // said in the rows. The system can raise it twice (the window's input, then the process), a few seconds apart, so it
-  // is watched until none has shown for 12 s, for at most 60 s.
-  let anr = "";
-  let waits = 0;
-  for (let quiet = Date.now(), end = Date.now() + 60_000; Date.now() < end && Date.now() - quiet < 12_000; await sleep(1500)) {
-    const wait = await d.$$('//*[@resource-id="android:id/aerr_wait"]').catch(() => []);
-    if (!wait.length) continue;
-    if (!anr) await shot(`expiry-${tag}-anr`);
-    await wait[0].click().catch(() => undefined);
-    waits++;
-    quiet = Date.now();
-    anr = `the "isn't responding" dialog came up and was answered with Wait (${waits}x)`;
-    log(`expiry-${tag}: ${anr}`);
-  }
-  await sleep(3000);
+  await sleep(12000);
+  const anrLines = logcatLines().slice(mark).filter((l) => /E ActivityManager: ANR in/.test(l));
+  const anr = anrLines.length ? `the system logged ${anrLines.length} ANR for the app after the pause (its dialog hidden)` : "";
+  const dialogUp = (await d.$$('//*[@resource-id="android:id/aerr_wait"]').catch(() => [])).length > 0;
+  if (dialogUp) log(`expiry-${tag}: an "isn't responding" dialog is up despite hide_error_dialogs`);
   let again = null;
   if (promptWin()) {
     again = await capture(`expiry-${tag}-prompt-again`);

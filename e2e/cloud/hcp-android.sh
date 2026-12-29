@@ -130,6 +130,9 @@ HOSTS="127.0.0.1 mediator.ci.keyring.test vta.ci.keyring.test vta-a.ci.keyring.t
 trust() {
   local e=$1
   adb -s $e root >/dev/null; sleep 3; adb -s $e wait-for-device
+  # The system's error dialogs hidden (read at boot): the expiry part's pause makes the system call the app not
+  # responding, and that dialog, raised again after each Wait, would cover the app's screen and any alert on it.
+  adb -s $e shell settings put global hide_error_dialogs 1
   adb -s $e shell avbctl disable-verification >/dev/null 2>&1; adb -s $e reboot; sleep 5
   boot_wait $e || return 1
   adb -s $e root >/dev/null; sleep 3; adb -s $e wait-for-device

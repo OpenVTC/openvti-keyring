@@ -257,9 +257,10 @@ and `old-reask-same-key` and `old-reask-named` must FAIL, the latter on "Unnamed
 CLI is stopped, so nothing asks the VTA again). Approve raises the owner prompt, which stays up until the request has
 run out (5 minutes from the ask, the VTA's hold, and 45 s more). Then the check fails: the PIN goes in, but the app is
 paused (`kill -STOP`, adbd is root on these images) for 8 s first, so it reads its owner-confirm key after the key's
-5-second window and the keystore refuses it, the failure the lab saw on some cold boots. The pause leaves the system's
-"isn't responding" dialog over the app; it is answered with its Wait button before the screen is
-read, and the "No internet connection" banner the app shows while it catches up is not an approve error. Rows `expiry-check-failed`
+5-second window and the keystore refuses it, the failure the lab saw on some cold boots. The pause makes the system call the
+app not responding (its window took the focus back while it was stopped); that dialog, raised again 5 s after each
+Wait, would cover the app's screen and any alert on it, so the job hides the system's error dialogs
+(`settings put global hide_error_dialogs 1`, before the emulator's last boot) and the row says the ANR was logged. And the "No internet connection" banner the app shows while it catches up is not an approve error. Rows `expiry-check-failed`
 (the keystore's refusal is in the app's log after the PIN, and no second prompt came) and `expiry-one-error` (exactly
 one error shows, the expired code). **Control**: the approve screens as they were before their one-check fix
 (`git apply -R` of that merge's own diff under `packages/core/src`, tests left out, kept as
