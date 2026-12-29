@@ -172,18 +172,20 @@ detail() { grep -E "^ROW $1 " "$RUN/driver.out" | tail -1 | cut -c1-500; }
 want() { local r=$1 v=$2 got; got=$(row "$r"); [ "$got" = "$v" ] || { echo "  $r is ${got:-absent}, not $v"; return 1; }; }
 verdict() {
   local part=$1 real=$2 ctl=$3 real_ok=1 ctl_ok=1 r
-  case ",$PARTS," in *",$part,"*) ;; *) echo "VERDICT $part: not run (PARTS=$PARTS)"; return 0 ;; esac
+  # A part left out of PARTS is not run, and is named as such on the all-line; it never counts as passing.
+  case ",$PARTS," in *",$part,"*) ran="${ran:+$ran, }$part" ;; *) skipped="${skipped:+$skipped, }$part"; echo "VERDICT $part: not run (PARTS=$PARTS)"; return 0 ;; esac
   for r in $real; do want "${r%=*}" "${r#*=}" || real_ok=0; done
   for r in $ctl; do want "${r%=*}" "${r#*=}" || ctl_ok=0; done
   for r in $real $ctl; do detail "${r%=*}"; done
   echo "VERDICT $part real run: $([ $real_ok = 1 ] && echo PASS || echo FAIL); control: $([ $ctl_ok = 1 ] && echo 'failed as it should' || echo 'did NOT fail as it should')"
   [ $real_ok = 1 ] && [ $ctl_ok = 1 ]
 }
-all=0
+all=0 ran="" skipped=""
 verdict prompts "prompt-approve=PASS prompt-extend=PASS prompt-keep=PASS prompt-hcp-approve=PASS" "prompt-extend-old-title=FAIL prompt-none=FAIL" || all=3
 verdict reask "reask-first-connect=PASS reask-same-key=PASS reask-named=PASS" "old-reask-first-connect=PASS old-reask-same-key=FAIL old-reask-named=FAIL" || all=3
 grep -qE '^ROW old-reask-named FAIL .*Unnamed reader' "$RUN/driver.out" || { case ",$PARTS," in *,reask,*) echo "  old-reask-named did not fail on \"Unnamed reader\""; all=3 ;; esac; }
 verdict expiry "expiry-check-failed=PASS expiry-one-error=PASS" "old-expiry-check-failed=PASS old-expiry-one-error=FAIL" || all=3
 grep -qE '^ROW old-expiry-one-error FAIL .*2 errors' "$RUN/driver.out" || { case ",$PARTS," in *,expiry,*) echo "  old-expiry-one-error did not fail on two errors"; all=3 ;; esac; }
-echo "VERDICT all: $([ $all = 0 ] && echo 'PASS (every real run passed, every control failed as it should)' || echo FAIL) (driver exit $rc)"
+[ -n "$ran" ] || { echo "  no part ran (PARTS=$PARTS)"; all=3; }
+echo "VERDICT all: $([ $all = 0 ] && echo PASS || echo FAIL) (ran: ${ran:-none}${skipped:+; not run: $skipped}; driver exit $rc)"
 exit $all

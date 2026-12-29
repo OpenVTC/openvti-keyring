@@ -289,8 +289,10 @@ one error shows, the expired code). **Control**: the approve screens as they wer
 fix's own testID (`HcpApproveCheckLine`) left it, and Metro is started again if its watcher missed the change: `old-expiry-check-failed` must pass and
 `old-expiry-one-error` must FAIL with "2 errors" (the expired code, and "couldn't confirm it's you" in an alert).
 
-The job ends with one `VERDICT` line per part and a `VERDICT all` line. Exit codes: 0 every real run passed and every
-control failed as it should, 3 any did not, 1 a setup step broke, 4 a second copy of the command.
+The job ends with one `VERDICT` line per part and a `VERDICT all` line naming the parts it ran (`ran: prompts, reask,
+expiry`) and any it did not (`not run: …`). A part left out of `PARTS` is not counted, never passed, and a job that
+ran no part is a FAIL. Exit codes: 0 every real run that ran passed and every control failed as it should, 3 any did
+not, 1 a setup step broke, 4 a second copy of the command.
 
 What it keeps, under `.cloud-out/`:
 
