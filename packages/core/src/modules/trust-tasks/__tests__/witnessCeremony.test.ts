@@ -196,6 +196,10 @@ describe('runWitnessSession', () => {
 
     // the VWC stored, its task binding checked
     expect(storedCredentials).toHaveLength(1)
+    expect((storedCredentials[0] as { record: { _tags: unknown } }).record._tags).toMatchObject({
+      witnessVerified: 'true',
+      witnessExchangeId: expect.any(String),
+    })
     const subject = (outcome.vwc as { credentialSubject: { taskContext: string } }).credentialSubject
     expect(subject.taskContext).toBe(sessionDoc.id)
     expect(retained).toHaveLength(2) // session request + signed submit

@@ -20,7 +20,7 @@ import {
   TEST_CONTACTS,
   generateTestDid,
 } from '../fixtures/dtg-credentials'
-import { WITNESS_VERIFIED_TAG } from '../../../../src/modules/vrc/utils/witnessCredentialUtils'
+import { WITNESS_IN_PERSON_TAG, WITNESS_VERIFIED_TAG } from '../../../../src/modules/vrc/utils/witnessCredentialUtils'
 import { testIdWithKey } from '../../../../src/utils/testable'
 
 const ALICE_PHOTO =
@@ -68,7 +68,8 @@ function createLocalityVwc(subjectId: string, localityConfirmed: boolean, verifi
     // What the ceremony paths mark a credential with once they have verified
     // it (WITNESS_VERIFIED_TAG). The badges come from marked records only;
     // pass verified=false for one the wallet holds but never checked.
-    getTags: () => (verified ? { [WITNESS_VERIFIED_TAG]: 'true' } : {}),
+    getTags: () =>
+      verified ? { [WITNESS_VERIFIED_TAG]: 'true', [WITNESS_IN_PERSON_TAG]: localityConfirmed ? 'true' : 'false' } : {},
     encoded: {
       type: ['VerifiableCredential', 'WitnessCredential'],
       issuer: 'did:example:witness',

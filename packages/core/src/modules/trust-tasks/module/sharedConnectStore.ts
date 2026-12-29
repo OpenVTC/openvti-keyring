@@ -21,7 +21,10 @@ export const RECEIVED_VRC_METADATA_KEY = '_keyring/sharedConnectReceivedVrc'
  */
 export function receivedVrcJson(record: W3cCredentialRecord): Record<string, unknown> {
   const kept = record.metadata.get<Record<string, unknown>>(RECEIVED_VRC_METADATA_KEY)
-  return kept ?? (JsonTransformer.toJSON(record.firstCredential) as Record<string, unknown>)
+  if (kept) return kept
+  const stored: unknown = record.encoded
+  if (stored && typeof stored === 'object') return stored as Record<string, unknown>
+  return JsonTransformer.toJSON(record.firstCredential) as Record<string, unknown>
 }
 
 /** Store `vc` unless a credential with the same digest is already held. True when it was stored. */

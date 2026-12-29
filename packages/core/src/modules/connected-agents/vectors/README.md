@@ -1,7 +1,8 @@
 # Agent connect vectors
 
 Shared by Keyring and the agent-connect plugin, so the sender and the reader cannot drift. Most are written here (by
-`scripts/agent-connect/*.py`); the four below are the plugin's, copied byte for byte.
+`scripts/agent-connect/*.py`); of the four below, three are the plugin's and `hcp-fetch.json` is VTI's, all copied byte for
+byte.
 
 ## `hcp-binding.json`
 
@@ -54,12 +55,12 @@ the VTA and the site exchange (`legB` to `ack`). Keyring does not send the fetch
 `../__tests__/hcpFetchVector.test.ts` for what it does with such a code today (never read as an HCP connect code, refused
 by the link reader), with the sender's cases marked pending.
 
-|            |                                                                       |
-| ---------- | --------------------------------------------------------------------- |
-| **Source** | https://github.com/OpenVTC/verifiable-trust-infrastructure, PR #3418  |
-| **Path**   | `vta-hcp-client/tests/fixtures/hcp-fetch.json`                        |
-| **Commit** | `a9178d31b` (PR #3418's head; re-pin to its merge commit once merged) |
-| **Copied** | 2026-12-19                                                            |
+|            |                                                                      |
+| ---------- | -------------------------------------------------------------------- |
+| **Source** | https://github.com/OpenVTC/verifiable-trust-infrastructure, PR #3418 |
+| **Path**   | `vta-hcp-client/tests/fixtures/hcp-fetch.json`                       |
+| **Commit** | `91df2ba0c6476b9e9eb0658ff6790afd16444cc1` (PR #3418's merge)        |
+| **Copied** | 2026-12-19                                                           |
 
 Copied from VTI rather than the plugin since 2026-12-19: the plugin's file had a request id that was not canonical
 base64url (`…cD3e`, 42 characters with an unused bit set), which VTI-LNK-033 refuses. VTI's copy was written again with

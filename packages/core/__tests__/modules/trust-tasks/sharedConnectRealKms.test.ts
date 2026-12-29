@@ -20,7 +20,7 @@ jest.mock('@credo-ts/core', () =>
 )
 
 import { AskarModule } from '@credo-ts/askar'
-import { Agent, JsonTransformer, PeerDidNumAlgo, W3cCredentialsModule } from '@credo-ts/core'
+import { Agent, JsonTransformer, PeerDidNumAlgo, W3cCredentialRecord, W3cCredentialsModule } from '@credo-ts/core'
 import { agentDependencies } from '@credo-ts/node'
 import { askarNodeJS as askar } from '@openwallet-foundation/askar-nodejs'
 import { mkdtempSync } from 'fs'
@@ -98,6 +98,31 @@ describe('shared-connect VRC on a real KMS', () => {
     expect(vc).not.toHaveProperty('evidence')
     expect(await verifySharedConnectVrc(agent, vc)).toBe(true)
     expect(await verifySharedConnectVrc(agent, { ...vc, issuer: theirs })).toBe(false)
+  })
+
+  test('case 6', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { proof: _own, ...unsecured } = await issueSharedConnectVrc(agent, mine, theirs)
+    const expired = await signDocumentProof(
+      agent,
+      { ...unsecured, validFrom: '2020-01-01T00:00:00Z', validUntil: '2020-02-01T00:00:00Z' },
+      mine,
+      { carryContext: true }
+    )
+    expect(await verifyDocumentProof(agent, expired, mine)).toBe(true)
+    expect(await verifySharedConnectVrc(agent, expired)).toBe(false)
+  })
+
+  test('case 7', async () => {
+    const vc = await issueSharedConnectVrc(agent, theirs, mine)
+    const record = new W3cCredentialRecord({ credentialInstances: [{ credential: vc as never }] })
+    await agent.w3cCredentials.store({ record })
+    const back = receivedVrcJson(await agent.w3cCredentials.getById(record.id))
+    expect(back).toEqual(vc)
+    expect(digestMultibase(back)).toBe(digestMultibase(vc))
+    expect(await verifySharedConnectVrc(agent, back)).toBe(true)
+    expect(await storeReceivedVrc(agent, vc)).toBe(false)
+    await agent.w3cCredentials.deleteById(record.id)
   })
 
   test('the JCS VRC is stored as a W3cCredentialRecord, read back intact, and a redelivery stores nothing', async () => {

@@ -25,6 +25,12 @@ import { isWitnessCredential } from './credentialTypes'
 import { selectCredentialContexts } from './utils/selectCredentialContexts'
 import { RelationshipDidRepository } from './repositories/RelationshipDidRepository'
 import {
+  isFromOurWitness,
+  isRelationshipConnection,
+  recordWitnessSessionConnection,
+  UNMATCHED_WITNESS_OFFER_METADATA,
+} from './utils/witnessMatch'
+import {
   DTG_CONTEXT_URL,
   RELATIONSHIP_CONTEXT_URL,
   REGISTRY_DTG_CONTEXT_URL,
@@ -1339,6 +1345,8 @@ async function handleSessionChallenge(
         )
       }
 
+      await recordWitnessSessionConnection(agent, vrcData.connectionId, witnessConnectionId)
+
       await witnessedVRCManager.createAndSubmitVP(
         agent,
         vrcData.credential,
@@ -1671,6 +1679,11 @@ export function setupVrcConnectionHandler(agent: Agent) {
           const announcement = parsed.witness
           if (!announcement || !announcement.name || !announcement.did) {
             witnessLogger.warn('Invalid witness-announcement: missing required fields')
+            return
+          }
+
+          if (record.connectionId && (await isRelationshipConnection(agent, record.connectionId))) {
+            witnessLogger.warn(`Ignoring witness-announcement from a contact connection ${record.connectionId}`)
             return
           }
 
@@ -2421,6 +2434,15 @@ export function setupVrcConnectionHandler(agent: Agent) {
               // `types` binding stays because the RelationshipCard check below
               // still uses it.
               if (isWitnessCredential(credential)) {
+                if (!(await isFromOurWitness(agent, record.connectionId, credential))) {
+                  vwcAutoLogger.warn(`WitnessCredential offer not from our witness, hiding it: ${record.id}`)
+                  record.metadata.set(UNMATCHED_WITNESS_OFFER_METADATA, { hidden: true })
+                  record.metadata.delete('offerClassifying')
+                  released = true
+                  await agent.modules.didcomm.credentials.update(record)
+                  return
+                }
+
                 vwcAutoLogger.info(`✓ Auto-accepting WitnessCredential offer: ${record.id}`)
 
                 await release()
@@ -2505,6 +2527,12 @@ export function setupVrcConnectionHandler(agent: Agent) {
           // credentialSubject.predicate for the new VSC shape (AL's review,
           // finding A14).
           if (isWitnessCredential(credential)) {
+            if (!(await isFromOurWitness(agent, record.connectionId, credential))) {
+              vwcLogger.warn(`WitnessCredential not from our witness, not routing: ${w3cRecord.id}`)
+              record.metadata.set(UNMATCHED_WITNESS_OFFER_METADATA, { hidden: true })
+              await agent.modules.didcomm.credentials.update(record)
+              return
+            }
             vwcLogger.info(`✓ Detected WitnessCredential received: ${w3cRecord.id}`)
 
             // Extract counterparty's relationship DID from credentialSubject.id

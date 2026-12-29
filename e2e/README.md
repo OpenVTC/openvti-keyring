@@ -156,7 +156,7 @@ an offset of `10 × N` from the defaults:
 | Witness server | 9002 / 9003 | +10N each | `WITNESS_PORT`, `WITNESS_WEB_PORT` |
 | Appium | 4723 | 4723 + 10N | `APPIUM_PORT` |
 | WebDriverAgent (iOS simulator, real device) | 8100 / 8123 | 8100 + 10N | `WDA_LOCAL_PORT` |
-| UiAutomator2 server (Android) | 8200 | 8200 + 10N | `ANDROID_SYSTEM_PORT` |
+| UiAutomator2 server (Android) | 8200 (8201 for `ANDROID_AVD2`'s session) | 8200 + 10N | `ANDROID_SYSTEM_PORT` |
 
 Keep the values in a gitignored file per checkout (for example `ports.local.env`,
 listed in `.git/info/exclude`) and `source` it in each shell, so the numbers live
