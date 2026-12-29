@@ -31,7 +31,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { handoffEntry, setupDidFromKey, vtaDidFromLog } from "../../lab-agent-connect/lib/hcp.mjs";
+import { claimByEntry, handoffEntry, handoffWithdrawn, setupDidFromKey, vtaDidFromLog } from "../../lab-agent-connect/lib/hcp.mjs";
 import { adminEntry } from "../../lab-agent-connect/lib/grant.mjs";
 import {
   approveResponsePayload,
