@@ -27,7 +27,8 @@ MEDIATOR=10.0.2.2:3010 PIN=1111
 PLUGIN_REPO=albertoleon7794/vta-agent-memory PLUGIN_TAG=${PLUGIN_TAG:-v0.8.4-fork.19}
 PLUG=$ROOT/.plug BOX=${COMPOSE_PROJECT_NAME:-civta}-plugin
 # The plugin built from the fork's integration branch as well, for D63's second pairing (PLUGIN_SRC_REF; empty skips it).
-PLUGIN_SRC_REF=${PLUGIN_SRC_REF-6bb0cab2f9b0}; [ "${D63_INTEG:-1}" = 0 ] && PLUGIN_SRC_REF= PLUGIN_RUST=${PLUGIN_RUST:-rust:1.95.0-bookworm}
+PLUGIN_SRC_REF=${PLUGIN_SRC_REF-6bb0cab2f9b0} PLUGIN_RUST=${PLUGIN_RUST:-rust:1.95.0-bookworm}
+[ "${D63_INTEG:-1}" = 0 ] && PLUGIN_SRC_REF=
 # The one-line instrument the job puts in the app for D63's mailbox reads (removed on the way out; README).
 CHANNEL=packages/core/src/modules/connected-agents/pairClaim/channel.ts
 export STACK_STATE=$ROOT/.stack COMPOSE_PROJECT_NAME=civta
