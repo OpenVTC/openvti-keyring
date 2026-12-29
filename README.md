@@ -226,7 +226,8 @@ step, in development and in a release build. Only the Node-side packages
 `dtg-vocab`, `credo-tsp-adapter`) keep a build (`yarn build:packages` at the root runs
 them all). One of those builds reaches the app too: `@bifold/core` reads the credential
 vocabulary's `packages/dtg-vocab/vocab/dist/accept-list.json`, which is not in git, so a
-fresh clone needs `yarn build:packages` once before the app bundles or its tests run. The framework was a git submodule at `bifold/` until 2026-11; its history is
+fresh clone needs `yarn build:packages` once before the app bundles or its tests run.
+The framework was a git submodule at `bifold/` until 2026-11; its history is
 on the `history/bifold` ref, where the paths carry that prefix (`bifold/packages/…`).
 
 ## Getting started
