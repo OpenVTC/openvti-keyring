@@ -310,7 +310,7 @@ export const MOCKUPS: Mockup[] = [
       s.primaryButton('Close', BOTTOM)
       s.tabBar('myAgent')
     },
-    notes: ['An unclaimed code expires after 5 minutes; after the scan the person has 120 seconds to type the number and approve. Nothing was granted.'],
+    notes: ['An unclaimed code expires after 5 minutes; after the scan the person has 120 seconds to type the number and approve. Nothing was granted.', 'D63: a mediator that refuses this phone, a mediator id the app does not know, and a malformed mediator value are this layout with their own lines (2026-12-02-bam-5, R4 and R10). No claim is sent.'],
   },
   {
     file: '19-settings-my-vta.svg',
