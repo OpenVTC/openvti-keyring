@@ -43,7 +43,8 @@ cat /etc/ssl/certs/ca-certificates.crt "$CERTS/ca.crt" > "$CA_BUNDLE"
 echo "CA: $(openssl x509 -noout -subject -fingerprint -sha256 -in "$CERTS/ca.crt" | tr '\n' ' ')"
 
 # Images: the pinned ones pulled, the DID host built.
-for img in "$VTA_IMAGE" "$VTC_IMAGE" "$MEDIATOR_IMAGE" "$PROXY_IMAGE" "$REDIS_IMAGE"; do docker pull -q "$img" >/dev/null || { sfail "pull $img"; return 1 2>/dev/null || exit 1; }; done
+# An image built in the job (a local tag, no registry) is used as it is.
+for img in "$VTA_IMAGE" "$VTC_IMAGE" "$MEDIATOR_IMAGE" "$PROXY_IMAGE" "$REDIS_IMAGE"; do docker image inspect "$img" >/dev/null 2>&1 && case "$img" in ci-*) continue;; esac; docker pull -q "$img" >/dev/null || { sfail "pull $img"; return 1 2>/dev/null || exit 1; }; done
 s=$SECONDS
 docker build -q -t "$DIDS_IMAGE" --build-arg DIDS_REF="$DIDS_REF" -f "$VTA_DIR/dids.Dockerfile" "$VTA_DIR" > "$STACK_STATE/dids-build.txt" 2>&1 \
   || { tail -30 "$STACK_STATE/dids-build.txt"; sfail "the DID host image"; return 1 2>/dev/null || exit 1; }

@@ -86,8 +86,30 @@ build_plugin() {
 ( build_plugin > "$LOGS/plugin-build.txt" 2>&1; echo $? > "$OUT/.plugin-rc" ) &
 PLUGIN_PID=$!
 
-# The stack first (its DID host is built here), beside yarn install.
-( bash -c 'source e2e/cloud/vta/stack-up.sh' > "$LOGS/stack-up.txt" 2>&1; echo $? > "$OUT/.stack-rc" ) &
+# VTI_REF: the VTA and the VTC built here from that commit of verifiable-trust-infrastructure (no published image), the
+# VTA with the VTI Dockerfile and the stack's features, the VTC with openvti-starter's vtc.Dockerfile at STARTER_REF, at
+# the commit's own rust toolchain. Local tags, used by stack-up.sh as they are; nothing is pushed anywhere.
+VTI_REF=${VTI_REF:-} STARTER_REF=${STARTER_REF:-837725ad7835fe85529c11f8c053fe4ae1cd82be}
+VTA_FEATURES=${VTA_FEATURES:-setup,rest,didcomm,tsp,cli-synthesis,aws-secrets,webvh,hcp}
+[ -n "$VTI_REF" ] && export VTA_IMAGE=ci-vta:${VTI_REF:0:12} VTC_IMAGE=ci-vtc:${VTI_REF:0:12}
+build_vti() {
+  local src=${TMPDIR:-/tmp}/room-agent-vti rv a b
+  rm -rf "$src" && mkdir -p "$src" && git -C "$src" init -q && git -C "$src" remote add origin https://github.com/OpenVTC/verifiable-trust-infrastructure.git \
+    && git -C "$src" fetch -q --depth 1 origin "$VTI_REF" && git -C "$src" checkout -q FETCH_HEAD || return 1
+  echo "VTI source $(git -C "$src" rev-parse HEAD) ($(git -C "$src" log -1 --format=%s | cut -c1-80))"
+  curl -fsSL --retry 3 -o "$src/vtc.Dockerfile" "https://raw.githubusercontent.com/bmiller59/openvti-starter/$STARTER_REF/docker/vtc.Dockerfile" || return 1
+  rv=$(sed -nE 's/^channel *= *"([^"]+)".*/\1/p' "$src/rust-toolchain.toml" 2>/dev/null | head -1)
+  echo "rust toolchain ${rv:-unknown}; VTA features $VTA_FEATURES"
+  ( DOCKER_BUILDKIT=1 docker build -t "$VTA_IMAGE" --build-arg FEATURES="$VTA_FEATURES" "$src" > "$LOGS/vta-image-build.txt" 2>&1 ) & a=$!
+  ( DOCKER_BUILDKIT=1 docker build -t "$VTC_IMAGE" -f "$src/vtc.Dockerfile" ${rv:+--build-arg RUST_VERSION=$rv} "$src" > "$LOGS/vtc-image-build.txt" 2>&1 ) & b=$!
+  wait $a || { echo "the VTA image did not build"; tail -30 "$LOGS/vta-image-build.txt"; return 1; }
+  wait $b || { echo "the VTC image did not build"; tail -30 "$LOGS/vtc-image-build.txt"; return 1; }
+  echo "built $VTA_IMAGE $(docker image inspect -f '{{.Id}}' "$VTA_IMAGE" | cut -c1-19), $VTC_IMAGE $(docker image inspect -f '{{.Id}}' "$VTC_IMAGE" | cut -c1-19)"
+}
+
+# The stack first (its DID host is built here, and the VTA and VTC with VTI_REF), beside yarn install.
+( s=$SECONDS; if [ -n "$VTI_REF" ]; then build_vti > "$LOGS/vti-build.txt" 2>&1 || { echo 9 > "$OUT/.stack-rc"; exit; }; echo "VTI images built in $((SECONDS - s)) s" >> "$LOGS/vti-build.txt"; fi
+  bash -c 'source e2e/cloud/vta/stack-up.sh' > "$LOGS/stack-up.txt" 2>&1; echo $? > "$OUT/.stack-rc" ) &
 STACK_PID=$!
 step yarn-install bash -c 'yarn install --immutable > "$0/yarn-install.txt" 2>&1' "$LOGS" || { tail -40 "$LOGS/yarn-install.txt"; die yarn install; }
 step build-packages bash -c 'yarn build:packages > "$0/build-packages.txt" 2>&1' "$LOGS" || { tail -40 "$LOGS/build-packages.txt"; die build:packages; }
@@ -114,6 +136,7 @@ APK=$ROOT/app/android/app/build/outputs/apk/debug/app-debug.apk
 
 step stack-wait bash -c "while kill -0 $STACK_PID 2>/dev/null; do sleep 5; done"
 cat "$LOGS/stack-up.txt" | grep -vE '^\s*$' | tail -30
+[ -n "$VTI_REF" ] && { cat "$LOGS/vti-build.txt"; grep -E '^(VTI source|built|VTI images)' "$LOGS/vti-build.txt" >> "$OUT/build.txt"; }
 [ "$(cat "$OUT/.stack-rc" 2>/dev/null)" = 0 ] || die "the VTA stack did not come up (logs/stack-up.txt)"
 . "$STACK_STATE/stack.env"
 { echo "commit=$(git rev-parse HEAD)"; echo "apk=$(basename "$APK") $(du -h "$APK" | cut -f1) sha256=$(sha256sum "$APK" | cut -c1-12)"; echo "brand=$(cat brands/active.json)"
@@ -212,6 +235,12 @@ for f in connect-rooms.json connect-room-reads.json connect-room-inbox.jsonl con
   for d in "$PLUG/home" "$PLUG/home/.config/vta-agent-memory" "$PLUG/home/.config"; do [ -f "$d/$f" ] && cp "$d/$f" "$RUN/agent/$(echo "$f" | tr / _)"; done
 done
 echo "agent: $(wc -l < "$PLUG/turns.jsonl" 2>/dev/null || echo 0) turn(s); $(wc -l < "$PLUG/claude-calls.log" 2>/dev/null || echo 0) claude call(s); kept $(ls "$RUN/agent" | wc -l) file(s)"
+# The agent's room read and room write as each side said them: the plugin's room lines (its read passes, refusals and
+# writes) and the agent VTA's (vta-a) lines about rooms, from the container logs the cleanup keeps too.
+{ echo "== the plugin's room lines"; cat "$PLUG"/daemon-*.log 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | grep -iE 'room' | grep -viE 'heartbeat' | cut -c1-500 | head -200
+  echo "== vta-a's room lines"; docker logs -t "${COMPOSE_PROJECT_NAME}-vta-a-1" 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -iE 'room|delegate|permissionDenied|present' | cut -c1-500 | head -200
+} > "$RUN/room-answers.txt" 2>&1
+echo "room answers: $(grep -c . "$RUN/room-answers.txt") line(s) in run/room-answers.txt"; grep -iE 'refus|denied|not read|not written|error' "$RUN/room-answers.txt" | head -12 | cut -c1-400
 # The app's "No internet connection" banner: its reachability check GETs the build's MEDIATOR_URL with the query cut
 # off (app/src/utils/net-info-config.ts). Recorded only: what the check answered on each phone, and the URL it asks
 # (scheme, host and path; no query) with what that path answers from the host.
