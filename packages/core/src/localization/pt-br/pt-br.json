@@ -4154,6 +4154,7 @@
     "PairAgentNoOwnName": "Um agente, sem nome próprio.",
     "NumberFieldLabel": "Número do seu terminal",
     "NumberDigitFilled": "Dígito {{position}} de {{total}}, {{digit}}",
+    "NumberDigitsFilled": "Dígitos: {{filled}} de {{total}}",
     "ApproveTitle": "Conectar \"{{name}}\"?",
     "ApproveRunBy": "Executado por você, do seu próprio terminal.",
     "ApproveCheckNames": "Confira se seu terminal mostra o mesmo: VTA {{vta}}, aprovado por {{granter}}.",
