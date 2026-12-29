@@ -13,6 +13,16 @@
  * no AI account: this tests delivery.
  *
  *   setup-onboarded, setup-linked, setup-joined
+ * The newer pairing (D63, sign-in style with a number check), behind Developer options' "Pair agents with a number from
+ * the terminal", first (D63=1, the default; D63=0 leaves it out). Each attempt runs the plugin's `pair --d63` in a home
+ * of its own (/plug/home-d63-<n>), its pairing messages through the stack's mediator (`--pair-mediator`), the number to
+ * a notice file, and pastes its link into "Connect an agent":
+ *   d63-switch-off      the control first: the switch read off, the 0.2 link pasted. The phone must not pair (FAIL)
+ *   d63-switch-on       the switch turned on, read back from the switch itself
+ *   d63-link            the terminal printed a version 0.2 agent link
+ *   d63-number-asked    THE CLAIM'S FIRST STEP: with the switch on, the phone takes the link and asks for the number
+ *   d63-paired          THE CLAIM: the phone reaches Connected and the terminal "Approved"
+ * Then, with the switch left on, today's pairing, and the rest:
  *   paired              the phone shows Connected and the terminal "Approved"
  *   daemon-started      the daemon is running, with the agent's chat
  *   chat-live           a message sent with the daemon running reaches a turn (the stub's input) within 180 s
@@ -28,7 +38,7 @@
  *
  * Environment: VTA_A_DID, VTC_DID, STACK_STATE, ANDROID_AVD, ANDROID_APK, UDID_A, OWNER_PIN, PLUGIN_CONTAINER (the
  * container's name), PLUG (the host folder mounted at /plug in it: turns.jsonl, the daemon's logs, the homes),
- * CONTROL_WAIT_S, E2E_RUN_DIR.
+ * CONTROL_WAIT_S, D63, D63_MEDIATOR (the host `--pair-mediator` names, default mediator.ci.keyring.test), E2E_RUN_DIR.
  */
 import "../lib/cli-guard.js";
 import { execFile, execFileSync, spawn } from "node:child_process";
@@ -37,7 +47,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { byTestId, createSession, ensureAppium, existsTestId, scrollToTestId, sleep, stopAppium, tapTestId, waitForTestId } from "../lib/driver.js";
-import { completeOnboarding, handleBiometricConfirmIfPresent, CONFIRM_APPEARS_WITHIN_MS, openMyVta, returnToContacts } from "../lib/flows.js";
+import { completeOnboarding, handleBiometricConfirmIfPresent, CONFIRM_APPEARS_WITHIN_MS, openDeveloperScreen, openMyVta, returnToContacts } from "../lib/flows.js";
 import { APP_ID } from "../lib/config.js";
 import { ADD_DOORS, agents, answerOwnerCheck } from "../lib/pages/agents.js";
 import { join as joinPage } from "../lib/pages/join.js";
@@ -58,6 +68,8 @@ const BOX = need("PLUGIN_CONTAINER");
 const PLUG = need("PLUG");
 const PIN = process.env.OWNER_PIN || "1111";
 const CONTROL_WAIT_MS = Number(process.env.CONTROL_WAIT_S || 120) * 1000;
+const D63 = process.env.D63 !== "0";
+const D63_MEDIATOR = process.env.D63_MEDIATOR || "mediator.ci.keyring.test";
 const RUN = process.env.E2E_RUN_DIR || join(here, "..", ".agent-chat");
 mkdirSync(RUN, { recursive: true });
 const TURNS = join(PLUG, "turns.jsonl");
@@ -313,6 +325,109 @@ async function pair() {
   return `${how}; agent ${done.agentDid}`;
 }
 
+// ---- D63 ----
+
+/** Developer options' D63 switch, from the page source: "true", "false", or "" when no Switch follows its row. */
+async function d63Switch() {
+  const src = await d.getPageSource();
+  const at = src.indexOf("ToggleEnableD63Pairing");
+  if (at < 0) return "";
+  return (src.slice(at).match(/class="android\.widget\.Switch"[^>]*?checked="(true|false)"/) || [])[1] ?? "";
+}
+
+/** The switch set to `on`, read back from the switch itself; its state before and after, in words. */
+async function setD63(on) {
+  // The Settings tab keeps what was last open in it (seen: the join's "You're a member" screen), where Developer
+  // options' row is not: that screen is closed, and the tab tapped again to come back to its first screen.
+  await returnToContacts(d).catch(() => undefined);
+  await tapTestId(d, "Settings", 15000);
+  if (await existsTestId(d, "JoinDone", 2000)) await tapTestId(d, "JoinDone", 10000).catch(() => undefined);
+  await tapTestId(d, "Settings", 15000).catch(() => undefined);
+  await sleep(1000);
+  await openDeveloperScreen(d);
+  const row = await scrollToTestId(d, "ToggleEnableD63Pairing", 10);
+  const before = await d63Switch();
+  if (before !== String(on)) {
+    await row.click();
+    await sleep(1500);
+  }
+  const after = await d63Switch();
+  await shot(`d63-switch-${on ? "on" : "off"}`);
+  await returnToContacts(d).catch(() => undefined);
+  return { ok: after === String(on), detail: `switch ${before || "unread"} -> ${after || "unread"}` };
+}
+
+/**
+ * One D63 attempt: `pair --d63` in a home of its own, its link pasted into "Connect an agent". Ends with the phone's
+ * screen and the terminal's lines; the plugin is stopped and the phone sent back either way.
+ */
+let d63Runs = 0;
+async function d63Attempt(granterDid) {
+  d63Runs++;
+  const home = `/plug/home-d63-${d63Runs}`;
+  const notice = `${home}/notice.txt`;
+  inBox("mkdir", "-p", home);
+  let text = "";
+  const p = spawn("docker", ["exec", "-i", "-w", home, "-e", `HOME=${home}`, "-e", `XDG_CONFIG_HOME=${home}/.config`, "-e", `VTA_AGENT_MEMORY_CONFIG=${home}/config.json`, BOX,
+    "vta-agent-memory", "pair", "--d63", "--pair-mediator", D63_MEDIATOR, "--vta-did", VTA_DID, "--granter-did", granterDid, "--notice-file", notice], { stdio: ["pipe", "pipe", "pipe"] });
+  p.stdout.on("data", (c) => (text += c.toString()));
+  p.stderr.on("data", (c) => (text += c.toString()));
+  const out = { link: null, screen: "", words: [], terminal: "", notice: "" };
+  try {
+    await toScanner(`D63 agent ${d63Runs}`);
+    for (const until = Date.now() + 120_000; Date.now() < until && !out.link && p.exitCode === null; await sleep(500)) {
+      out.link = (text.match(/https:\/\/[^\s]+\/t#[^\s]*_type=[^\s]*\/vti\/flow\/agent-connect\/0\.2[^\s]*/) || [])[0] ?? null;
+    }
+    if (out.link) {
+      await tapTestId(d, "ConnectScanPaste", 30000);
+      await typeExact(await byTestId(d, "ConnectScanLink"), out.link, { platform: "android" });
+      await tapTestId(d, "ConnectScanLinkContinue", 30000);
+      out.screen = await afterLinkScreen(`D63 agent ${d63Runs}`);
+      if (out.screen === "number") {
+        // The number, from the notice file the plugin writes it to (never stdout), typed as a person would.
+        let number = "";
+        for (const until = Date.now() + 60_000; Date.now() < until && !number; await sleep(1000)) {
+          number = (inBox("sh", "-c", `cat ${notice} 2>/dev/null || true`).match(/\b(\d{3})[ -]?(\d{3})\b/) || []).slice(1).join("");
+        }
+        if (number) {
+          await typeExact(await byTestId(d, "ConnectNumberField"), number, { platform: "android" });
+          await tapTestId(d, "ConnectNumberContinue", 30000);
+          await waitForTestId(d, "ConnectApprove", 90000).catch(() => undefined);
+          if (await existsTestId(d, "ConnectApprove", 2000)) {
+            out.screen = "approve";
+            await tapTestId(d, "ConnectApproveButton", 30000);
+            await handleBiometricConfirmIfPresent(d, { appearWithin: CONFIRM_APPEARS_WITHIN_MS }).catch(() => undefined);
+            await owner("approve the D63 agent");
+            for (const until = Date.now() + 180_000; Date.now() < until; await sleep(1000)) {
+              if (await existsTestId(d, "ConnectConnected", 500)) {
+                out.screen = "connected";
+                break;
+              }
+              if (await existsTestId(d, "ConnectFailure", 500)) {
+                out.screen = "failure";
+                break;
+              }
+            }
+          }
+        }
+      }
+      for (const until = Date.now() + 30_000; Date.now() < until && out.screen === "connected" && !/^Approved\./m.test(text); await sleep(1000));
+    }
+    out.words = (await texts()).filter((t) => t.length > 3).slice(0, 12);
+    await shot(`d63-${d63Runs}-${out.screen || "no-link"}`);
+  } finally {
+    if (p.exitCode === null) p.kill("SIGTERM");
+    await sleep(1000);
+    out.terminal = text;
+    out.notice = inBox("sh", "-c", `cat ${notice} 2>/dev/null | sed -E 's/[0-9]{3}[ -]?[0-9]{3}/<number>/g' || true`).trim();
+    writeFileSync(join(RUN, `d63-${d63Runs}-terminal.txt`), text);
+    if (await existsTestId(d, "ConnectFailureClose", 1000)) await tapTestId(d, "ConnectFailureClose", 5000).catch(() => undefined);
+    await returnToContacts(d).catch(() => undefined);
+  }
+  return out;
+}
+const d63Words = (o) => `phone: ${o.screen || "(no link to paste)"} ${JSON.stringify(o.words).slice(0, 200)}; terminal: ${o.terminal.trim().split("\n").slice(-3).join(" | ").slice(0, 300)}`;
+
 try {
   await ensureAppium();
   d = await createSession("android");
@@ -361,6 +476,22 @@ try {
   await shot("joined");
   await rows.row("setup-joined", () => ({ ok: member, detail: `${member ? "member" : "not a member in 10 min"}; ${approved.trim().replace(/\n/g, " | ").slice(0, 300)}` }));
   if (!member) throw new Error("joining failed");
+
+  // D63: the control (switch off) first, then the claim (switch on). The switch stays on for today's pairing below.
+  if (D63) {
+    const admin = await readPhoneAdmin({ repo, baseUrl: "http://127.0.0.1:8101", vtaDid: VTA_DID, adminSeedFile: join(STACK_STATE, "admin.seed") });
+    if (!admin.did) throw new Error(`no granter: ${admin.error}`);
+    const off = await setD63(false);
+    log(`D63 control: ${off.detail}`);
+    const ctl = await d63Attempt(admin.did);
+    await rows.row("d63-switch-off", () => ({ ok: off.ok && ["number", "approve", "connected"].includes(ctl.screen), detail: `${off.detail}; ${d63Words(ctl)}` }));
+    const on = await setD63(true);
+    await rows.row("d63-switch-on", () => on);
+    const real = await d63Attempt(admin.did);
+    await rows.row("d63-link", () => ({ ok: Boolean(real.link), detail: real.link ? `a 0.2 link (${real.link.length} characters)` : `no 0.2 link within 120 s; ${d63Words(real)}` }));
+    await rows.row("d63-number-asked", () => ({ ok: ["number", "approve", "connected"].includes(real.screen), detail: d63Words(real) }));
+    await rows.row("d63-paired", () => ({ ok: real.screen === "connected" && /^Approved\./m.test(real.terminal), detail: `${d63Words(real)}; notice file: ${real.notice.slice(0, 200)}` }));
+  }
 
   // Pairing.
   let paired = "";
