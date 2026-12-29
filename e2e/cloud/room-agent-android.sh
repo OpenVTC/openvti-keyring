@@ -25,7 +25,7 @@ mkdir -p "$LOGS" "$VIDEO" "$RUN"
 BID=org.openvti.keyring A=emulator-5554 B=emulator-5556 AVD_A=${AVD_A:-Pixel_8_API_33} AVD_B=${AVD_B:-Pixel_8_API_33_b}
 MEDIATOR=10.0.2.2:3010 PIN=1111
 # The agent plugin: the fork's integration/agent-connect at PLUGIN_REF (rooms answered by the daemon), built here.
-PLUGIN_REPO=albertoleon7794/vta-agent-memory PLUGIN_REF=${PLUGIN_REF:-6bb0cab2f9b05703f558fa1f8dea53b614293d8b}
+PLUGIN_REPO=albertoleon7794/vta-agent-memory PLUGIN_REF=${PLUGIN_REF:-1a7100252a4247d47c84efc6498ff324dfb16595}
 RUST_IMAGE=${RUST_IMAGE:-rust:1.95.0-bookworm} PLUGIN_IMAGE=${PLUGIN_IMAGE:-node:20-bookworm-slim}
 PLUG=$ROOT/.plug PSRC=${TMPDIR:-/tmp}/room-agent-plugsrc BOX=${COMPOSE_PROJECT_NAME:-civta}-plugin
 export STACK_STATE=$ROOT/.stack COMPOSE_PROJECT_NAME=civta
