@@ -202,6 +202,15 @@ for f in connect-rooms.json connect-room-reads.json connect-room-inbox.jsonl con
   for d in "$PLUG/home" "$PLUG/home/.config/vta-agent-memory"; do [ -f "$d/$f" ] && cp "$d/$f" "$RUN/agent/$(echo "$f" | tr / _)"; done
 done
 echo "agent: $(wc -l < "$PLUG/turns.jsonl" 2>/dev/null || echo 0) turn(s); $(wc -l < "$PLUG/claude-calls.log" 2>/dev/null || echo 0) claude call(s); kept $(ls "$RUN/agent" | wc -l) file(s)"
+# The app's "No internet connection" banner: its reachability check GETs the build's MEDIATOR_URL with the query cut
+# off (app/src/utils/net-info-config.ts). Recorded only: what the check answered on each phone, and the URL it asks
+# (scheme, host and path; no query) with what that path answers from the host.
+murl=$(sed -nE 's/^MEDIATOR_URL=//p' app/.env | head -1 | tr -d '"' | sed 's/[?#].*//')
+{ echo "MEDIATOR_URL (no query): ${murl:-none}"
+  echo "the host GETs it: $(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$murl" 2>/dev/null)"
+  for e in $A $B; do echo "$e: $(grep -c 'reachability check answered' "$LOGS/logcat-$e.txt" 2>/dev/null) line(s); first and last:"; grep -h 'reachability check answered' "$LOGS/logcat-$e.txt" 2>/dev/null | sed -n '1p;$p' | cut -c1-300; done
+} > "$RUN/netinfo.txt" 2>&1
+sed 's/^/netinfo: /' "$RUN/netinfo.txt" | head -8
 grep -h "Rooms:Agents" "$LOGS"/logcat-*.txt | cut -c1-300 | tail -20 > "$RUN/room-agents-lines.txt"
 sort -t$'\t' -k2 -n "$OUT/resources.tsv" | tail -1 | awk -F'\t' '{print "peak memory used " $2 " MB at " $1}'
 echo "listening: $(ss -Hltnp 2>/dev/null | awk '{print $4}' | sort -u | tr '\n' ' ')"
