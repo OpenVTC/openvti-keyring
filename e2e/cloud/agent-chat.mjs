@@ -199,12 +199,25 @@ async function toMyVta() {
   await openMyVta(d, 30000);
 }
 
-/** AI agents → the agent's row → its details → Message: the agent's chat. */
-async function openAgentChat() {
+/**
+ * AI agents → the agent's row → its details → Message: the agent's chat. The row is the one whose label starts with
+ * `name` (with the D63 phase on, the list holds more than one agent, in no fixed order).
+ */
+async function openAgentChat(name = "CI agent") {
   await returnToContacts(d).catch(() => undefined);
   await tapTestId(d, "MyAgent", 30000);
   await waitForTestId(d, "AgentList", 60000);
-  await tapTestId(d, "AgentRowOpen", 30000);
+  let opened = false;
+  for (const until = Date.now() + 30_000; Date.now() < until && !opened; await sleep(2000)) {
+    for (const r of await d.$$('android=new UiSelector().resourceId("com.ariesbifold:id/AgentRowOpen")')) {
+      const label = String((await r.getAttribute("content-desc").catch(() => "")) || "");
+      if (!opened && label.startsWith(`${name},`)) {
+        await r.click();
+        opened = true;
+      }
+    }
+  }
+  if (!opened) throw new Error(`no AgentRowOpen labelled "${name}, …" in the AI agents list`);
   await waitForTestId(d, "AgentDetails", 30000);
   await scrollToTestId(d, "AgentDetailsMessage", 6).catch(() => undefined);
   await tapTestId(d, "AgentDetailsMessage", 30000);
