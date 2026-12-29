@@ -108,18 +108,22 @@ describe.each([
 
   it('a caret put between digits goes back to the end; a real selection is left alone', () => {
     // React Native's jest mock of TextInput has no setSelection (the real one does, TextInput.js:473), so it is given one.
+    // Removed in `finally`, so a failed assertion does not leave the stub for the tests after it.
     const proto = TextInput.prototype as unknown as { setSelection?: jest.Mock }
     const setSelection = jest.fn()
     proto.setSelection = setSelection
-    const { field } = show(cells)
-    fireEvent.changeText(field(), '12')
-    act(() => field().props.onSelectionChange({ nativeEvent: { selection: { start: 0, end: 0 } } }))
-    expect(setSelection).toHaveBeenLastCalledWith(2, 2)
-    setSelection.mockClear()
-    act(() => field().props.onSelectionChange({ nativeEvent: { selection: { start: 0, end: 2 } } }))
-    act(() => field().props.onSelectionChange({ nativeEvent: { selection: { start: 2, end: 2 } } }))
-    expect(setSelection).not.toHaveBeenCalled()
-    delete proto.setSelection
+    try {
+      const { field } = show(cells)
+      fireEvent.changeText(field(), '12')
+      act(() => field().props.onSelectionChange({ nativeEvent: { selection: { start: 0, end: 0 } } }))
+      expect(setSelection).toHaveBeenLastCalledWith(2, 2)
+      setSelection.mockClear()
+      act(() => field().props.onSelectionChange({ nativeEvent: { selection: { start: 0, end: 2 } } }))
+      act(() => field().props.onSelectionChange({ nativeEvent: { selection: { start: 2, end: 2 } } }))
+      expect(setSelection).not.toHaveBeenCalled()
+    } finally {
+      delete proto.setSelection
+    }
   })
 })
 
