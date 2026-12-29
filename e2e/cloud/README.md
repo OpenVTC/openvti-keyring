@@ -166,6 +166,33 @@ checks before it offers a name), `<room>-offer-accepted`, `<room>-name-offered`,
 `nonames-offer-accepted` and `nonames-posted` must PASS, and `nonames-profile-read`, `nonames-name-offered` and
 `nonames-names-shown` must FAIL, the posts labelled "Member …" with the end of the other's DID.
 
+### What it shows at these pins (VTA 0.100.0, VTC 0.47.0)
+
+**The real run fails, at the room's profile, for a reason outside the app.** Everything up to it passes: both phones
+onboard, link their own VTA, join the community, accept both rooms, and post. Each then shows the other's post as
+"Member …" and the end of the other persona's DID, in the `names` room as in the control. The name editor is never
+offered, because the app finds no `recordMembers` in the room's profile (its log: `record members read: lists none`).
+
+The profile is there, and every VTA refuses it. The community's VTA writes it (`rooms/keys/profile/write`, the VTC's
+status `written`), and `rooms/keys/profile/read/0.1` at each of the three VTAs answers `status: absent` with
+`rejected: [{ author: <the VTC's DID>, reason: "signature" }]`, in both rooms (`<room>-profile-read`, and the
+`PROFILE at VTA …` lines). What the job's logs show about why:
+
+- The VTC's did:webvh lists two assertion keys: `#key-0` (Ed25519) and `#key-2`, an ML-DSA-44 public key (multicodec
+  `0x1210`, 1312 bytes). VTC 0.47's `vtc-host` template declares that post-quantum slot; a did:webvh VTC has no
+  setup option without it (only a did:webs VTC is made from `vtc-host-classical`).
+- The VTA signs the profile with `#key-0` only (its log: `payload signed … #key-0`; one `DataIntegrityProof` in
+  `room_act::sign_body`).
+- A reader verifies it with `verify_proof_set` for `assertionMethod`, which also requires a proof under every
+  attestation algorithm the signer publishes and the reader implements (VTI-KEY-222). The record carries no ML-DSA
+  proof, so it is refused, and the profile read maps that refusal to `signature`.
+
+That chain is read from VTI's source at `0faeda7d` and matched to the logs, not traced inside the VTA. VTI's main
+still signs a room body with one proof. A VTC provisioned before the `vtc-host` template had its post-quantum slot
+has one assertion key and would not meet it. So on a fresh stack at these pins, members of a community room show as
+"Member …" whatever the room's `recordMembers` say, and the control cannot fail for its own reason: both rooms fail
+the same way. The job reports this as `VERDICT real run: FAIL`.
+
 Exit codes: 0 the real run passed and the control failed as it should (the log ends with its `VERDICT` line), 3
 either did not, 1 a setup step broke, 4 a second copy of the command.
 
