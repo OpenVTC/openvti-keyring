@@ -859,6 +859,53 @@ describe('approving a sign-in', () => {
       expect(deps.uvReset).not.toHaveBeenCalled()
     })
 
+    // A read that fails says nothing about the key, so the key is kept: before an enrolment (the agent holds none)
+    // and at the approval itself (the agent holds this key).
+    it.each([
+      ['unavailable, the agent holding none', null, () => new UvKeyError('unavailable', 'Keychain read failed')],
+      ['failing plainly, the agent holding none', null, () => new Error('Keychain read failed')],
+      ['unavailable, the agent holding this key', UV_DID, () => new UvKeyError('unavailable', 'Keychain read failed')],
+      ['failing plainly, the agent holding this key', UV_DID, () => new Error('Keychain read failed')],
+    ])('that read %s: nothing is sent or forgotten', async (_, held, failure) => {
+      const { vtaFake, sent } = agent(held, { protects: true })
+      const { deps, proved: p } = await proved(undefined, vtaFake)
+      deps.uvSign = jest.fn(async () => {
+        throw failure()
+      })
+      expect((await failureOf(approveSignInWithUvKey(p, deps))).reason).toBe('uvUnavailable')
+      expect(sent).toEqual([])
+      expect(deps.uvReset).not.toHaveBeenCalled()
+    })
+
+    it("a read of the stored key's DID that fails: nothing is sent or forgotten", async () => {
+      const { vtaFake, sent } = agent(null, { protects: true })
+      const { deps, proved: p } = await proved(undefined, vtaFake)
+      deps.uvStoredDid = jest.fn(async () => {
+        throw new UvKeyError('unavailable', 'Keychain read failed')
+      })
+      expect((await failureOf(approveSignInWithUvKey(p, deps))).reason).toBe('uvUnavailable')
+      expect(sent).toEqual([])
+      expect(deps.uvReset).not.toHaveBeenCalled()
+    })
+
+    it('a key forgotten says why in the log, with no DID or key in the line (control: the key is forgotten)', async () => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      try {
+        const { vtaFake, sent } = agent(null, { protects: true })
+        const { deps, proved: p } = await proved(undefined, vtaFake)
+        phoneKey(deps).lost = true
+        await expect(approveSignInWithUvKey(p, deps)).resolves.toEqual({ status: 'approved' })
+        expect(deps.uvReset).toHaveBeenCalledTimes(1)
+        expect(sent).toEqual([didKeyOf(new Uint8Array(32).fill(8))])
+        const lines = warn.mock.calls.map((call) => String(call[0])).filter((line) => line.includes('approval key'))
+        expect(lines).toEqual([
+          "[SignIn] approval key forgotten: it read as lost before an approval, with none named by the agent's heartbeat",
+        ])
+      } finally {
+        warn.mockRestore()
+      }
+    })
+
     it('another reason for oobUvInvalid is the agent refusing: no replacement is tried', async () => {
       const { vtaFake, sent } = agent(UV_DID, { protects: true })
       const { deps, proved: p } = await proved(undefined, vtaFake)

@@ -114,6 +114,23 @@ describe('the UV key', () => {
     await expect(uvSign(new Uint8Array(64), 'Approve')).rejects.toMatchObject({ reason: 'lost' })
   })
 
+  it('a read of its DID that fails is unavailable, not lost: no key is made over it (control: no DID item is lost)', async () => {
+    const did = await getUvDid()
+    mock.getGenericPassword.mockImplementation(async (options: { service: string }) => {
+      if (options.service === 'keyring.signin-uv-key.did') throw new Error('Keychain read failed')
+      return readItem(options)
+    })
+    mock.setGenericPassword.mockClear()
+    await expect(uvSign(new Uint8Array(64), 'Approve')).rejects.toMatchObject({ reason: 'unavailable' })
+    await expect(getUvDid()).rejects.toMatchObject({ reason: 'unavailable' })
+    expect(mock.setGenericPassword).not.toHaveBeenCalled()
+    expect(mock.__items.get('keyring.signin-uv-key.did')!.password).toBe(did)
+    // Control: with the DID item gone (and the reads working), the key is lost.
+    mock.getGenericPassword.mockImplementation(readItem)
+    mock.__items.delete('keyring.signin-uv-key.did')
+    await expect(uvSign(new Uint8Array(64), 'Approve')).rejects.toMatchObject({ reason: 'lost' })
+  })
+
   it('is made afresh after a reset', async () => {
     const first = await getUvDid()
     await resetUvKey()
