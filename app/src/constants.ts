@@ -6,7 +6,6 @@ export const hitSlop = { top: 44, bottom: 44, left: 44, right: 44 }
 // Reserved AppError status codes (see src/errors/errorRegistry.ts)
 export const UNKNOWN_APP_ERROR_STATUS_CODE = 9999
 export const FATAL_UNRECOVERABLE_ERROR_STATUS_CODE = 9998
-export const appHelpUrl = 'https://keyring.app/help'
 
 export const KeyRingThemeNames = {
   KeyRing: 'keyring',

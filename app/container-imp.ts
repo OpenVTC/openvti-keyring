@@ -69,10 +69,7 @@ import HomeHeaderView from './src/keyring-theme/components/HomeHeaderView'
 import PersonCredential from './src/keyring-theme/features/person-flow/screens/PersonCredential'
 import PersonCredentialLoading from './src/keyring-theme/features/person-flow/screens/PersonCredentialLoading'
 import { pages } from './src/components/OnboardingPages'
-import {
-  // appHelpUrl,
-  autoDisableRemoteLoggingIntervalInMinutes,
-} from './src/constants'
+import { autoDisableRemoteLoggingIntervalInMinutes } from './src/constants'
 import { useNotifications } from './src/hooks/notifications'
 import { generateOnboardingWorkflowSteps } from './src/onboarding'
 import Developer from './src/screens/Developer'
