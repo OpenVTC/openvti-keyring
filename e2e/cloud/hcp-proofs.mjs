@@ -680,6 +680,9 @@ async function expiry(tag) {
   let anr = "";
   let src = "";
   let after = null;
+  // Every window in the page source, not only the top one: an alert is a window of its own over the app's screen, and
+  // both are what the person sees at once.
+  await d.updateSettings({ enableMultiWindows: true }).catch((e) => log(`expiry-${tag}: enableMultiWindows: ${e.message}`));
   for (let i = 1; i <= 4; i++) {
     const wait = await d.$$('//*[@resource-id="android:id/aerr_wait"]').catch(() => []);
     if (wait.length) {
@@ -688,15 +691,21 @@ async function expiry(tag) {
       await sleep(600);
       anr = `the system logged ${anrLines.length} ANR for the app after the pause; its dialog was answered with Wait and the screen read in the 5 s before it came back`;
     }
+    // The screenshot first, then the page source, both inside the gap.
+    const png = await d.takeScreenshot().catch(() => null);
     src = await d.getPageSource().catch(() => "");
-    if (/resource-id="com\.ariesbifold:id\//.test(src)) {
-      after = await shot(`expiry-${tag}-after`);
+    if (/resource-id="com\.ariesbifold:id\//.test(src) && !/resource-id="android:id\/aerr_wait"/.test(src)) {
+      const base = join(RUN, `${String(Math.round((Date.now() - t0) / 1000)).padStart(5, "0")}-expiry-${tag}-after`);
+      if (png) writeFileSync(`${base}.png`, Buffer.from(png, "base64"));
+      writeFileSync(`${base}.xml`, src);
+      after = `${base}.png`;
       break;
     }
     log(`expiry-${tag}: read ${i} found none of the app's screen; again`);
     await sleep(6000);
   }
   const all = [...src.matchAll(/ (?:text|content-desc)="([^"]+)"/g)].map((m) => decode(m[1]));
+  await d.updateSettings({ enableMultiWindows: false }).catch(() => undefined);
   const alert = /resource-id="android:id\/(alertTitle|message)"/.test(src);
   const expired = all.some((t) => /This code has expired/i.test(t));
   const notConfirmed = all.some((t) => /couldn.t confirm it.s you/i.test(t));
