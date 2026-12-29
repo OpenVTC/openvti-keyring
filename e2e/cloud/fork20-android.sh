@@ -180,7 +180,7 @@ done
 ( while [ -f "$REC" ]; do for e in $A $B; do adb -s $e exec-out screencap -p > "$RUN/screen-$e-$(date -u +%H%M%S).png" 2>/dev/null; done; sleep 15; done ) &
 
 export ANDROID_APK=$APK ANDROID_AVD=$AVD_A ANDROID_AVD2=$AVD_B APPIUM_PORT=4723 PLATFORMS=android,android
-export UDID_A=$A UDID_B=$B OWNER_PIN=$PIN E2E_RUN_DIR=$RUN VTA_A_DID VTA_B_DID VTC_DID STACK_STATE PLUGIN_CONTAINER=$BOX PLUG
+export UDID_A=$A UDID_B=$B OWNER_PIN=$PIN E2E_RUN_DIR=$RUN VTA_A_DID VTA_B_DID VTC_DID STACK_STATE PLUGIN_CONTAINER=$BOX PLUG SHORT=${SHORT:-0}
 rc=0
 grep -E '^plugin (source|binary sha256)' "$LOGS/plugin-build.txt" | tee -a "$OUT/build.txt"
 step drive bash -c 'cd e2e && timeout 5400 node cloud/fork20.mjs > "$0/driver.out" 2>&1' "$RUN" || rc=$?
@@ -223,15 +223,35 @@ grep -h "Rooms:Agents" "$LOGS"/logcat-*.txt | cut -c1-300 | tail -20 > "$RUN/roo
 sort -t$'\t' -k2 -n "$OUT/resources.tsv" | tail -1 | awk -F'\t' '{print "peak memory used " $2 " MB at " $1}'
 echo "listening: $(ss -Hltnp 2>/dev/null | awk '{print $4}' | sort -u | tr '\n' ' ')"
 
-# The verdict.
+# The verdict. EXPECT=pass (the default): the rows must pass, and with SHORT=1 only the short ones. EXPECT=fail (a
+# control plugin): the D63 pairing, the chat turn and the room answer must FAIL, for the reason UNTYPED names: the phone
+# unpacking the plugin's messages to an authcrypt message with no type, "Unpacked DIDComm v2 authcrypt message {}".
 row() { grep -E "^ROW $1 (PASS|FAIL|SKIP)" "$RUN/driver.out" | tail -1 | awk '{print $3}'; }
+untyped=$(awk '/Unpacked DIDComm v2 authcrypt message \{\}/ {n++} /Unpacked DIDComm v2 authcrypt message \{ *$/ {open=1; next} open && /ReactNativeJS: \} *$/ {n++} {open=0} END {print n+0}' "$LOGS/logcat-$A.txt")
+echo "the phone's untyped authcrypt unpacks (\"Unpacked DIDComm v2 authcrypt message {}\"): $untyped"
+awk '/Unpacked DIDComm v2 authcrypt message \{\}/ {print FNR": "substr($0,1,160); c++} /Unpacked DIDComm v2 authcrypt message \{ *$/ {open=$0; ln=FNR; next} open != "" && /ReactNativeJS: \} *$/ {print ln": "substr(open,1,160)" (then }, no type)"; c++} {open=""} c >= 2 {exit}' "$LOGS/logcat-$A.txt"
+short="d63-switch-on d63-cells-fit d63-number-path paired daemon-started chat-turn settings-handle rooms-made offer-accepted agent-added agent-took-offer agent-baseline mention-posted agent-turn reply-queued reply-on-A reply-on-B reply-author"
+for r in d63-switch-off d63-switch-on d63-paste d63-cells-fit d63-number-path paired paired-fallback vdc-check chat-turn agent-added agent-took-offer agent-turn reply-queued reply-on-A reply-on-B reply-author control-not-added control-live-after; do grep -E "^ROW $r " "$RUN/driver.out" | tail -1 | cut -c1-600; done
+pv=$(git -C "$PSRC" rev-parse --short=9 HEAD 2>/dev/null)
+if [ "${EXPECT:-pass}" = fail ]; then
+  ok=1
+  for r in paired chat-turn reply-on-A; do [ "$(row $r)" = FAIL ] || { echo "control: $r is $(row $r || true)"; ok=0; }; done
+  [ "$untyped" -gt 0 ] || { echo "control: no untyped authcrypt unpack in the phone's log"; ok=0; }
+  echo "VERDICT control plugin $pv: $([ $ok = 1 ] && echo "failed as it should (paired, chat-turn, reply-on-A FAIL; $untyped untyped authcrypt unpack(s) on the phone)" || echo 'BROKEN CONTROL') (driver exit $rc)"
+  [ $ok = 1 ] && exit 0
+  exit 3
+fi
 real_ok=1 ctl_ok=0
-for r in setup-onboarded setup-linked setup-joined d63-switch-on d63-cells-fit d63-number-path paired daemon-started vdc-check chat-turn settings-handle rooms-made offer-accepted agent-added agent-took-offer agent-baseline mention-posted agent-turn reply-queued reply-on-A reply-on-B reply-author; do
+need="setup-onboarded setup-linked setup-joined $short"
+[ "${SHORT:-0}" = 1 ] || need="$need vdc-check"
+for r in $need; do
   v=$(row $r); [ "$v" = PASS ] || { echo "real run: $r is ${v:-absent}"; real_ok=0; }
 done
-[ "$(row control-not-added)" = FAIL ] && [ "$(row control-live-after)" = PASS ] \
-  && [ "$(row d63-switch-off)" = FAIL ] && grep -E '^ROW d63-switch-off FAIL' "$RUN/driver.out" | grep -q ' refused: ' && ctl_ok=1
-for r in d63-switch-off d63-switch-on d63-paste d63-cells-fit d63-number-path paired vdc-check chat-turn agent-added agent-took-offer agent-turn reply-queued reply-on-A reply-on-B reply-author control-not-added control-live-after; do grep -E "^ROW $r " "$RUN/driver.out" | tail -1 | cut -c1-600; done
-echo "VERDICT real run (plugin $(git -C "$PSRC" rev-parse --short=9 HEAD 2>/dev/null)): $([ $real_ok = 1 ] && echo PASS || echo FAIL); controls: $([ $ctl_ok = 1 ] && echo 'failed as they should' || echo 'did NOT fail as they should') (d63-paste: $(row d63-paste); driver exit $rc)"
+if [ "${SHORT:-0}" = 1 ]; then ctl_ok=1
+else
+  [ "$(row control-not-added)" = FAIL ] && [ "$(row control-live-after)" = PASS ] \
+    && [ "$(row d63-switch-off)" = FAIL ] && grep -E '^ROW d63-switch-off FAIL' "$RUN/driver.out" | grep -q ' refused: ' && ctl_ok=1
+fi
+echo "VERDICT real run (plugin $pv$([ "${SHORT:-0}" = 1 ] && echo ', short rows')): $([ $real_ok = 1 ] && echo PASS || echo FAIL); controls: $([ "${SHORT:-0}" = 1 ] && echo 'none in this run (short)' || { [ $ctl_ok = 1 ] && echo 'failed as they should' || echo 'did NOT fail as they should'; }); untyped authcrypt unpacks on the phone: $untyped (driver exit $rc)"
 [ $real_ok = 1 ] && [ $ctl_ok = 1 ] && exit 0
 exit 3

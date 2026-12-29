@@ -57,6 +57,8 @@ const PEOPLE = { A: { first: "Alice", last: "Anderson" }, B: { first: "Bob", las
 const HOME = join(PLUG, "home");
 const rows = createRows({ label: "fork20" });
 const D63_MEDIATOR = process.env.D63_MEDIATOR || "mediator.ci.keyring.test";
+/** SHORT=1: only the D63 pairing, one chat turn and one room mention (no switch-off control, paste or room control). */
+const SHORT = process.env.SHORT === "1";
 const t0 = Date.now();
 const log = (m) => console.log(`[fork20] +${Math.round((Date.now() - t0) / 1000)}s ${m}`);
 
@@ -697,6 +699,7 @@ try {
   // D63 on A: the control (switch off) first, then the switch on, a paste attempt, and the pairing itself.
   const admin = await readPhoneAdmin({ repo, baseUrl: "http://127.0.0.1:8101", vtaDid: VTA.A, adminSeedFile: join(STACK_STATE, "admin.seed") });
   if (!admin.did) throw new Error(`no granter: ${admin.error}`);
+  if (!SHORT) {
   const off = await setD63(false);
   const ctl = await d63Attempt(admin.did, { home: "/plug/home-d63-off", name: "ci-off", stopAt: "approve" });
   const refused = off.ok && Boolean(ctl.link) && ctl.screen === "failure";
@@ -704,11 +707,14 @@ try {
     ok: !refused,
     detail: refused ? `refused: ${off.detail}; ${d63Words(ctl)}` : `BROKEN CONTROL (${!off.ok ? "the switch was not read off" : !ctl.link ? "no 0.2 code to paste" : `the phone showed ${ctl.screen || "nothing"}`}): ${off.detail}; ${d63Words(ctl)}`,
   }));
+  }
   const on = await setD63(true);
   await rows.row("d63-switch-on", () => on);
   if (!on.ok) throw new Error("the D63 switch did not turn on");
+  if (!SHORT) {
   const pasted = await d63Attempt(admin.did, { home: "/plug/home-d63-paste", name: "ci-paste", how: "paste", stopAt: "approve" });
   await rows.row("d63-paste", () => ({ ok: pasted.asked && pasted.screen === "approve" && /^pasted/.test(pasted.path), detail: `${pasted.path || "no number step"}; ${d63Words(pasted)}` }));
+  }
 
   let real;
   try {
@@ -724,7 +730,23 @@ try {
   agentDid = real.agentDid ?? "";
   const pairedOk = !real.error && real.screen === "connected" && /^Approved\./m.test(real.terminal);
   await rows.row("paired", () => ({ ok: pairedOk, detail: real.error ? `FAILED: ${real.error}` : `D63; agent ${agentDid}; ${d63Words(real)}` }));
-  if (!pairedOk) throw new Error("pairing failed");
+  if (!pairedOk) {
+    // So the chat and room rows still run (and fail, or pass, for their own reasons): today's pairing in a cleared home.
+    stopPairIn(HOME_IN_BOX);
+    inBox("sh", "-c", `rm -rf ${HOME_IN_BOX}/* ${HOME_IN_BOX}/.config 2>/dev/null; true`);
+    let fb;
+    try {
+      fb = await pair();
+    } catch (e) {
+      fb = { error: e.message };
+    } finally {
+      if (pairProc && pairProc.exitCode === null) pairProc.kill("SIGTERM");
+      writeFileSync(join(RUN, "pair-fallback-terminal.txt"), terminal);
+    }
+    agentDid = fb.agentDid ?? "";
+    await rows.row("paired-fallback", () => ({ ok: !fb.error, detail: fb.error ? `FAILED: ${fb.error}` : `today's pairing, after D63 failed: ${fb.how}; agent ${agentDid}` }));
+    if (fb.error) throw new Error("pairing failed, D63 and today's");
+  }
 
   const run = startDaemon();
   const introduced = await until(120_000, () => status()?.introduced?.ownerPersonaDid);
@@ -742,7 +764,7 @@ try {
   const chatWords = `ci chat ${Date.now().toString(36)}`;
   let chatOut = "";
   try {
-    await openAgentChat("ci-agent");
+    await openAgentChat(pairedOk ? "ci-agent" : "CI agent");
     await sendChat(chatWords);
     const turn = await until(180_000, () => jsonLines(join(PLUG, "turns.jsonl")).findIndex((t) => JSON.stringify(t).includes(chatWords)) + 1);
     if (!turn) throw new Error("no turn had it within 180 s");
@@ -834,6 +856,7 @@ try {
     detail: `agent DID ${agentDid}; A's persona ${personaA}; on A: ${names(atA?.around)}; on B: ${names(atB?.around)}; the plugin's write intents: ${JSON.stringify(writes).slice(0, 400)}`,
   }));
 
+  if (!SHORT) {
   // The control: the control's room, the agent never added there.
   let ctlPosted;
   try {
@@ -877,6 +900,7 @@ try {
   const iOther = otherTexts.findIndex((t) => t.includes(tok.other));
   await shot.B("other-mention");
   await rows.row("other-mention", () => ({ ok: true, detail: `INFO: B's mention ${otherPosted}; turns that saw it: ${turnSaw(tok.other).length}; in the room inbox: ${inboxHas(tok.other) ? "yes" : "no"}; B's room after 90 s, by the mention: [${otherTexts.slice(Math.max(0, iOther), iOther + 6).join(" | ").slice(0, 300)}]` }));
+  }
 } catch (e) {
   rows.fatal(e);
 } finally {
