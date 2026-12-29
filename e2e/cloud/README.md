@@ -52,7 +52,7 @@ credential ("Bob Baker" at A, "Alice Anderson" at B). Everything it talks to is 
 
 - **The mediator** is the repository's own (`scripts/local-mediator.js`, `packages/mediator-server`), on port 3010,
   which both emulators reach as `10.0.2.2:3010`. Its invitation is written into `app/.env` as `MEDIATOR_URL` before
-  the build. No tunnel and no public address.
+  the build. No tunnel; the invitation names 10.0.2.2.
 - **What listens where.** Metro (`--host 127.0.0.1`) and Appium (`e2e/.appiumrc.json`, written by the job) listen on
   127.0.0.1 only; the emulators reach Metro through `adb reverse` and `10.0.2.2`, which both land on the host's
   127.0.0.1. The mediator takes no address (its HTTP inbound transport is given only a port), so it listens on every
