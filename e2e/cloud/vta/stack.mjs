@@ -19,6 +19,10 @@
  *                                       (names) or none (nonames), and each DID added as a member; prints `ROOM <id>`
  *   node stack.mjs record-members <roomId>
  *                                       what the room's profile lists, read back through the community's VTA
+ *   node stack.mjs hcp-manage <a|b>     the phone linked to that VTA (its one unrestricted administrator besides the
+ *                                       stack's, from acl/list 0.4) becomes the VTA's [hcp] Management Client, and the
+ *                                       VTA restarts (it must have started with HCP_ON_A=1's [hcp] section); prints
+ *                                       `MANAGEMENT_CLIENT <did>`
  *
  * Environment: STACK_STATE (a directory), COMPOSE_PROJECT_NAME, and compose's own variables (compose.yml), which the
  * job exports. Uses ref-25's client (tsp-reference/ref-25-agent-pairing, its packages installed) and the lab's room
@@ -30,7 +34,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { handoffEntry, setupDidFromKey, vtaDidFromLog } from "../../lab-agent-connect/lib/hcp.mjs";
+import { handoffEntry, manageScript, pickPhoneAdmin, setupDidFromKey, vtaDidFromLog } from "../../lab-agent-connect/lib/hcp.mjs";
 import { adminEntry } from "../../lab-agent-connect/lib/grant.mjs";
 import {
   approveResponsePayload,
@@ -284,6 +288,42 @@ async function recordMembers(roomId) {
   console.log(`the community VTA's record of the VTC DID: ${d.ok ? JSON.stringify(d.payload).slice(0, 700) : `refused ${d.status} ${d.code} ${d.message}`}`);
 }
 
+/** A service's container of this compose project, by plain docker (no compose file, so none of its variables needed). */
+function containerOf(service) {
+  const project = process.env.COMPOSE_PROJECT_NAME || "civta";
+  const r = spawnSync("docker", ["ps", "-q", "--filter", `label=com.docker.compose.project=${project}`, "--filter", `label=com.docker.compose.service=${service}`], { encoding: "utf8" });
+  const id = (r.stdout ?? "").trim().split("\n")[0];
+  return id || die(`no running container for ${service}`);
+}
+
+/**
+ * The phone becomes the VTA's HCP Management Client, as the lab's `hcp/stack.mjs manage phone` does: the one
+ * unrestricted administrator besides the stack's (the phone linked with a temporary key and swapped that entry to its
+ * own DID), written into the [hcp] section, then the VTA restarted and waited for.
+ */
+async function hcpManage(which) {
+  if (!["a", "b"].includes(which)) die("usage: hcp-manage <a|b>");
+  const s = await session(PORTS[which]);
+  const entries = [];
+  let cursor;
+  for (let page = 0; page < 20; page++) {
+    const a = await call(s, "acl/list/0.4", cursor ? { cursor } : {});
+    if (!a.ok) refused(`acl/list/0.4 at VTA ${which}`, a);
+    entries.push(...(a.payload.entries ?? []));
+    cursor = a.payload.nextCursor;
+    if (!cursor) break;
+  }
+  const picked = pickPhoneAdmin(entries, admin().did);
+  if (picked.error) die(picked.error);
+  const id = containerOf(`vta-${which}`);
+  const r = spawnSync("docker", ["exec", id, "sh", "-c", manageScript(picked.did)], { encoding: "utf8" });
+  if (r.status !== 0) die(`could not set management_client at VTA ${which}: ${(r.stderr || r.stdout || "").trim()}`);
+  say(`VTA ${which}: ${(r.stdout ?? "").trim()}; restarting it`);
+  if (spawnSync("docker", ["restart", id], { encoding: "utf8" }).status !== 0) die(`docker restart of VTA ${which} failed`);
+  await waitFor(`VTA ${which} after its restart`, 180_000, async () => (await ok200(`${loop(PORTS[which])}/health`)) && ok200(`${loop(PORTS[which])}/.well-known/did.jsonl`));
+  console.log(`MANAGEMENT_CLIENT ${picked.did}`);
+}
+
 const [sub, ...args] = process.argv.slice(2);
 switch (sub) {
   case "seed":
@@ -304,7 +344,10 @@ switch (sub) {
   case "record-members":
     await recordMembers(args[0]);
     break;
+  case "hcp-manage":
+    await hcpManage(args[0]);
+    break;
   default:
-    die("usage: stack.mjs seed | up | grant <a|b> <did> | approve <n> <secs> | room <label> <names|nonames> <did>... | record-members <roomId>");
+    die("usage: stack.mjs seed | up | grant <a|b> <did> | approve <n> <secs> | room <label> <names|nonames> <did>... | record-members <roomId> | hcp-manage <a|b>");
 }
 process.exit(0);

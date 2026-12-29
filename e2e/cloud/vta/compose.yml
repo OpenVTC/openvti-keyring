@@ -92,7 +92,17 @@ services:
   # Phone A's VTA and phone B's: each phone links to its own, as two people would.
   vta-a:
     <<: *vta
-    environment: { <<: *ca-env, ADMIN_DID: "${ADMIN_DID:?}", PUBLIC_HOST: vta-a.ci.keyring.test, MEDIATOR_DID: "${MEDIATOR_DID:?}", VTA_NAME: "Alice agent", VTA_HARDENED_ALLOW_INSECURE_SEED_BACKEND: "1" }
+    # HCP_A_MANAGEMENT_CLIENT (stack-up.sh sets it when HCP_ON_A=1): the [hcp] section at first boot; empty, none.
+    environment:
+      <<: *ca-env
+      ADMIN_DID: "${ADMIN_DID:?}"
+      PUBLIC_HOST: vta-a.ci.keyring.test
+      MEDIATOR_DID: "${MEDIATOR_DID:?}"
+      VTA_NAME: "Alice agent"
+      VTA_HARDENED_ALLOW_INSECURE_SEED_BACKEND: "1"
+      HCP_MANAGEMENT_CLIENT: "${HCP_A_MANAGEMENT_CLIENT:-}"
+      HCP_CLIENT_OPERATOR_ID: "did:web:operator.ci.keyring.test"
+      HCP_CLIENT_OPERATOR_NAME: "CI test operator"
     ports: ["127.0.0.1:8101:8100"]
     volumes:
       - ./vta-entrypoint.sh:/vta-entrypoint.sh:ro
