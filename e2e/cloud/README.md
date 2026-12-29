@@ -206,3 +206,46 @@ What it keeps, under `.cloud-out/`:
   DID host's build, install, mediator, Gradle, Metro, both emulators, both logcats, `trust.txt` (the CA, hosts and reverse on each
   emulator)
 - `build.txt` (commit, APK, every DID), `steps.tsv`, `resources.tsv`
+
+## A chat message sent while the agent is stopped (`agent-android.sh`)
+
+`agent-chat.mjs` on the same stack as `vta-android.sh` (above), with one phone and the agent plugin, for one claim:
+a chat message the phone sends while the agent's `daemon` is stopped reaches the agent once the daemon starts.
+
+```sh
+cloudrun run --class emulator-pair --timeout 150m --timestamps --plan <name> \
+  --artifact '.cloud-out/**' -- bash -c "$(cat e2e/cloud/agent-android.sh)"
+```
+
+**The plugin** is the fork's Linux release that the app pins (`PLUGIN_TAG`, `v0.8.4-fork.19`), its archive checked
+against the release's `SHA256SUMS`. It runs in one container on the stack's network, with the stack's names pointed at
+the proxy and the job's CA in its bundle, as the stack's own services have them; every plugin command is a `docker
+exec` there, as a person types it in a terminal. The container is started from the stack's VTC image with its
+entrypoint replaced: its Debian base has the libraries the plugin links (libdbus-1, libssl3), which a bare
+`debian:bookworm-slim` lacks, and nothing of the VTC runs in it. A container has no OS credential store (on Linux, the
+desktop's D-Bus Secret Service), so it runs with `VTI_SECURE_STORE=file`, the SDK's setting for such a host: the
+plugin's keys go in a file at 0600 under its home. Without it `pair` stops at "minting the pairing identity: keyring
+entry error: No default store has been set". Its turn command is a stub, `agent/turn.sh`: it
+keeps each turn's input line in `turns.jsonl` and answers "Stub turn N: received." The daemon answers room mentions
+with `claude -p` whatever its turn command, so a stand-in `claude` (`agent/claude`, which notes its calls and answers
+nothing) is on its PATH. No model and no AI account: the job tests delivery, not answers.
+
+**Pairing** is the one the app shows: "Connect an agent" (the scanner first, the agent's name after the code), the
+plugin's `pair --vta-did <the phone's VTA> --granter-did <the phone's administrator key>` (read from the VTA's access
+list, as the app's own pair command names it), the link pasted ("Paste the link instead": the emulator has no camera),
+the number typed if the phone asks for one, and Approve answered with the screen lock's PIN.
+
+Rows: `setup-onboarded`, `setup-linked`, `setup-joined`, `paired`, `daemon-started`; `chat-live` (a message sent with
+the daemon running reaches a turn) and `chat-live-reply` (the stub's answer shows in the chat); `daemon-stopped`
+(SIGTERM, as a service manager stops it, and the process gone), `sent-while-stopped`, `held-while-stopped` (60 s later
+no turn has it), `delivered-on-start` (the daemon started again: it reaches a turn within 180 s), `delivered-once`.
+**The control** is `control-not-started`: stopped again, a message sent, and the daemon left stopped for 120 s; no turn
+may have it, so the row must FAIL. `control-late-start` then starts the daemon once more and the message arrives.
+
+The plugin's own notes name a window this does not cover: the mediator's copy of a message is deleted once the SDK
+hands it to the session's in-memory queue, so a crash between that and the plugin's write loses it. The job stops the
+daemon with SIGTERM, between messages, not inside that window.
+
+What it keeps, under `.cloud-out/`: as `vta-android.sh` (one phone), plus `run/agent/` (`turns.jsonl`, each daemon
+run's log `daemon-N.log`, `claude-calls.log`) and `run/pair-terminal.txt`. Never the plugin's home, which holds its
+keys.
