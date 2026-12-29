@@ -3170,6 +3170,10 @@
   "Relationship": {
     "ResignUnavailable": "Signer à nouveau : vos cartes sont déjà signées avec du matériel sécurisé.",
     "WitnessUnavailable": "Ajouter un témoin : connectez-vous d'abord à un témoin. Touchez le bouclier en haut de Contacts.",
+    "WitnessStepUnfinished": "Votre étape avec le témoin n'a pas abouti.",
+    "WitnessContactUnconfirmed": "Un témoin vous a attesté. L'attestation de votre contact n'a pas pu être confirmée.",
+    "WitnessNearnessUnchecked": "La proximité de votre téléphone n'a pas été vérifiée.",
+    "WitnessNearnessOneSide": "La proximité n'a pas pu être confirmée pour les deux téléphones.",
     "WaitingForAnswer": "En attente de la réponse de {{name}}.",
     "UpgradeTitle": "Ajouter à cette relation",
     "Resign": "Signer à nouveau",

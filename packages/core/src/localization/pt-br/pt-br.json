@@ -3086,6 +3086,10 @@
   "Relationship": {
     "ResignUnavailable": "Assinar de novo: seus cartões já estão assinados com hardware seguro.",
     "WitnessUnavailable": "Adicionar uma testemunha: conecte-se primeiro a uma testemunha. Toque no escudo no topo de Contatos.",
+    "WitnessStepUnfinished": "Sua etapa com a testemunha não foi concluída.",
+    "WitnessContactUnconfirmed": "Você foi testemunhado. Não foi possível confirmar o testemunho do seu contato.",
+    "WitnessNearnessUnchecked": "A proximidade do seu telefone não foi verificada.",
+    "WitnessNearnessOneSide": "Não foi possível confirmar a proximidade dos dois telefones.",
     "WaitingForAnswer": "Aguardando a resposta de {{name}}.",
     "UpgradeTitle": "Adicionar a esta relação",
     "Resign": "Assinar de novo",

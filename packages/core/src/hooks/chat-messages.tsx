@@ -37,6 +37,7 @@ import {
   vrcFlowStore,
   type VrcFlowStatus,
 } from '../modules/vrc/witnessStatusStore'
+import { UNMATCHED_WITNESS_OFFER_METADATA } from '../modules/vrc/utils/witnessMatch'
 import { useStore } from '../contexts/store'
 import { Role } from '../types/chat'
 import { RootStackParams, ContactStackParams, Screens, Stacks } from '../types/navigators'
@@ -1134,6 +1135,9 @@ export const useChatMessagesByConnection = (connection: DidCommConnectionRecord)
       // Held while the auto-accept handler classifies a fresh offer (an
       // R-Card would otherwise flash as an actionable offer for ~1 s).
       if (record.metadata.get('offerClassifying')) {
+        return false
+      }
+      if (record.metadata.get(UNMATCHED_WITNESS_OFFER_METADATA)) {
         return false
       }
       const w3cBinding = record.credentials.find((cred) => cred.credentialRecordType === 'w3c')

@@ -9,7 +9,13 @@
  * @module trust-tasks/module/sharedConnectCredential
  */
 
-import { ClaimFormat, JsonTransformer, W3cCredential, W3cJsonLdVerifiableCredential } from '@credo-ts/core'
+import {
+  ClaimFormat,
+  JsonTransformer,
+  W3cCredential,
+  W3cJsonLdVerifiableCredential,
+  W3cPresentation,
+} from '@credo-ts/core'
 import type { Agent } from '@credo-ts/core'
 
 import { buildVrcCredential, type VrcProfile } from '../../vrc/vrc-manager'
@@ -18,6 +24,17 @@ import { signDocumentProof, verifyDocumentProof } from '../documentProof'
 import { SHARED_CONNECT_VRC_PROFILE } from './sharedConnectDecisions'
 
 const JCS = 'eddsa-jcs-2022'
+
+export const VRC_CLOCK_SKEW_MS = 5 * 60 * 1000
+
+function isWithinValidity(vc: Record<string, unknown>, now = Date.now()): boolean {
+  const bounds = (names: string[]) =>
+    names.filter((name) => vc[name] !== undefined).map((name) => Date.parse(String(vc[name])))
+  return (
+    bounds(['validFrom', 'issuanceDate']).every((start) => start <= now + VRC_CLOCK_SKEW_MS) &&
+    bounds(['validUntil', 'expirationDate']).every((end) => end >= now - VRC_CLOCK_SKEW_MS)
+  )
+}
 
 /** The issuer of a credential, whichever way it is written. */
 export function vcIssuerId(vc: Record<string, unknown>): string | undefined {
@@ -70,7 +87,7 @@ export const hasJcsProof = (vc: Record<string, unknown>): boolean => proofOf(vc)
 export async function verifySharedConnectVrc(agent: Agent, vc: Record<string, unknown>): Promise<boolean> {
   try {
     const issuer = vcIssuerId(vc)
-    if (!issuer) return false
+    if (!issuer || !isWithinValidity(vc)) return false
     // The named key must be one the issuer lists under assertionMethod. Without the purpose, a proof naming
     // `<issuer>#anything` that matched no key fell back to the issuer's first signing key.
     if (hasJcsProof(vc)) return await verifyDocumentProof(agent, vc, issuer, { proofPurpose: 'assertionMethod' })
@@ -79,4 +96,39 @@ export async function verifySharedConnectVrc(agent: Agent, vc: Record<string, un
   } catch {
     return false
   }
+}
+
+export async function signCredentialPresentation(
+  agent: Agent,
+  vc: Record<string, unknown>,
+  verificationMethodId: string,
+  challenge: string,
+  domain: string
+): Promise<Record<string, unknown>> {
+  const contexts: unknown[] = Array.isArray(vc['@context']) ? vc['@context'] : [vc['@context']]
+  const vpContext = contexts.includes('https://www.w3.org/ns/credentials/v2')
+    ? 'https://www.w3.org/ns/credentials/v2'
+    : 'https://www.w3.org/2018/credentials/v1'
+  const vpUnsigned = JsonTransformer.fromJSON(
+    {
+      '@context': [vpContext],
+      type: ['VerifiablePresentation'],
+      holder: verificationMethodId.split('#')[0],
+      verifiableCredential: [vc],
+    },
+    W3cPresentation
+  )
+  const asReceived = hasJcsProof(vc)
+  if (asReceived) vpUnsigned.verifiableCredential = [vc] as never
+  const signedVp = await agent.w3cCredentials.signPresentation({
+    format: ClaimFormat.LdpVp,
+    presentation: vpUnsigned,
+    verificationMethod: verificationMethodId,
+    proofType: 'Ed25519Signature2018',
+    challenge,
+    domain,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  } as any)
+  const json = JsonTransformer.toJSON(signedVp) as Record<string, unknown>
+  return asReceived ? { ...json, verifiableCredential: [vc] } : json
 }

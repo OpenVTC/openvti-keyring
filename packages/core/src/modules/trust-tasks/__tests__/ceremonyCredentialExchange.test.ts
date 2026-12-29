@@ -15,12 +15,21 @@
  * `w3cCredentials`.
  */
 import { DidCommMessageSender, DidCommMessageHandlerRegistry } from '@credo-ts/didcomm'
-import { InjectionSymbols, EventEmitter, DcqlService, ClaimFormat } from '@credo-ts/core'
+import {
+  InjectionSymbols,
+  EventEmitter,
+  DcqlService,
+  ClaimFormat,
+  JsonTransformer,
+  W3cCredentialRecord,
+  W3cJsonLdVerifiablePresentation,
+} from '@credo-ts/core'
 import * as credentialExchangePresent from '@openvtc/trust-tasks/credential-exchange/present/0.1/payload'
 import * as credentialExchangeQuery from '@openvtc/trust-tasks/credential-exchange/query/0.1/payload'
 
 import { respondToCredentialExchangeQuery, setupTrustTasksInbound } from '../ceremony'
 import { credentialExchangeStore } from '../credentialExchangeStore'
+import { RECEIVED_VRC_METADATA_KEY } from '../module/sharedConnectStore'
 import { TrustTaskMessage } from '../messages/TrustTaskMessage'
 import { RelationshipDidRepository } from '../../vrc/repositories/RelationshipDidRepository'
 import { readOneClock } from '../../../../__tests__/helpers/oneClock'
@@ -290,6 +299,40 @@ describe("the user's answer", () => {
     )
     expect(mockedSign).toHaveBeenCalledWith(fake.agent, expect.anything(), 'did:peer:4aaa')
     expect(credentialExchangeStore.getQueryPrompt(queryId)).toBeUndefined()
+  })
+
+  test.each([
+    ['row 1', true],
+    ['row 2', false],
+  ])('case 43 %s', async (_name, kept) => {
+    const received = {
+      ...STORED_CREDENTIAL_JSON,
+      proof: { '@context': STORED_CREDENTIAL_JSON['@context'], ...STUB_PROOF },
+    }
+    const fake = makeFakeAgent({ myDid: 'did:peer:4aaa', theirDid: 'did:peer:4zzz', canBeSatisfied: true })
+    const record = new W3cCredentialRecord({ credentialInstances: [{ credential: received as never }] })
+    if (kept) record.metadata.set(RECEIVED_VRC_METADATA_KEY, received)
+    record.setTags({ expandedTypes: EXPANDED_TYPES } as never)
+    fake.getAll.mockResolvedValue([record] as never)
+    fake.signPresentation.mockImplementation(async (...args: unknown[]) => {
+      const { presentation } = args[0] as { presentation: unknown }
+      const signed = { ...JsonTransformer.toJSON(presentation), proof: SIGNED_VP.proof }
+      return JsonTransformer.fromJSON(signed, W3cJsonLdVerifiablePresentation, { validate: false }) as never
+    })
+    setupTrustTasksInbound(fake.agent)
+    const queryId = 'qqqq5555-1111-4111-8111-111111111111'
+    await deliver(fake.capturedHandlerRef, inboundQuery(queryId), {
+      id: fake.connectionId,
+      did: 'did:peer:4aaa',
+      theirDid: 'did:peer:4zzz',
+    })
+
+    await respondToCredentialExchangeQuery(fake.agent, queryId, true)
+
+    const sent = fake.sentMessages[0].document as { payload: { vp_token: { verifiableCredential: unknown[] } } }
+    expect(JSON.stringify(sent.payload.vp_token.verifiableCredential[0])).toBe(JSON.stringify(received))
+    const [{ presentation }] = fake.signPresentation.mock.calls[0] as unknown as [{ presentation: unknown }]
+    expect(JsonTransformer.toJSON(presentation).verifiableCredential).toEqual([received])
   })
 
   test('Decline sends nothing and clears the prompt', async () => {
