@@ -227,13 +227,57 @@ describe("each message goes as the chat's documents do", () => {
     proof: { type: 'DataIntegrityProof' },
   }
 
-  it("the DIDComm type and id are the document's, and the body is the signed document", async () => {
+  it("the DIDComm type is the document's, the body is the signed document, and the envelope id is its own", async () => {
     const h = harness({ sendForwarded: true, receiveForwarded: true })
     await h.channel.open()
     expect(await h.channel.send(doc)).toBe('sent')
     expect(h.sent).toHaveLength(1)
     expect(h.sent[0].peer).toBe(K_T)
-    expect(h.sent[0].plaintext).toMatchObject({ id: doc.id, type: doc.type, from: K_P, to: [K_T], body: doc })
+    expect(h.sent[0].plaintext).toMatchObject({ type: doc.type, from: K_P, to: [K_T], body: doc })
+    expect(h.sent[0].plaintext.id).toMatch(/^urn:uuid:[0-9a-f-]{36}$/)
+    expect(h.sent[0].plaintext.id).not.toBe(doc.id)
+  })
+
+  it('a resend: a fresh envelope id, and the same signed document, byte for byte, with its own id', async () => {
+    const signed: SignedPairDocument = {
+      ...doc,
+      payload: { version: '1.0', requestId: 'Q7m2X9k4Lr8Vd1nT3pW6sA', claimant: K_P, replyMediator: 'mb.example' },
+      proof: {
+        type: 'DataIntegrityProof',
+        cryptosuite: 'eddsa-jcs-2022',
+        proofPurpose: 'assertionMethod',
+        created: '2026-12-04T12:00:00Z',
+        verificationMethod: `${K_P}#key`,
+        proofValue: 'z3signature',
+      },
+    }
+    const bytes = JSON.stringify(signed)
+    const h = harness({ sendForwarded: true, receiveForwarded: true })
+    await h.channel.open()
+    await h.channel.send(signed)
+    await h.channel.send(signed)
+    expect(h.sent).toHaveLength(2)
+    expect(h.sent[0].plaintext.id).not.toBe(h.sent[1].plaintext.id)
+    // The signed document is what the proof covers: each send carries it exactly as it was signed, members in order.
+    expect(JSON.stringify(h.sent[0].plaintext.body)).toBe(bytes)
+    expect(JSON.stringify(h.sent[1].plaintext.body)).toBe(bytes)
+    expect((h.sent[1].plaintext.body as SignedPairDocument).id).toBe(signed.id)
+    // The sender's own copy is not changed by a send.
+    expect(JSON.stringify(signed)).toBe(bytes)
+  })
+
+  it("a reply threaded to the first send's envelope, after the resend went out, still reaches the handler", async () => {
+    const h = harness({ sendForwarded: true, receiveForwarded: true })
+    const bodies: unknown[] = []
+    h.channel.onMessage((body) => bodies.push(body))
+    await h.channel.open()
+    await h.channel.send(doc)
+    await h.channel.send(doc)
+    const verdict = { type: 'keyring/agent/pair-verdict/1.0', id: 'urn:uuid:v' }
+    // CONTROL first: one with no thread at all.
+    await h.deliver({ to: [K_P], body: verdict } as unknown as DidCommV2PlaintextMessage)
+    await h.deliver({ to: [K_P], thid: h.sent[0].plaintext.id, body: verdict } as unknown as DidCommV2PlaintextMessage)
+    expect(bodies).toEqual([verdict, verdict])
   })
 
   it('CONTROL: nothing is sent before the channel is open, or after it is closed', async () => {

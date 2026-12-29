@@ -374,7 +374,12 @@ export function mediatorPairChannel(
       if (!session || closed) return 'notSent'
       const message: DidCommV2PlaintextMessage = {
         typ: PLAIN,
-        id: document.id,
+        // A fresh envelope id on every send, the resend included: the signed document in the body is the same one, with
+        // its own id (R2). The mailbox's delivery layer treats a repeated id with the same plaintext as a duplicate and
+        // does not deliver it again, and a repeated id with a different plaintext (each send's created_time) as an id
+        // reused; neither side reads the envelope id to match a reply (the agent reads the body, and this phone's
+        // verdicts are matched by their issuer, proof, recipient and request id).
+        id: `urn:uuid:${utils.uuid()}`,
         type: document.type,
         from: pairingKey,
         to: [document.recipient],
