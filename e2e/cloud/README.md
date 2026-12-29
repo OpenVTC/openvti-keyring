@@ -140,6 +140,10 @@ proxy's port on the host. The AVDs are `google_apis` images, which `adb root` al
 service's own port (8100 to 8102, 8272, 8534, 7037) for `stack.mjs`, which signs as the stack's one administrator
 over plain loopback http. The runners accept no inbound connections.
 
+**"No internet connection."** The app shows this banner in every cloud run on this stack. It is the app's reachability
+check against the stack mediator's http base path, not a failure of the test: the rows above it pass with it shown,
+so it is not chased.
+
 ### The run
 
 1. Both phones onboard ("Alice Anderson", "Bob Baker") and turn on Developer options' "Let me give myself a name in
@@ -223,6 +227,183 @@ What it keeps, under `.cloud-out/`:
   DID host's build, install, mediator, Gradle, Metro, both emulators, both logcats, `trust.txt` (the CA, hosts and reverse on each
   emulator)
 - `build.txt` (commit, APK, every DID), `steps.tsv`, `resources.tsv`
+
+## Prompts, a reader asking again, and an expired code (`hcp-android.sh`)
+
+`hcp-proofs.mjs` on one emulator, on the same stack as the two-phone job, with three changes: phone A's VTA starts with
+an `[hcp]` section (`HCP_ON_A=1`: `vta-entrypoint.sh` appends it at first boot, as the lab's HCP VTA does), the job
+builds a small tools image (`tools.Dockerfile`: the library the plugin's Linux build loads, and tesseract), and it
+downloads two of the plugin's released Linux builds, `v0.8.4-fork.19` and, for one control, `v0.8.4-fork.17`, each
+checked against the sha256 its release lists.
+
+```sh
+cloudrun run --class emulator-pair --timeout 210m --timestamps --plan <name> \
+  --artifact '.cloud-out/**' -- bash -c "$(cat e2e/cloud/hcp-android.sh)"
+```
+
+The phone onboards, sets a screen-lock PIN (1111), links its VTA, joins the community (an agent pairing needs the
+persona that gives), and becomes its VTA's HCP Management Client (`stack.mjs hcp-manage a`: the phone's administrator
+DID from `acl/list` into `[hcp] management_client`, then the VTA restarts). Rows `setup-onboarded`, `setup-linked`,
+`setup-joined`, `setup-managed`.
+
+**The plugin runs in a container** on the stack's network (`docker run --network civta_lab`, the stack's names mapped to
+its proxy, the job's CA as its CA bundle), as a terminal or a site's server would run it: the host cannot resolve the
+stack's names, and the containers can.
+
+**The system's owner prompt is read off the emulator's own screenshot.** It is a secure window: `screencap` and
+UiAutomator2 show nothing of it. `adb emu screenrecord screenshot` gets the screen as the emulator draws it, tesseract
+reads its text, and a `uiautomator dump` of the same moment is kept beside it, under `run/prompts/<name>/`. A title
+row passes when the title's words are there in order (the quotes and line breaks are left to OCR).
+
+### The parts (`PARTS`, default `prompts,reask,expiry`)
+
+**prompts.** The plugin's `pair` pairs an agent ("Lab agent"); Approve's prompt is read, then answered with the PIN. On
+Connected, "How long?" › 1 day asks with Extend's title, and "Until you revoke it" with Keep it connected's; both
+prompts are read and cancelled (only their titles are under test). Rows `prompt-approve` (`Connect "Lab agent"?`),
+`prompt-extend` (`Extend "Lab agent"?`), `prompt-keep` (`Keep "Lab agent" connected until you revoke it?`), and
+`prompt-hcp-approve` (the reader's Approve, read in `reask`). **Controls**, which must FAIL: `prompt-extend-old-title`
+reads the Extend prompt for Approve's words, which that prompt showed before it had its own; `prompt-none` reads the
+Connected screen, with no prompt up, for Extend's title.
+
+**reask.** A site connects by one scan (`hcp connect --await-vta --label "Reading site" --identity-store <dir>`): the
+phone pastes its code, says which VTA, types the number and approves. Then the site asks again, naming the VTA, with
+the same folder (`hcp connect --vta-did <VTA> --identity-store <dir>`), and the phone opens that request from Requests,
+types its number and reads the approve screen; the second ask is declined. Rows `reask-first-connect`,
+`reask-same-key` (the CLI's `connected` event names the same key both times) and `reask-named` (the Requests card
+starts with "Reading site", and the approve screen names it, not "Unnamed reader"). **Control**: the same with
+fork.17, from before the plugin kept the one-scan key for the VTA it was given: `old-reask-first-connect` must pass,
+and `old-reask-same-key` and `old-reask-named` must FAIL, the latter on "Unnamed reader".
+
+**expiry.** A site asks by naming the VTA; the phone takes its link, a name and the number, and the site goes away (the
+CLI is stopped, so nothing asks the VTA again). Approve raises the owner prompt, which stays up until the request has
+run out (5 minutes from the ask, the VTA's hold, and 45 s more). Then the check fails: the PIN goes in, but the app is
+paused (`kill -STOP`, adbd is root on these images) for 8 s first, so it reads its owner-confirm key after the key's
+5-second window and the keystore refuses it, the failure the lab saw on some cold boots. The pause makes the system call the
+app not responding (its window took the focus back while it was stopped). That dialog covers the app's screen and any
+alert on it, and comes back 5 s after each Wait (hiding the system's error dialogs instead makes the system close the
+app), so the screen is read in that gap: Wait, then at once a screenshot and the page source. UiAutomator2 reads the top window only, so when an alert is up its
+words are kept, its OK pressed, and the screen under it read at once, nothing else done in between (the alert's
+screenshot shows both); the row says so. The "No
+internet connection" banner, which these screens show in this job before any pause too, is not counted as an approve
+error. Rows `expiry-check-failed`
+(the keystore's refusal is in the app's log after the PIN, and no second prompt came) and `expiry-one-error` (exactly
+one error shows, the expired code). **Control**: the approve screens as they were before their one-check fix
+(`git apply -R` of that merge's own diff under `packages/core/src`, tests left out, kept as
+`run/control-reverted.diff`), served by Metro after an app restart; the bundle Metro serves is read to show that the
+fix's own testID (`HcpApproveCheckLine`) left it, and Metro is started again if its watcher missed the change: `old-expiry-check-failed` must pass and
+`old-expiry-one-error` must FAIL with "2 errors" (the expired code, and "couldn't confirm it's you" in an alert).
+
+The job ends with one `VERDICT` line per part and a `VERDICT all` line naming the parts it ran (`ran: prompts, reask,
+expiry`) and any it did not (`not run: …`). A part left out of `PARTS` is not counted, never passed, and a job that
+ran no part is a FAIL. Exit codes: 0 every real run that ran passed and every control failed as it should, 3 any did
+not, 1 a setup step broke, 4 a second copy of the command.
+
+What it keeps, under `.cloud-out/`:
+
+- `run/`: `driver.out` (its ROW lines), screenshots and page sources at each step, `prompts/<name>/` (the emulator's
+  screenshot, `ocr.txt`, `uiautomator.xml`), the plugin's output per run (`plugin-<run>.stdout`, `.stderr`,
+  `.events.jsonl`), `expiry-<new|old>-keystore.txt`, `control-reverted.diff`, the screen every 15 s
+- `video/emulator-5554/`: the screen, in chunks of under three minutes (the secure prompt shows black there)
+- `logs/`: as the two-phone job's, with `plugins.txt` (the two builds' sha256), `tools-build.txt` and `vta-a-hcp.txt`
+  (the VTA's `[hcp]` section at the start)
+
+## Polls after a join, and a room (`polls-android.sh`)
+
+`polls-rooms.mjs` on the same stack and phones as `vta-android.sh` (above), for two things never run for real: the
+polls check after a join, and a room between two phones.
+
+```sh
+cloudrun run --class emulator-pair --timeout 150m --timestamps --plan <name> \
+  --artifact '.cloud-out/**' -- bash -c "$(cat e2e/cloud/polls-android.sh)"
+```
+
+**Two Metros.** Phone A takes its JavaScript from Metro on 8081: the app as committed. Phone B takes it from a second
+Metro on 8082 (`polls/metro.before-fix.config.cjs`), which resolves one module, `polls/pollsWaiting.ts`, to its version
+from before the fix "a community just joined shows its polls without waiting for the hour" (`POLLS_FIX`, default
+`a786a63f`; the job writes the parent's copy beside the module as `pollsWaiting.before-fix.ts`, with one line it logs
+when it loads, and removes it at the end). The job checks that the two bundles differ in that module as they should
+(the fix's own words in A's, the older module's line in B's); the driver's `before-fix-bundle` row checks that B's log
+has the older module's line and A's does not. Each phone points its debug build's dev host at `localhost:<port>`
+and has that port reversed.
+
+**What is measured.** The Waiting for you check logs one `[Polls] … for <community>` line each time it asks a
+community, whether the community lists polls or refuses. The stack's VTC is built without `voting`, so it refuses the
+list (`unsupportedType`) and no poll card can show: the rows measure when the phone asks, which is what the fix
+changed, not a card on screen. The driver writes marks into each phone's own log (`adb shell log -t E2E-MARK`:
+`join-asked`, `member-seen`, `window-end`, `to-background`), so the app's lines and the driver's steps read on one
+clock. From the member check the driver touches nothing for `JOIN_WINDOW_S` (90 s) and the app stays in front.
+
+Rows: `setup-onboarded`, `setup-linked`, `setup-joined`, `before-fix-bundle`; `polls-at-join-A` (a `[Polls]` line for
+the community between A's ask to join and the end of its window); `polls-at-join-B` (the same on B: **the control,
+which must FAIL**); `polls-on-foreground-B` (B sent to the home screen and brought back, then a `[Polls]` line for the
+community: B's check works and reaches the community, it was only waiting); `rooms-offer-accepted`, `rooms-posted`,
+`rooms-both-ways` (one community room with both personas: each posts and each shows the other's post); `solo-posted`
+and `solo-seen-by-outsider` (a room with one persona alone, the first the admin approved: the phone it is offered to
+accepts and posts, and the other phone's rooms list shows nothing of it within 120 s: **a control, which must
+FAIL**, counted only while the same scan finds that phone's row for the room both share, which shows its list was
+open; without it the row is a PASS marked BROKEN CONTROL and the verdict fails).
+
+Exit codes as for the other jobs: 0 the real run passed and the controls failed as they should, 3 either did not, 1 a
+setup step broke, 4 a second copy of the command.
+
+What it keeps, under `.cloud-out/`: as `vta-android.sh`, plus `logs/metro-before-fix.txt`, `run/polls-<serial>.txt`
+(each phone's `[Polls]` lines and the driver's marks) and, in `build.txt`, each bundle's count of the fix's own words
+and of the older module's line.
+
+## A chat message sent while the agent is stopped (`agent-android.sh`)
+
+`agent-chat.mjs` on the same stack as `vta-android.sh` (above), with one phone and the agent plugin, for one claim:
+a chat message the phone sends while the agent's `daemon` is stopped reaches the agent once the daemon starts.
+
+```sh
+cloudrun run --class emulator-pair --timeout 150m --timestamps --plan <name> \
+  --artifact '.cloud-out/**' -- bash -c "$(cat e2e/cloud/agent-android.sh)"
+```
+
+**The plugin** is the fork's Linux release that the app pins (`PLUGIN_TAG`, `v0.8.4-fork.19`), its archive checked
+against the release's `SHA256SUMS`. It runs in one container on the stack's network, with the stack's names pointed at
+the proxy and the job's CA in its bundle, as the stack's own services have them; every plugin command is a `docker
+exec` there, as a person types it in a terminal. The container is started from the stack's VTC image with its
+entrypoint replaced: its Debian base has the libraries the plugin links (libdbus-1, libssl3), which a bare
+`debian:bookworm-slim` lacks, and nothing of the VTC runs in it. A container has no OS credential store (on Linux, the
+desktop's D-Bus Secret Service), so it runs with `VTI_SECURE_STORE=file`, the SDK's setting for such a host: the
+plugin's keys go in a file at 0600 under its home. Without it `pair` stops at "minting the pairing identity: keyring
+entry error: No default store has been set". Its turn command is a stub, `agent/turn.sh`: it
+keeps each turn's input line in `turns.jsonl` and answers "Stub turn N: received." The daemon answers room mentions
+with `claude -p` whatever its turn command, so a stand-in `claude` (`agent/claude`, which notes its calls and answers
+nothing) is on its PATH. No model and no AI account: the job tests delivery, not answers.
+
+**Pairing** is the one the app shows: "Connect an agent" (the scanner first, the agent's name after the code), the
+plugin's `pair --vta-did <the phone's VTA> --granter-did <the phone's administrator key>` (read from the VTA's access
+list, as the app's own pair command names it), the link pasted ("Paste the link instead": the emulator has no camera),
+the number typed if the phone asks for one, and Approve answered with the screen lock's PIN.
+
+Rows: `setup-onboarded`, `setup-linked`, `setup-joined`, `paired`, `daemon-started`; `chat-live` (a message sent with
+the daemon running reaches a turn) and `chat-live-reply` (the stub's answer shows in the chat); `daemon-stopped`
+(SIGTERM, as a service manager stops it, and the process gone), `sent-while-stopped`, `held-while-stopped` (60 s later
+no turn has it), `delivered-on-start` (the daemon started again: it reaches a turn within 180 s), `delivered-once`.
+**The control** is `control-not-started`: stopped again, a message sent, and the daemon left stopped for 120 s; no turn
+may have it, so the row must FAIL. `control-late-start` then starts the daemon once more and the message arrives.
+
+**The newer pairing (D63)** comes first, with `D63=1` (the default; `D63=0` leaves it out). It is behind Developer
+options' "Pair agents with a number from the terminal", off by default. Each attempt runs `pair --d63 --pair-mediator
+mediator.ci.keyring.test --vta-did … --granter-did … --notice-file …` in a plugin home of its own (the stack's
+mediator, since the plugin's default `wm` names a mediator the app has retired), and pastes its version 0.2 link into
+"Connect an agent"; a number the phone asks for is read from the notice file and typed. Rows: `d63-switch-off` (the
+control, run first: the switch read off, a 0.2 link pasted and the phone's refusal, so the row must FAIL; a control
+that did not run so is a PASS row marked BROKEN CONTROL, and the verdict fails), `d63-switch-on` (read back
+from the switch itself), `d63-link`, `d63-number-asked` and `d63-paired` (the claim: the phone takes the link, asks for
+the number, and reaches Connected with the terminal's "Approved"). The switch stays on for today's pairing, so
+`paired` also shows whether today's pairing still works with it on. The D63 rows have a VERDICT line of their own, and each names two signals: the plugin's "A message was dropped (…)"
+lines and whether the phone showed its "No internet connection" banner.
+
+The plugin's own notes name a window this does not cover: the mediator's copy of a message is deleted once the SDK
+hands it to the session's in-memory queue, so a crash between that and the plugin's write loses it. The job stops the
+daemon with SIGTERM, between messages, not inside that window.
+
+What it keeps, under `.cloud-out/`: as `vta-android.sh` (one phone), plus `run/agent/` (`turns.jsonl`, each daemon
+run's log `daemon-N.log`, `claude-calls.log`, each D63 attempt's notice file with the number masked),
+`run/pair-terminal.txt` and `run/d63-N-terminal.txt`. Never the plugin's homes, which hold its keys.
 
 ## An agent answering in a room (`room-agent-android.sh`)
 

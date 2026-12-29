@@ -3,6 +3,10 @@
 # --from`, later boots serve. Its DID is a did:webvh at https://$PUBLIC_HOST (the stack's TLS proxy), and its messaging
 # goes through the mediator MEDIATOR_DID names. THROWAWAY: the seed is a plaintext file in the container's volume, and
 # the volume goes with the job.
+# HCP_MANAGEMENT_CLIENT, when set (phone A's VTA in the HCP job, hcp-android.sh): first boot also appends the [hcp]
+# section setup cannot carry, as the lab's HCP VTA does (lab-agent-connect/hcp/vta-entrypoint.sh): that DID as the
+# Management Client, and HCP_CLIENT_OPERATOR_ID and _NAME as the Client Operator. `stack.mjs hcp-manage` later names the
+# phone. Unset, nothing changes.
 set -eu
 : "${ADMIN_DID:?}" "${PUBLIC_HOST:?}" "${MEDIATOR_DID:?}" "${VTA_NAME:?}"
 PORT="${VTA_PORT:-8100}"
@@ -44,5 +48,14 @@ kind = "create_webvh"
 url  = "$PUBLIC_URL"
 TOML
   vta setup --from /tmp/setup.toml
+  if [ -n "${HCP_MANAGEMENT_CLIENT:-}" ]; then
+    for v in "$HCP_MANAGEMENT_CLIENT" "${HCP_CLIENT_OPERATOR_ID:?}" "${HCP_CLIENT_OPERATOR_NAME:?}"; do
+      case "$v" in *'"'*|*'\'*) echo "refusing to start: an [hcp] value holds a quote or a backslash" >&2; exit 1 ;; esac
+    done
+    # The generated config already holds [[hcp.purposes]] (the defaults), which defines the table only implicitly, so
+    # one explicit [hcp] header after it is valid TOML.
+    printf '\n[hcp]\nmanagement_client = "%s"\n\n[hcp.client_operator]\nid = "%s"\nname = "%s"\n' \
+      "$HCP_MANAGEMENT_CLIENT" "$HCP_CLIENT_OPERATOR_ID" "$HCP_CLIENT_OPERATOR_NAME" >> "$CONFIG"
+  fi
 fi
 exec vta --config "$CONFIG"
