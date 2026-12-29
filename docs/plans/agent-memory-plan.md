@@ -16,7 +16,7 @@
 > numbered precision part below is authoritative, and if the two disagree, the
 > precision part wins and this part is the bug.
 
-A person who tells their agent "I'm in 10th grade" today gets a card offering to add it to their profile, but it is never saved where their agents remember things, so a second agent can't recall it; only "Remember that …" saves. What they add lands in "Your profile", while what agents save lands in "Your memories": two stores, neither showing the other. And when a person erases this phone's link and pairs their agent again, the agent starts with a new, empty memory; the old one stays on their VTA, where no screen shows it. (§2)
+A person who tells their agent a plain fact about themselves ("I prefer short answers") today gets a card offering to add it to their profile, but it is never saved where their agents remember things, so a second agent can't recall it; only "Remember that …" saves. What they add lands in "Your profile", while what agents save lands in "Your memories": two stores, neither showing the other. And when a person erases this phone's link and pairs their agent again, the agent starts with a new, empty memory; the old one stays on their VTA, where no screen shows it. (§2)
 
 This plan makes the profile and the memories one store: the person picks one memory as their shared memory, and a fact they add from an agent's suggestion goes there, where every agent they give that memory to can recall it. And it lists the memories of agents that are no longer connected, so the person can give one to an agent again or delete it. (§3)
 
@@ -100,7 +100,7 @@ The fix for 2 is the agent connect plan's one store (D67, agent-connect-plan §3
 
 **Non-claims.** The plan does not make a model provider forget what an agent recalled. It does not make a name an identity: an earlier agent's memory is never matched to a new pairing by name.
 
-**Baseline.** Keyring: this repository's `feat/demo-leftovers-clean` at `2b477db83`. The plugin (`vta-agent-memory`): tag `v0.8.4-fork.19`, commit `19ef9ede8`. VTI: a local clone's `origin/main` at `8da87dcc0` (vta-service 0.114.0, 2026-12-28).
+**Baseline.** Keyring: this repository's `feat/demo-leftovers-clean` at `2b477db83`. The plugin (`vta-agent-memory`): tag `v0.8.4-fork.19`, commit `19ef9ede8`. VTI: upstream main at `8da87dcc0` (vta-service 0.114.0, 2026-12-28).
 
 ### 1.1 User stories
 
@@ -126,7 +126,7 @@ A lost connection is US-9. Access revoked is US-12. A second device is US-10. Fi
 ## 2. Current state
 
 **The plugin, at `v0.8.4-fork.19`.**
-- The channel's instructions say "Use `suggest_note` for every fact the person shares about themselves (school, grade, courses and grades, activities, awards, preferences), one fact per note" (`src/channel.rs`, `INSTRUCTIONS`), and the skill says the same (`skills/agent-memory/SKILL.md`, "Suggesting a note for the person's profile"). `suggest_note` only sends a card; nothing is saved until the person taps Add.
+- The channel's instructions say "Use `suggest_note` for every fact the person shares about themselves (…), one fact per note" (`src/channel.rs`, `INSTRUCTIONS`), and the skill says the same (`skills/agent-memory/SKILL.md`, "Suggesting a note for the person's profile"). `suggest_note` only sends a card; nothing is saved until the person taps Add.
 - `memory_save` saves "a durable memory" when the model judges it so, "into the default memory (the one the person chose in Keyring, else the one named General if there is one)" (`src/server.rs`, its tool description); the agent connect plan's D68 made each agent's own memory its default and creates no "General".
 - `context_query` "reads their profile notes only, never room posts" (`src/server.rs`), through a separate HCP identity; `memory_recall` reads `vta/memory` contexts and the offered rooms.
 
@@ -160,6 +160,7 @@ As agent-connect-plan §3.19 designs it, with no change: the person picks one of
 - **Giving it to an agent.** "Change memories" on an agent's details offers earlier agents' memories in the picker, under the same heading; choosing one is the existing widening (D34), with the owner's approval. Then it is named by that agent's grant and leaves the section.
 - **Deleting it.** The existing "Delete memory" flow, unchanged.
 - **Nothing automatic.** No memory is matched to a new pairing by name, offered at pairing, or deleted with a revoke. The sweep is unchanged.
+- **Re-pairing quickly.** A pairing's key swap moves the agent's access entry to the new key, and the VTA moves an entry at most twice in ten minutes (§4), so a third re-pair within ten minutes is refused by the VTA. This plan adds no re-pair path of its own; the existing pairing's refusal stands.
 
 ### 3.4 Compatibility
 
@@ -179,6 +180,7 @@ Earlier agents' memories (§3.3) work on any VTA that serves memory.
 | A create with no source set "has nowhere to go" and is refused; earlier entries are "still served, once". | VTI `vta-service/src/operations/hcp_one_store.rs`, the test `legacy_entries_are_served_and_no_source_refuses`, at `8da87dcc0` |
 | Earlier entries are moved into the source "at boot and after each changed setting"; "Skipped, and still served from `hcp_entries`: everything while no source is set". | the same file, `migrate_legacy`, at `8da87dcc0` |
 | The sweep keeps a context that holds anything: "a context holding anything is a memory". | `packages/core/src/modules/connected-agents/agentContextSweep.ts` |
+| "an access entry moves to a new key at most twice in ten minutes"; a pairing's swap moves the entry, so a third re-pair within ten minutes is refused. | VTI upstream `2a0e89ee` |
 | Each newly paired agent gets a memory of its own; "the connect form offers no memory, and other memories are added later from the agent's details". | agent-connect-plan §5, D68 |
 
 ## 5. Decisions and rejected alternatives
@@ -345,7 +347,7 @@ Draw every "not drawn" frame of §6.1 with `scripts/plans/mockup-kit`, in `agent
 
 **Visible:** nothing in the app, because it adds tests; the gate shows a fact recalled by a second agent and an earlier memory found again.
 
-Two rows, in the lab with the plugin at the release 7.4 pins and a scripted model: (1) agent A suggests "I'm in 10th grade", the person adds it, agent B, given the shared memory, recalls it; agent C, not given it, does not; (2) a paired agent saves a memory, the phone's link is erased and the agent paired again, the earlier memory is listed under "From agents no longer connected" and, given to the new pairing, recalled by it. Acceptance: both rows pass and are recorded in a dated companion with the VTA version and the plugin tag.
+Two rows, in the lab with the plugin at the release 7.4 pins and a scripted model: (1) agent A suggests "I prefer short answers", the person adds it, agent B, given the shared memory, recalls it; agent C, not given it, does not; (2) a paired agent saves a memory, the phone's link is erased and the agent paired again, the earlier memory is listed under "From agents no longer connected" and, given to the new pairing, recalled by it. Row (2) pairs again at most twice within ten minutes, so the run never meets the VTA's limit on moving an entry to a new key (§4). Acceptance: both rows pass and are recorded in a dated companion with the VTA version and the plugin tag.
 
 ## 8. Testing
 
