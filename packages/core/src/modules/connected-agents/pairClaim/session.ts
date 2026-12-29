@@ -34,7 +34,7 @@ import { createPairingKey } from './pairingKey'
 
 /** One identical resend of a claim or a number this long after it was sent (R3). */
 export const RESEND_AFTER_MS = 10_000
-/** No answer this long after a send ends the pairing: "Couldn't reach your terminal." (R3). */
+/** No answer this long after a send ends the pairing: "Couldn't reach your computer." (R3). */
 export const ANSWER_WAIT_MS = 20_000
 /** Approve does not start with less than this left of the agent's grace (R3). */
 export const APPROVE_MIN_LEFT_MS = 10_000
@@ -71,7 +71,7 @@ export interface PairSessionDeps {
 export type PairEnd =
   /** R4: the mediator answered and would not let `K_p` in. "This mediator doesn't let {{appName}} connect." */
   | 'mediatorRefused'
-  /** R3, and a link mediator that cannot be reached before the claim: "Couldn't reach your terminal." */
+  /** R3, and a link mediator that cannot be reached before the claim: "Couldn't reach your computer." */
   | 'unreachable'
   /** A verdict this phone can't read (R6): "Could not pair. Try again." */
   | 'couldNotPair'

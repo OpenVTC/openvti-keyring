@@ -342,7 +342,7 @@ export type PairingState =
   | { phase: 'idle' }
   | { phase: 'locked'; lockout: Extract<LockoutState, { locked: true }> }
   | { phase: 'awaitingScan'; choice: AgentConnectChoice }
-  /** D63: signing in on the link's mediator, or a claim or number sent and its answer awaited ("Waiting for your terminal."). */
+  /** D63: signing in on the link's mediator, or a claim or number sent and its answer awaited ("Waiting for your computer."). */
   | ({ phase: 'awaitingTerminal' } & Pending)
   | ({ phase: 'awaitingNumber' } & Pending)
   | ({
