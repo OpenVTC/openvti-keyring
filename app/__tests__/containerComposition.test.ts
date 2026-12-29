@@ -47,12 +47,16 @@ const fakeAgent = () => {
 // a bare mock in jest: give that copy (resolved from bifold core, as its register.ts resolves it) the one call.
 // The directory app/jest.config.js maps @bifold/core into.
 const bifoldCoreDir = path.resolve(__dirname, '../../packages/core')
-for (const from of [__dirname, bifoldCoreDir]) {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires -- the copy that directory resolves
-  const i18nModule = require(require.resolve('i18next', { paths: [from] }))
-  const i18n = i18nModule.default ?? i18nModule
-  i18n.addResourceBundle ??= jest.fn()
+// A function, because a test that reloads modules in isolation gets fresh copies and gives them the call again.
+const shimI18nBundles = () => {
+  for (const from of [__dirname, bifoldCoreDir]) {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires -- the copy that directory resolves
+    const i18nModule = require(require.resolve('i18next', { paths: [from] }))
+    const i18n = i18nModule.default ?? i18nModule
+    i18n.addResourceBundle ??= jest.fn()
+  }
 }
+shimI18nBundles()
 
 describe('container composition', () => {
   it("the composed container gives the app's pickup lifecycle, not bifold's default", async () => {
@@ -140,6 +144,25 @@ describe("the update screen's store links", () => {
       googlePlayStoreUrl: brand.links.storeUrls.android,
     })
   }, 60_000)
+
+  it("a pack with no store listing leaves the config with none, not bifold's placeholder links", () => {
+    // The same composition, with @keyring/brand swapped for the tests' pack minus its store listing. Leaving
+    // appUpdateConfig out of the app's config when a pack has no links would let defaultConfig's placeholder through,
+    // and only this would notice.
+    let appUpdateConfig: unknown = 'not read'
+    jest.isolateModules(() => {
+      jest.doMock('@keyring/brand', () => ({
+        brand: { ...brand, links: { ...brand.links, storeUrls: { ios: null, android: null } } },
+      }))
+      shimI18nBundles()
+      const isolated = require('../container-compose')
+      const { TOKENS: isolatedTokens } = require('@bifold/core')
+      const { app } = isolated.composeContainers(((key: string) => key) as any, jest.fn(), jest.fn())
+      appUpdateConfig = app.resolve(isolatedTokens.CONFIG).appUpdateConfig
+    })
+    jest.dontMock('@keyring/brand')
+    expect(appUpdateConfig).toBeUndefined()
+  }, 120_000)
 
   it("CONTROL: a bare bifold container keeps bifold's placeholder links", () => {
     const bare = new MainContainer(container.createChildContainer()).init()
