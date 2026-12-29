@@ -40,7 +40,7 @@
  * @module trust-tasks/module/VtiMediatorTransport
  */
 
-import type { Agent } from '@credo-ts/core'
+import type { Agent, DidDocument } from '@credo-ts/core'
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js'
 import {
@@ -397,8 +397,23 @@ export async function peerMediatorRoute(
 }
 
 export async function resolveVtiMediator(agent: Agent, mediatorDid: string): Promise<VtiMediatorEndpoints> {
-  const doc = await resolveDidDocumentRetrying(agent, mediatorDid)
+  return mediatorEndpointsOf(mediatorDid, await resolveDidDocumentRetrying(agent, mediatorDid))
+}
 
+/**
+ * Which address schemes {@link mediatorEndpointsOf} takes. The default is every caller's but D63 pairing's: http or
+ * https, ws or wss. D63 pairing (`connected-agents/pairClaim/channel.ts`) asks for https and wss only.
+ */
+export type MediatorSchemes = { http: readonly string[]; ws: readonly string[] }
+
+const ANY_SCHEMES: MediatorSchemes = { http: ['http://', 'https://'], ws: ['ws://', 'wss://'] }
+
+/** {@link resolveVtiMediator}'s reading of a mediator's DID document, given the document. */
+export function mediatorEndpointsOf(
+  mediatorDid: string,
+  doc: DidDocument,
+  schemes: MediatorSchemes = ANY_SCHEMES
+): VtiMediatorEndpoints {
   /**
    * A `serviceEndpoint` is a string, an object with `uri`, or — for a
    * `did:peer:2` mediator, which is the common case — an **array of objects**,
@@ -420,8 +435,8 @@ export async function resolveVtiMediator(agent: Agent, mediatorDid: string): Pro
   const didCommUris = services.filter((s) => isDidComm(String(s.type))).flatMap((s) => urisOf(s.serviceEndpoint))
   const authUris = services.filter((s) => String(s.type) === 'Authentication').flatMap((s) => urisOf(s.serviceEndpoint))
 
-  const httpUri = didCommUris.find((u) => u.startsWith('http://') || u.startsWith('https://'))
-  const wsUri = didCommUris.find((u) => u.startsWith('ws://') || u.startsWith('wss://'))
+  const httpUri = didCommUris.find((u) => schemes.http.some((scheme) => u.startsWith(scheme)))
+  const wsUri = didCommUris.find((u) => schemes.ws.some((scheme) => u.startsWith(scheme)))
   if (!httpUri || !wsUri) {
     throw new Error(
       `${LOG_PREFIX} ${mediatorDid} advertises no usable DIDCommMessaging pair (http: ${httpUri ?? 'none'}, ws: ${wsUri ?? 'none'})`
