@@ -19,6 +19,12 @@ export PROXY_IMAGE=${PROXY_IMAGE:-caddy:2.8.4}
 export REDIS_IMAGE=${REDIS_IMAGE:-redis:7.4.6-alpine}
 DIDS_REF=${DIDS_REF:-57167b670ae7fdd0d7030f2502b80ff82a537080}
 export DIDS_IMAGE=did-hosting-daemon:${DIDS_REF:0:8}
+# A copy of the job started again mid-run finds the first copy's containers and volumes, set up for another
+# administrator and CA: they go first.
+old=$(docker ps -aq --filter label=com.docker.compose.project=$COMPOSE_PROJECT_NAME 2>/dev/null)
+[ -z "$old" ] || { echo "removing $(echo $old | wc -w) container(s) left by an earlier start"; docker rm -f -v $old > /dev/null 2>&1; }
+docker network rm "${COMPOSE_PROJECT_NAME}_lab" > /dev/null 2>&1
+rm -rf "$STACK_STATE"
 mkdir -p "$STACK_STATE" && chmod 700 "$STACK_STATE"
 export CERTS=$STACK_STATE/certs CA_BUNDLE=$STACK_STATE/certs/bundle.pem
 mkdir -p "$CERTS"

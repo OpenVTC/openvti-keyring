@@ -157,12 +157,14 @@ over plain loopback http. The runners accept no inbound connections.
 The Members part of a room is not where names are read: for a member who is not an administrator it lists no one
 ("Only the community's administrators can see this"), so the names are read on the other member's post.
 
-Rows: `setup-onboarded`, `setup-linked`, `setup-joined`, then per room `<room>-offer-accepted`, `<room>-name-offered`,
+Rows: `setup-onboarded`, `setup-linked`, `setup-joined`, then per room `<room>-profile-read` (both phones' VTAs read
+the room's profile through `rooms/keys/profile/read/0.1`, and it lists `kind` and `memberProfile`: what the app
+checks before it offers a name), `<room>-offer-accepted`, `<room>-name-offered`,
 `<room>-name-written` (names only), `<room>-posted`, `<room>-names-shown`.
 
 **The control** is the `nonames` room, on the same phones: everything but the room's `recordMembers` is the same.
-`nonames-offer-accepted` and `nonames-posted` must PASS, and `nonames-name-offered` and `nonames-names-shown` must
-FAIL, the posts labelled "Member …" with the end of the other's DID.
+`nonames-offer-accepted` and `nonames-posted` must PASS, and `nonames-profile-read`, `nonames-name-offered` and
+`nonames-names-shown` must FAIL, the posts labelled "Member …" with the end of the other's DID.
 
 Exit codes: 0 the real run passed and the control failed as it should (the log ends with its `VERDICT` line), 3
 either did not, 1 a setup step broke, 4 a second copy of the command.
@@ -172,7 +174,7 @@ What it keeps, under `.cloud-out/`:
 - `run/`: `driver.out` (its ROW lines), each phone's screenshots and page sources at each step (`A-…`, `B-…`), both
   screens every 15 s, and `record-members.txt` (the app's own "record members read" lines)
 - `video/emulator-5554/` and `video/emulator-5556/`: each screen, in chunks of under three minutes
-- `logs/`: the stack (`stack-compose.txt`: every container; `stack-up.txt`, `stack.env`: the DIDs), the DID host's
-  build, install, mediator, Gradle, Metro, both emulators, both logcats, `trust.txt` (the CA, hosts and reverse on each
+- `logs/`: the stack (`stack-civta-<service>-1.txt`: each container's log; `stack-up.txt`, `stack.env`: the DIDs), the
+  DID host's build, install, mediator, Gradle, Metro, both emulators, both logcats, `trust.txt` (the CA, hosts and reverse on each
   emulator)
 - `build.txt` (commit, APK, every DID), `steps.tsv`, `resources.tsv`

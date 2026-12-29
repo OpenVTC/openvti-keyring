@@ -149,12 +149,12 @@ echo "listening: $(ss -Hltnp 2>/dev/null | awk '{print $4}' | sort -u | tr '\n' 
 # The verdict.
 row() { grep -E "^ROW $1 (PASS|FAIL|SKIP)" "$RUN/driver.out" | tail -1 | awk '{print $3}'; }
 real_ok=1 ctl_ok=0
-for r in setup-onboarded setup-linked setup-joined names-offer-accepted names-name-offered names-name-written names-posted names-names-shown; do
+for r in setup-onboarded setup-linked setup-joined names-profile-read names-offer-accepted names-name-offered names-name-written names-posted names-names-shown; do
   v=$(row $r); [ "$v" = PASS ] || { echo "real run: $r is ${v:-absent}"; real_ok=0; }
 done
-[ "$(row nonames-offer-accepted)" = PASS ] && [ "$(row nonames-posted)" = PASS ] && [ "$(row nonames-name-offered)" = FAIL ] \
+[ "$(row nonames-offer-accepted)" = PASS ] && [ "$(row nonames-posted)" = PASS ] && [ "$(row nonames-profile-read)" = FAIL ] && [ "$(row nonames-name-offered)" = FAIL ] \
   && [ "$(row nonames-names-shown)" = FAIL ] && grep -E '^ROW nonames-names-shown FAIL' "$RUN/driver.out" | grep -q 'Member …' && ctl_ok=1
-for r in names-names-shown nonames-name-offered nonames-names-shown; do grep -E "^ROW $r " "$RUN/driver.out" | tail -1 | cut -c1-400; done
+for r in names-profile-read names-name-offered names-names-shown nonames-profile-read nonames-name-offered nonames-names-shown; do grep -E "^ROW $r " "$RUN/driver.out" | tail -1 | cut -c1-400; done
 echo "VERDICT real run: $([ $real_ok = 1 ] && echo PASS || echo FAIL); control: $([ $ctl_ok = 1 ] && echo 'failed as it should' || echo 'did NOT fail as it should') (driver exit $rc)"
 [ $real_ok = 1 ] && [ $ctl_ok = 1 ] && exit 0
 exit 3
