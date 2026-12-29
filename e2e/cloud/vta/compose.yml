@@ -28,7 +28,8 @@ x-vta: &vta
   entrypoint: ["/bin/sh", "/vta-entrypoint.sh"]
   command: []
   healthcheck:
-    test: ["CMD-SHELL", "wget -qO- http://localhost:8100/health >/dev/null && wget -qO- http://localhost:8100/.well-known/did.jsonl >/dev/null"]
+    # A VTA whose DID has a path (VTA_DID_URL) serves its log at /<path>/did.jsonl, not /.well-known/did.jsonl.
+    test: ["CMD-SHELL", "wget -qO- http://localhost:8100/health >/dev/null && { wget -qO- http://localhost:8100/.well-known/did.jsonl >/dev/null || wget -qO- http://localhost:8100/vta-a/did.jsonl >/dev/null; }"]
     interval: 5s
     timeout: 5s
     retries: 36

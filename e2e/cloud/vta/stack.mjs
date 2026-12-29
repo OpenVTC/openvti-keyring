@@ -88,7 +88,12 @@ async function waitFor(what, ms, probe) {
   }
 }
 const ok200 = async (url) => (await fetch(url, { signal: AbortSignal.timeout(10_000) })).ok;
-const didAt = async (port) => vtaDidFromLog(await (await fetch(`${loop(port)}/.well-known/did.jsonl`)).text());
+/** A VTA's DID from its own log: at /.well-known/did.jsonl, or at /vta-a/did.jsonl for VTA a's pathful DID (VTA_A_DID_URL). */
+const didAt = async (port) => {
+  const root = await fetch(`${loop(port)}/.well-known/did.jsonl`);
+  if (root.ok) return vtaDidFromLog(await root.text());
+  return vtaDidFromLog(await (await fetch(`${loop(port)}/vta-a/did.jsonl`)).text());
+};
 const admin = () => identityFromSeed(Uint8Array.from(Buffer.from(readFileSync(file("admin.seed"), "utf8").trim(), "hex")));
 const session = async (port) => signIn({ baseUrl: loop(port), vtaDid: await didAt(port), identity: admin() });
 const refused = (what, a) => die(`${what} refused: ${a.status} ${a.code ?? ""} ${a.message ?? ""} ${JSON.stringify(a.payload ?? {}).slice(0, 300)}`);
