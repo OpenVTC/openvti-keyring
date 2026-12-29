@@ -55,8 +55,14 @@ describe('the mediator is named as the agent names it', () => {
     afterEach(() => {
       global.fetch = realFetch
     })
+    // As a phone's fetch answers: from the address asked for.
     const answer = (status: number, text = '') =>
-      jest.fn(async () => ({ ok: status >= 200 && status < 300, status, text: async () => text })) as never
+      jest.fn(async (url: string) => ({
+        ok: status >= 200 && status < 300,
+        status,
+        url,
+        text: async () => text,
+      })) as never
 
     it.each([
       ['200, with its text', answer(200, 'line'), { read: 'ok', text: 'line' }],
@@ -75,12 +81,19 @@ describe('the mediator is named as the agent names it', () => {
   })
 })
 
+/** The mailbox's addresses, as a mailbox publishes them: https and wss on its own host. */
+const MB_ENDPOINTS = {
+  authEndpoint: 'https://mb.example/mediator/v1/authenticate',
+  wsEndpoint: 'wss://mb.example/mediator/v1/ws',
+}
+
 type Answer = { sendForwarded?: boolean; receiveForwarded?: boolean } | Error
 
 function harness(
   answer: Answer,
   start: () => Promise<void> = async () => undefined,
-  readLog: () => Promise<DidLogRead> = async () => ({ read: 'ok', text: logEntry('did:webvh:QmMb:mb.example') })
+  readLog: () => Promise<DidLogRead> = async () => ({ read: 'ok', text: logEntry('did:webvh:QmMb:mb.example') }),
+  endpoints: { authEndpoint: string; wsEndpoint: string } = MB_ENDPOINTS
 ) {
   const asked: Record<string, unknown>[] = []
   const sent: { peer: string; plaintext: DidCommV2PlaintextMessage }[] = []
@@ -101,7 +114,7 @@ function harness(
       return { body: { payload: { account: { acl: answer } } } } as unknown as DidCommV2PlaintextMessage
     }),
   }
-  const resolveMediator = jest.fn(async () => ({}) as never)
+  const resolveMediator = jest.fn(async () => ({ did: 'did:webvh:QmMb:mb.example', ...endpoints }) as never)
   const channel = mediatorPairChannel(
     { config: { logger: { info: jest.fn(), warn: jest.fn() } } } as never,
     K_P,
@@ -109,6 +122,7 @@ function harness(
     {
       readDidLog: readLog,
       resolveMediator,
+      allowLocalLabs: false,
       identityOf: async () => ({ did: K_P }) as never,
       makeSession: (_a, _i, _m, onMessage) => {
         deliver = onMessage
@@ -118,7 +132,15 @@ function harness(
       now: () => 1_733_313_600_000,
     }
   )
-  return { channel, session, asked, sent, resolveMediator, deliver: (p: DidCommV2PlaintextMessage) => deliver?.(p) }
+  return {
+    channel,
+    session,
+    asked,
+    sent,
+    resolveMediator,
+    readLog,
+    deliver: (p: DidCommV2PlaintextMessage) => deliver?.(p),
+  }
 }
 
 describe('R4: K_p signs in and switches on both forwarded flags', () => {
@@ -173,6 +195,24 @@ describe('R4: K_p signs in and switches on both forwarded flags', () => {
       throw new MediatorRefusalError('sign-up closed', 403)
     })
     expect(await h.channel.open()).toBe('refused')
+  })
+})
+
+describe("the mailbox's addresses are checked before anything is sent", () => {
+  it('CONTROL: https and wss on its own host: open', async () => {
+    expect(await harness({ sendForwarded: true, receiveForwarded: true }).channel.open()).toBe('open')
+  })
+
+  it.each([
+    ['another host', { ...MB_ENDPOINTS, wsEndpoint: 'wss://elsewhere.example/ws' }],
+    ['plain http', { ...MB_ENDPOINTS, authEndpoint: 'http://mb.example/mediator/v1/authenticate' }],
+    ['plain ws', { ...MB_ENDPOINTS, wsEndpoint: 'ws://mb.example/mediator/v1/ws' }],
+    ['a private address', { ...MB_ENDPOINTS, authEndpoint: 'https://10.0.2.2/authenticate' }],
+  ])('%s: unreachable, with no sign-in and nothing asked', async (_name, endpoints) => {
+    const h = harness({ sendForwarded: true, receiveForwarded: true }, undefined, undefined, endpoints)
+    expect(await h.channel.open()).toBe('unreachable')
+    expect(h.session.start).not.toHaveBeenCalled()
+    expect(h.asked).toHaveLength(0)
   })
 })
 

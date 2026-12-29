@@ -306,7 +306,6 @@ What it keeps, under `.cloud-out/`:
 - `video/emulator-5554/`: the screen, in chunks of under three minutes (the secure prompt shows black there)
 - `logs/`: as the two-phone job's, with `plugins.txt` (the two builds' sha256), `tools-build.txt` and `vta-a-hcp.txt`
   (the VTA's `[hcp]` section at the start)
-
 ## Polls after a join, and a room (`polls-android.sh`)
 
 `polls-rooms.mjs` on the same stack and phones as `vta-android.sh` (above), for two things never run for real: the
@@ -394,7 +393,17 @@ control, run first: the switch read off, a 0.2 link pasted and the phone's refus
 that did not run so is a PASS row marked BROKEN CONTROL, and the verdict fails), `d63-switch-on` (read back
 from the switch itself), `d63-link`, `d63-number-asked` and `d63-paired` (the claim: the phone takes the link, asks for
 the number, and reaches Connected with the terminal's "Approved"). The switch stays on for today's pairing, so
-`paired` also shows whether today's pairing still works with it on. The D63 rows have a VERDICT line of their own, and each names two signals: the plugin's "A message was dropped (…)"
+`paired` also shows whether today's pairing still works with it on. More D63 rows: `d63-mailbox-addresses` (the stack mediator's DID document gives https and wss addresses with no port
+on `mediator.ci.keyring.test`, as the phone's rules ask), `d63-cells-fit` (the six number cells, from the page
+source, each whole and within the screen's width), `d63-mailbox-read-url` (what `response.url` held on the phone for
+each mailbox read: the job puts one `console.log` after the fetch in `pairClaim/channel.ts` before Metro bundles, and
+puts the file back on the way out; nothing is committed), `d63-wrong-number` and `d63-expired` (a wrong number and a
+30 s code pasted after 45 s connect nothing; `D63_EXTRAS=0` leaves them out), and `d63-paired-integ` (the same
+pairing with the plugin built in the job from the fork's integration branch, `PLUGIN_SRC_REF`; `D63_INTEG=0` leaves
+it out). After the driver the job also records whether TalkBack is on the image and takes the setting
+(`run/talkback.txt`).
+
+The D63 rows have a VERDICT line of their own, and each names two signals: the plugin's "A message was dropped (…)"
 lines and whether the phone showed its "No internet connection" banner.
 
 The plugin's own notes name a window this does not cover: the mediator's copy of a message is deleted once the SDK
@@ -454,3 +463,27 @@ What it keeps, under `.cloud-out/`: as `vta-android.sh`, plus `run/agent/` (`tur
 `run/pair-terminal.txt`, `run/room-agents-lines.txt` (the app's `[Rooms:Agents]` lines) and `run/netinfo.txt` (what the
 app's reachability check answered, and the URL it asks, without its query). Never the plugin's home, which holds its
 keys.
+
+## The plugin's next tag (`fork20-android.sh`)
+
+`fork20.mjs` on the same stack and phones as `room-agent-android.sh` (above): the run the agent plugin's next tag
+rests on. The plugin is built in the job at one exact commit (`PLUGIN_REF`, default the candidate it gates, the
+fork's integration at `1a710025`, #179's merge; with `EXPECT=fail`, the control plugin `58d98f30`, from before #179);
+`build.txt` records its sha and the binary's sha256.
+
+```sh
+cloudrun run --class emulator-pair --timeout 180m --timestamps --plan <name> \
+  --artifact '.cloud-out/**' -- bash -c "$(cat e2e/cloud/fork20-android.sh)"
+```
+
+What it adds to `room-agent.mjs`, on phone A, before the rooms: the newer pairing (D63) with its Developer switch off
+first (`d63-switch-off`, the control: the phone must refuse the code; any other end is BROKEN CONTROL), then on
+(`d63-switch-on`); `d63-paste` (a second code, its number pasted as the terminal shows it, "004 217", from the
+clipboard with the keyboard's paste key; the attempt stops at Approve); the pairing itself in the plugin's own home,
+with `d63-cells-fit` (the six cells within the screen, from the page source) and `d63-number-path` (the number typed
+into `ConnectNumberField` with typeExact, not a fallback); `vdc-check` (the plugin's check of the phone's delegation
+credential, `vdc::check_grant`, read from `vta-agent-memory.log`: "its acceptance is queued" or "did not accept it"
+with the outcome); and `chat-turn` (one chat from A reaches the stub turn and its answer shows in A's chat). Then
+`room-agent.mjs`'s rows unchanged, its control (`control-not-added`) among them. After the driver it records whether
+TalkBack is on the image and takes the setting (`run/talkback.txt`).
+

@@ -28,7 +28,8 @@ x-vta: &vta
   entrypoint: ["/bin/sh", "/vta-entrypoint.sh"]
   command: []
   healthcheck:
-    test: ["CMD-SHELL", "wget -qO- http://localhost:8100/health >/dev/null && wget -qO- http://localhost:8100/.well-known/did.jsonl >/dev/null"]
+    # A VTA whose DID has a path (VTA_DID_URL) serves its log at /<path>/did.jsonl, not /.well-known/did.jsonl.
+    test: ["CMD-SHELL", "wget -qO- http://localhost:8100/health >/dev/null && { wget -qO- http://localhost:8100/.well-known/did.jsonl >/dev/null || wget -qO- http://localhost:8100/vta-a/did.jsonl >/dev/null; }"]
     interval: 5s
     timeout: 5s
     retries: 36
@@ -97,6 +98,7 @@ services:
       <<: *ca-env
       ADMIN_DID: "${ADMIN_DID:?}"
       PUBLIC_HOST: vta-a.ci.keyring.test
+      VTA_DID_URL: "${VTA_A_DID_URL:-}"
       MEDIATOR_DID: "${MEDIATOR_DID:?}"
       VTA_NAME: "Alice agent"
       VTA_HARDENED_ALLOW_INSECURE_SEED_BACKEND: "1"

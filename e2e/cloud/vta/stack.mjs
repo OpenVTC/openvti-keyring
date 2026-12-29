@@ -92,7 +92,12 @@ async function waitFor(what, ms, probe) {
   }
 }
 const ok200 = async (url) => (await fetch(url, { signal: AbortSignal.timeout(10_000) })).ok;
-const didAt = async (port) => vtaDidFromLog(await (await fetch(`${loop(port)}/.well-known/did.jsonl`)).text());
+/** A VTA's DID from its own log: at /.well-known/did.jsonl, or at /vta-a/did.jsonl for VTA a's pathful DID (VTA_A_DID_URL). */
+const didAt = async (port) => {
+  const root = await fetch(`${loop(port)}/.well-known/did.jsonl`);
+  if (root.ok) return vtaDidFromLog(await root.text());
+  return vtaDidFromLog(await (await fetch(`${loop(port)}/vta-a/did.jsonl`)).text());
+};
 const admin = () => identityFromSeed(Uint8Array.from(Buffer.from(readFileSync(file("admin.seed"), "utf8").trim(), "hex")));
 const session = async (port) => signIn({ baseUrl: loop(port), vtaDid: await didAt(port), identity: admin() });
 const refused = (what, a) => die(`${what} refused: ${a.status} ${a.code ?? ""} ${a.message ?? ""} ${JSON.stringify(a.payload ?? {}).slice(0, 300)}`);
@@ -169,7 +174,9 @@ async function vtcClient() {
 async function up() {
   const env = readEnv();
   const vtaDids = { vta: await didAt(PORTS.vta), a: await didAt(PORTS.a), b: await didAt(PORTS.b) };
-  for (const [k, d] of Object.entries(vtaDids)) if (!d.endsWith(`:${HOST(k === "vta" ? "vta" : `vta-${k}`)}`)) die(`VTA ${k}'s DID ${d} is not at its name`);
+  // VTA a's DID may be made on the DID host instead (VTA_A_DID_URL, compose.yml): did:webvh:…:dids.ci.keyring.test:vta-a.
+  const at = (k, d) => d.endsWith(`:${HOST(k === "vta" ? "vta" : `vta-${k}`)}`) || (k === "a" && d.endsWith(`:${HOST("dids")}:vta-a`));
+  for (const [k, d] of Object.entries(vtaDids)) if (!at(k, d)) die(`VTA ${k}'s DID ${d} is not at its name`);
   writeEnv({ VTA_DID: vtaDids.vta, VTA_A_DID: vtaDids.a, VTA_B_DID: vtaDids.b, MEDIATOR_DID: process.env.MEDIATOR_DID });
   say(`VTAs: ${Object.values(vtaDids).join(" ")}`);
 

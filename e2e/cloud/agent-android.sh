@@ -26,6 +26,11 @@ MEDIATOR=10.0.2.2:3010 PIN=1111
 # The agent plugin: the fork's release this app pins (packages/core/src/modules/connected-agents/pairCommand.ts).
 PLUGIN_REPO=albertoleon7794/vta-agent-memory PLUGIN_TAG=${PLUGIN_TAG:-v0.8.4-fork.19}
 PLUG=$ROOT/.plug BOX=${COMPOSE_PROJECT_NAME:-civta}-plugin
+# The plugin built from the fork's integration branch as well, for D63's second pairing (PLUGIN_SRC_REF; empty skips it).
+PLUGIN_SRC_REF=${PLUGIN_SRC_REF-6bb0cab2f9b0} PLUGIN_RUST=${PLUGIN_RUST:-rust:1.95.0-bookworm}
+[ "${D63_INTEG:-1}" = 0 ] && PLUGIN_SRC_REF=
+# The one-line instrument the job puts in the app for D63's mailbox reads (removed on the way out; README).
+CHANNEL=packages/core/src/modules/connected-agents/pairClaim/channel.ts
 export STACK_STATE=$ROOT/.stack COMPOSE_PROJECT_NAME=civta
 step() { local n=$1 s=$SECONDS rc=0; shift; echo "=== $n"; "$@" || rc=$?; echo "[time] $n: $((SECONDS - s)) s (exit $rc)"; printf '%s\t%s\t%s\n' "$n" "$((SECONDS - s))" "$rc" >> "$OUT/steps.tsv"; return $rc; }
 die() { echo "BROKEN: $*"; exit 1; }
@@ -40,6 +45,7 @@ fi
 # outside this job's cgroup), then whatever the job left running stopped, sparing this script and its ancestors.
 cleanup() {
   local rc=$? cg keep p left
+  git -C "$ROOT" checkout -q -- "$CHANNEL" 2>/dev/null
   # Each container's log, then the stack down (compose needs its variables, which stack-up.sh set in its own shell).
   for c in $(docker ps -aq --filter label=com.docker.compose.project=$COMPOSE_PROJECT_NAME 2>/dev/null); do
     n=$(docker inspect -f '{{.Name}}' "$c" 2>/dev/null); docker logs -t "$c" > "$LOGS/stack-${n#/}.txt" 2>&1
@@ -64,6 +70,18 @@ echo "host: $(nproc) cpus, $(free -g | awk '/Mem:/ {print $2}') GB, $(df -h / | 
 # The stack first (its DID host is built here), beside yarn install.
 ( bash -c 'source e2e/cloud/vta/stack-up.sh' > "$LOGS/stack-up.txt" 2>&1; echo $? > "$OUT/.stack-rc" ) &
 STACK_PID=$!
+# The integration plugin, built beside everything else in the release toolchain's image (as the fork's release.yml:
+# rust 1.95.0, libdbus-1-dev, `cargo build --release --locked --features hcp`), four build jobs.
+build_integ() {
+  [ -n "$PLUGIN_SRC_REF" ] || { echo "skipped: PLUGIN_SRC_REF is empty"; return 2; }
+  rm -rf "$ROOT/.plug-src" && git clone -q --filter=blob:none "https://github.com/$PLUGIN_REPO.git" "$ROOT/.plug-src" \
+    && git -C "$ROOT/.plug-src" checkout -q "$PLUGIN_SRC_REF" || return 1
+  echo "source: $(git -C "$ROOT/.plug-src" log -1 --format='%h %s')"
+  docker run --rm -v "$ROOT/.plug-src:/src" -w /src -e CARGO_BUILD_JOBS=4 "$PLUGIN_RUST" sh -c \
+    'apt-get update -qq && apt-get install -y -qq --no-install-recommends libdbus-1-dev pkg-config > /dev/null && cargo build --release --locked --features hcp'
+}
+( build_integ > "$LOGS/plugin-integ-build.txt" 2>&1; echo $? > "$OUT/.integ-rc" ) &
+INTEG_PID=$!
 step yarn-install bash -c 'yarn install --immutable > "$0/yarn-install.txt" 2>&1' "$LOGS" || { tail -40 "$LOGS/yarn-install.txt"; die yarn install; }
 step build-packages bash -c 'yarn build:packages > "$0/build-packages.txt" 2>&1' "$LOGS" || { tail -40 "$LOGS/build-packages.txt"; die build:packages; }
 
@@ -111,6 +129,14 @@ fetch_plugin() {
   echo "plugin $PLUGIN_TAG ($want)"
 }
 step plugin fetch_plugin || die "the plugin release could not be fetched or did not match its SHA256SUMS"
+step plugin-integ-wait bash -c "while kill -0 $INTEG_PID 2>/dev/null; do sleep 10; done"
+PLUGIN_INTEG_BIN= PLUGIN_INTEG_LABEL="not built (logs/plugin-integ-build.txt)"
+if [ "$(cat "$OUT/.integ-rc" 2>/dev/null)" = 0 ] && [ -x "$ROOT/.plug-src/target/release/vta-agent-memory" ]; then
+  mkdir -p "$PLUG/bin-integ" && cp "$ROOT/.plug-src/target/release/vta-agent-memory" "$PLUG/bin-integ/"
+  PLUGIN_INTEG_BIN=/plug/bin-integ/vta-agent-memory
+  PLUGIN_INTEG_LABEL="integration at $(git -C "$ROOT/.plug-src" rev-parse --short=9 HEAD), built here"
+fi
+echo "integration plugin: $PLUGIN_INTEG_LABEL; $(grep -E '^source:|Finished|^error' "$LOGS/plugin-integ-build.txt" | tail -3 | tr '\n' ' ')" | tee -a "$OUT/build.txt"
 # The image: the stack's VTC image, already pulled, whose Debian base carries the libraries the plugin's Linux build
 # links (libdbus-1, libssl3); a bare debian:bookworm-slim lacks libdbus-1. Only its base is used: the entrypoint is
 # replaced, and nothing of the VTC runs in it.
@@ -131,6 +157,10 @@ step plugin-box docker run -d --name "$BOX" --entrypoint sleep --label com.docke
 v=$(docker exec "$BOX" vta-agent-memory --version 2>&1 | head -1); echo "plugin: $v" | tee -a "$OUT/build.txt"
 case "$v" in *"error while loading"*|"") die "the plugin does not run in its container: $v";; esac
 
+# The instrument: one log line after each of D63's mailbox reads (pairClaim/channel.ts, readMailboxFile), saying what
+# fetch's response.url, redirected and status held on the phone. Job only; put back on the way out.
+perl -0pi -e "s/(const response = await fetchImpl\(url, \{ signal: controller.signal, redirect: 'error' \}\)\n)/\$1    console.log('[e2e] mailbox read ' + JSON.stringify({ url, responseUrl: response.url === undefined ? '(undefined)' : response.url, urlType: typeof response.url, redirected: response.redirected, status: response.status }))\n/" "$CHANNEL"
+[ "$(grep -c '\[e2e\] mailbox read' "$CHANNEL")" = 1 ] || die "the mailbox read instrument did not go into $CHANNEL"
 (cd app && yarn start --host 127.0.0.1 > "$LOGS/metro.txt" 2>&1) &
 step metro timeout 180 bash -c 'until curl -s http://127.0.0.1:8081/status | grep -q running; do sleep 3; done' || { tail -30 "$LOGS/metro.txt"; die "Metro did not start"; }
 step warm-bundle curl -sf -o /dev/null --max-time 900 "http://127.0.0.1:8081/index.bundle?platform=android&dev=true&minify=false" || die "Metro did not build the bundle"
@@ -172,6 +202,7 @@ done
 
 export ANDROID_APK=$APK ANDROID_AVD=$AVD_A APPIUM_PORT=4723 PLATFORMS=android
 export UDID_A=$A OWNER_PIN=$PIN E2E_RUN_DIR=$RUN VTA_A_DID VTC_DID STACK_STATE PLUGIN_CONTAINER=$BOX PLUG D63=${D63:-1}
+export PLUGIN_INTEG_BIN PLUGIN_INTEG_LABEL LOGCAT_A=$LOGS/logcat-$A.txt D63_EXTRAS=${D63_EXTRAS:-1} D63_INTEG=${D63_INTEG:-1}
 rc=0
 step drive bash -c 'cd e2e && timeout 3600 node cloud/agent-chat.mjs > "$0/driver.out" 2>&1' "$RUN" || rc=$?
 echo "--- driver: exit $rc"; grep -E '^(ROW|LEG) |\[agent-chat\]' "$RUN/driver.out" | cut -c1-400 | tail -40
@@ -183,8 +214,18 @@ for e in $A; do
   for f in $(adb -s $e shell ls /sdcard/ 2>/dev/null | tr -d '\r' | grep -E '^agent-[0-9]+\.mp4$'); do adb -s $e pull "/sdcard/$f" "$VIDEO/$e/$f" >/dev/null 2>&1; done
 done
 # What the agent kept: each turn's input line, the daemon's logs, the stand-in's calls. Not its home (its keys).
+# TalkBack on this image, after the driver (it would take over the screen): is it installed, and does the setting take?
+{
+  echo "packages: $(adb -s $A shell pm list packages 2>/dev/null | tr -d '\r' | grep -iE 'talkback|marvin|accessibility' | tr '\n' ' ')"
+  TB=com.google.android.marvin.talkback/com.google.android.marvin.talkback.TalkBackService
+  adb -s $A shell settings put secure enabled_accessibility_services "$TB"; adb -s $A shell settings put secure accessibility_enabled 1; sleep 5
+  echo "setting: $(adb -s $A shell settings get secure enabled_accessibility_services | tr -d '\r')"
+  echo "running: $(adb -s $A shell dumpsys accessibility 2>/dev/null | tr -d '\r' | grep -iE 'Enabled services|Bound services|talkback' | head -4 | tr '\n' ' ')"
+  adb -s $A shell settings put secure enabled_accessibility_services '""'; adb -s $A shell settings put secure accessibility_enabled 0
+} > "$RUN/talkback.txt" 2>&1; sed 's/^/talkback /' "$RUN/talkback.txt" | cut -c1-300
 mkdir -p "$RUN/agent" && cp "$PLUG"/turns.jsonl "$PLUG"/daemon-*.log "$PLUG"/claude-calls.log "$RUN/agent/" 2>/dev/null
 # The D63 attempts' notice files, with the number masked (the driver typed it; it is the pairing's one secret).
+grep -h "\[e2e\] mailbox read" "$LOGS/logcat-$A.txt" | cut -c1-400 > "$RUN/mailbox-reads.txt"; echo "mailbox reads: $(wc -l < "$RUN/mailbox-reads.txt"); $(head -1 "$RUN/mailbox-reads.txt" | sed 's/^.*mailbox read //')"
 for f in "$PLUG"/home-d63-*/notice.txt; do [ -f "$f" ] && sed -E 's/[0-9]{3}[ -]?[0-9]{3}/<number>/g' "$f" > "$RUN/agent/$(basename "$(dirname "$f")")-notice.txt"; done
 echo "agent: $(wc -l < "$PLUG/turns.jsonl" 2>/dev/null || echo 0) turn(s); daemon logs $(ls "$PLUG"/daemon-*.log 2>/dev/null | wc -l); 'flushing stale queued' lines $(cat "$PLUG"/daemon-*.log 2>/dev/null | grep -ci 'flushing stale queued')"
 sort -t$'\t' -k2 -n "$OUT/resources.tsv" | tail -1 | awk -F'\t' '{print "peak memory used " $2 " MB at " $1}'
@@ -201,10 +242,16 @@ for r in paired chat-live chat-live-reply held-while-stopped delivered-on-start 
 echo "VERDICT real run: $([ $real_ok = 1 ] && echo PASS || echo FAIL); control: $([ $ctl_ok = 1 ] && echo 'failed as it should' || echo 'did NOT fail as it should') (driver exit $rc)"
 d63_ok=1 d63_ctl=0
 if [ "${D63:-1}" != 0 ]; then
-  for r in d63-switch-on d63-link d63-number-asked d63-paired; do v=$(row $r); [ "$v" = PASS ] || { echo "D63: $r is ${v:-absent}"; d63_ok=0; }; done
+  need="d63-switch-on d63-mailbox-addresses d63-link d63-number-asked d63-cells-fit d63-paired d63-mailbox-read-url"
+  [ "${D63_EXTRAS:-1}" = 0 ] || need="$need d63-wrong-number d63-expired"
+  for r in $need; do v=$(row $r); [ "$v" = PASS ] || { echo "D63: $r is ${v:-absent}"; d63_ok=0; }; done
   [ "$(row d63-switch-off)" = FAIL ] && grep -E '^ROW d63-switch-off FAIL' "$RUN/driver.out" | grep -q ' refused: ' && d63_ctl=1
-  for r in d63-switch-off d63-switch-on d63-link d63-number-asked d63-paired; do grep -E "^ROW $r " "$RUN/driver.out" | tail -1 | cut -c1-400; done
-  echo "VERDICT D63 pairing with the switch on: $([ $d63_ok = 1 ] && echo PASS || echo FAIL); switch off: $([ $d63_ctl = 1 ] && echo 'did not pair, as it should' || echo 'did NOT fail as it should') (today's pairing with the switch on: $(row paired))"
+  for r in d63-switch-off d63-switch-on d63-mailbox-addresses d63-link d63-number-asked d63-cells-fit d63-paired d63-wrong-number d63-expired d63-paired-integ d63-mailbox-read-url; do grep -E "^ROW $r " "$RUN/driver.out" | tail -1 | cut -c1-400; done
+  echo "VERDICT D63 pairing with the switch on (fork.19: $need): $([ $d63_ok = 1 ] && echo PASS || echo FAIL); switch off: $([ $d63_ctl = 1 ] && echo 'did not pair, as it should' || echo 'did NOT fail as it should') (today's pairing with the switch on: $(row paired))"
+  if [ "${D63_INTEG:-1}" != 0 ]; then
+    echo "VERDICT D63 pairing with the integration plugin ($PLUGIN_INTEG_LABEL): $(row d63-paired-integ)"
+    [ "$(row d63-paired-integ)" = PASS ] || d63_ok=0
+  fi
 else
   d63_ctl=1
 fi
