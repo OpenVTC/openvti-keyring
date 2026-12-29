@@ -1,0 +1,32 @@
+# The stack's TLS front: every name on :443 with the job's throwaway CA's leaf certificate, each to its service.
+{
+	admin off
+	auto_https disable_redirects
+}
+(leaf) {
+	tls /certs/leaf.crt /certs/leaf.key
+}
+mediator.ci.keyring.test:443 {
+	import leaf
+	reverse_proxy mediator:7037
+}
+vta.ci.keyring.test:443 {
+	import leaf
+	reverse_proxy vta:8100
+}
+vta-a.ci.keyring.test:443 {
+	import leaf
+	reverse_proxy vta-a:8100
+}
+vta-b.ci.keyring.test:443 {
+	import leaf
+	reverse_proxy vta-b:8100
+}
+vtc.ci.keyring.test:443 {
+	import leaf
+	reverse_proxy vtc:8272
+}
+dids.ci.keyring.test:443 {
+	import leaf
+	reverse_proxy dids:8534
+}
