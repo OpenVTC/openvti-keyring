@@ -12,6 +12,9 @@
 #             sent while it was stopped reaches a turn, once
 #   control   stop it, send, and leave it stopped: that message reaches no turn (control-not-started FAIL); started
 #             once more, it does
+# First, the newer pairing (D63) behind its Developer switch (D63=1, the default): `pair --d63` with the switch off
+# (the control: the phone must not pair) and on (the claim: the phone asks for the number and pairs). Its rows have a
+# VERDICT line of their own; the switch stays on for the pairing the delivery rows use.
 # Exit 0 when the real run passed and the control failed as it should, 3 when either did not, 1 when a setup step
 # broke, 4 when this was a second copy of the command and ran nothing.
 set -uo pipefail
@@ -168,7 +171,7 @@ done
 ( while [ -f "$REC" ]; do for e in $A; do adb -s $e exec-out screencap -p > "$RUN/screen-$e-$(date -u +%H%M%S).png" 2>/dev/null; done; sleep 15; done ) &
 
 export ANDROID_APK=$APK ANDROID_AVD=$AVD_A APPIUM_PORT=4723 PLATFORMS=android
-export UDID_A=$A OWNER_PIN=$PIN E2E_RUN_DIR=$RUN VTA_A_DID VTC_DID STACK_STATE PLUGIN_CONTAINER=$BOX PLUG
+export UDID_A=$A OWNER_PIN=$PIN E2E_RUN_DIR=$RUN VTA_A_DID VTC_DID STACK_STATE PLUGIN_CONTAINER=$BOX PLUG D63=${D63:-1}
 rc=0
 step drive bash -c 'cd e2e && timeout 3600 node cloud/agent-chat.mjs > "$0/driver.out" 2>&1' "$RUN" || rc=$?
 echo "--- driver: exit $rc"; grep -E '^(ROW|LEG) |\[agent-chat\]' "$RUN/driver.out" | cut -c1-400 | tail -40
@@ -181,6 +184,8 @@ for e in $A; do
 done
 # What the agent kept: each turn's input line, the daemon's logs, the stand-in's calls. Not its home (its keys).
 mkdir -p "$RUN/agent" && cp "$PLUG"/turns.jsonl "$PLUG"/daemon-*.log "$PLUG"/claude-calls.log "$RUN/agent/" 2>/dev/null
+# The D63 attempts' notice files, with the number masked (the driver typed it; it is the pairing's one secret).
+for f in "$PLUG"/home-d63-*/notice.txt; do [ -f "$f" ] && sed -E 's/[0-9]{3}[ -]?[0-9]{3}/<number>/g' "$f" > "$RUN/agent/$(basename "$(dirname "$f")")-notice.txt"; done
 echo "agent: $(wc -l < "$PLUG/turns.jsonl" 2>/dev/null || echo 0) turn(s); daemon logs $(ls "$PLUG"/daemon-*.log 2>/dev/null | wc -l); 'flushing stale queued' lines $(cat "$PLUG"/daemon-*.log 2>/dev/null | grep -ci 'flushing stale queued')"
 sort -t$'\t' -k2 -n "$OUT/resources.tsv" | tail -1 | awk -F'\t' '{print "peak memory used " $2 " MB at " $1}'
 echo "listening: $(ss -Hltnp 2>/dev/null | awk '{print $4}' | sort -u | tr '\n' ' ')"
@@ -194,5 +199,14 @@ done
 [ "$(row control-not-started)" = FAIL ] && [ "$(row control-late-start)" = PASS ] && ctl_ok=1
 for r in paired chat-live chat-live-reply held-while-stopped delivered-on-start delivered-once control-not-started control-late-start; do grep -E "^ROW $r " "$RUN/driver.out" | tail -1 | cut -c1-400; done
 echo "VERDICT real run: $([ $real_ok = 1 ] && echo PASS || echo FAIL); control: $([ $ctl_ok = 1 ] && echo 'failed as it should' || echo 'did NOT fail as it should') (driver exit $rc)"
-[ $real_ok = 1 ] && [ $ctl_ok = 1 ] && exit 0
+d63_ok=1 d63_ctl=0
+if [ "${D63:-1}" != 0 ]; then
+  for r in d63-switch-on d63-link d63-number-asked d63-paired; do v=$(row $r); [ "$v" = PASS ] || { echo "D63: $r is ${v:-absent}"; d63_ok=0; }; done
+  [ "$(row d63-switch-off)" = FAIL ] && grep -E '^ROW d63-switch-off FAIL' "$RUN/driver.out" | grep -q ' refused: ' && d63_ctl=1
+  for r in d63-switch-off d63-switch-on d63-link d63-number-asked d63-paired; do grep -E "^ROW $r " "$RUN/driver.out" | tail -1 | cut -c1-400; done
+  echo "VERDICT D63 pairing with the switch on: $([ $d63_ok = 1 ] && echo PASS || echo FAIL); switch off: $([ $d63_ctl = 1 ] && echo 'did not pair, as it should' || echo 'did NOT fail as it should') (today's pairing with the switch on: $(row paired))"
+else
+  d63_ctl=1
+fi
+[ $real_ok = 1 ] && [ $ctl_ok = 1 ] && [ $d63_ok = 1 ] && [ $d63_ctl = 1 ] && exit 0
 exit 3
