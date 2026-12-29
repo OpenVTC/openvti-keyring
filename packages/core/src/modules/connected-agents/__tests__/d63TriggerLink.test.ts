@@ -89,9 +89,13 @@ describe('with the D63 switch on', () => {
     expect(triggerAction(read)).toEqual({ kind: 'say', ui: 'update' })
   })
 
-  it("is not taken as the fallback's code, which grants with no number", () => {
+  it("is D63's own code, never the fallback's, which grants with no number", () => {
     const read = readTrigger(D63_LINK, { now }) as TriggerAccept
-    expect(pairingLinkFromTrigger(read)).toBeUndefined()
+    const d63 = pairingLinkFromTrigger(read)
+    expect(d63).toMatchObject({ kind: 'd63', agentDid: K_T, requestId: ID, exp: now + 120, mediatorHost: 'mb.example' })
+    expect(d63?.kind).not.toBe('fallback')
+    // Without its mediator it is no code at all: the phone has nowhere to meet the agent.
+    expect(pairingLinkFromTrigger({ ...read, mediator: undefined })).toBeUndefined()
     // CONTROL: the 0.1 code still is.
     const old = readTrigger(link('0.1'), { now }) as TriggerAccept
     expect(pairingLinkFromTrigger(old)).toEqual({ kind: 'fallback', agentDid: K_T, requestId: ID, exp: now + 120 })

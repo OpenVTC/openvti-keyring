@@ -59,7 +59,7 @@ export interface ConnectNumberViewProps {
   /** Sends the digits once (`enterNumber`); the view then holds, since there is one try (§6). */
   onSubmit: (digits: string) => void
   onCancel: () => void
-  /** The cell count. One constant, MATCH_NUMBER_DIGITS (the plan's Q8: two today). */
+  /** The cell count: MATCH_NUMBER_DIGITS (the plan's Q8: two today), or D63's six (frame D4). */
   cells?: number
   /**
    * The step's title. Left out, the base pairing's "Enter the number from your terminal" (`ConnectedAgents.NumberTitle`);
@@ -70,6 +70,8 @@ export interface ConnectNumberViewProps {
   body?: string
   /** The field's screen-reader label. Left out, the base pairing's "Number from your terminal". */
   fieldLabel?: string
+  /** D63 (bam-5 R10): a line under the body naming the agent by its own name, which nothing vouches for. */
+  note?: string
 }
 
 /**
@@ -85,6 +87,7 @@ const ConnectNumberView: React.FC<ConnectNumberViewProps> = ({
   title,
   body,
   fieldLabel,
+  note,
 }) => {
   const { t } = useTranslation()
   const input = useRef<TextInput>(null)
@@ -111,7 +114,12 @@ const ConnectNumberView: React.FC<ConnectNumberViewProps> = ({
     onSubmit(value)
   }
 
-  const bodyKey = cells === 4 ? 'ConnectedAgents.NumberBodyFourDigits' : 'ConnectedAgents.NumberBodyTwoDigits'
+  const bodyKey =
+    cells === 6
+      ? 'ConnectedAgents.NumberBodySixDigits'
+      : cells === 4
+        ? 'ConnectedAgents.NumberBodyFourDigits'
+        : 'ConnectedAgents.NumberBodyTwoDigits'
   return (
     <KeyboardAvoidingView
       ref={keyboard.ref}
@@ -126,6 +134,7 @@ const ConnectNumberView: React.FC<ConnectNumberViewProps> = ({
           {title ?? t('ConnectedAgents.NumberTitle')}
         </ThemedText>
         <ThemedText style={styles.line}>{body ?? t(bodyKey)}</ThemedText>
+        {note ? <ThemedText style={styles.line}>{note}</ThemedText> : null}
         <Pressable onPress={() => input.current?.focus()} accessible={false}>
           <DigitCells value={value} cells={cells} current={value.length} />
         </Pressable>
