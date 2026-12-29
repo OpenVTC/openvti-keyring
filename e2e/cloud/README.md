@@ -315,7 +315,17 @@ control, run first: the switch read off, a 0.2 link pasted and the phone's refus
 that did not run so is a PASS row marked BROKEN CONTROL, and the verdict fails), `d63-switch-on` (read back
 from the switch itself), `d63-link`, `d63-number-asked` and `d63-paired` (the claim: the phone takes the link, asks for
 the number, and reaches Connected with the terminal's "Approved"). The switch stays on for today's pairing, so
-`paired` also shows whether today's pairing still works with it on. The D63 rows have a VERDICT line of their own, and each names two signals: the plugin's "A message was dropped (…)"
+`paired` also shows whether today's pairing still works with it on. More D63 rows: `d63-mailbox-addresses` (the stack mediator's DID document gives https and wss addresses with no port
+on `mediator.ci.keyring.test`, as the phone's rules ask), `d63-cells-fit` (the six number cells, from the page
+source, each whole and within the screen's width), `d63-mailbox-read-url` (what `response.url` held on the phone for
+each mailbox read: the job puts one `console.log` after the fetch in `pairClaim/channel.ts` before Metro bundles, and
+puts the file back on the way out; nothing is committed), `d63-wrong-number` and `d63-expired` (a wrong number and a
+30 s code pasted after 45 s connect nothing; `D63_EXTRAS=0` leaves them out), and `d63-paired-integ` (the same
+pairing with the plugin built in the job from the fork's integration branch, `PLUGIN_SRC_REF`; `D63_INTEG=0` leaves
+it out). After the driver the job also records whether TalkBack is on the image and takes the setting
+(`run/talkback.txt`).
+
+The D63 rows have a VERDICT line of their own, and each names two signals: the plugin's "A message was dropped (…)"
 lines and whether the phone showed its "No internet connection" banner.
 
 The plugin's own notes name a window this does not cover: the mediator's copy of a message is deleted once the SDK
