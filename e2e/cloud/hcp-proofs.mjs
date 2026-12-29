@@ -256,6 +256,15 @@ const titleRow = (c, words, what) => {
   };
 };
 
+/** Cancel the prompt: Back, which first closes the PIN keyboard, so up to three, until the prompt has gone. */
+async function cancelPrompt() {
+  for (let i = 0; i < 3 && promptWin(); i++) {
+    adb("shell", "input", "keyevent", "4");
+    await sleep(2000);
+  }
+  return !promptWin();
+}
+
 /** The device PIN into the prompt, as a person types it. */
 async function answerPin() {
   adb("shell", "input", "text", PIN);
@@ -299,6 +308,7 @@ async function toMyVta() {
 
 /** The AI agents tab's Connect; resolves to the first screen it shows. */
 async function toConnect() {
+  if (promptWin() && !(await cancelPrompt())) log("an owner prompt left up would not go");
   await returnToContacts(d).catch(() => undefined);
   await tapTestId(d, "MyAgent", 30000);
   await tapTestId(d, "AgentListConnect", 60000);
@@ -455,18 +465,20 @@ async function prompts() {
   await tapTestId(d, "HowLongOptionOneDay", 15000);
   await tapTestId(d, "HowLongSheetConfirm", 15000);
   const cExtend = (await waitPrompt(30000)) ? await capture("extend") : null;
-  adb("shell", "input", "keyevent", "4");
-  await sleep(2500);
+  if (!(await cancelPrompt())) log("the Extend prompt did not go on Back");
+  await sleep(1500);
   await rows.row("prompt-extend", () => titleRow(cExtend, TITLE.extend(AGENT), "How long? › 1 day (Extend)"));
   await rows.row("prompt-extend-old-title", () => titleRow(cExtend, TITLE.approve(AGENT), "the Extend prompt, read for Approve's title (its words before the fix)"));
 
   let cKeep = null;
-  if (await existsTestId(d, "HowLongOptionUntilRevoked", 10000)) {
+  await shot("how-long-again");
+  const untilRevoked = (await existsTestId(d, "HowLongOptionUntilRevoked", 10000)) || !!(await scrollToTestId(d, "HowLongOptionUntilRevoked", 3, { from: 0.7 }).catch(() => undefined));
+  if (untilRevoked) {
     await tapTestId(d, "HowLongOptionUntilRevoked", 15000);
     await tapTestId(d, "HowLongSheetConfirm", 15000);
     cKeep = (await waitPrompt(30000)) ? await capture("keep") : null;
-    adb("shell", "input", "keyevent", "4");
-    await sleep(2500);
+    if (!(await cancelPrompt())) log("the Keep prompt did not go on Back");
+    await sleep(1500);
   } else log("How long? offers no Until you revoke it");
   await rows.row("prompt-keep", () => titleRow(cKeep, TITLE.keep(AGENT), 'How long? › "Until you revoke it" (Keep)'));
   await shot("how-long-after");
@@ -628,8 +640,7 @@ async function expiry(tag) {
   let again = null;
   if (promptWin()) {
     again = await capture(`expiry-${tag}-prompt-again`);
-    adb("shell", "input", "keyevent", "4");
-    await sleep(3000);
+    await cancelPrompt();
   }
   await sleep(4000);
   const src = await d.getPageSource().catch(() => "");
