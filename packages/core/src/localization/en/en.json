@@ -4219,6 +4219,7 @@
     "StatusAccessEnded": "Access ended",
     "AccessEndedBody": "Its access on your VTA has ended, so it can't reach you now. Remove it, or connect it again.",
     "StatusNotFinished": "Not finished",
+    "StatusWaitingForAgent": "Waiting for the agent",
     "StatusRevokeNotConfirmed": "Revoke not confirmed",
     "StatusRevoked": "Revoked",
     "RevokedOutcome": "You revoked \"{{name}}\". Your VTA no longer lists it.",
