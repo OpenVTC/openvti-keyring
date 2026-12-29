@@ -364,6 +364,11 @@ ok "yarn $(yarn --version 2>/dev/null || echo '(unavailable)')"
 step "Installing dependencies (a few minutes the first time)"
 yarn install
 
+# The packages used from a build rather than from source. One is the credential vocabulary, whose
+# vocab/dist/accept-list.json the app itself reads: without it the bundle cannot resolve that file.
+step "Building the packages used from a build"
+yarn build:packages
+
 # ------------------------------------------------------------------- emulator
 
 if [ "$PLATFORM" = "android" ]; then

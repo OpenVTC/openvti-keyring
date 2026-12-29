@@ -22,7 +22,8 @@ can go over the air.
 
 ## A store build
 
-1. **Freeze.** Pick the wallet commit and the `bifold/` pin to ship.
+1. **Freeze.** Pick the commit to ship. The framework is part of this
+   repository (under `packages/`), so that one commit fixes all of it.
 2. **Carry the OTAs.** Every change shipped over the air since the last store
    build must be in the new one. `scripts/ota/ota-carried-check.sh` checks this.
 3. **Gate.** Run the full release gate on the exact build that will ship
