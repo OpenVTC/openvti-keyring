@@ -223,3 +223,53 @@ What it keeps, under `.cloud-out/`:
   DID host's build, install, mediator, Gradle, Metro, both emulators, both logcats, `trust.txt` (the CA, hosts and reverse on each
   emulator)
 - `build.txt` (commit, APK, every DID), `steps.tsv`, `resources.tsv`
+
+## An agent answering in a room (`room-agent-android.sh`)
+
+`room-agent.mjs` on the same stack as `vta-android.sh` (above), with both phones and the agent plugin, for two claims:
+an agent paired with phone A, which A adds to an open community room, reads a mention of it there and answers in the
+room, and both phones show the answer; and who the answer shows as, under which DID.
+
+```sh
+cloudrun run --class emulator-pair --timeout 180m --timestamps --plan <name> \
+  --artifact '.cloud-out/**' -- bash -c "$(cat e2e/cloud/room-agent-android.sh)"
+```
+
+**The plugin** is built in the job from its source (`PLUGIN_REF`, the fork's `integration/agent-connect`, whose
+daemon answers in rooms) with the release workflow's own line, `cargo build --release --locked --features hcp`, in a
+`rust:1.95.0-bookworm` container (`CARGO_BUILD_JOBS`, default 4), beside the app's build. It runs in one container on
+the stack's network as `agent-android.sh` runs it (the stack's names, the job's CA, `VTI_SECURE_STORE=file`), started
+from `node:20-bookworm-slim` with `libdbus-1-3` added, because the stand-in `claude` is a node script.
+
+**Answering a mention.** The daemon does not hand a room mention to its turn command: it runs `claude -p` itself, with
+`--mcp-config` naming the plugin's own room server (`serve --room --no-channel`), and posts only what that run hands to
+the server's `room_reply` tool; it never reads claude's output. So the stand-in (`room-agent/claude`, which runs
+`room-agent/claude-room.mjs`) is a small MCP client: it starts that server, calls `room_inbox`, and answers each event
+carrying a token `rk-…` with `room_reply` "Room stub reply to rk-…". No model and no AI account. Each step goes to
+`room-turns.jsonl`. The turn command is still a stub (`room-agent/turn.sh`), for the chat's messages.
+
+**The rooms.** The admin makes two open rooms (`stack.mjs room … nonames <did>+curate …`) with both personas as
+members, each with `curate` beside read and write: the app lets a room's admins and curators add their agent where the
+community has not said whether agents are allowed, and no community says so today. Both phones accept both offers. A
+adds the agent from the first room's info ("Add an agent", then "Add to room"). The plugin takes the room from the
+phone's room offer, reads it once to its end (a baseline, which answers nothing), and from then on answers a mention:
+`@<handle>`, where the handle is the one the phone sent it in its settings (the agent's name, a dash and four
+characters), read from the plugin's `status`.
+
+Rows: `setup-onboarded`, `setup-linked`, `setup-joined`, `paired`, `daemon-started`, `settings-handle`, `rooms-made`,
+`offer-accepted`, `agent-added`, `agent-took-offer` (its `connect-rooms.json`), `agent-baseline` (its
+`connect-room-reads.json`), `mention-posted` (A: "@<handle> please answer rk-…"), `agent-turn` (a turn's `room_inbox`
+showed it), `reply-queued`, `reply-on-A`, `reply-on-B`, and `reply-author`: the texts by the answer on each phone,
+against the agent's DID (from the pairing) and A's persona (from the plugin's introduction). It records; it does not
+judge the name. **The control** is `control-not-added`: in the second room, the agent never added, A posts the same
+kind of mention, and within 150 s neither phone may show an answer and no turn may have seen it, so the row must FAIL;
+its detail gives the reason from the plugin's own room list. `control-live-after` then mentions the agent in the first
+room again and A must show the answer, so the agent was answering all along. `other-mention` (not in the verdict)
+records what the agent does with B's mention: with "Answers other people" off, which is the default, B's mention gets
+no turn.
+
+What it keeps, under `.cloud-out/`: as `vta-android.sh`, plus `run/agent/` (`turns.jsonl`, `room-turns.jsonl`,
+`claude-calls.log`, each daemon run's log, the plugin's room files and its own log, `room-session_last-turn.log`),
+`run/pair-terminal.txt`, `run/room-agents-lines.txt` (the app's `[Rooms:Agents]` lines) and `run/netinfo.txt` (what the
+app's reachability check answered, and the URL it asks, without its query). Never the plugin's home, which holds its
+keys.
