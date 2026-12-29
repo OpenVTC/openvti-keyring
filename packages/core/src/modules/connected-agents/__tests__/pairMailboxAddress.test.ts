@@ -52,6 +52,14 @@ describe("a code's mailbox (`_m`) meets the link host rules", () => {
     }
   )
 
+  it.each([['MB.example'], ['mb.example.'], ['mb.example:443'], ['mb.exämple'], ['https://mb.example']])(
+    '%s: refused on purpose, so the address asked for is never one the platform would write back differently',
+    (m) => {
+      expect(readMediator(m, false)).toEqual({ kind: 'malformed' })
+      expect(pairMailboxHostAllowed(m, false)).toBe(false)
+    }
+  )
+
   it('a public IP address is no local lab: malformed in a development build too', () => {
     expect(readMediator('8.8.8.8', true)).toEqual({ kind: 'malformed' })
     expect(isLocalLabHost('8.8.8.8')).toBe(false)
@@ -145,6 +153,9 @@ describe("the mailbox's DID files are used only from the address asked for, unre
   })
 
   it.each([
+    ['an empty address', response({ url: '' })],
+    ['no address at all', response({ url: undefined })],
+    ['the address asked for, in other letters', response({ url: URL_ASKED.toUpperCase() })],
     ['redirected', response({ redirected: true })],
     ['answered from another address', response({ url: 'https://other.test/x' })],
     ['a redirected 404', response({ ok: false, status: 404, url: 'https://other.test/x' })],

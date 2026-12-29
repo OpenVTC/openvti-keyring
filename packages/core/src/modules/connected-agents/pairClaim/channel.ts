@@ -118,7 +118,16 @@ const READ_FAILED: DidLogRead = { read: 'failed' }
 
 /**
  * One GET of a mailbox's DID file. An answer is used only when it came, unredirected, from the address asked for:
- * `response.redirected` is false and `response.url` is that address. `redirect: 'error'` is passed as well.
+ * `response.url` is that address, exactly, and an answer that names no address (an empty or missing `response.url`)
+ * is not used either. On a phone that compare is what holds: React Native fills `response.url` with the address that
+ * answered on both platforms (Android, OkHttp's `response.request().url()`; iOS, `NSURLResponse.URL`, read in
+ * `RCTNetworking.mm`), while its fetch never sets `response.redirected` and does not act on `redirect: 'error'`. Both are
+ * still checked and passed, for a fetch that does (Node, a browser). The address is built from a host already lower-cased,
+ * port-free and plain ASCII (`pairMailboxHostAllowed`), so the platform hands it back unchanged.
+ *
+ * If the platform gave no response URL at all, whatwg-fetch would take the answer's own `X-Request-URL` header instead.
+ * React Native does not do that for an HTTP answer, which always carries its URL; a change to it, or to the fetch
+ * polyfill, should be checked against this.
  *
  * Size: a Content-Length over the cap is refused before the body is read, and a body over it once it is read (React
  * Native reads the whole body before `text()` answers).
@@ -129,7 +138,7 @@ export async function readMailboxFile(url: string, fetchImpl: typeof fetch = fet
   try {
     const response = await fetchImpl(url, { signal: controller.signal, redirect: 'error' })
     if (response.redirected === true) return READ_FAILED
-    if (typeof response.url === 'string' && response.url !== '' && response.url !== url) return READ_FAILED
+    if (response.url !== url) return READ_FAILED
     if (response.status === 404) return { read: 'none' }
     if (!response.ok) return READ_FAILED
     const length = Number(response.headers?.get?.('content-length') ?? undefined)
