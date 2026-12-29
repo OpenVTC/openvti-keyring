@@ -112,6 +112,8 @@ async function both(fn) {
 }
 
 const roomHandle = (id) => id.replace(/[^A-Za-z0-9]/g, "").slice(-10);
+/** Each room's name as the stack made it, by its id: how an offer screen already open is told apart. */
+const roomNames = {};
 const D = {};
 const shot = {};
 const owner = (who) => (tag) => answerOwnerCheck(D[who], tag, { pin: PIN, adb: (...a) => adb(who, ...a) });
@@ -155,13 +157,25 @@ async function toMyVta(who) {
   await openMyVta(d, 30000);
 }
 
+/** Your agent's Rooms card, then the rooms list (RoomsHome); tried three times, from Contacts each time. */
 async function openRooms(who) {
   const d = D[who];
-  await toMyVta(who);
-  const card = await scrollToTestId(d, "RoomsCard", 8, { from: 0.7 }).catch(() => undefined);
-  if (!card) throw new Error("no Rooms card on Your agent");
-  await tapTestId(d, "RoomsCard", 15000);
-  await waitForTestId(d, "RoomsHome", 30000);
+  let last;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      await toMyVta(who);
+      const card = await scrollToTestId(d, "RoomsCard", 8, { from: 0.7 }).catch(() => undefined);
+      if (!card) throw new Error("no Rooms card on Your agent");
+      await tapTestId(d, "RoomsCard", 15000);
+      await waitForTestId(d, "RoomsHome", 30000);
+      return;
+    } catch (e) {
+      last = e;
+      log(`${who}: rooms list, try ${attempt}: ${e.message}`);
+      await shot[who](`rooms-try-${attempt}`);
+    }
+  }
+  throw last;
 }
 
 async function openRoom(who, roomId) {
@@ -177,18 +191,24 @@ async function openRoom(who, roomId) {
 /** The room's offer accepted from the rooms list. Ends in the room. */
 async function acceptOffer(who, roomId) {
   const d = D[who];
-  await openRooms(who);
-  const row = `RoomOfferRow_${roomHandle(roomId)}`;
-  let el;
-  for (const until = Date.now() + 240_000; Date.now() < until && !el; ) {
-    el = await scrollToTestId(d, row, 2, { from: 0.6 }).catch(() => undefined);
-    if (!el) await sleep(8000);
-  }
-  if (!el) {
-    await shot[who](`no-offer-${roomHandle(roomId)}`);
-    throw new Error(`no ${row} within 240 s`);
-  }
-  await el.click();
+  // A new offer's notice can open its Room offer screen by itself (seen on B after the app came back to the
+  // foreground): when one is open and names this room, it is the offer to accept.
+  const label = (await existsTestId(d, "RoomOfferAccept", 3000)) ? (await texts(d)).join(" ") : "";
+  const already = label && roomNames[roomId] && label.includes(roomNames[roomId]);
+  if (!already) {
+    await openRooms(who);
+    const row = `RoomOfferRow_${roomHandle(roomId)}`;
+    let el;
+    for (const until = Date.now() + 240_000; Date.now() < until && !el; ) {
+      el = await scrollToTestId(d, row, 2, { from: 0.6 }).catch(() => undefined);
+      if (!el) await sleep(8000);
+    }
+    if (!el) {
+      await shot[who](`no-offer-${roomHandle(roomId)}`);
+      throw new Error(`no ${row} within 240 s`);
+    }
+    await el.click();
+  } else log(`${who}: the offer for "${roomNames[roomId]}" is already open`);
   await waitForTestId(d, "RoomOfferAccept", 60000);
   await shot[who](`offer-${roomHandle(roomId)}`);
   // A new offer's notice can open a second Room offer screen over the first, so Join room is tapped up to three times.
@@ -372,6 +392,7 @@ try {
   const roomOut = stack("room", `Rooms ${stamp}`, "nonames", ...personas);
   const roomId = (roomOut.match(/^ROOM (\S+)/m) || [])[1];
   if (!roomId) throw new Error(`stack.mjs room gave no room: ${roomOut.slice(0, 300)}`);
+  roomNames[roomId] = `Rooms ${stamp}`;
   log(`room ${roomId}`);
   const accepted = await both((who) => acceptOffer(who, roomId));
   await rows.row("rooms-offer-accepted", () => ({ ok: accepted.ok, detail: accepted.ok ? `A ${accepted.values[0]}, B ${accepted.values[1]}` : accepted.fails.join("; ") }));
@@ -389,6 +410,7 @@ try {
   const soloOut = stack("room", `Solo ${stamp}`, "nonames", personas[0]);
   const soloId = (soloOut.match(/^ROOM (\S+)/m) || [])[1];
   if (!soloId) throw new Error(`stack.mjs room gave no room: ${soloOut.slice(0, 300)}`);
+  roomNames[soloId] = `Solo ${stamp}`;
   log(`solo room ${soloId} (members: ${personas[0]})`);
   const soloOffer = `RoomOfferRow_${roomHandle(soloId)}`;
   let member;
