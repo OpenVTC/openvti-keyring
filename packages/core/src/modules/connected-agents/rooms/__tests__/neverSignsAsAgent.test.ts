@@ -7,6 +7,7 @@
  * - `signDocumentProof(agent, document, SIGNER, options)`, `signEnvelope(agent, doc, SIGNER)` and
  *   `signIntroduction(agent, doc, SIGNER)`: the DID whose key signs;
  * - `signForMediator(document, SIGNER)`, the carrier's injected signer;
+ * - `signPairMessage(agent, type, SIGNER, link, payload)`, D63's claim and number, signed by the pairing key;
  * - `vtaVdcSigner(port, SIGNER)`, the key id the owner's VTA signs a VDC with, and the `keyId` of a
  *   `KEYS_SIGN_DOCUMENT_TASK` task;
  * - `personaSigningKeyId(SIGNER)` and a port's `signingKeyIdOf(SIGNER)`, which turn a DID into the key id that signs;
@@ -45,6 +46,8 @@ const SIGNING_CALLS: Record<string, number> = {
   signEnvelope: 2,
   signIntroduction: 2,
   signForMediator: 1,
+  // D63's claim and number (pairClaim/messages.ts): `signPairMessage(agent, type, SIGNER, link, payload)`.
+  signPairMessage: 2,
   vtaVdcSigner: 1,
   personaSigningKeyId: 0,
   signingKeyIdOf: 0,
@@ -349,6 +352,22 @@ describe('OpenVTI Keyring never signs as the agent (plan §7.14, clause 9)', () 
     }
     expect(report(checkTree([...tree, fixture]).findings)).toEqual([
       'helper.ts:3 signs as the agent (agentDid): managerDid()',
+    ])
+  })
+
+  it("D63's pairing messages are checked: signed by the pairing key they pass, by the agent's DID they fail", () => {
+    const sites = checkTree(tree).sites.filter((s) => s.file === 'pairClaim/session.ts')
+    expect(sites.map((s) => s.verdict)).toEqual([SIGNS_AS.pairingKey])
+    const fixture: SourceFile = {
+      path: 'pairClaim/signsAsAgent.ts',
+      text: [
+        'export async function f(agent: any, link: { agentDid: string }, payload: any) {',
+        "  return signPairMessage(agent, 'keyring/agent/pair-claim/1.0', link.agentDid, link, payload)",
+        '}',
+      ].join('\n'),
+    }
+    expect(report(checkTree([...tree, fixture]).findings)).toEqual([
+      'pairClaim/signsAsAgent.ts:2 signs as the agent (agentDid): link.agentDid',
     ])
   })
 
