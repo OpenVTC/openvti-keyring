@@ -52,6 +52,7 @@
  * @module trust-tasks/module/vtiCollectionClaims
  */
 import { didPrefix } from './didPrefix'
+import { sameIdentity } from './didScid'
 import { releaseWarn } from './releaseLog'
 import type { CollectionClaimOutcome, CollectionReleaseOutcome } from './VtaClient'
 import type { VtiPersona } from './VtiIdentityStore'
@@ -139,8 +140,11 @@ export class CollectionClaims {
   private readonly notClaimable = new Map<string, number>()
   /** Agents being unlinked: nothing of theirs is claimed until the unlink is over. */
   private readonly leaving = new Set<string>()
-  /** Identities deleted while this ran: never claimed again (a new one has a new DID). */
+  /** Identities deleted while this ran: not claimed again, unless one is kept again ({@link identityKept}). */
   private readonly gone = new Set<string>()
+  /** Each identity kept while this ran, and at which count of writes: a forget that read before that keeps its claim. */
+  private readonly keptAt = new Map<string, number>()
+  private writes = 0
   /** The foreground's renewals, once the listeners have had their time to open again. */
   private foregroundTimer?: ReturnType<typeof setTimeout>
   private readonly now: () => number
@@ -177,6 +181,7 @@ export class CollectionClaims {
     this.notClaimable.clear()
     this.leaving.clear()
     this.gone.clear()
+    this.keptAt.clear()
   }
 
   /** Register what holds connections as identities; returns the function that unregisters it. */
@@ -247,13 +252,33 @@ export class CollectionClaims {
     }, FOREGROUND_RENEW_SETTLE_MS)
   }
 
-  /** An identity was deleted: its connections close, then its claim is released. */
-  async forgotten(target: ClaimTarget): Promise<void> {
+  /** Where the identities' writes stand: a forget takes it before it reads what is left, and hands it to {@link forgotten}. */
+  mark(): number {
+    return this.writes
+  }
+
+  /**
+   * An identity's record was written (kept, or kept again: a re-join, Bring back, another community's record of it):
+   * it may be claimed again, and a forget that read what is left before this write does not release it.
+   */
+  identityKept(did: string): void {
+    this.keptAt.set(did, ++this.writes)
+    for (const g of [...this.gone]) if (sameIdentity(g, did)) this.gone.delete(g)
+  }
+
+  /**
+   * An identity was deleted: its connections close, then its claim is released. With `mark` (taken before the caller
+   * read what is left), not when the same identity was kept since: that write is one the caller's read did not see.
+   */
+  async forgotten(target: ClaimTarget, mark?: number): Promise<void> {
     if (!this.port) return
+    if (this.keptSince(target.did, mark)) return
     this.gone.add(target.did)
     this.cancelRetry(target.did)
     const running = this.inFlight.get(target.did)
     if (running) await within(running, RELEASE_WAIT_MS, 'unclaimed')
+    // Kept again while the claim in flight was waited for: identityKept took it out of `gone`, and nothing closes.
+    if (this.keptSince(target.did, mark)) return
     const kept = this.held.get(target.did)
     const port = this.port
     if (!kept || !port) return
@@ -278,6 +303,10 @@ export class CollectionClaims {
   }
 
   // ---------------------------------------------------------------------------
+
+  private keptSince(did: string, mark: number | undefined): boolean {
+    return mark !== undefined && [...this.keptAt].some(([d, at]) => at > mark && sameIdentity(d, did))
+  }
 
   private isNotClaimable(target: ClaimTarget, now: number): boolean {
     return [`agent ${target.vtaDid}`, `identity ${target.did}`].some((key) => now < (this.notClaimable.get(key) ?? 0))

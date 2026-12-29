@@ -222,6 +222,8 @@ export class GenericRecordsIdentityStore implements VtiIdentityStore {
   async setPersona(persona: VtiPersona) {
     if (isAgentsOwnPersona(persona)) throw new Error("an agent's own DID is not one of this phone's identities")
     await this.put('persona', agentScoped(persona.vtaDid, persona.communityDid), { ...persona })
+    // Kept (again, perhaps): claimable again, and a forget of the same identity racing this write keeps its claim.
+    collectionClaims.identityKept(persona.did)
     // The same identity kept by community alone is now kept under its agent:
     // not listed twice.
     if (persona.vtaDid) await this.removeWhere('persona', persona.communityDid, (c) => c.vtaDid === persona.vtaDid)
@@ -237,6 +239,10 @@ export class GenericRecordsIdentityStore implements VtiIdentityStore {
     // did:scid:vh:1 form), such as another community's record of it that sharedIdentity keeps: the phone goes on
     // listening as it. Not waited on: the release is bounded and never fails the forgetting.
     if (!removed.length) return
+    // After the removes, before the read of what is left: a write of the same identity from here on is one that read
+    // may miss, so its release is held back. One that landed before the removes was removed with them, or is another
+    // community's record and is in what is left.
+    const mark = collectionClaims.mark()
     let left: VtiPersona[]
     try {
       left = await this.listPersonas()
@@ -261,7 +267,7 @@ export class GenericRecordsIdentityStore implements VtiIdentityStore {
         typeof persona.contextId === 'string'
       )
         void collectionClaims
-          .forgotten({ did: persona.did, vtaDid: persona.vtaDid, contextId: persona.contextId })
+          .forgotten({ did: persona.did, vtaDid: persona.vtaDid, contextId: persona.contextId }, mark)
           .catch(() => undefined)
     }
   }
