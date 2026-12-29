@@ -22,9 +22,9 @@
  *   rooms-offer-accepted   one community room with both personas, its offer accepted on both phones
  *   rooms-posted           one post from each
  *   rooms-both-ways        A shows B's post and B shows A's
- *   solo-posted            a second room with A's persona alone; A accepts it and posts
- *   solo-seen-by-B         B's rooms list shows that room (offer or row) within 120 s. A CONTROL: B is not a member,
- *                          so this row must FAIL
+ *   solo-posted            a second room with one phone's persona alone; that phone accepts it and posts
+ *   solo-seen-by-outsider  the other phone's rooms list shows that room (offer or row) within 120 s. A CONTROL: it is
+ *                          not a member, so this row must FAIL
  *
  * Environment: VTA_A_DID, VTA_B_DID, VTC_DID, STACK_STATE (stack.mjs's), ANDROID_AVD, ANDROID_AVD2, ANDROID_APK,
  * UDID_A, UDID_B, OWNER_PIN, LOGCAT_A, LOGCAT_B (the job's logcat files for each phone), METRO_A, METRO_B (the ports
@@ -383,34 +383,47 @@ try {
     await rows.row("rooms-both-ways", () => ({ ok: seen.ok && seen.values.every(Boolean), detail: seen.ok ? `A shows B's post: ${seen.values[0]}; B shows A's post: ${seen.values[1]}` : seen.fails.join("; ") }));
   }
 
-  // A room for A alone (the control): A accepts and posts; B is not a member, so nothing of it may show on B.
+  // A room for one of the two alone (the control): the stack makes it with the first persona the admin approved, and the
+  // phone whose rooms list offers it is its member (which phone asked first is not fixed). The member accepts and posts;
+  // the other phone is not a member, so nothing of the room may show there.
   const soloOut = stack("room", `Solo ${stamp}`, "nonames", personas[0]);
   const soloId = (soloOut.match(/^ROOM (\S+)/m) || [])[1];
   if (!soloId) throw new Error(`stack.mjs room gave no room: ${soloOut.slice(0, 300)}`);
   log(`solo room ${soloId} (members: ${personas[0]})`);
-  const soloWords = `Only A here ${Date.now().toString(36)}`;
+  const soloOffer = `RoomOfferRow_${roomHandle(soloId)}`;
+  let member;
+  for (const until = Date.now() + 240_000; Date.now() < until && !member; await sleep(8000)) {
+    for (const who of ["A", "B"]) {
+      if (member) break;
+      await openRooms(who).catch((e) => log(`${who}: rooms: ${e.message}`));
+      if (await scrollToTestId(D[who], soloOffer, 2, { from: 0.6 }).catch(() => undefined)) member = who;
+    }
+  }
+  const outsider = member === "B" ? "A" : "B";
+  const soloWords = `Only one member here ${Date.now().toString(36)}`;
   let soloPosted = "";
   try {
-    await acceptOffer("A", soloId);
-    soloPosted = await post("A", soloWords);
+    if (!member) throw new Error("neither phone was offered the room within 240 s");
+    await acceptOffer(member, soloId);
+    soloPosted = await post(member, soloWords);
   } catch (e) {
     soloPosted = `FAILED: ${e.message}`;
   }
-  await rows.row("solo-posted", () => ({ ok: soloPosted === "sent", detail: `A in its own room: ${soloPosted}` }));
-  let bSees = "";
-  await openRooms("B").catch((e) => log(`B: rooms: ${e.message}`));
-  for (const until = Date.now() + 120_000; Date.now() < until && !bSees; await sleep(10000)) {
-    for (const key of [`RoomOfferRow_${roomHandle(soloId)}`, `RoomRow_${roomHandle(soloId)}`]) {
-      if (!bSees && (await scrollToTestId(D.B, key, 2, { from: 0.6 }).catch(() => undefined))) bSees = key;
+  await rows.row("solo-posted", () => ({ ok: soloPosted === "sent", detail: `${member ? `${member}, the room's one member` : "no member found"}: ${soloPosted}` }));
+  let seen = "";
+  await openRooms(outsider).catch((e) => log(`${outsider}: rooms: ${e.message}`));
+  for (const until = Date.now() + 120_000; Date.now() < until && !seen; await sleep(10000)) {
+    for (const key of [soloOffer, `RoomRow_${roomHandle(soloId)}`]) {
+      if (!seen && (await scrollToTestId(D[outsider], key, 2, { from: 0.6 }).catch(() => undefined))) seen = key;
     }
-    if (!bSees && (await texts(D.B)).some((t) => t.includes(soloWords) || t.includes(`Solo ${stamp}`))) bSees = "its name or post";
-    if (!bSees) {
-      await D.B.back().catch(() => undefined);
-      await openRooms("B").catch(() => undefined);
+    if (!seen && (await texts(D[outsider])).some((t) => t.includes(soloWords) || t.includes(`Solo ${stamp}`))) seen = "its name or post";
+    if (!seen) {
+      await D[outsider].back().catch(() => undefined);
+      await openRooms(outsider).catch(() => undefined);
     }
   }
-  await shot.B("solo-not-member");
-  await rows.row("solo-seen-by-B", () => ({ ok: Boolean(bSees), detail: bSees ? `B shows the room A alone is in: ${bSees}` : "B's rooms list shows nothing of the room A alone is in, within 120 s" }));
+  await shot[outsider]("solo-not-member");
+  await rows.row("solo-seen-by-outsider", () => ({ ok: Boolean(seen), detail: seen ? `${outsider} shows the room it is not in: ${seen}` : `${outsider}'s rooms list shows nothing of the room it is not in, within 120 s` }));
 } catch (e) {
   rows.fatal(e);
 } finally {

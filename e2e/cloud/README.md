@@ -238,8 +238,9 @@ the community between A's ask to join and the end of its window); `polls-at-join
 which must FAIL**); `polls-on-foreground-B` (B sent to the home screen and brought back, then a `[Polls]` line for the
 community: B's check works and reaches the community, it was only waiting); `rooms-offer-accepted`, `rooms-posted`,
 `rooms-both-ways` (one community room with both personas: each posts and each shows the other's post); `solo-posted`
-and `solo-seen-by-B` (a room with A's persona alone: A accepts and posts, and B's rooms list shows nothing of it within
-120 s: **a control, which must FAIL**).
+and `solo-seen-by-outsider` (a room with one persona alone, the first the admin approved: the phone it is offered to
+accepts and posts, and the other phone's rooms list shows nothing of it within 120 s: **a control, which must
+FAIL**).
 
 Exit codes as for the other jobs: 0 the real run passed and the controls failed as they should, 3 either did not, 1 a
 setup step broke, 4 a second copy of the command.

@@ -10,8 +10,8 @@
 #   real run  A asks the community for its polls at once after joining; both phones join a room, post, and each shows
 #             the other's post
 #   controls  B, with the module from before the fix, does not ask within the window after joining (polls-at-join-B
-#             FAIL), and does once the app comes back to the foreground (polls-on-foreground-B PASS); a room with A
-#             alone shows nothing on B (solo-seen-by-B FAIL, while solo-posted PASSes)
+#             FAIL), and does once the app comes back to the foreground (polls-on-foreground-B PASS); a room with one
+#             phone alone shows nothing on the other (solo-seen-by-outsider FAIL, while solo-posted PASSes)
 # Exit 0 when the real run passed and the controls failed as they should, 3 when either did not, 1 when a setup step
 # broke, 4 when this was a second copy of the command and ran nothing.
 set -uo pipefail
@@ -171,8 +171,8 @@ for r in setup-onboarded setup-linked setup-joined before-fix-bundle polls-at-jo
   v=$(row $r); [ "$v" = PASS ] || { echo "real run: $r is ${v:-absent}"; real_ok=0; }
 done
 [ "$(row polls-at-join-B)" = FAIL ] && grep -E '^ROW polls-at-join-B FAIL' "$RUN/driver.out" | grep -q 'no \[Polls\] line' && [ "$(row polls-on-foreground-B)" = PASS ] \
-  && [ "$(row solo-posted)" = PASS ] && [ "$(row solo-seen-by-B)" = FAIL ] && ctl_ok=1
-for r in polls-at-join-A polls-at-join-B polls-on-foreground-B rooms-both-ways solo-posted solo-seen-by-B; do grep -E "^ROW $r " "$RUN/driver.out" | tail -1 | cut -c1-400; done
+  && [ "$(row solo-posted)" = PASS ] && [ "$(row solo-seen-by-outsider)" = FAIL ] && ctl_ok=1
+for r in polls-at-join-A polls-at-join-B polls-on-foreground-B rooms-both-ways solo-posted solo-seen-by-outsider; do grep -E "^ROW $r " "$RUN/driver.out" | tail -1 | cut -c1-400; done
 echo "VERDICT real run: $([ $real_ok = 1 ] && echo PASS || echo FAIL); controls: $([ $ctl_ok = 1 ] && echo 'failed as they should' || echo 'did NOT fail as they should') (driver exit $rc)"
 [ $real_ok = 1 ] && [ $ctl_ok = 1 ] && exit 0
 exit 3
