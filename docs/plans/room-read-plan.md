@@ -83,7 +83,7 @@ The owner's path through the screens, in this plan's copy: the switch, the confi
 | An owner's mention gets the room's recent posts only where the owner turned on "Read recent posts here" for that agent in that room; off by default; the members are told by a notice first (agent connect D69) | Alberto | 2026-12-06 | What reaches an AI provider is told to the room before it happens, and the owner chooses room by room |
 | The room session reads the mentioned room's recent posts only for the owner's own mention, in a room turned on; any other mention gets the mention only (agent connect D71) | Alberto | 2026-12-07 | A question whose answer is in an earlier post needs that post; the narrowing keeps within D69 |
 
-**Not doing:** memory in rooms (the sibling [agent memory plan](./agent-memory-plan.md)); sealed rooms; a per-question approval card; asking VTI for anything this plan needs to ship (§1, §5).
+**Not doing:** memory in rooms (the sibling [agent memory plan](./agent-memory-plan.md)); sealed rooms; a per-question approval card; asking VTI for anything this plan needs to ship (this plan's §1 and §5).
 
 ---
 
