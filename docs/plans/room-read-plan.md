@@ -16,7 +16,7 @@
 > numbered precision part below is authoritative, and if the two disagree, the
 > precision part wins and this part is the bug.
 
-When a person asks their own agent a question inside a room ("@Tutor what is the homework?"), the agent today sees only that one message, so it can't answer from the teacher's earlier post. This plan lets the person turn on "Read recent posts here" for their agent in one room at a time. It is off by default. Before it takes effect, everyone in the room sees a notice saying whose agent reads, how much and until when. It ends on its own after the time the person chose. Only the person's own mentions get the recent posts; anyone else who mentions the agent gets the mention alone. Any member can keep their own posts out. (§3, §6)
+When a person asks their own agent a question inside a room whose answer is in an earlier post, the agent today sees only that one message, so it can't answer. This plan lets the person turn on "Read recent posts here" for their agent in one room at a time. It is off by default. Before it takes effect, everyone in the room sees a notice saying whose agent reads, how much and until when. It ends on its own after the time the person chose. Only the person's own mentions get the recent posts; anyone else who mentions the agent gets the mention alone. Any member can keep their own posts out. (§3, §6)
 
 The agent's side of this is already built: the agent keeps at most the last 20 posts of a room that is turned on, only after the notice, and only while a valid grant from the person's phone says so (§2). What is missing is the phone's side: the switch, the notice, the grant it sends, and the screens around them (§7).
 
@@ -25,25 +25,23 @@ The agent's side of this is already built: the agent keeps at most the last 20 p
 - Owner: a person whose own AI agent is in a room, who wants it to answer from the room's recent posts when they ask.
 - Member: anyone else in the room, who wants to know before an agent reads their posts, and to keep theirs out.
 - Curator: a person who runs a room and decides what agents may read there.
-- Stories: 15.
+- Stories: 14, and 1 dropped.
 
 ```mermaid
 flowchart LR
-    sheet["Agent's sheet in the room: 'Read recent posts here' (off)"] -->|"turns it on"| minors["First time: 'Does anyone under 18 post in this room?'"]
-    minors -->|"No"| confirm["'Let Tutor read recent messages here?' For 1 day / For 7 days / Until I turn it off"]
-    minors -->|"Yes"| mentions["Mentions only: no switch in this room"]
+    sheet["Agent's sheet in the room: 'Read recent posts here' (off)"] -->|"turns it on"| confirm["'Let the agent read recent messages here?' For 1 day / For 7 days / Until I turn it off"]
     confirm -->|"Turn on, phone lock"| notice["Room: the notice every member sees"]
     notice --> on["Agent's sheet: on, until the date"]
-    on -->|"owner asks '@Tutor what is the homework?'"| answer["Tutor answers from the earlier post"]
+    on -->|"owner asks the agent in the room"| answer["The agent answers from an earlier post"]
     on -->|"turns it off, or the date passes"| off["Room: 'no longer reads messages here'"]
 ```
-The owner's path through the screens, in this plan's copy: the switch, the one-time question about minors, the confirm sheet, the notice the room sees first, then the answer and the end. (§6.1)
+The owner's path through the screens, in this plan's copy: the switch, the confirm sheet, the notice the room sees first, then the answer and the end. (§6.1)
 
 **Screens.** Not drawn yet in this repository's mockup kit; drawing them and a clickable mockup of Flows A to G is step 7.1, for the UI lane. An earlier review drew phone mocks of the earlier proposal this plan comes from ([sheet](./agent-connect-plan/room-reads-mocks/room-reads-sheet.png), in the agent connect plan's folder); they are a reference for that step, not this plan's copy. (this plan's §6, this plan's §7.1)
 
 **Walk through it.**
-- *Turn it on (Flow A):* 1. the owner opens their agent's sheet in the room and turns on "Read recent posts here"; 2. the first time in a room, the phone asks whether anyone under 18 posts there; 3. the confirm sheet says the last 20 messages, everyone is told, and offers 1 day, 7 days or until turned off; 4. after the phone's lock, the room gets the notice first, and only then does the agent's grant go out; 5. the sheet shows the switch on and until when. If the notice can't be written, nothing is turned on and the sheet says "That didn't change. Try again."
-- *Ask in the room (Flow B):* the owner writes "@Tutor what is the homework?" and the agent answers from the earlier post. Another member's mention gets the mention only.
+- *Turn it on (Flow A):* 1. the owner opens their agent's sheet in the room and turns on "Read recent posts here"; 2. the confirm sheet says the last 20 messages, everyone is told, and offers 1 day, 7 days or until turned off; 3. after the phone's lock, the room gets the notice first, and only then does the agent's grant go out; 4. the sheet shows the switch on and until when. If the notice can't be written, nothing is turned on and the sheet says "That didn't change. Try again."
+- *Ask in the room (Flow B):* the owner asks the agent a question in the room and it answers from an earlier post. Another member's mention gets the mention only.
 - *Keep my posts out (Flow C):* a member turns on "Keep my messages out of agents' context in this room"; the room is told.
 - *It ends (Flow D):* the owner turns it off, or the date passes, and the room sees "no longer reads messages here". Removing the agent ends it everywhere.
 - *What it was shown (Flow E):* the owner opens "Posts it was shown here": who wrote each post and when, never the words.
@@ -60,7 +58,7 @@ The owner's path through the screens, in this plan's copy: the switch, the one-t
 | The room's notice is stored before any grant goes out; a failed notice sends none; a resend does the same | jest, `roomReadSwitch.test.ts` (7.4), the required privacy test | CI | Planned |
 | The grant Keyring writes is read exactly as the agent reads it | jest against the agent's shared vector (7.2) | CI | Planned |
 | Off goes before the off notice; the end time stops it with the phone offline | jest (7.4); the agent's own tests for its clock | CI | Planned |
-| The owner's mention in a room turned on is answered from an earlier post; another member's is not | the in-room homework row of the room leg (7.8) | Lab, emulators | Planned |
+| The owner's mention in a room turned on is answered from an earlier post; another member's is not | the in-room question row of the room leg (7.8) | Lab, emulators | Planned |
 | The agent is held to the rooms it was offered by its VTA | jest with a fake VTA (7.3); lab: a withdrawn room is refused (7.8) | CI, lab | Planned |
 | A member's opt-out reaches the agent; the log never shows a post's words | jest (7.5, 7.6) | CI | Planned |
 | The finished plan works on real phones and passes a UAT script with one check per story | release gate (§8) | Real devices, by hand | Planned |
@@ -73,7 +71,7 @@ The owner's path through the screens, in this plan's copy: the switch, the one-t
 |---|---|---|---|
 | Is the earlier proposal's layered design (one grant, an end time, the room list, one room per turn, opt-out, the read log) this plan's design? | Yes: the agent already enforces it, and it keeps D69 and D71 as decided (§5 item 1) | Alberto | Blocks 7.2 to 7.8 |
 | Does the private chat's search of an offered room stay, with a one-time notice when the agent is added, or follow the room's switch? | Stay, with the notice: tying it to the switch would stop a working feature until the switch ships (§5 item 2) | Alberto | Blocks 7.3 |
-| Minors and class rooms: may a room where minors post ever be turned on? | Until decided with the schools, a room marked as one where someone under 18 posts stays mentions only (§5 item 3) | Alberto and Brendan, with the schools | Blocks nothing; the default holds |
+| A stricter default for some rooms: whose call, and what default? | None (§5 item 3) | Alberto | Blocks nothing scheduled |
 | Rooms someone else curates: build the curator's setting now, or offer the switch only in rooms the owner curates? | Owner-curated rooms first; the curator's setting in 7.7, once a room-record write path exists (§5 item 4) | Alberto | Blocks 7.7 |
 | Default end time | 7 days, with 1 day and "Until I turn it off" (§5 item 5) | Alberto | Blocks 7.4 |
 | Who builds Keyring's half | Name an owner for the Keyring lane; the earlier draft code is the starting point (§10) | Alberto | Blocks 7.2 |
@@ -83,7 +81,7 @@ The owner's path through the screens, in this plan's copy: the switch, the one-t
 | Decision | Who | When | Why |
 |---|---|---|---|
 | An owner's mention gets the room's recent posts only where the owner turned on "Read recent posts here" for that agent in that room; off by default; the members are told by a notice first (agent connect D69) | Alberto | 2026-12-06 | What reaches an AI provider is told to the room before it happens, and the owner chooses room by room |
-| The room session reads the mentioned room's recent posts only for the owner's own mention, in a room turned on; any other mention gets the mention only (agent connect D71) | Alberto | 2026-12-07 | "What is the homework?" needs the earlier post; the narrowing keeps within D69 |
+| The room session reads the mentioned room's recent posts only for the owner's own mention, in a room turned on; any other mention gets the mention only (agent connect D71) | Alberto | 2026-12-07 | A question whose answer is in an earlier post needs that post; the narrowing keeps within D69 |
 
 **Not doing:** memory in rooms (the sibling memory plan); sealed rooms; a per-question approval card; asking VTI for anything this plan needs to ship (§1, §5).
 
@@ -103,7 +101,7 @@ The owner's path through the screens, in this plan's copy: the switch, the one-t
 
 **Non-claims.** This plan does not make an AI service forget what it was given; does not make other members' consent a cryptographic check; and does not claim the VTA holds the window (how many posts, from when, until when): the agent's software holds it, and the label says so (§3.5, §9).
 
-**Baseline.** Keyring: this repository's `feat/demo-leftovers-clean` at `2b477db83`. The plugin (`vta-agent-memory`): tag `v0.8.4-fork.19`, commit `19ef9ede8`. VTI: a local clone's `origin/main` at `8da87dcc0` (vta-service 0.114.0, 2026-12-28), read for the claims in §2 marked as read there; the earlier proposal's VTI claims were read at VTI `ca2cff429` and `9a08e3f79` and only those re-read are relied on.
+**Baseline.** Keyring: this repository's `feat/demo-leftovers-clean` at `2b477db83`. The plugin (`vta-agent-memory`): tag `v0.8.4-fork.19`, commit `19ef9ede8`. VTI: upstream main at `8da87dcc0` (vta-service 0.114.0, 2026-12-28), read for the claims in §2 marked as read there; the earlier proposal's VTI claims were read at VTI `ca2cff429` and `9a08e3f79` and only those re-read are relied on.
 
 ### 1.1 User stories
 
@@ -113,8 +111,8 @@ The owner's path through the screens, in this plan's copy: the switch, the one-t
 |---|---|---|---|---|---|
 | US-1 | Owner | As an Owner, I want to turn on "Read recent posts here" for my agent in one room, so that it can answer from that room's posts | After the confirm sheet and the phone's lock, the sheet shows the switch on with its end date | A | 7.4, `roomReadSwitch.test.ts` |
 | US-2 | Member | As a Member, I want to be told before an agent reads this room's recent posts, so that I can decide what to post | The notice naming the owner's agent, how many messages and until when shows in the room before the agent is given any post | A4 | 7.4, `roomReadSwitch.test.ts` (privacy test) |
-| US-3 | Owner | As an Owner, I want to ask my agent about the room in the room, so that I get the answer where the question is | "@<agent> what is the homework?" is answered from the earlier post | B | 7.8, room leg homework row |
-| US-4 | Member | As a Member, I want my mention of someone else's agent to give it only my message, so that I can't use it to read the room | Another member's mention reaches the agent without any earlier post | B3 | 7.8, room leg homework row |
+| US-3 | Owner | As an Owner, I want to ask my agent about the room in the room, so that I get the answer where the question is | A question to the agent whose answer is in an earlier post is answered from that post | B | 7.8, room leg question row |
+| US-4 | Member | As a Member, I want my mention of someone else's agent to give it only my message, so that I can't use it to read the room | Another member's mention reaches the agent without any earlier post | B3 | 7.8, room leg question row |
 | US-5 | Member | As a Member, I want to keep my posts out of agents' context in this room, so that my words don't reach someone's AI service | After the switch, my posts are left out of what any agent there is shown, and the room is told | C | 7.5, `roomOptOut.test.ts` |
 | US-6 | Owner | As an Owner, I want to turn it off, or have it end on its own, so that it doesn't run forever | Off, or the end date, stops it, and the room sees "no longer reads messages here" | D | 7.4, `roomReadSwitch.test.ts` |
 | US-7 | Owner | As an Owner, I want to see which posts my agent was shown, so that I know what left the room | "Posts it was shown here" lists author and time for each, never the words | E | 7.6, `RoomReadLogView.test.tsx` |
@@ -123,11 +121,11 @@ The owner's path through the screens, in this plan's copy: the switch, the one-t
 | US-10 | Owner | As an Owner whose phone is offline when the end date passes, I want the agent to stop anyway, so that the end date holds | The agent stops at the end date by its own clock; the room's off notice is written when the phone is next online | D2w | 7.4, `roomReadSwitch.test.ts` |
 | US-11 | Curator | As a Curator, I want to set what agents may read in my room, so that the room's rule is visible and kept | The curator's choice shows in Room info, and the owner's switch shows only under "May read recent messages" | F | 7.7, `RoomAgentReadsCeiling.test.tsx` |
 | US-12 | Member | As a Member, I want to be told when someone adds their agent to the room, so that I know it can be asked about the room privately | The room shows a line naming the owner and their agent when it is added | G | 7.3, `offerNotice.test.ts` |
-| US-13 | Owner | As an Owner turning it on for the first time in a room where minors post, I want the phone to keep the room mentions only, so that minors' posts are not sent | Answering "Yes" to "Does anyone under 18 post in this room?" leaves no switch, with the line saying why | A2q, A1c | 7.4, `roomReadSwitch.test.ts` |
+| US-13 | Owner | As an Owner in a room with members who need a stricter default, I want the phone to apply it | — | — | dropped: the stricter default and whose call it is are §11 Q3, undecided (2026-12-28) |
 | US-14 | Owner | As an Owner who revokes the agent, I want every room it reads to stop, so that revoking ends everything | After Revoke, each room turned on gets its off notice and the agent is given no further post | D3 | 7.4, `roomReadSwitch.test.ts` |
 | US-15 | Owner | As an Owner with a second phone, I want that phone to show the room's state, so that I am not misled | The other phone shows the newest notice's line in the room | A4 | not claimed, because the switch's state is kept on the phone that turned it on (§11 Q7) |
 
-Access revoked during an action is US-14 (Revoke) and, for the room, the VTA's room list (§3.5). A lost connection is US-8 and US-10. The empty state is the log's (E2n). First run in a room is US-13.
+Access revoked during an action is US-14 (Revoke) and, for the room, the VTA's room list (§3.5). A lost connection is US-8 and US-10. The empty state is the log's (E2n). First run in a room is Flow A from A1, with nothing set.
 
 ## 2. Current state
 
@@ -215,10 +213,10 @@ A member's record of kind `agentContextOptOut`, `agentContext: "exclude" | "incl
 
 Keyring reads the plugin's `keyring/agent/room-read-report/1.0` (payload `entries`: `roomId`, `shownAt`, `records` of `{ key, version, author }`, optional `grantId` and `mentionKey`; at most 50 entries). A malformed report is refused whole. Only those members are kept, so text a report might carry is dropped. Kept per agent, one per envelope id, newest 200 per agent. Shown as "Posts it was shown here" (§6.2). Never the words.
 
-### 3.8 The ceiling and class rooms
+### 3.8 The ceiling, and rooms that need a stricter default
 
 - **The ceiling** is a room-record member `agentReads`: `"recentPosts"` allows "May read recent messages"; any other value, or none, is "See mentions only". "Not allowed" stays the existing `agents: "notAllowed"`. A separate member, because Keyring reads `agents` strictly and an unknown value there refuses every add. In a room the owner curates the owner is the room's governance, so the switch is offered there; in a room someone else curates it is offered only under "May read recent messages". **Conditional on §11 Q4:** nothing writes room-record members in this codebase yet, so the curator's setting (Flow F, step 7.7) waits for that write path.
-- **Class rooms.** The first time the switch is turned on in a room, the phone asks "Does anyone under 18 post in this room?". "Yes" keeps the room mentions only, kept on the phone (and as `agentReadsAudience: "minors"` on the room record where the profile lists it). This holds until §11 Q3 is decided.
+- **Rooms that need a stricter default.** Some rooms may have members who need a stricter default than the owner's switch. Whose call that is, how such a room is known, and what its default is are §11 Q3, undecided. **Conditional on §11 Q3:** nothing for it is built until it is decided.
 
 ### 3.9 Compatibility
 
@@ -239,16 +237,16 @@ The switch, the room list write and the new screens are behind one feature switc
 | "An owner's mention comes with the room's recent posts only where the owner turned that on (D69)." The order: the notice, then the setting, then the offer. | agent-connect-plan §3.6 |
 | "A mention by anyone else gets the mention only (D56)", and the room session "still has no memory tools" (D55 holds). | agent-connect-plan §3.6 (D71) |
 | "A writer MUST NOT write `kind` … into a room unless the room's current profile" lists that member. | rooms-chat-plan §6, step 3 (quoting the record format) |
-| `acl/update/0.3` needs an Admin caller, an entry that is not the caller's own, one the caller wholly administers, and a result within the caller's authority. | VTI `vta-service/src/trust_tasks/acl.rs`, `operations/acl.rs`, as the earlier proposal read them at `ca2cff429`; not re-read for this draft |
+| `acl/update/0.3` needs an Admin caller, an entry that is not the caller's own, one the caller wholly administers, and a result within the caller's authority. | VTI `vta-service/src/trust_tasks/acl.rs`, `operations/acl.rs`, read by the earlier proposal at `ca2cff429` and re-read at `cef5f02e`: the update's authority checks are unchanged; later changes add a note when the subject's keys may be in other hands, name a moved entry in `NotFound`, and add moved-at rows |
 | "Withdrawing an agent's access is withdrawing it *at the VTA*: remove the ACL entry and no further presentations are minted." | VTI `docs/02-vta/data-rooms.md` §7, as quoted in agent-connect-plan §4 |
 
 ## 5. Decisions and rejected alternatives
 
 Each item is a decision this plan asks for, with its recommendation first. None is decided (§11).
 
-1. **The layered design (open, §11 Q1).** Recommended: one grant description that Keyring writes and the plugin enforces, the VTA holding which rooms. Pros: Keyring's screens, the notice and the agent cannot drift; the agent already enforces it. Cons: a new offer minor; the window is the plugin's whatever the VTA does. Rejected: D69's bare `recentPosts` boolean alone (nothing the screens and the agent share, no end time).
+1. **The layered design (open, §11 Q1).** Recommended: one grant description that Keyring writes and the plugin enforces, the VTA holding which rooms. Pros: Keyring's screens, the notice and the agent cannot drift; the agent already enforces it. Cons: a new minor version of the room offer; the window is the plugin's whatever the VTA does. Rejected: D69's bare `recentPosts` boolean alone (nothing the screens and the agent share, no end time).
 2. **The private chat's room search (open, §11 Q2).** Recommended: it stays as D71 has it, with the one-time `agentOffered` notice and the plugin's bounds (from the offer notice, at most 256 records, 1000 characters each, 64 KiB per room per call). Pros: no working feature lost; members are told once. Cons: broader than the window, and members are told, not asked. Alternative: the search follows the room's switch (nothing searched without it), which stops the search for everyone until this plan ships.
-3. **Minors and class rooms (open, §11 Q3).** No final recommendation on the policy; recommended meanwhile: the room stays mentions only once marked. Only Alberto and Brendan, with the schools, can set it.
+3. **A stricter default for some rooms (open, §11 Q3).** Whose call it is, and what the default is. No recommendation.
 4. **The curator's ceiling (open, §11 Q4).** Recommended: owner-curated rooms first, the curator's setting once a room-record write path exists. Rejected: each member opts in (one silent member blocks the room); the owner alone with no room rule (members told, not asked).
 5. **The end time (open, §11 Q6).** Recommended: 7 days by default, with 1 day and "Until I turn it off". Rejected: 4 or 24 hours (a room question often comes days after the post).
 6. **Not now: a per-question approval card.** The owner approves each read on the phone. Tightest intent, but a round trip per question and new control messages; kept for later.
@@ -266,15 +264,13 @@ The copy is exact. The strings come from the earlier draft code's English file, 
 **Who:** Owner
 **Entry:** Room info, the owner's agent's sheet, under "In this room"
 **Preconditions:** the agent is in the room; the room is one the owner curates (or its ceiling allows it, Flow F); the feature switch is on
-**Stories:** US-1, US-2, US-8, US-9, US-13
+**Stories:** US-1, US-2, US-8, US-9
 
 | Frame | Screen | Sees | Does | System does | Next | Step, test |
 |---|---|---|---|---|---|---|
-| A1 | Agent's sheet in the room (not drawn) | "Read recent posts here", off | turns it on | checks the agent's capability, the room's profile and whether the room is marked | A2q, A2, A1u, A1n or A1c | 7.4, `RoomReadControls.test.tsx` |
+| A1 | Agent's sheet in the room (not drawn) | "Read recent posts here", off | turns it on | checks the agent's capability and the room's profile | A2, A1u or A1n | 7.4, `RoomReadControls.test.tsx` |
 | A1u | Agent's sheet, agent too old (not drawn) | "Update <agent> to let it read recent posts." | nothing | sends offer 1.2 only | end | 7.4, `roomReadSwitch.test.ts` |
 | A1n | Agent's sheet, no notice possible (not drawn) | "This room can't show its members a notice, so agents here see only the messages that mention them." | nothing | offers no switch | end | 7.4, `roomReadSwitch.test.ts` |
-| A1c | Agent's sheet, class room (not drawn) | "Someone under 18 posts in this room, so agents here see only the messages that mention them." | nothing | offers no switch | end | 7.4, `roomReadSwitch.test.ts` |
-| A2q | First time in this room (not drawn) | "Does anyone under 18 post in this room?", "If so, agents here see only the messages that mention them.", "Yes", "No" | taps "Yes" or "No" | keeps the answer for the room | A1c or A2 | 7.4, `roomReadSwitch.test.ts` |
 | A2 | Confirm sheet (not drawn) | "Let <agent> read recent messages here?", "When you ask <agent> something, it is given the last 20 messages in this room. Everyone in the room is told, and you can turn this off at any time.", "For 1 day", "For 7 days" (chosen), "Until I turn it off", "Turn on" | picks an end, taps "Turn on" | the phone's lock, then §3.3's order: notice, read-back, setting, offer 1.4 | A3, A2w, A2e or A2x | 7.4, `roomReadSwitch.test.ts` |
 | A2w | Confirm sheet, working (not drawn) | "Turn on" busy; no new words | waits | writes and reads back the notice | A3 or A2e | 7.4, `roomReadSwitch.test.ts` |
 | A2e | Confirm sheet, not changed (not drawn) | "That didn't change. Try again." | taps "Turn on" again, or closes | nothing sent; an `off` notice follows a notice not read back | A2 | 7.4, `roomReadSwitch.test.ts` (privacy test) |
@@ -282,7 +278,7 @@ The copy is exact. The strings come from the earlier draft code's English file, 
 | A3 | Agent's sheet, on (not drawn) | "<agent> reads recent messages here until <date>." (or "… until you turn it off."), and the label of §3.5 | nothing | — | A4 | 7.4, `RoomReadControls.test.tsx` |
 | A4 | The room, as every member sees it (not drawn) | "<owner>'s agent can now read the last 20 messages here when <owner> asks it something, until <date>." (or "…, until <owner> turns it off.") | reads it | — | end | 7.4, `roomReadSwitch.test.ts` |
 
-**Alternate states:** empty none, because the sheet always shows the switch or a reason · error A2e · waiting A2w · expired none here, because the end is Flow D · cancel closing A2 or A2q leaves the switch off and sends nothing · permission denied A2x (the phone's lock declined)
+**Alternate states:** empty none, because the sheet always shows the switch or a reason · error A2e · waiting A2w · expired none here, because the end is Flow D · cancel closing A2 leaves the switch off and sends nothing · permission denied A2x (the phone's lock declined)
 
 #### Flow B: Ask in the room
 
@@ -293,10 +289,10 @@ The copy is exact. The strings come from the earlier draft code's English file, 
 
 | Frame | Screen | Sees | Does | System does | Next | Step, test |
 |---|---|---|---|---|---|---|
-| B1 | The room (existing) | the room's posts | the owner writes "@<agent> what is the homework?" | the host stores it; the agent's reader finds the owner's mention and its headless turn is shown the mention with the window | B2 | 7.8, room leg homework row |
-| B2 | The room (existing) | the agent's reply, from the earlier post | reads it | — | end | 7.8, room leg homework row |
-| B3 | The room (existing) | another member's "@<agent> what's due?" and the agent's reply from that message alone | reads it | the agent is shown the mention only (D71) | end | 7.8, room leg homework row |
-| B2x | The room, after the end (existing) | the agent's reply from the mention alone | reads it | the plugin's clock has passed `endsAt` | end | 7.8, room leg homework row |
+| B1 | The room (existing) | the room's posts | the owner writes "@<agent>" and a question whose answer is in an earlier post | the host stores it; the agent's reader finds the owner's mention and its headless turn is shown the mention with the window | B2 | 7.8, room leg question row |
+| B2 | The room (existing) | the agent's reply, from the earlier post | reads it | — | end | 7.8, room leg question row |
+| B3 | The room (existing) | another member's mention of the agent and its reply from that message alone | reads it | the agent is shown the mention only (D71) | end | 7.8, room leg question row |
+| B2x | The room, after the end (existing) | the agent's reply from the mention alone | reads it | the plugin's clock has passed `endsAt` | end | 7.8, room leg question row |
 
 **Alternate states:** empty none, because the room has the owner's mention · error none on the phone, because the agent's failures are its own (agent connect plan) · waiting the reply comes when the agent's turn runs (B1 to B2) · expired B2x · cancel none, because a sent mention is a post · permission denied B3 (another member's mention gets no window)
 
@@ -381,7 +377,7 @@ The copy is exact. The strings come from the earlier draft code's English file, 
 
 ### 6.2 Copy, in one place
 
-The strings of §6.1, under `ConnectedAgents.*` in the three locale files: "Read recent posts here"; "<agent> reads recent messages here until <date>." and "… until you turn it off."; "<agent> no longer reads messages here."; the confirm sheet's title, body, three ends and "Turn on"; the class-room question, its help line, "Yes", "No" and its reason line; the no-notice and update-the-agent lines; the three notices (on, on until off, off); the offer notice; the four labels of §3.5; the opt-out switch, its subline, its two notices and its error; the log's open line, title, subline, empty line, two row forms and "Post <key>"; the ceiling's title, three choices and error; "That didn't change. Try again."; and the Room info line of G3. Dates are the owner's locale's short date. Every switch has an accessibility label equal to its title.
+The strings of §6.1, under `ConnectedAgents.*` in the three locale files: "Read recent posts here"; "<agent> reads recent messages here until <date>." and "… until you turn it off."; "<agent> no longer reads messages here."; the confirm sheet's title, body, three ends and "Turn on"; the no-notice and update-the-agent lines; the three notices (on, on until off, off); the offer notice; the four labels of §3.5; the opt-out switch, its subline, its two notices and its error; the log's open line, title, subline, empty line, two row forms and "Post <key>"; the ceiling's title, three choices and error; "That didn't change. Try again."; and the Room info line of G3. Dates are the owner's locale's short date. Every switch has an accessibility label equal to its title.
 
 ## 7. Steps and acceptance criteria
 
@@ -464,10 +460,10 @@ Draw every "not drawn" frame of §6.1 with `scripts/plans/mockup-kit`, in `room-
 
 **Visible:** with the switch on, an owner can turn on "Read recent posts here" in a room they curate, the room sees the notice, the agent answers from the room, and it ends (Flows A, B, D).
 
-§3.2 (offer 1.4, heartbeat 1.2's `capabilities`), §3.3, §3.4's `agentRecentPosts`, §3.5's labels and cap read-back, §3.8's class-room question, the badge and the system lines. Start from the earlier draft code for the switch. Acceptance:
+§3.2 (offer 1.4, heartbeat 1.2's `capabilities`), §3.3, §3.4's `agentRecentPosts`, §3.5's labels and cap read-back, the badge and the system lines. Start from the earlier draft code for the switch. Acceptance:
 - **The required privacy test:** the notice is stored and read back before any offer with a grant goes out; a notice that fails to write, or is not read back, sends no grant (and an `off` notice follows one written but not read back); a resend from the reconcile or a restart does the same; each with a control in which the notice succeeds and the grant goes.
 - `notBefore` equals the read-back `createdAt`; the grant's window and end match the confirm sheet's choice; the notice's members match the grant.
-- An agent without `roomReadGrant/1` gets offer 1.2 and the update line; a room whose profile does not list the notice's members gets no switch and the no-notice line; a class room gets none.
+- An agent without `roomReadGrant/1` gets offer 1.2 and the update line; a room whose profile does not list the notice's members gets no switch and the no-notice line.
 - Off sends the offer before the `off` notice; the end pass turns ended grants off; a Revoke writes the `off` notice for each room that was on.
 - The cap line shows only when `acl/show` returns the cap at 3600 or less.
 
@@ -493,27 +489,27 @@ Draw every "not drawn" frame of §6.1 with `scripts/plans/mockup-kit`, in `room-
 
 **Visible:** with the switch on, a curator can set what agents may read in their room (Flow F).
 
-§3.8. **Conditional on §11 Q4.** The strict reader of `agentReads` and `agentReadsAudience` is built either way (absent is mentions only; an unreadable audience counts as a class room); the setting's screen waits for a room-record write path. Acceptance: strict-reader tests for absent, each value and wrong types; a room another person curates shows the switch only under "May read recent messages"; a refused write shows F1e.
+§3.8. **Conditional on §11 Q4.** The strict reader of `agentReads` is built either way (absent is mentions only); the setting's screen waits for a room-record write path. Acceptance: strict-reader tests for absent, each value and wrong types; a room another person curates shows the switch only under "May read recent messages"; a refused write shows F1e.
 
 **Fallback:** until VTI-Q31 is answered, the ceiling is a room-record member read by Keyring alone; other clients are not bound by it.
 
-### 7.8 The room leg's homework row and the lab run
+### 7.8 The room leg's in-room question row and the lab run
 
 **Owner:** the test lane
 
-**Visible:** nothing in the app, because it adds tests; the gate shows the in-room homework answer.
+**Visible:** nothing in the app, because it adds tests; the gate shows an in-room question the agent answers from recent posts.
 
-Add to the two-phone room leg the in-room homework row: the owner turns the switch on, another member posts the homework, the owner's "@<agent> what is the homework?" is answered from that post, and another member's mention of the agent is answered from the mention alone. The agent in the leg is the plugin at `v0.8.4-fork.19` or later with a scripted model, named as such in the row. Then one lab run: two members, one agent, a grant with a one-hour end; check the notice comes before the agent is shown any post, the end stops it, and a withdrawn room's `present` is refused by the VTA. Acceptance: the row passes in CI's room leg; the lab run is recorded in a dated companion with the VTA version and the plugin tag.
+Add to the two-phone room leg the in-room question row: the owner turns the switch on, another member posts something, the owner's question to the agent about it is answered from that post, and another member's mention of the agent is answered from the mention alone. The agent in the leg is the plugin at `v0.8.4-fork.19` or later with a scripted model, named as such in the row. Then one lab run: two members, one agent, a grant with a one-hour end; check the notice comes before the agent is shown any post, the end stops it, and a withdrawn room's `present` is refused by the VTA. Acceptance: the row passes in CI's room leg; the lab run is recorded in a dated companion with the VTA version and the plugin tag.
 
 ## 8. Testing
 
 - **Unit (jest, `packages/core`):** 7.2 to 7.7 in `modules/connected-agents/rooms/__tests__/`, `modules/connected-agents/__tests__/` and `modules/rooms/__tests__/`; the plugin's two vectors copied unchanged. Command: `cd packages/core && TZ=GMT yarn jest <the changed test files>`. Negative cases are in each step's acceptance. CI: Code Quality.
 - **The required privacy test (7.4):** the three cases of §3.3 with their control. It is the test that proves US-2 and US-8, and it is not skipped or weakened by any later step.
 - **The plugin:** its own suites prove the window, the grant gate, the end by its clock, opt-out filtering, one room per turn and the read report; this plan pins the plugin tag its tests use (`v0.8.4-fork.19` or later) and adds none there.
-- **Room leg (7.8):** the homework row on emulators, in the room leg's CI job, with a scripted model; it shows the wiring, not a real AI service's answer.
+- **Room leg (7.8):** the in-room question row on emulators, in the room leg's CI job, with a scripted model; it shows the wiring, not a real AI service's answer.
 - **Lab (7.8):** the VTA's room list and the leaf lifetime against a VTA that serves them, by hand, recorded.
 - **Devices:** nothing here needs hardware.
-- **Requested testing requirements:** the privacy test above, and the in-room homework answer.
+- **Requested testing requirements:** the privacy test above, and an in-room question the agent answers from recent posts.
 
 **Human checkpoints and UAT.** Where people review and test this plan, under [`../TESTING.md`](../TESTING.md), "The regime, and where people review and test".
 
@@ -527,7 +523,7 @@ Add to the two-phone room leg the in-room homework row: the owner turns the swit
 |---|---|---|
 | US-1 | After the confirm sheet and the phone's lock, the sheet shows the switch on with its end date | Any device |
 | US-2 | The notice shows in the room before the agent is given any post | Two devices |
-| US-3 | "@<agent> what is the homework?" is answered from the earlier post | Any device, agent |
+| US-3 | A question whose answer is in an earlier post is answered from that post | Any device, agent |
 | US-4 | Another member's mention reaches the agent without any earlier post | Two devices, agent |
 | US-5 | After opting out, the member's posts are left out and the room is told | Two devices, agent |
 | US-6 | Off, or the end date, stops it, and the room sees "no longer reads messages here" | Any device |
@@ -537,14 +533,14 @@ Add to the two-phone room leg the in-room homework row: the owner turns the swit
 | US-10 | With the phone offline at the end, the agent stops; the off notice follows when online | Any device, agent |
 | US-11 | The curator's choice shows in Room info, and the switch only under "May read recent messages" | Two devices |
 | US-12 | Adding an agent shows the room the line naming the owner and the agent | Two devices |
-| US-13 | "Yes" to the under-18 question leaves no switch, with the reason | Any device |
+| US-13 | Dropped (§11 Q3) | — |
 | US-14 | After Revoke, each room that was on gets its off notice | Any device, agent |
 | US-15 | Not claimed (§11 Q7) | — |
 
 ## 9. Security, privacy, migration and rollout
 
 - **What is exposed, to whom:** while a room is on, every member's recent posts there (at most 20, cut as §2 says) go with each of the owner's mentions to the owner's AI service. Members are told by the notice before it happens, and can opt out. The read log keeps keys, authors and times on the owner's phone, never words.
-- **What each part holds:** the VTA holds which rooms the agent can reach (the room list) and how long a read leaf lives (the cap); the agent's software holds the window, its start, its end and opt-outs; Keyring holds the order of writes, the ceiling and the class-room mark. The labels say which (§3.5).
+- **What each part holds:** the VTA holds which rooms the agent can reach (the room list) and how long a read leaf lives (the cap); the agent's software holds the window, its start, its end and opt-outs; Keyring holds the order of writes, and the ceiling. The labels say which (§3.5).
 - **Threats considered:** members not told (the notice first, the badge, the privacy test); "recent" drifting into "everything" (the window, `notBefore`, the end); a forgotten grant (the end time); one room's posts in another room's reply (one room per turn, in the plugin); a member using someone's agent to read the room (only the owner's mention gets the window); room text read as instructions (posts fenced as data, in the plugin).
 - **Migration:** none for stored data. Agents paired before 7.3 get their room list on first start (§3.5). Rooms offered before 7.3 get the offer notice on first start.
 - **Rollout and rollback:** behind the feature switch until the release gate; turning it off sends offers without a grant, so every room is mentions only again. Notices already written stay in the rooms as history.
@@ -557,7 +553,7 @@ Add to the two-phone room leg the in-room homework row: the owner turns the swit
 
 Nothing else is asked of VTI to ship. `rooms/keys/present/0.3` (an earlier `validUntil` and a `grantId`) is already served at VTI `8da87dcc0`; whether the plugin sends them is the plugin maintainers'. A record floor held by the host is not asked (§5 item 8).
 
-Blocked on people: the decisions of §11, all Alberto's except Q3 (Alberto and Brendan, with the schools) and Q5 (with the plugin's maintainers); the Keyring lane's owner (Q8).
+Blocked on people: the decisions of §11, all Alberto's (Q5 with the plugin's maintainers); the Keyring lane's owner (Q8).
 
 ## 11. Open questions
 
@@ -565,7 +561,7 @@ Blocked on people: the decisions of §11, all Alberto's except Q3 (Alberto and B
 |---|---|---|---|
 | Q1. Is the earlier proposal's layered design (§3) this plan's design? | 7.2 to 7.8 | Recommended yes (§5 item 1) | owner: Alberto |
 | Q2. Does the private chat's room search stay, with the offer notice, or follow the switch? | 7.3 (the notice and line) | Recommended: it stays, with the notice (§5 item 2) | owner: Alberto |
-| Q3. May a room where minors post ever be turned on? | nothing; the default holds | No policy recommendation; a marked room stays mentions only meanwhile (§5 item 3) | owner: Alberto and Brendan |
+| Q3. A stricter default for some rooms: whose call, and what default? | nothing scheduled | Open, no recommendation (§5 item 3) | owner: Alberto |
 | Q4. Build the curator's ceiling setting now, or owner-curated rooms only first? | 7.7 | Recommended: owner-curated first; the setting when a room-record write path exists (§5 item 4) | owner: Alberto |
 | Q5. The `ext` name the plugin sends the grant under (`KEYRING_EXT`, §2): keep it, or change it to a reverse-DNS name this project owns? | 7.8 (the plugin tag it pins) | Recommended: a name this project owns, agreed with the plugin's maintainers before the gate; the VTA ignores it, so only the plugin's constant changes | owner: Alberto |
 | Q6. Default end time | 7.4 | Recommended: 7 days, with 1 day and "Until I turn it off" (§5 item 5) | owner: Alberto |
