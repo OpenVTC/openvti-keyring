@@ -151,6 +151,14 @@ describe('R4: K_p signs in on the link mediator before the claim', () => {
     expect(s.sent).toHaveLength(0)
   })
 
+  it('a pairing key that cannot be made ends the pairing ("Could not pair"), with nothing opened or sent', async () => {
+    const s = makeSession('open', { makePairingKey: async () => Promise.reject(new Error('no key')) })
+    await s.session.start()
+    expect(s.session.state).toEqual({ phase: 'ended', end: 'couldNotPair' })
+    expect(s.channel.open).not.toHaveBeenCalled()
+    expect(s.sent).toHaveLength(0)
+  })
+
   it('an open that throws is unreachable, not refused', async () => {
     const s = makeSession()
     ;(s.channel.open as jest.Mock).mockRejectedValueOnce(new Error('socket closed'))

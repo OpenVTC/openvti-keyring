@@ -70,8 +70,12 @@ export function webvhDidFromLog(host: string, log: string): string | undefined {
   }
   if (typeof id !== 'string') return undefined
   const parts = id.split(':')
-  // did:webvh:<scid>:<host>, the host with no path: the mediator's own DID, not one served below it.
-  return parts.length === 4 && parts[0] === 'did' && parts[1] === 'webvh' && parts[3] === host ? id : undefined
+  // did:webvh:<scid>:<host>, a SCID and the host with no path: the mediator's own DID, not one served below it, as the
+  // plugin's `webvh_did_from_log` reads it. `_m` never carries a port (bam-5 R10; `readMediator` refuses one), so the
+  // host never holds a colon.
+  return parts.length === 4 && parts[0] === 'did' && parts[1] === 'webvh' && parts[2] !== '' && parts[3] === host
+    ? id
+    : undefined
 }
 
 async function fetchDidLog(host: string): Promise<string | undefined> {

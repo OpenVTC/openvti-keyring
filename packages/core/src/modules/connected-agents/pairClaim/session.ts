@@ -140,7 +140,13 @@ export class PairSession {
   /** After the scan: make `K_p`, sign in on the link's mediator (R4), and send the claim (R1). */
   public async start(): Promise<void> {
     if (this.channel || this.ended) return
-    const key = await (this.deps.makePairingKey ?? createPairingKey)(this.deps.agent)
+    let key: string
+    try {
+      key = await (this.deps.makePairingKey ?? createPairingKey)(this.deps.agent)
+    } catch {
+      // No pairing key, so nothing can be sent: the pairing ends here rather than waiting on nothing.
+      return this.end('couldNotPair')
+    }
     this.pairingKey = key
     const channel = this.deps.channelFor(key, this.link.mediatorHost)
     this.channel = channel
@@ -153,7 +159,7 @@ export class PairSession {
     }
     if (this.ended) return
     if (opened !== 'open') return this.end(opened === 'refused' ? 'mediatorRefused' : 'unreachable')
-    const claim = await this.sign(PAIR_TYPE.claim, claimPayload(this.link, key))
+    const claim = await this.signMessage(PAIR_TYPE.claim, claimPayload(this.link, key))
     if (this.ended) return
     this.set({ phase: 'claiming' })
     await this.send(claim)
@@ -170,7 +176,7 @@ export class PairSession {
     this.set({ phase: 'numberSent' })
     try {
       this.identity = await this.deps.phoneIdentity()
-      const document = await this.sign(
+      const document = await this.signMessage(
         PAIR_TYPE.number,
         numberPayload(this.link, this.pairingKey, number, this.identity)
       )
@@ -215,14 +221,16 @@ export class PairSession {
     await this.close()
   }
 
-  private sign(
+  /** A claim or a number, signed by this pairing's own `K_p`, never by any other key. */
+  private signMessage(
     type: typeof PAIR_TYPE.claim | typeof PAIR_TYPE.number,
     payload: Record<string, unknown>
   ): Promise<SignedPairDocument> {
+    const pairingKey = this.pairingKey as string
     return (this.deps.sign ?? signPairMessage)(
       this.deps.agent,
       type,
-      this.pairingKey as string,
+      pairingKey,
       this.link,
       payload,
       new Date(this.now)

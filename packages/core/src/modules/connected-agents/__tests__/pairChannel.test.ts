@@ -22,6 +22,7 @@ describe('the mediator is named as the agent names it', () => {
   it.each([
     ['another host', logEntry('did:webvh:Qm:other.example')],
     ['a DID served below the host', logEntry('did:webvh:Qm:mb.example:users:x')],
+    ['an empty SCID', logEntry('did:webvh::mb.example')],
     ['a did:web', logEntry('did:web:mb.example')],
     ['no state', JSON.stringify({ versionId: '1' })],
     ['not JSON', 'not json'],
