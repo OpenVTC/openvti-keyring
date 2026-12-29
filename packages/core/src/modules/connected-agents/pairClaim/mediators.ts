@@ -5,6 +5,9 @@
  * @module connected-agents/pairClaim/mediators
  */
 
+import { readHost } from '../../trust-tasks/module/hostRules'
+import { isDevelopmentBuild, isLocalLabHost } from './localLabs'
+
 /**
  * The registry, version 2: no ids. Version 1's one id named a mailbox that is being wound down, so version 2 retires it
  * (below), and a link names its mailbox by host. Adding or retiring an id changes the shared vector file too.
@@ -26,10 +29,15 @@ export type MediatorReading =
   /** "This code can't be read." No claim is sent. */
   | { kind: 'malformed' }
 
-/** A value with a dot is a host (lowercase letters, digits, hyphens and dots); without one, an id of 1 to 4. */
-export function readMediator(m: string): MediatorReading {
+/**
+ * A value with a dot is a host (lowercase letters, digits, hyphens and dots); without one, an id of 1 to 4. A host must
+ * also meet the link host rules (`readHost`: a public DNS name, never an IP address or a local name). A development
+ * build may name a local lab (`localLabs.ts`); a release build cannot.
+ */
+export function readMediator(m: string, allowLocalLabs: boolean = isDevelopmentBuild()): MediatorReading {
   if (m.includes('.')) {
     if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(m)) return { kind: 'malformed' }
+    if (readHost(m) !== m && !(allowLocalLabs && isLocalLabHost(m))) return { kind: 'malformed' }
     return Object.values(RETIRED_MEDIATORS).includes(m) ? { kind: 'unknownId' } : { kind: 'host', host: m }
   }
   if (!/^[a-z0-9]{1,4}$/.test(m)) return { kind: 'malformed' }
