@@ -46,13 +46,14 @@ const record = (over: Partial<WitnessRecord> = {}): WitnessRecord => ({
   witnessName: 'keyring-witness',
   issuanceDate: at(15, 10),
   locality: { outcome: 'confirmed', venue: 'Room 101' },
+  metInPerson: true,
   ...over,
 })
 const witnessed = (when: string, w: WitnessRecord = record()): RelationshipLayer => ({
   kind: 'witnessed',
   at: when,
   witnessName: w.witnessName,
-  inPerson: w.locality?.outcome === 'confirmed',
+  inPerson: w.metInPerson === true,
   record: w,
 })
 

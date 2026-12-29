@@ -1623,6 +1623,8 @@
     "RelationshipUpgradeSend": ["src/modules/vrc/components/RelationshipUpgradeSection.tsx"],
     "RelationshipUpgradeWaiting": ["src/modules/vrc/components/RelationshipUpgradeSection.tsx"],
     "RelationshipUpgradeWitness": ["src/modules/vrc/components/RelationshipUpgradeSection.tsx"],
+    "RelationshipWitnessFeedback": ["src/modules/vrc/components/RelationshipUpgradeSection.tsx"],
+    "RelationshipWitnessFeedbackAdd": ["src/modules/vrc/components/RelationshipUpgradeSection.tsx"],
     "RemoteVrcNotificationsAsk": ["src/modules/vrc/components/RemoteVrcNotificationsAsk.tsx"],
     "RemoteVrcNotificationsNotNow": ["src/modules/vrc/components/RemoteVrcNotificationsAsk.tsx"],
     "RemoteVrcNotificationsTurnOn": ["src/modules/vrc/components/RemoteVrcNotificationsAsk.tsx"],

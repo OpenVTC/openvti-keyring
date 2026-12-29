@@ -17,6 +17,34 @@ export const REPOS = ['openvti-starter', 'vti-agent-control-room']
 export const SECURITY_TOUCHES = ['VtaClient.ts', 'grant record', 'phone lock', 'keys', 'signing']
 const PLAN_NAMES: Record<string, string> = {access: 'access plan', pws: 'web space plan', camp: 'CAMP plan', fpc: 'sheet plan'}
 
+/** At most this many `waitsFor` entries on a node. */
+export const MAX_WAITS = 8
+
+/**
+ * Something in another public repository that a node waits for. Exactly one of `pull`, `commit` and `tag`; `until`
+ * goes with `pull` and `commit`, and `tags` with `until: 'tagged'`. This file only reads graphs: whether a wait is
+ * met is for whoever can read that repository.
+ */
+export interface Wait {
+  /** `owner/name` */
+  repo: string
+  pull?: number
+  /** 40 lowercase hex digits */
+  commit?: string
+  /** an exact tag name */
+  tag?: string
+  /** `merged`: the change is in `branch`. `tagged`: also in a tag `<tags><major>.<minor>.<patch>`. */
+  until?: 'merged' | 'tagged'
+  /** the tag name up to the version */
+  tags?: string
+  /** default: the repository's default branch */
+  branch?: string
+  /** `start` (the default) holds the start and the merge; `merge` holds only the merge */
+  before?: 'start' | 'merge'
+  /** a forecast date, `YYYY-MM-DD`; it meets nothing */
+  expected?: string
+}
+
 export interface Node {
   id: string
   step: string
@@ -35,6 +63,8 @@ export interface Node {
   /** An owner-only question that blocks this node: names the gate row. */
   blockedBy?: string
   state?: string
+  /** Waits on other repositories: each is named in the step's own section of the plan. */
+  waitsFor?: Wait[]
 }
 
 export interface Graph {
@@ -43,8 +73,18 @@ export interface Graph {
   gate: 'pending' | 'passed'
   checkStack?: boolean
   storyModes?: Record<string, string>
+  /** Plans in other repositories that `needs` may name: plan id to `owner/name`. */
+  links?: Record<string, string>
   nodes: Node[]
 }
+
+// Every field of the types above: `check` reports any other, so a misspelled `waitsFor` cannot pass as no wait.
+// Typed by `keyof`, so a field added to a type has to be added here.
+const NODE_FIELDS: Record<keyof Node, true> = {
+  id: true, step: true, contract: true, fix: true, round: true, type: true, area: true, title: true, needs: true,
+  startNeeds: true, touches: true, repo: true, blockedBy: true, state: true, waitsFor: true,
+}
+const GRAPH_FIELDS: Record<keyof Graph, true> = {plan: true, doc: true, gate: true, checkStack: true, storyModes: true, links: true, nodes: true}
 
 export interface Loaded {
   graph: Graph
@@ -70,6 +110,110 @@ const uniq = <T>(xs: T[]) => [...new Set(xs)]
 const same = (a: string[], b: string[]) => uniq(a).sort().join() === uniq(b).sort().join()
 const planOf = (id: string) => id.split(':')[0]
 const stepOf = (id: string) => id.split(':')[1]
+
+const PLAN_ID = /^[a-z0-9-]{1,64}$/
+const REPO_NAME = /^[A-Za-z0-9-]{1,39}\/(?!\.\.?$)[A-Za-z0-9._-]{1,100}$/
+/** Tag names, tag prefixes and branch names, as far as they can be read: no `..` or `//`, at most 100 characters. */
+const REF_NAME = /^(?!.*(\.\.|\/\/))[A-Za-z0-9][A-Za-z0-9._/+-]{0,99}$/
+const LINKED_REF = /^[a-z0-9-]+:7\.\d+[a-z]?(:[\w.-]+)?$/
+const WAIT_FIELDS = ['repo', 'pull', 'commit', 'tag', 'until', 'tags', 'branch', 'before', 'expected']
+
+const isObject = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)
+// Tolerant of a malformed graph: `check` reports it, and diagrams are still drawn from it.
+const linksOf = (graph: Graph): Record<string, string> => (isObject(graph.links) ? graph.links : {})
+const waitsOf = (n: Node): Wait[] => (Array.isArray(n.waitsFor) ? n.waitsFor.filter(isObject) : []) as Wait[]
+const isLinked = (links: Record<string, string>, ref: string) => Object.hasOwn(links, planOf(ref))
+
+/** One line naming a wait, as `ready` and the diagrams show it. */
+export function waitLabel(w: Wait): string {
+  if (w.tag !== undefined) return `${w.repo} tag ${w.tag}`
+  const what = w.pull !== undefined ? `#${w.pull}` : `commit ${String(w.commit).slice(0, 8)}`
+  const into = w.branch === undefined ? '' : ` into ${w.branch}`
+  return `${w.repo} ${what}, ${w.until === 'tagged' ? `tagged ${w.tags}*` : 'merged'}${into}`
+}
+
+function checkWait(w: unknown): string[] {
+  if (!isObject(w)) return ['is not an object']
+  const out: string[] = []
+  for (const k of Object.keys(w)) if (!WAIT_FIELDS.includes(k)) out.push(`has an unknown field ${k}`)
+  const text = (k: string, pattern: RegExp) => {
+    const v = w[k]
+    if (v !== undefined && !(typeof v === 'string' && pattern.test(v))) out.push(`has a badly formed ${k}`)
+  }
+  if (w.repo === undefined) out.push('needs a repo')
+  text('repo', REPO_NAME)
+  if (['pull', 'commit', 'tag'].filter((k) => w[k] !== undefined).length !== 1) out.push('needs exactly one of pull, commit and tag')
+  if (w.pull !== undefined && !(Number.isSafeInteger(w.pull) && (w.pull as number) > 0)) out.push('has a badly formed pull')
+  text('commit', /^[0-9a-f]{40}$/)
+  text('tag', REF_NAME)
+  text('tags', REF_NAME)
+  text('branch', REF_NAME)
+  if (w.tag !== undefined) {
+    for (const k of ['until', 'tags', 'branch']) if (w[k] !== undefined) out.push(`has ${k}, which does not go with tag`)
+  } else {
+    if (w.until !== 'merged' && w.until !== 'tagged') out.push('needs until: merged or tagged')
+    if (w.until === 'tagged' && w.tags === undefined) out.push('needs tags, the tag name up to the version')
+    if (w.until !== 'tagged' && w.tags !== undefined) out.push('has tags, which goes only with until: tagged')
+  }
+  if (w.before !== undefined && w.before !== 'start' && w.before !== 'merge') out.push('has a before that is not start or merge')
+  if (w.expected !== undefined) {
+    const day = typeof w.expected === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(w.expected) ? new Date(`${w.expected}T00:00:00Z`) : null
+    if (!day || Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== w.expected) out.push('has an expected that is not a date (YYYY-MM-DD)')
+  }
+  return out
+}
+
+/**
+ * The text under each step's heading, up to the next heading of its level or above. A heading inside a code fence is
+ * code: it neither starts nor ends a section. One pass over the text for all the steps: `check` runs on whatever a
+ * graph's plan holds.
+ */
+function stepSections(text: string): Map<string, string> {
+  const out = new Map<string, string>()
+  let open: {step: string; from: number} | undefined
+  const close = (end: number) => {
+    if (open && !out.has(open.step)) out.set(open.step, text.slice(open.from, end))
+    open = undefined
+  }
+  let fence = ''
+  let from = 0
+  for (const line of text.split('\n')) {
+    if (fence) {
+      // only the same character, at least as many times and with nothing after it, closes a fence
+      const end = /^\s*(`{3,}|~{3,})\s*$/.exec(line)?.[1]
+      if (end?.startsWith(fence)) fence = ''
+    } else {
+      fence = /^\s*(`{3,}(?=[^`]*$)|~{3,})/.exec(line)?.[1] ?? ''
+      if (/^#{1,3} /.test(line)) {
+        close(from - 1)
+        const step = /^### ([^ ]+) /.exec(line)?.[1]
+        if (step) open = {step, from}
+      }
+    }
+    from += line.length + 1
+  }
+  close(text.length)
+  return out
+}
+
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/**
+ * Whether a section names a wait: its repository, and its pull request number, commit or tag, each as a whole name.
+ * `v1` is not named by `v1.2.3` or `release/v1`, nor `org/app` by `org/app-server`.
+ */
+function isNamed(section: string, w: Wait): boolean {
+  // not followed by more of a name: punctuation that ends a sentence or a URL segment is not
+  if (!new RegExp(`(?<![\\w.-])${escapeRegExp(w.repo)}(?![\\w-]|\\.\\w)`).test(section)) return false
+  if (w.tag !== undefined) {
+    // a slash before the tag is part of another tag's name, unless it ends a URL or ref path
+    const before = '(?:(?<![\\w./+-])|(?<=/releases/tag/|/tree/|refs/tags/))'
+    return new RegExp(`${before}${escapeRegExp(w.tag)}(?![./+-]*\\w)(?![+-])`).test(section)
+  }
+  if (w.pull !== undefined) return new RegExp(`(#|/pull/)${w.pull}(?!\\w)`).test(section)
+  const commit = String(w.commit)
+  return (section.match(/\b[0-9a-f]{8,40}\b/g) ?? []).some((c) => commit.startsWith(c))
+}
 
 /** Step headings: `### 7.3 Title`. A step moved to another plan is a stub and has no node. */
 export function stepHeadings(text: string): Map<string, string> {
@@ -101,9 +245,17 @@ export function stories(text: string): {id: string; steps: string[]; claimed: bo
  * Dependencies from a stack table `| PR n of N | Step | Base | Can start after |`.
  * A cell reads `<start>[; merges after <more>]`. `start` is what must be done to start
  * (a `contract` after a reference means only its contract PR); `needs` is the merge order.
- * References are `<plan>:<step>` or `<plan>:<step>:contract`.
+ * References are `<plan>:<step>` or `<plan>:<step>:contract`. A cell names a step of a `linked` plan by its id,
+ * `farm:7.4` or `farm:7.4 contract`.
  */
-export function stackDeps(text: string, plan: string, names: Record<string, string> = {}): Map<string, {start: string[]; needs: string[]}> {
+export function stackDeps(
+  text: string,
+  plan: string,
+  names: Record<string, string> = {},
+  linked: string[] = []
+): Map<string, {start: string[]; needs: string[]}> {
+  const ids = linked.filter((id) => PLAN_ID.test(id))
+  const literal = ids.length ? new RegExp(`(?<![\\w-])(${ids.join('|')}):(7\\.\\d+[a-z]?)([ :]contract)?`, 'g') : null
   const rows = text
     .split('\n')
     .filter((l) => /^\| \d+ of \d+ \|/.test(l))
@@ -116,6 +268,7 @@ export function stackDeps(text: string, plan: string, names: Record<string, stri
       const other = names[m[1]] ?? m[1]
       for (const s of m[2].match(/7\.\d+[a-z]?/g) ?? []) out.push(`${other}:${s}${m[3] ? ':contract' : ''}`)
     }
+    if (literal) for (const m of part.matchAll(literal)) out.push(`${m[1]}:${m[2]}${m[3] ? ':contract' : ''}`)
     return out
   }
   const out = new Map<string, {start: string[]; needs: string[]}>()
@@ -189,7 +342,7 @@ const docNames = (loaded: Loaded[]) => Object.fromEntries(loaded.map((l) => [bas
 
 function checkStackTable(graph: Graph, text: string, where: string, names: Record<string, string>): string[] {
   const errors: string[] = []
-  const table = stackDeps(text, graph.plan, names)
+  const table = stackDeps(text, graph.plan, names, Object.keys(linksOf(graph)))
   for (const step of stepHeadings(text).keys()) {
     let parts = graph.nodes.filter((n) => !n.contract && n.step === step)
     if (parts.some((n) => n.fix)) {
@@ -222,6 +375,21 @@ export function check(loaded: Loaded[]): string[] {
     if (byId.has(n.id)) errors.push(`${n.id}: duplicate id`)
     byId.set(n.id, n)
   }
+  const local = new Set([...loaded.map((l) => l.graph.plan), ...all.map((n) => planOf(n.id))])
+  const linksFor = new Map(loaded.flatMap(({graph}) => graph.nodes.map((n) => [n.id, linksOf(graph)] as const)))
+  const linkedTo = new Map<string, string>()
+  for (const {graph, path} of loaded) {
+    const where = path.split('/').slice(-2).join('/')
+    for (const k of Object.keys(graph)) if (!Object.hasOwn(GRAPH_FIELDS, k)) errors.push(`${where}: unknown field ${k}`)
+    if (graph.links !== undefined && !isObject(graph.links)) errors.push(`${where}: links maps a plan id to owner/name`)
+    for (const [id, repo] of Object.entries(linksOf(graph))) {
+      if (!PLAN_ID.test(id)) errors.push(`${where}: links has a badly formed plan id ${id}`)
+      if (typeof repo !== 'string' || !REPO_NAME.test(repo)) errors.push(`${where}: link ${id} is not owner/name`)
+      else if ((linkedTo.get(id) ?? repo) !== repo) errors.push(`${where}: link ${id} is ${repo}, and ${linkedTo.get(id)} in another graph`)
+      else linkedTo.set(id, repo)
+      if (local.has(id)) errors.push(`${where}: link ${id} is also a plan of this repository`)
+    }
+  }
   /** Everything a node waits for before it can merge, directly or not. */
   const closure = (id: string, seen = new Set<string>()): Set<string> => {
     for (const d of expand(all, byId.get(id)?.needs ?? []))
@@ -232,6 +400,7 @@ export function check(loaded: Loaded[]): string[] {
     return seen
   }
   for (const n of all) {
+    for (const k of Object.keys(n)) if (!Object.hasOwn(NODE_FIELDS, k)) errors.push(`${n.id}: unknown field ${k}`)
     if (!TYPES.includes(n.type)) errors.push(`${n.id}: unknown work type ${n.type}`)
     if (!AREAS.includes(n.area)) errors.push(`${n.id}: unknown review area ${n.area}`)
     if (n.state !== undefined && !STATES.includes(n.state)) errors.push(`${n.id}: unknown state ${n.state}`)
@@ -240,10 +409,23 @@ export function check(loaded: Loaded[]): string[] {
       errors.push(`${n.id}: a demo-page node is FLOW or BACKEND and names its repo`)
     const security = (n.touches ?? []).filter((t) => SECURITY_TOUCHES.includes(t))
     if (security.length && n.type !== 'SEC') errors.push(`${n.id}: touches ${security.join(', ')}, so its type is SEC`)
+    const links = linksFor.get(n.id) ?? {}
     for (const dep of uniq(expand(all, [...n.needs, ...(n.startNeeds ?? [])])))
-      if (!byId.has(dep)) errors.push(`${n.id}: unknown dependency ${dep}`)
+      if (!byId.has(dep)) {
+        if (!isLinked(links, dep)) errors.push(`${n.id}: unknown dependency ${dep}`)
+        else if (!LINKED_REF.test(dep)) errors.push(`${n.id}: ${dep} is not <plan>:<step>`)
+      }
+    // a linked step's state is not in these files
     if (n.state === 'done')
-      for (const dep of expand(all, n.needs)) if (byId.get(dep)?.state !== 'done') errors.push(`${n.id}: done, but ${dep} is not`)
+      for (const dep of expand(all, n.needs))
+        if (byId.get(dep)?.state !== 'done' && !isLinked(links, dep)) errors.push(`${n.id}: done, but ${dep} is not`)
+    if (n.waitsFor !== undefined) {
+      if (!Array.isArray(n.waitsFor)) errors.push(`${n.id}: waitsFor is a list`)
+      else {
+        if (n.waitsFor.length > MAX_WAITS) errors.push(`${n.id}: at most ${MAX_WAITS} waitsFor entries`)
+        n.waitsFor.forEach((w, i) => errors.push(...checkWait(w).map((why) => `${n.id}: waitsFor ${i + 1} ${why}`)))
+      }
+    }
   }
   // cycles, over merge order and start order together
   const state = new Map<string, 1 | 2>()
@@ -269,8 +451,10 @@ export function check(loaded: Loaded[]): string[] {
     const steps = new Set([...before, n.id].map((id) => `${planOf(id)}:${stepOf(id)}`))
     for (const dep of expand(all, n.startNeeds)) {
       const d = byId.get(dep)
-      if (!d || before.has(dep)) continue
-      if (!(d.contract && steps.has(`${planOf(d.id)}:${d.step}`)))
+      const linked = !d && isLinked(linksFor.get(n.id) ?? {}, dep)
+      if ((!d && !linked) || before.has(dep)) continue
+      const contract = d ? d.contract && steps.has(`${planOf(d.id)}:${d.step}`) : dep.endsWith(':contract') && steps.has(`${planOf(dep)}:${stepOf(dep)}`)
+      if (!contract)
         errors.push(`${n.id}: startNeeds ${dep}, which is neither in needs nor a contract of a needed step`)
     }
   }
@@ -286,6 +470,13 @@ export function check(loaded: Loaded[]): string[] {
     for (const step of heads.keys()) if (!own.some((n) => n.step === step)) errors.push(`${where}: step ${step} has no node`)
     for (const n of graph.nodes) if (!heads.has(n.step)) errors.push(`${n.id}: the plan has no step ${n.step}`)
     if (graph.checkStack) errors.push(...checkStackTable(graph, text, where, names))
+    const waiting = graph.nodes.filter((n) => heads.has(n.step) && waitsOf(n).length)
+    const sections = waiting.length ? stepSections(text) : new Map<string, string>()
+    for (const n of waiting) {
+      const section = sections.get(n.step) ?? ''
+      for (const w of waitsOf(n))
+        if (!checkWait(w).length && !isNamed(section, w)) errors.push(`${n.id}: the section of step ${n.step} does not name ${waitLabel(w)}`)
+    }
     const list = stories(text)
     for (const t of testNodes([{graph, path, text}])) if (!t.needs.length) errors.push(`${t.id}: no step of this plan builds it`)
     for (const [id, mode] of Object.entries(graph.storyModes ?? {})) {
@@ -306,14 +497,32 @@ export function check(loaded: Loaded[]): string[] {
   return errors
 }
 
-/** Nodes whose start dependencies are done, in plans that passed the planning gate, in the order the graph lists them. */
-export function ready(loaded: Loaded[], ignoreGate = false): {nodes: Node[]; overlaps: string[]} {
+export interface Waiting {
+  node: Node
+  /** the linked steps it names and the waits that hold its start */
+  on: string[]
+}
+
+/**
+ * Nodes whose start dependencies are done, in plans that passed the planning gate, in the order the graph lists them.
+ * A node held by a linked step or by a wait on another repository is never in `nodes`: these files cannot say whether
+ * that is met, so it is listed in `waiting`.
+ */
+export function ready(loaded: Loaded[], ignoreGate = false): {nodes: Node[]; waiting: Waiting[]; overlaps: string[]} {
   const all = allNodes(loaded)
   const done = new Set(all.filter((n) => n.state === 'done').map((n) => n.id))
-  const nodes = loaded
-    .filter((l) => ignoreGate || l.graph.gate === 'passed')
-    .flatMap((l) => l.graph.nodes)
-    .filter((n) => !n.state && !n.blockedBy && expand(all, startRefs(n)).every((d) => done.has(d)))
+  const nodes: Node[] = []
+  const waiting: Waiting[] = []
+  for (const {graph} of loaded.filter((l) => ignoreGate || l.graph.gate === 'passed'))
+    for (const n of graph.nodes) {
+      if (n.state || n.blockedBy) continue
+      const deps = expand(all, startRefs(n))
+      const linked = deps.filter((d) => !done.has(d) && isLinked(linksOf(graph), d))
+      if (!deps.every((d) => done.has(d) || linked.includes(d))) continue
+      const on = [...linked, ...waitsOf(n).filter((w) => w.before !== 'merge').map(waitLabel)]
+      if (on.length) waiting.push({node: n, on})
+      else nodes.push(n)
+    }
   const open = [...all.filter((n) => n.state === 'in-progress'), ...nodes]
   const overlaps: string[] = []
   open.forEach((a, i) => {
@@ -322,7 +531,7 @@ export function ready(loaded: Loaded[], ignoreGate = false): {nodes: Node[]; ove
       if (shared.length) overlaps.push(`${a.id} and ${b.id} both touch ${shared.join(', ')}`)
     }
   })
-  return {nodes, overlaps}
+  return {nodes, waiting, overlaps}
 }
 
 /** The longest run of PRs that must follow one another, ending in this plan. Fix nodes are left out. */
@@ -387,6 +596,27 @@ export function mermaid(loaded: Loaded[], plan: string): string {
       edges.set(k, {from: boxOf(dep), to: boxOf(n), contract: !!dep.contract && (old?.contract ?? true)})
     }
   }
+  // Linked steps and waits, dashed. An edge says when it holds only the merge.
+  const outside = new Map<string, {key: string; label: string}>()
+  const held = new Map<string, {from: string; to: string; contract: boolean; merge: boolean}>()
+  const hold = (name: string, label: string, to: string, contract: boolean, merge: boolean) => {
+    const box = outside.get(name) ?? {key: name.startsWith('wait ') ? `wait${outside.size}` : key(name), label}
+    outside.set(name, box)
+    const k = `${box.key} ${to}`
+    const old = held.get(k)
+    held.set(k, {from: box.key, to, contract: contract && (old?.contract ?? true), merge: merge && (old?.merge ?? true)})
+  }
+  for (const id of wanted) {
+    const n = byId.get(id)!
+    if (planOf(id) !== plan) continue
+    const start = startRefs(n)
+    for (const d of uniq([...start, ...n.needs])) {
+      if (byId.has(d) || !isLinked(linksOf(entry.graph), d)) continue
+      const name = `${planOf(d)}:${stepOf(d)}`
+      hold(name, `${planOf(d)} ${stepOf(d)}`, key(boxOf(n)), d.endsWith(':contract'), !start.includes(d))
+    }
+    for (const w of waitsOf(n)) hold(`wait ${waitLabel(w)}`, waitLabel(w), key(boxOf(n)), false, w.before === 'merge')
+  }
   const list = [...edges.values()]
 
   const heads = stepHeadings(entry.text)
@@ -405,6 +635,12 @@ export function mermaid(loaded: Loaded[], plan: string): string {
   const lines = ['flowchart LR']
   for (const b of boxes) lines.push(`    ${key(b)}["${label(b).replace(/"/g, "'")}"]`)
   list.forEach((e) => lines.push(`    ${key(e.from)} ${e.contract ? '-. contract .->' : '-->'} ${key(e.to)}`))
+  for (const b of outside.values()) lines.push(`    ${b.key}["${b.label.replace(/"/g, "'")}"]`)
+  for (const e of held.values()) lines.push(`    ${e.from} ${e.merge ? '-. before merge .->' : e.contract ? '-. contract .->' : '-->'} ${e.to}`)
+  if (outside.size) {
+    lines.push('    classDef outside stroke-dasharray:5 5')
+    lines.push(`    class ${[...outside.values()].map((b) => b.key).join(',')} outside`)
+  }
   const bold = list.map((e, i) => (thick.has(`${e.from} ${e.to}`) ? i : -1)).filter((i) => i >= 0)
   if (bold.length) lines.push(`    linkStyle ${bold.join(',')} stroke-width:4px`)
   return lines.join('\n')
@@ -475,7 +711,8 @@ if (process.argv[1]?.endsWith('plan-graph.ts')) {
       const r = ready(loaded, rest.includes('--ignore-gate'))
       for (const n of r.nodes) console.log(`${n.id}${n.contract ? ' (contract)' : ''}  ${n.type} ${n.area}  ${n.title}`)
       for (const o of r.overlaps) console.log(`warning: ${o}`)
-      if (!r.nodes.length) console.log('nothing ready (has the plan passed its planning gate?)')
+      for (const w of r.waiting) console.log(`waiting: ${w.node.id}  on ${w.on.join('; ')}`)
+      if (!r.nodes.length && !r.waiting.length) console.log('nothing ready (has the plan passed its planning gate?)')
     } else {
       console.log(`${loaded.length} graphs, ${allNodes(loaded).length} build nodes, ${testNodes(loaded).length} story test nodes: ok`)
     }

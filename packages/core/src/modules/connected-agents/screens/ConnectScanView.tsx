@@ -67,6 +67,8 @@ export interface ConnectScanViewProps {
   onLink: (link: string) => void
   /** The filled-in pairing command, for the row's Share (`usePairCommand`); without it the row has no Share. */
   pairCommand?: string
+  /** D63 (the screens brief, section 2): no Share row and no command, since the terminal shows the code itself. */
+  noCommandRow?: boolean
   /**
    * A line above the pairing command, never in the way of the camera or the paste (the HCP scanner's "be a member of a
    * community first" when this VTA lists no identity). Left out, nothing.
@@ -82,7 +84,7 @@ export interface ConnectScanViewProps {
  * same viewfinder mask, with the title as its one line at the top (with the scan icon) and "Paste the link instead"
  * at the bottom. Only the words are this flow's own.
  */
-const ConnectScanView: React.FC<ConnectScanViewProps> = ({ camera, onLink, pairCommand, notice }) => {
+const ConnectScanView: React.FC<ConnectScanViewProps> = ({ camera, onLink, pairCommand, noCommandRow, notice }) => {
   const { t } = useTranslation()
   const { ColorPalette } = useTheme()
   const [pasting, setPasting] = useState(false)
@@ -97,7 +99,7 @@ const ConnectScanView: React.FC<ConnectScanViewProps> = ({ camera, onLink, pairC
   const top = (
     <View style={styles.top} testID={testIdWithKey('ConnectScanTop')}>
       {notice}
-      <PairCommandRow command={pairCommand} />
+      {noCommandRow ? null : <PairCommandRow command={pairCommand} />}
     </View>
   )
 
