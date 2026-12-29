@@ -50,9 +50,14 @@ A spot machine can be reclaimed mid-run (the result is `interrupted`): run it ag
 relationship invitation, B pastes it, the relationship is accepted, and each wallet holds the other's relationship
 credential ("Bob Baker" at A, "Alice Anderson" at B). Everything it talks to is inside the job:
 
-- **The mediator** is the repository's own (`scripts/local-mediator.js`, `packages/mediator-server`), on the job's
-  loopback at port 3010, which both emulators reach as `10.0.2.2:3010`. Its invitation is written into `app/.env` as
-  `MEDIATOR_URL` before the build. No tunnel and no public address.
+- **The mediator** is the repository's own (`scripts/local-mediator.js`, `packages/mediator-server`), on port 3010,
+  which both emulators reach as `10.0.2.2:3010`. Its invitation is written into `app/.env` as `MEDIATOR_URL` before
+  the build. No tunnel and no public address.
+- **What listens where.** Metro (`--host 127.0.0.1`) and Appium (`e2e/.appiumrc.json`, written by the job) listen on
+  127.0.0.1 only; the emulators reach Metro through `adb reverse` and `10.0.2.2`, which both land on the host's
+  127.0.0.1. The mediator takes no address (its HTTP inbound transport is given only a port), so it listens on every
+  interface. The runners' security group (`ci-runner`) has no inbound rule, only egress, so nothing outside the
+  machine can reach it. The job's log ends with a `listening:` line of what was bound where.
 - **The app** is a debug APK with its JavaScript from Metro on the job. A debug build permits cleartext to
   `10.0.2.2` (`app/android/app/src/debug/res/xml/network_security_config.xml`); a release build refuses cleartext, so
   it could not reach this mediator.
@@ -76,7 +81,8 @@ Exit codes as for the welcome job: 0 the real run passed and the control failed 
 setup step broke, 4 a second copy of the command.
 
 The build runs with `--write-locks`: the dependency lockfile lacks `commons-compress` 1.27.1, which the debug build
-resolves ("not part of the dependency lock state" without it). Only in the job; nothing is committed from it.
+resolves ("not part of the dependency lock state" without it). `--write-locks` turns off lock checking for every
+dependency of this job's build, not only that one; nothing from it is committed.
 
 What it keeps, under `.cloud-out/`:
 

@@ -3,8 +3,8 @@
 # a cloud runner, with a control. From a checkout:
 #   cloudrun run --class emulator-pair --timeout 120m --timestamps --artifact '.cloud-out/**' \
 #     -- bash -c "$(cat e2e/cloud/pair-android.sh)"
-# One job, nothing outside it: the repository's own DIDComm mediator (scripts/local-mediator.js) on the job's
-# loopback, reached by both emulators at 10.0.2.2:3010; a debug APK (a debug build permits cleartext to 10.0.2.2 only;
+# One job, nothing outside it: the repository's own DIDComm mediator (scripts/local-mediator.js) on port 3010,
+# reached by both emulators at 10.0.2.2:3010; a debug APK (a debug build permits cleartext to 10.0.2.2 only;
 # a release build refuses it) with that mediator's invitation as MEDIATOR_URL, and its JS from Metro; two emulators;
 # the screen and logcat of each recorded throughout.
 #   real run  run-vrc-exchange.js: both onboard, A shows an invitation, B pastes it, the relationship is accepted,
@@ -73,7 +73,8 @@ echo "sdk.dir=$ANDROID_HOME" > local.properties
 step codegen bash -c './gradlew generateCodegenArtifactsFromSchema --console=plain --warn > "$0/codegen.txt" 2>&1' "$LOGS" \
   || { tail -60 "$LOGS/codegen.txt"; die codegen; }
 # --write-locks: the dependency lockfile lacks commons-compress 1.27.1, which the debug build resolves (without it:
-# "not part of the dependency lock state"). In this job only; the lockfile is not committed from here.
+# "not part of the dependency lock state"). It turns off lock checking for every dependency of this build, not only
+# that one. In this job only; nothing from it is committed.
 step gradle bash -c './gradlew assembleDebug --write-locks -PreactNativeArchitectures=x86_64 -PreactNativeDebugArchitectures=x86_64 --console=plain --warn > "$0/gradle.txt" 2>&1' "$LOGS" \
   || { tail -60 "$LOGS/gradle.txt"; die gradle; }
 cd "$ROOT"
@@ -82,9 +83,13 @@ APK=$ROOT/app/android/app/build/outputs/apk/debug/app-debug.apk
 { echo "commit=$(git rev-parse HEAD)"; echo "apk=$(basename "$APK") $(du -h "$APK" | cut -f1) sha256=$(sha256sum "$APK" | cut -c1-12)"; echo "brand=$(cat brands/active.json)"; echo "mediator=http://$MEDIATOR"; } | tee "$OUT/build.txt"
 
 # Metro, with the dev bundle built once before either phone asks for it.
-(cd app && yarn start > "$LOGS/metro.txt" 2>&1) &
-step metro timeout 180 bash -c 'until curl -s http://localhost:8081/status | grep -q running; do sleep 3; done' || { tail -30 "$LOGS/metro.txt"; die "Metro did not start"; }
-step warm-bundle curl -sf -o /dev/null --max-time 900 "http://localhost:8081/index.bundle?platform=android&dev=true&minify=false" || die "Metro did not build the bundle"
+# Metro and Appium listen on 127.0.0.1 only (the emulators reach Metro through adb reverse and 10.0.2.2, both of which
+# land on the host's 127.0.0.1). The mediator cannot be told an address: it listens on every interface.
+(cd app && yarn start --host 127.0.0.1 > "$LOGS/metro.txt" 2>&1) &
+step metro timeout 180 bash -c 'until curl -s http://127.0.0.1:8081/status | grep -q running; do sleep 3; done' || { tail -30 "$LOGS/metro.txt"; die "Metro did not start"; }
+step warm-bundle curl -sf -o /dev/null --max-time 900 "http://127.0.0.1:8081/index.bundle?platform=android&dev=true&minify=false" || die "Metro did not build the bundle"
+# Appium reads its address from a config file where it starts (e2e/); the drivers start it with --port only.
+echo '{ "server": { "address": "127.0.0.1" } }' > e2e/.appiumrc.json
 
 boot_wait() { timeout 600 bash -c "adb -s $1 wait-for-device; until [ \"\$(adb -s $1 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')\" = 1 ]; do sleep 2; done"; }
 step boot bash -c "$(declare -f boot_wait); boot_wait $A && boot_wait $B" || { tail -20 "$LOGS/emulator-a.txt" "$LOGS/emulator-b.txt"; die "the emulators did not boot"; }
@@ -127,6 +132,10 @@ grep "Error sending message to http://$WRONG" "$LOGS/logcat-$B.txt" | cut -c1-24
 
 sort -t$'\t' -k2 -n "$OUT/resources.tsv" | tail -1 | awk -F'\t' '{print "peak memory used " $2 " MB at " $1}'
 echo "disk used at the end: $(df -BG / | awk 'NR==2 {print $3}'); $(du -sh app/android/app/build "$HOME/.android/avd" 2>/dev/null | tr '\n' ' ')"
+
+# What listened, and where, while the runs went (the snapshot is taken just after the control).
+echo "listening: $(ss -Hltnp 2>/dev/null | awk '{print $4}' | sort -u | tr '\n' ' ')"
+echo "appium: $(grep -ho 'listener started on [^ ]*' "$OUT/run/appium.log" "$OUT/control/appium.log" 2>/dev/null | sort -u | tr '\n' ' ')"
 
 # The verdict.
 real_rc=$(cat "$OUT/run/exit") ctl_rc=$(cat "$OUT/control/exit") real_ok=0 ctl_ok=0
