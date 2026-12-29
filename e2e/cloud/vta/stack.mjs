@@ -172,8 +172,10 @@ async function up() {
   say("DID host up");
   const d = dc(["up", "-d", "--wait", "--wait-timeout", "180", "dids"], { extra: { OWNER_DIDS: Object.values(vtaDids).join(" ") } });
   if (d.status !== 0) die(`the DID host did not come up: ${d.out.slice(-1500)}\n${dc(["logs", "--no-color", "--tail", "60", "dids"]).out}`);
-  await waitFor("the DID host's own DID", 120_000, () => ok200(`${loop(PORTS.dids)}/.well-known/did.jsonl`));
-  const didsDid = vtaDidFromLog(await (await fetch(`${loop(PORTS.dids)}/.well-known/did.jsonl`)).text());
+  // The DID host serves by the request's host name, so its log is read at its name, through the proxy, from inside.
+  const didsLog = () => dc(["exec", "-T", "dids", "curl", "-sf", `https://${HOST("dids")}/.well-known/did.jsonl`]);
+  await waitFor("the DID host's own DID, through the proxy", 120_000, async () => didsLog().status === 0);
+  const didsDid = vtaDidFromLog(didsLog().out);
   writeEnv({ DIDS_DID: didsDid });
   say(`DID host: ${didsDid}`);
 
