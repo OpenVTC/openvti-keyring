@@ -206,6 +206,20 @@ export function handoffEntry(subject, context, now, ttlMs = 3_600_000) {
   };
 }
 
+/**
+ * The VTC setup key's grant where the VTA has withdrawn the one-time hand-off (VTA 0.115.0 and later: VTI-ACL-054 – 058
+ * withdrawn): a bootstrap entry, role admin over `context`, no `expiresAt`, and a claim deadline `ttlMs` out
+ * (`ext["org.openvtc.claim-by"]`, VTI-CLT-014). `vtc setup --from` then has the VTA rotate it onto the long-term admin
+ * DID it mints (the claim rotation), which clears the deadline.
+ */
+export function claimByEntry(subject, context, now, ttlMs = 3_600_000) {
+  const { expiresAt: _unused, ext: _old, ...rest } = handoffEntry(subject, context, now, ttlMs);
+  return { ...rest, ext: { "org.openvtc.claim-by": new Date(now.getTime() + ttlMs).toISOString().replace(/\.\d{3}Z$/, "Z") } };
+}
+
+/** Whether a VTA's answer to acl/grant refuses the one-time hand-off as withdrawn (it names the claim deadline). */
+export const handoffWithdrawn = (answer) => !answer?.ok && /org\.openvtc\.handoff/.test(String(answer?.message ?? "")) && /claim-by|claimBy/.test(String(answer?.message ?? ""));
+
 /** The setup did:key in the file `vtc setup --setup-key-out` wrote, or "" before it exists. */
 export const setupDidFromKey = (text) => String(text ?? "").match(/did:key:z[1-9A-HJ-NP-Za-km-z]+/)?.[0] ?? "";
 

@@ -216,8 +216,14 @@ async function up() {
     setupDid = setupDidFromKey(dc(["exec", "-T", "vtc", "cat", "/var/lib/vtc/setup-key.json"]).out);
     return !!setupDid;
   });
-  const g = await call(sv, "acl/grant/0.3", { entry: handoffEntry(setupDid, "vtc", new Date()), reason: "ci: VTC setup hand-off" });
-  if (!g.ok) refused("acl/grant (the VTC's hand-off)", g);
+  // The one-time hand-off, as the pinned VTA takes it. A VTA that has withdrawn it (0.115.0 and later) says so: then the
+  // setup key gets a bootstrap entry with a claim deadline instead, which the VTA rotates in the VTC's setup.
+  let g = await call(sv, "acl/grant/0.3", { entry: handoffEntry(setupDid, "vtc", new Date()), reason: "ci: VTC setup hand-off" });
+  if (handoffWithdrawn(g)) {
+    say(`the VTA has withdrawn the hand-off (${String(g.message).slice(0, 160)}); granting a claim deadline instead`);
+    g = await call(sv, "acl/grant/0.3", { entry: claimByEntry(setupDid, "vtc", new Date()), reason: "ci: VTC setup bootstrap (claim-by)" });
+    if (!g.ok) refused("acl/grant (the VTC's bootstrap entry, claim-by)", g);
+  } else if (!g.ok) refused("acl/grant (the VTC's hand-off)", g);
   await waitFor("the VTC's setup and health", 300_000, async () => (await ok200(`${loop(PORTS.vtc)}/health`)) && ok200(`${loop(PORTS.vtc)}/.well-known/did.jsonl`));
   const vtcDid = vtaDidFromLog(await (await fetch(`${loop(PORTS.vtc)}/.well-known/did.jsonl`)).text());
   if (!vtcDid.endsWith(`:${HOST("vtc")}`)) die(`the VTC's DID ${vtcDid} is not at its name`);
