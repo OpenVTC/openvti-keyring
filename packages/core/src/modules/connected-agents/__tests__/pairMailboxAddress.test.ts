@@ -52,6 +52,14 @@ describe("a code's mailbox (`_m`) meets the link host rules", () => {
     }
   )
 
+  it.each([['MB.example'], ['mb.example.'], ['mb.example:443'], ['mb.exämple'], ['https://mb.example']])(
+    '%s: refused on purpose, so the address asked for is never one the platform would write back differently',
+    (m) => {
+      expect(readMediator(m, false)).toEqual({ kind: 'malformed' })
+      expect(pairMailboxHostAllowed(m, false)).toBe(false)
+    }
+  )
+
   it('a public IP address is no local lab: malformed in a development build too', () => {
     expect(readMediator('8.8.8.8', true)).toEqual({ kind: 'malformed' })
     expect(isLocalLabHost('8.8.8.8')).toBe(false)
