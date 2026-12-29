@@ -55,8 +55,14 @@ describe('the mediator is named as the agent names it', () => {
     afterEach(() => {
       global.fetch = realFetch
     })
+    // As a phone's fetch answers: from the address asked for.
     const answer = (status: number, text = '') =>
-      jest.fn(async () => ({ ok: status >= 200 && status < 300, status, text: async () => text })) as never
+      jest.fn(async (url: string) => ({
+        ok: status >= 200 && status < 300,
+        status,
+        url,
+        text: async () => text,
+      })) as never
 
     it.each([
       ['200, with its text', answer(200, 'line'), { read: 'ok', text: 'line' }],
