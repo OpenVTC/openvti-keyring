@@ -140,6 +140,10 @@ proxy's port on the host. The AVDs are `google_apis` images, which `adb root` al
 service's own port (8100 to 8102, 8272, 8534, 7037) for `stack.mjs`, which signs as the stack's one administrator
 over plain loopback http. The runners accept no inbound connections.
 
+**"No internet connection."** The app shows this banner in every cloud run on this stack. It is the app's reachability
+check against the stack mediator's http base path, not a failure of the test: the rows above it pass with it shown,
+so it is not chased.
+
 ### The run
 
 1. Both phones onboard ("Alice Anderson", "Bob Baker") and turn on Developer options' "Let me give myself a name in
