@@ -6,7 +6,7 @@
  * |---|---|
  * | `idle` | `ConnectAgentForm`, guarded by `useConnectGuard()` |
  * | `awaitingScan` | `ConnectScanView`, with the app's camera |
- * | `awaitingTerminal` | `TerminalWaitView` (D63: "Waiting for your terminal.") |
+ * | `awaitingTerminal` | `TerminalWaitView` (D63: "Waiting for your computer.") |
  * | `awaitingNumber` | `ConnectNumberView` (D63: six cells) |
  * | `awaitingApproval` | `ApproveView`, confirmed on the phone (`askOwnerQuietly`: face, fingerprint or passcode) |
  * | `awaitingEnrolment` | `ConnectingView` |
@@ -307,6 +307,7 @@ const ConnectAgentScreen: React.FC<ConnectAgentScreenProps> = ({ navigation, rou
       // D63 (frame D5): the VTA and granter as the terminal prints them.
       checkNames: state.names,
       ownNameLine,
+      d63: 'link' in state && state.link.kind === 'd63',
       confirm: askOwnerQuietly(t('ConnectedAgents.ApproveTitle', { name: choice.name, ...RAW })),
     }
   }, [state, memories, t, ownNameLine])
@@ -340,6 +341,9 @@ const ConnectAgentScreen: React.FC<ConnectAgentScreenProps> = ({ navigation, rou
     return (
       <ConnectFailureView
         end={refused}
+        // A refused scan, before the phone knows the code's kind: D63's words while its switch is on (they hold for a
+        // terminal's code too).
+        d63={isD63PairingEnabled()}
         onClose={() =>
           void pairing
             .cancel()
@@ -380,6 +384,7 @@ const ConnectAgentScreen: React.FC<ConnectAgentScreenProps> = ({ navigation, rou
           pairCommand={pairCommand}
           // With D63 on, no Share row and no command (the screens brief, section 2): the terminal shows the code.
           noCommandRow={isD63PairingEnabled()}
+          d63={isD63PairingEnabled()}
         />
       )
     case 'awaitingTerminal':
@@ -388,6 +393,10 @@ const ConnectAgentScreen: React.FC<ConnectAgentScreenProps> = ({ navigation, rou
       return (
         <ConnectNumberView
           cells={cells}
+          // D63's code comes from "your computer" (a terminal or a local app; Alberto, 2026-12-29). Its six-digit body
+          // is D63's own key already.
+          title={cells === D63_NUMBER_DIGITS ? t('ConnectedAgents.D63NumberTitle') : undefined}
+          fieldLabel={cells === D63_NUMBER_DIGITS ? t('ConnectedAgents.D63NumberFieldLabel') : undefined}
           note={ownNameLine}
           onSubmit={(digits) => {
             setTyped(digits)
@@ -424,11 +433,13 @@ const ConnectAgentScreen: React.FC<ConnectAgentScreenProps> = ({ navigation, rou
           end={state.reason}
           typed={state.reason === 'wrong-number' ? typed : undefined}
           cells={state.reason === 'wrong-number' ? cells : undefined}
+          // D63's words for an end it shares with the base pairing, when the code was D63's.
+          d63={cells === D63_NUMBER_DIGITS}
           onClose={back}
         />
       )
     case 'expired':
-      return <ConnectFailureView end="expired" onClose={back} />
+      return <ConnectFailureView end="expired" d63={cells === D63_NUMBER_DIGITS} onClose={back} />
     case 'locked':
       return <ConnectFailureView end="locked" minutesLeft={state.lockout.minutesLeft} onClose={back} />
     case 'cancelled':

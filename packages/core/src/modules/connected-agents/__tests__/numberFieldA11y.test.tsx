@@ -55,7 +55,7 @@ describe('nextDigits', () => {
 describe.each([
   ['the base agent pairing', 2, 'Type the two digits your terminal shows. You get one try.'],
   ['HCP memory-access connect (its own words are passed in)', 4, undefined],
-  ['D63', 6, 'Type the six digits your terminal shows. You get one try.'],
+  ['D63', 6, 'Type the six digits your computer shows. You get one try.'],
 ])('%s: %i cells', (_screen, cells, shownBody) => {
   let announce: jest.SpyInstance
   beforeEach(() => {

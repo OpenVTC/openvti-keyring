@@ -130,10 +130,10 @@ const show = () =>
 afterEach(() => setD63PairingEnabled(false))
 
 describe('D63 pairing, step by step', () => {
-  it('D3: "Waiting for your terminal.", with nothing to press', () => {
+  it('D3: "Waiting for your computer.", with nothing to press', () => {
     mockState.pairing = { phase: 'awaitingTerminal', ...pending(d63) }
     const view = show()
-    expect(view.getByLabelText('Waiting for your terminal.')).toBeTruthy()
+    expect(view.getByLabelText('Waiting for your computer.')).toBeTruthy()
     expect(view.queryByText('Cancel')).toBeNull()
     expect(view.queryByText('Continue')).toBeNull()
   })
@@ -141,13 +141,14 @@ describe('D63 pairing, step by step', () => {
   it('D4: six cells and the six-digit body', () => {
     mockState.pairing = { phase: 'awaitingNumber', ...pending(d63) }
     const view = show()
-    expect(view.getByText('Enter the number from your terminal')).toBeTruthy()
-    expect(view.getByText('Type the six digits your terminal shows. You get one try.')).toBeTruthy()
+    expect(view.getByText('Enter the number shown on your computer')).toBeTruthy()
+    expect(view.getByText('Type the six digits your computer shows. You get one try.')).toBeTruthy()
     expect(view.getAllByTestId(testIdWithKey('ConnectNumberCell'), { includeHiddenElements: true })).toHaveLength(6)
     // The field, for a screen reader: the count, and the words above it again (the body, then the own-name line).
     const field = view.getByTestId(testIdWithKey('ConnectNumberField'))
     expect(field.props.accessibilityValue).toEqual({ text: '0 of 6 digits' })
-    expect(field.props.accessibilityHint).toMatch(/^Type the six digits your terminal shows\. You get one try\. \S/)
+    expect(field.props.accessibilityLabel).toBe('Number shown on your computer')
+    expect(field.props.accessibilityHint).toMatch(/^Type the six digits your computer shows\. You get one try\. \S/)
     expect(field.props.maxLength).toBeUndefined()
   })
 
@@ -162,6 +163,9 @@ describe('D63 pairing, step by step', () => {
     const field = view.getByTestId(testIdWithKey('ConnectNumberField'))
     expect(field.props.accessibilityValue).toEqual({ text: '0 of 2 digits' })
     expect(field.props.accessibilityHint).toBe('Type the two digits your terminal shows. You get one try.')
+    // The base pairing keeps its own words.
+    expect(view.getByText('Enter the number from your terminal')).toBeTruthy()
+    expect(field.props.accessibilityLabel).toBe('Number from your terminal')
   })
 
   it("D5: Approve with the VTA's host and the granter's fingerprint, as the terminal prints them", () => {
@@ -174,22 +178,37 @@ describe('D63 pairing, step by step', () => {
     }
     const view = show()
     expect(
-      view.getByText(`Check that your terminal shows the same: VTA vta.example.org, approved by ${granter}.`)
+      view.getByText(`Check that your computer shows the same: VTA vta.example.org, approved by ${granter}.`)
     ).toBeTruthy()
+    // No "Run by you" row on D63 (the phone can't know it), and the warning in D63's words.
+    expect(view.queryByText('Run by you, from your own terminal.')).toBeNull()
+    expect(
+      view.getByText('Only continue if you created this code yourself, on your own computer, just now.')
+    ).toBeTruthy()
+    expect(view.queryByText('Only continue if you ran the command in your own terminal just now.')).toBeNull()
+    // The check line is drawn with a laptop, not a terminal.
+    expect(view.UNSAFE_queryAllByProps({ name: 'laptop' }).length).toBeGreaterThan(0)
+    expect(view.UNSAFE_queryAllByProps({ name: 'console' })).toHaveLength(0)
   })
 
   it("CONTROL: the fallback's Approve has no names line", () => {
     mockState.pairing = { phase: 'awaitingApproval', ...pending(fallback), subject: K_T }
     const view = show()
     expect(view.getByText('Connect "Notes helper"?')).toBeTruthy()
-    expect(view.queryByText(/Check that your terminal shows the same/)).toBeNull()
+    expect(view.queryByText(/shows the same: VTA/)).toBeNull()
+    // The base pairing keeps its "Run by you" row and its own warning.
+    expect(view.getByText('Run by you, from your own terminal.')).toBeTruthy()
+    expect(view.getByText('Only continue if you ran the command in your own terminal just now.')).toBeTruthy()
+    expect(view.UNSAFE_queryAllByProps({ name: 'console' }).length).toBeGreaterThan(0)
+    expect(view.UNSAFE_queryAllByProps({ name: 'laptop' })).toHaveLength(0)
   })
 
   it.each([
-    ['terminal-unreachable', "Couldn't reach your terminal. Run the command again."],
-    ['too-late', 'It took too long, so nothing was connected. Run the command again.'],
-    ['pin-mismatch', 'This agent is already connected to another VTA or administrator. Check your terminal.'],
+    ['terminal-unreachable', "Couldn't reach your computer. Get a new code there and scan it."],
+    ['too-late', 'It took too long, so nothing was connected. Get a new code on your computer.'],
+    ['pin-mismatch', 'This agent is already connected to another VTA or administrator. Check your computer.'],
     ['could-not-pair', 'Something went wrong. Nothing was connected.'],
+    // CONTROL: an end shared with the base pairing, with no D63 code seen, keeps the base words.
     ['spent', 'This code was already used. Run the command again.'],
   ])('D7 to D12: %s says its own line, with Close and no Try again', (reason, line) => {
     mockState.pairing = { phase: 'failed', reason }
@@ -205,9 +224,65 @@ describe('D63 pairing, step by step', () => {
     fireEvent.changeText(view.getByTestId(testIdWithKey('ConnectNumberField')), '004217')
     fireEvent.press(view.getByTestId(testIdWithKey('ConnectNumberContinue')))
     moveTo({ phase: 'failed', reason: 'wrong-number' })
-    expect(view.getByText("That isn't the number in your terminal. Nothing was connected.")).toBeTruthy()
+    expect(view.getByText("That isn't the number shown on your computer. Nothing was connected.")).toBeTruthy()
     expect(view.getAllByTestId(testIdWithKey('ConnectNumberCell'), { includeHiddenElements: true })).toHaveLength(6)
     expect(view.getByText('7', { includeHiddenElements: true })).toBeTruthy()
+  })
+})
+
+describe("ends shared with the base pairing, after a D63 code: D63's words", () => {
+  it.each([
+    [{ phase: 'failed', reason: 'spent' }, 'This code was already used. Get a new one on your computer.'],
+    [{ phase: 'expired' }, 'This code has expired. Get a new one on your computer.'],
+  ])('%o', (end, line) => {
+    mockState.pairing = { phase: 'awaitingNumber', ...pending(d63) }
+    const view = show()
+    moveTo(end)
+    expect(view.getByText(line)).toBeTruthy()
+    expect(view.queryByText(/Run the command again/)).toBeNull()
+  })
+
+  it('CONTROL: after a base code, the base words', () => {
+    mockState.pairing = { phase: 'awaitingNumber', ...pending(fallback) }
+    const view = show()
+    moveTo({ phase: 'expired' })
+    expect(view.getByText('This code has expired. Run the command again.')).toBeTruthy()
+  })
+})
+
+describe('the scan step says "your computer" and where the code comes from, with the switch on', () => {
+  it('switch on: its title and the line under it', () => {
+    setD63PairingEnabled(true)
+    mockState.pairing = { phase: 'awaitingScan', choice }
+    const view = show()
+    expect(view.getByText('Scan the code shown on your computer')).toBeTruthy()
+    expect(view.getByTestId(testIdWithKey('ConnectScanWhereCode'))).toBeTruthy()
+    expect(
+      view.getByText(/^On the computer where your agent runs, start connecting it to .+\. The code appears there\.$/)
+    ).toBeTruthy()
+  })
+
+  it('CONTROL: switch off, the base title and no line', () => {
+    setD63PairingEnabled(false)
+    mockState.pairing = { phase: 'awaitingScan', choice }
+    const view = show()
+    expect(view.getByText('Scan the code in your terminal')).toBeTruthy()
+    expect(view.queryByTestId(testIdWithKey('ConnectScanWhereCode'))).toBeNull()
+  })
+
+  it("a code version the phone doesn't read: D63's line with the switch on, the base one with it off", () => {
+    const line = (d63: boolean) =>
+      render(
+        <BasicAppContext>
+          <ConnectFailureView end="unsupported" d63={d63} onClose={() => undefined} />
+        </BasicAppContext>
+      )
+    expect(
+      line(true).getByText(
+        /^This version of .+ can't read this code\. Update .+, then get a new code on your computer\.$/
+      )
+    ).toBeTruthy()
+    expect(line(false).getByText(/^This version of .+ and the plugin can't connect yet\./)).toBeTruthy()
   })
 })
 
