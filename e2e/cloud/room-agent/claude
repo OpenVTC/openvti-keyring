@@ -1,0 +1,7 @@
+#!/bin/sh
+# A stand-in `claude` on the agent's PATH (e2e/cloud/room-agent-android.sh). The daemon answers a room mention by running
+# `claude -p ... --mcp-config <file>` itself, whatever its turn command, and posts only what that run hands to the
+# room server's `room_reply` tool (it never reads claude's output). So this stand-in is a small MCP client
+# (claude-room.mjs): no model and no AI account. Each call's arguments go to /plug/claude-calls.log.
+echo "$(date -u +%FT%TZ) $*" >> /plug/claude-calls.log
+exec node /plug/agent/claude-room.mjs "$@"
