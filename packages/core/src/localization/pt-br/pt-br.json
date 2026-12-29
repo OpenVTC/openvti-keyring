@@ -4093,6 +4093,7 @@
     "StatusAccessEnded": "Acesso encerrado",
     "AccessEndedBody": "O acesso dele ao seu VTA terminou, então ele não consegue falar com você agora. Remova-o ou conecte-o novamente.",
     "StatusNotFinished": "Não concluído",
+    "StatusWaitingForAgent": "Aguardando o agente",
     "StatusRevokeNotConfirmed": "Revogação não confirmada",
     "StatusRevoked": "Revogado",
     "RevokedOutcome": "Você revogou \"{{name}}\". Seu VTA não o lista mais.",

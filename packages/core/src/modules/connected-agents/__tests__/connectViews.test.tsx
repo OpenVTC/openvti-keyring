@@ -321,6 +321,38 @@ describe('ConnectNumberView', () => {
     expect(four.getByText('ConnectedAgents.NumberBodyFourDigits')).toBeTruthy()
   })
 
+  it('six cells fit a 320 point wide phone: each shrinks alike from 56, none has a fixed width', () => {
+    const six = show(<ConnectNumberView onSubmit={jest.fn()} onCancel={jest.fn()} cells={6} />)
+    const cells = six.getAllByTestId(id('ConnectNumberCell'), { includeHiddenElements: true })
+    expect(cells).toHaveLength(6)
+    const cell = StyleSheet.flatten(cells[0].props.style)
+    // A fixed width would push the sixth cell past the edge (456 points of cells, gaps and padding).
+    expect(cell.width).toBeUndefined()
+    expect(cell).toMatchObject({ flexBasis: 56, flexShrink: 1, maxWidth: 56, minWidth: 0 })
+    const row = StyleSheet.flatten(
+      six.getByTestId(id('ConnectNumberCells'), { includeHiddenElements: true }).props.style
+    ) as { gap: number; paddingHorizontal: number }
+    // The screen's own padding is 16 a side. What each of six cells gets on a 320 point wide phone stays legible.
+    const share = (320 - 2 * 16 - 2 * row.paddingHorizontal - 5 * row.gap) / 6
+    expect(share).toBeGreaterThanOrEqual(40)
+    expect(share).toBeLessThan(56)
+    // And on a 411 point wide phone (a 1080 px Android at 420 dpi) each keeps its full 56.
+    expect((411 - 2 * 16 - 2 * row.paddingHorizontal - 5 * row.gap) / 6).toBeGreaterThanOrEqual(56)
+    // Control: two cells keep their full 56.
+    const two = StyleSheet.flatten(
+      show(<ConnectNumberView onSubmit={jest.fn()} onCancel={jest.fn()} />).getAllByTestId(id('ConnectNumberCell'), {
+        includeHiddenElements: true,
+      })[0].props.style
+    )
+    expect(two.maxWidth).toBe(56)
+    const twoRow = StyleSheet.flatten(
+      show(<ConnectNumberView onSubmit={jest.fn()} onCancel={jest.fn()} />).getByTestId(id('ConnectNumberCells'), {
+        includeHiddenElements: true,
+      }).props.style
+    )
+    expect(twoRow).toMatchObject({ gap: 12, paddingHorizontal: 14 })
+  })
+
   it('keeps digits only, announces each as it is typed, and holds "Continue" until every cell is filled', () => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility')
     const tree = show(<ConnectNumberView onSubmit={jest.fn()} onCancel={jest.fn()} />)

@@ -722,6 +722,7 @@
     "ConnectNumber": ["src/modules/connected-agents/screens/ConnectNumberView.tsx"],
     "ConnectNumberCancel": ["src/modules/connected-agents/screens/ConnectNumberView.tsx"],
     "ConnectNumberCell": ["src/modules/connected-agents/screens/ConnectNumberView.tsx"],
+    "ConnectNumberCells": ["src/modules/connected-agents/screens/ConnectNumberView.tsx"],
     "ConnectNumberContinue": ["src/modules/connected-agents/screens/ConnectNumberView.tsx"],
     "ConnectNumberField": ["src/modules/connected-agents/screens/ConnectNumberView.tsx"],
     "ConnectOpenChat": ["src/modules/connected-agents/screens/ConnectedView.tsx"],
