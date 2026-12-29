@@ -52,6 +52,7 @@ import {
 import type { VtaClient, VtaSealedSecret, VtaVaultEntry } from './VtaClient'
 import { defaultDeviceName, heartbeat as beatAgent, registerThisDevice } from './vtaDevices'
 import { VtiRefusal } from './vtiAgent'
+import { releaseWarn } from './releaseLog'
 import { didKeyVerificationMethod, getUvDid, resetUvKey, storedUvDid, uvSign, UvKeyError } from './uvKey'
 
 /** The decision version the VTA verifies a UV approval as (oob_sign_in.rs:92, :624-635; not grant spec's `consent/decision`, G9). */
@@ -126,7 +127,7 @@ export type SignInAgentDeps = Pick<SignInDeps, 'post' | 'resolveDid' | 'now'> & 
   vta: SignInVta
   /** The UV key's `did:key` (uvKey.getUvDid). */
   uvDid: () => Promise<string>
-  /** The stored UV key's `did:key`; undefined when none was ever made. Never prompts, never makes one. */
+  /** The stored UV key's `did:key`; undefined when none was ever made. Never prompts, never makes one; a read that fails throws. */
   uvStoredDid: () => Promise<string | undefined>
   /** Sign with the UV key; shows the system Face ID prompt (uvKey.uvSign). */
   uvSign: (bytes: Uint8Array, prompt: string) => Promise<Uint8Array>
@@ -667,7 +668,7 @@ export async function approveSignInWithUvKey(
     // The key this phone names, sent as it is: refused by an agent that would refuse a new one too.
     await enrolUvKey(deps)
     if (lost) {
-      await forgetUvKey(deps)
+      await forgetUvKey(deps, 'an approval read it as lost')
       await enrolUvKey(deps)
     }
     return approveSignIn(proved, deps)
@@ -709,13 +710,13 @@ export async function ensureUvKeyEnrolled(
  * prompt once when there is a stored key; a key made later in the same sign-in needs no such check.
  */
 async function dropLostUvKey(deps: Pick<SignInAgentDeps, 'uvStoredDid' | 'uvSign' | 'uvReset'>): Promise<void> {
-  if (!(await deps.uvStoredDid())) return
+  if (!(await storedDidOf(deps))) return
   try {
     await deps.uvSign(UV_KEY_PROBE, UV_APPROVE_PROMPT)
   } catch (error) {
     const failure = uvFailure(error)
     if (failure.reason !== 'uvKeyLost') throw failure
-    await forgetUvKey(deps)
+    await forgetUvKey(deps, "it read as lost before an approval, with none named by the agent's heartbeat")
   }
 }
 
@@ -723,9 +724,20 @@ async function dropLostUvKey(deps: Pick<SignInAgentDeps, 'uvStoredDid' | 'uvSign
  * Forget the UV key, or stop: a reset reports no failure (uvKey.resetUvKey), and a DID left behind is the dead key's,
  * which would then be the one enrolled.
  */
-async function forgetUvKey(deps: Pick<SignInAgentDeps, 'uvStoredDid' | 'uvReset'>): Promise<void> {
+async function forgetUvKey(deps: Pick<SignInAgentDeps, 'uvStoredDid' | 'uvReset'>, why: string): Promise<void> {
+  // The reason only: no DID and no key material, since this line reaches problem reports.
+  releaseWarn(`[SignIn] approval key forgotten: ${why}`)
   await deps.uvReset()
-  if (await deps.uvStoredDid()) throw new SignInError('uvUnavailable', 'the approval key could not be forgotten')
+  if (await storedDidOf(deps)) throw new SignInError('uvUnavailable', 'the approval key could not be forgotten')
+}
+
+/** The stored UV key's DID, or none; a read that fails is `uvUnavailable`, never "no key", so nothing is forgotten on it. */
+async function storedDidOf(deps: Pick<SignInAgentDeps, 'uvStoredDid'>): Promise<string | undefined> {
+  try {
+    return await deps.uvStoredDid()
+  } catch (error) {
+    throw uvFailure(error)
+  }
 }
 
 /** `device/heartbeat:notRegistered` (operations/device.rs). */

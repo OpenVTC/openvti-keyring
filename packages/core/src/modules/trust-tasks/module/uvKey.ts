@@ -78,9 +78,18 @@ export function ed25519DidKey(publicKey: Uint8Array): string {
 /** The verification method a `did:key` signs as: the DID, `#`, its own multibase. */
 export const didKeyVerificationMethod = (did: string): string => `${did}#${did.slice('did:key:'.length)}`
 
-/** The DID of the stored UV key, or none. Never prompts; says nothing about whether the key still reads. */
+/**
+ * The DID of the stored UV key, or none when there is no item. Never prompts; says nothing about whether the key still
+ * reads. A read that fails throws `unavailable` and says nothing about the key either: read as "no key", it would
+ * have a new key made over the stored one ({@link getUvDid}) or a key that still reads called lost ({@link uvSign}).
+ */
 export async function storedUvDid(): Promise<string | undefined> {
-  const item = await Keychain.getGenericPassword({ service: PUBLIC_SERVICE }).catch(() => false as const)
+  let item: Awaited<ReturnType<typeof Keychain.getGenericPassword>>
+  try {
+    item = await Keychain.getGenericPassword({ service: PUBLIC_SERVICE })
+  } catch (error) {
+    throw new UvKeyError('unavailable', error instanceof Error ? error.message : String(error))
+  }
   return item && item.password.startsWith('did:key:') ? item.password : undefined
 }
 
