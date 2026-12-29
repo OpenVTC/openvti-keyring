@@ -306,10 +306,40 @@ async function toMyVta() {
   await openMyVta(d, 30000);
 }
 
+/**
+ * Back to a known screen after a part that stopped part-way, so the next part starts clean: any prompt or system dialog
+ * gone, then the app started again and unlocked. Says what it found.
+ */
+async function recover(why) {
+  log(`recover (${why}): ${(await texts()).slice(0, 8).join(" | ").slice(0, 300)}`);
+  await shot("recover");
+  await cancelPrompt();
+  const wait = await d.$$('//*[@resource-id="android:id/aerr_wait"]').catch(() => []);
+  if (wait.length) await wait[0].click().catch(() => undefined);
+  const ok = await d.$$('//*[@resource-id="android:id/button1"]').catch(() => []);
+  if (ok.length) await ok[0].click().catch(() => undefined);
+  await restartApp(d).catch(() => undefined);
+  await waitForTestId(d, "EnterPIN", 60000).catch(() => undefined);
+  await unlockIfLocked(d).catch(() => undefined);
+  await waitForTestId(d, "Contacts", 120000).catch(() => undefined);
+}
+
+/** The approve screen's Approve, scrolled to when the screen is taller than the window. */
+async function tapApprove() {
+  // The number step's keyboard can stay up over Approve: Back closes only the keyboard while it shows.
+  if (await d.isKeyboardShown().catch(() => false)) {
+    adb("shell", "input", "keyevent", "4");
+    await sleep(1500);
+  }
+  if (!(await existsTestId(d, "HcpApproveButton", 5000))) await scrollToTestId(d, "HcpApproveButton", 6, { from: 0.7 }).catch(() => undefined);
+  await tapTestId(d, "HcpApproveButton", 30000);
+}
+
 /** The AI agents tab's Connect; resolves to the first screen it shows. */
 async function toConnect() {
   if (promptWin() && !(await cancelPrompt())) log("an owner prompt left up would not go");
   await returnToContacts(d).catch(() => undefined);
+  if (!(await existsTestId(d, "MyAgent", 5000))) await recover("no tab bar before Connect");
   await tapTestId(d, "MyAgent", 30000);
   await tapTestId(d, "AgentListConnect", 60000);
   return firstOf(["ConnectScan", "ConnectAgentName", "AgentNoPersona", "AgentNoVta", "AgentPersonasUnread"], 120000);
@@ -511,7 +541,7 @@ async function oneScan(tag, bin, label, ids, capturePrompt) {
   if ((await firstOf(["HcpApprove", "HcpConnectEnd", "ConnectFailure"], 90000)) !== "HcpApprove") throw new Error("no Approve after the number");
   const approveTexts = await texts();
   await shot(`${tag}-approve`);
-  await tapTestId(d, "HcpApproveButton", 30000);
+  await tapApprove();
   const up = await waitPrompt(30000);
   const c = up && capturePrompt ? await capture("hcp-approve") : null;
   if (up) await answerPin();
@@ -615,7 +645,7 @@ async function expiry(tag) {
   await shot(`expiry-${tag}-approve`);
   // The site goes away: nothing asks the VTA again, so the request runs out where it is.
   await cli.stop();
-  await tapTestId(d, "HcpApproveButton", 30000);
+  await tapApprove();
   if (!(await waitPrompt(30000))) throw new Error("Approve raised no owner prompt");
   await capture(`expiry-${tag}-prompt`);
   const runsOut = asked + 300_000 + 45_000;
@@ -639,18 +669,21 @@ async function expiry(tag) {
   await sleep(10000);
   // The pause leaves the system's "isn't responding" dialog over the app (the app was stopped while its window took the
   // focus back): it is answered with its Wait, found through Appium (a `uiautomator dump` cannot run beside it), and
-  // said in the rows.
+  // said in the rows. The system can raise it twice (the window's input, then the process), a few seconds apart, so it
+  // is watched until none has shown for 12 s, for at most 60 s.
   let anr = "";
-  for (let i = 0; i < 6; i++) {
+  let waits = 0;
+  for (let quiet = Date.now(), end = Date.now() + 60_000; Date.now() < end && Date.now() - quiet < 12_000; await sleep(1500)) {
     const wait = await d.$$('//*[@resource-id="android:id/aerr_wait"]').catch(() => []);
-    if (!wait.length) break;
+    if (!wait.length) continue;
     if (!anr) await shot(`expiry-${tag}-anr`);
     await wait[0].click().catch(() => undefined);
-    anr = `the "isn't responding" dialog came up and was answered with Wait (${i + 1}x)`;
+    waits++;
+    quiet = Date.now();
+    anr = `the "isn't responding" dialog came up and was answered with Wait (${waits}x)`;
     log(`expiry-${tag}: ${anr}`);
-    await sleep(3000);
   }
-  await sleep(4000);
+  await sleep(3000);
   let again = null;
   if (promptWin()) {
     again = await capture(`expiry-${tag}-prompt-again`);
@@ -708,6 +741,7 @@ try {
     await prompts().catch(async (e) => {
       log(`prompts: ${e.message}`);
       await shot("prompts-failed");
+      await recover("prompts");
       for (const r of ["prompt-approve", "prompt-extend", "prompt-extend-old-title", "prompt-keep", "prompt-none"])
         if (!rows.outcome?.(r)) await rows.row(r, () => ({ ok: false, detail: `not reached: ${e.message}` }));
     });
@@ -716,6 +750,7 @@ try {
       await reask(tag, bin, label).catch(async (e) => {
         log(`reask ${tag}: ${e.message}`);
         await shot(`reask-${tag}-failed`);
+        await recover(`reask ${tag}`);
       });
   }
   if (PARTS.has("expiry")) {
@@ -726,6 +761,7 @@ try {
       } catch (e) {
         log(`expiry ${tag}: ${e.message}`);
         await shot(`expiry-${tag}-failed`);
+        await recover(`expiry ${tag}`);
       }
     }
   }
