@@ -155,8 +155,11 @@ describe("the update screen's store links", () => {
         brand: { ...brand, links: { ...brand.links, storeUrls: { ios: null, android: null } } },
       }))
       shimI18nBundles()
+      // Fresh copies, so the container is built against the swapped pack.
+      /* eslint-disable @typescript-eslint/no-var-requires */
       const isolated = require('../container-compose')
       const { TOKENS: isolatedTokens } = require('@bifold/core')
+      /* eslint-enable @typescript-eslint/no-var-requires */
       const { app } = isolated.composeContainers(((key: string) => key) as any, jest.fn(), jest.fn())
       appUpdateConfig = app.resolve(isolatedTokens.CONFIG).appUpdateConfig
     })
