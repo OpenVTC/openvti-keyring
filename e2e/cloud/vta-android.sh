@@ -13,8 +13,13 @@
 #   control   the same phones, room `nonames`: the room's profile lists no recordMembers. The name editor must not be
 #             offered and the other's post must not carry a room name (nonames-name-offered and nonames-names-shown
 #             FAIL), while the offer, the room and the posts work (nonames-offer-accepted and nonames-posted PASS)
-# Exit 0 when the real run passed and the control failed as it should, 3 when either did not, 1 when a setup step
-# broke, 4 when this was a second copy of the command and ran nothing.
+# At the pinned VTA and VTC the names room's profile-read, name-offered, name-written and names-shown rows are expected
+# to fail for a known upstream reason (README, "What it shows at these pins"; e2e/cloud/vta/xfail.mjs): each passes as
+# XFAIL only when it failed for that reason. The control then cannot discriminate, and is held to failing the same way.
+# NAMES_XFAIL=0 runs the rows strictly and the control as above, for once upstream is fixed.
+# Exit 0 when the real run passed (with exactly those four xfail rows, while the xfail is on) and the control failed as
+# expected, 3 when either did not, 1 when a setup step broke, 4 when this was a second copy of the command and ran
+# nothing.
 set -uo pipefail
 ROOT=$PWD OUT=$PWD/.cloud-out
 LOGS=$OUT/logs VIDEO=$OUT/video RUN=$OUT/run
@@ -129,7 +134,7 @@ done
 ( while [ -f "$REC" ]; do for e in $A $B; do adb -s $e exec-out screencap -p > "$RUN/screen-$e-$(date -u +%H%M%S).png" 2>/dev/null; done; sleep 15; done ) &
 
 export ANDROID_APK=$APK ANDROID_AVD=$AVD_A ANDROID_AVD2=$AVD_B APPIUM_PORT=4723 PLATFORMS=android,android
-export UDID_A=$A UDID_B=$B OWNER_PIN=$PIN ROOMS=${ROOMS:-names,nonames} E2E_RUN_DIR=$RUN VTA_A_DID VTA_B_DID VTC_DID
+export UDID_A=$A UDID_B=$B OWNER_PIN=$PIN ROOMS=${ROOMS:-names,nonames} E2E_RUN_DIR=$RUN VTA_A_DID VTA_B_DID VTC_DID NAMES_XFAIL=${NAMES_XFAIL:-1}
 rc=0
 step drive bash -c 'cd e2e && timeout 3600 node cloud/vta-names.mjs > "$0/driver.out" 2>&1' "$RUN" || rc=$?
 echo "--- driver: exit $rc"; grep -E '^(ROW|LEG) |\[vta-names\]' "$RUN/driver.out" | cut -c1-400 | tail -40
@@ -146,15 +151,31 @@ echo "app: $(wc -l < "$RUN/record-members.txt") 'record members read' line(s); $
 sort -t$'\t' -k2 -n "$OUT/resources.tsv" | tail -1 | awk -F'\t' '{print "peak memory used " $2 " MB at " $1}'
 echo "listening: $(ss -Hltnp 2>/dev/null | awk '{print $4}' | sort -u | tr '\n' ' ')"
 
-# The verdict.
+# The verdict. With the names room's xfail on (the default; NAMES_XFAIL=0 turns it off, vta/xfail.mjs), its four
+# rows pass only as XFAIL, for the known upstream reason (README, "What it shows at these pins"). The control then
+# cannot discriminate: its room fails at the same point. It is checked for that same failure, and it gets its own
+# check back (the nonames rows fail while the names rows pass) once the xfail is removed.
 row() { grep -E "^ROW $1 (PASS|FAIL|SKIP)" "$RUN/driver.out" | tail -1 | awk '{print $3}'; }
-real_ok=1 ctl_ok=0
-for r in setup-onboarded setup-linked setup-joined names-profile-read names-offer-accepted names-name-offered names-name-written names-posted names-names-shown; do
+rowline() { grep -E "^ROW $1 (PASS|FAIL|SKIP)" "$RUN/driver.out" | tail -1; }
+real_ok=1 ctl_ok=0 xfails=0
+for r in setup-onboarded setup-linked setup-joined names-offer-accepted names-profile-read names-name-offered names-name-written names-posted names-names-shown; do
   v=$(row $r); [ "$v" = PASS ] || { echo "real run: $r is ${v:-absent}"; real_ok=0; }
 done
-[ "$(row nonames-offer-accepted)" = PASS ] && [ "$(row nonames-posted)" = PASS ] && [ "$(row nonames-profile-read)" = FAIL ] && [ "$(row nonames-name-offered)" = FAIL ] \
-  && [ "$(row nonames-names-shown)" = FAIL ] && grep -E '^ROW nonames-names-shown FAIL' "$RUN/driver.out" | grep -q 'Member …' && ctl_ok=1
-for r in names-profile-read names-name-offered names-names-shown nonames-profile-read nonames-name-offered nonames-names-shown; do grep -E "^ROW $r " "$RUN/driver.out" | tail -1 | cut -c1-400; done
+for r in names-profile-read names-name-offered names-name-written names-names-shown; do rowline $r | grep -q '^ROW [^ ]* PASS — XFAIL (' && xfails=$((xfails + 1)); done
+for r in names-profile-read names-name-offered names-name-written names-names-shown nonames-profile-read nonames-name-offered nonames-names-shown; do rowline $r | cut -c1-400; done
+ctl_base=0
+[ "$(row nonames-offer-accepted)" = PASS ] && [ "$(row nonames-posted)" = PASS ] && [ "$(row nonames-profile-read)" = FAIL ] \
+  && [ "$(row nonames-name-offered)" = FAIL ] && [ "$(row nonames-names-shown)" = FAIL ] && rowline nonames-names-shown | grep -q 'Member …' && ctl_base=1
+if [ "${NAMES_XFAIL:-1}" != 0 ]; then
+  # The control fails as the names room does: its profile refused for its signature too.
+  [ $ctl_base = 1 ] && rowline nonames-profile-read | grep -q '"reason":"signature"' && ctl_ok=1
+  real_words=$([ $real_ok = 1 ] && echo "PASS ($xfails rows xfail: room profile signature, see README)" || echo "FAIL ($xfails of 4 rows xfail)")
+  ctl_words=$([ $ctl_ok = 1 ] && echo "does not discriminate (same xfail)" || echo "did NOT fail as the xfail expects")
+  echo "VERDICT real run: $real_words; control: $ctl_words (driver exit $rc)"
+  [ $real_ok = 1 ] && [ $xfails = 4 ] && [ $ctl_ok = 1 ] && exit 0
+  exit 3
+fi
+ctl_ok=$ctl_base
 echo "VERDICT real run: $([ $real_ok = 1 ] && echo PASS || echo FAIL); control: $([ $ctl_ok = 1 ] && echo 'failed as it should' || echo 'did NOT fail as it should') (driver exit $rc)"
 [ $real_ok = 1 ] && [ $ctl_ok = 1 ] && exit 0
 exit 3
