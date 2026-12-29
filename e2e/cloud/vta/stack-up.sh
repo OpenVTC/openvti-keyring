@@ -53,6 +53,10 @@ echo "DID host image built in $((SECONDS - s)) s"
 (cd "$(dirname "$VTA_DIR")/../../tsp-reference/ref-25-agent-pairing" && npm ci --no-audit --no-fund > "$STACK_STATE/ref25-npm.txt" 2>&1) || { tail -20 "$STACK_STATE/ref25-npm.txt"; sfail "ref-25 npm ci"; return 1 2>/dev/null || exit 1; }
 ADMIN_DID=$(node "$VTA_DIR/stack.mjs" seed) || { sfail "admin seed"; return 1 2>/dev/null || exit 1; }
 export ADMIN_DID MEDIATOR_DID=- OWNER_DIDS=
+# HCP_ON_A=1 (hcp-android.sh): phone A's VTA starts with an [hcp] section, its Management Client this administrator
+# until `stack.mjs hcp-manage a` names the phone.
+export HCP_A_MANAGEMENT_CLIENT=
+[ "${HCP_ON_A:-}" = 1 ] && HCP_A_MANAGEMENT_CLIENT=$ADMIN_DID
 DC="docker compose -f $VTA_DIR/compose.yml"
 $DC up -d --wait --wait-timeout 180 proxy redis mediator > "$STACK_STATE/up-1.txt" 2>&1 || { tail -20 "$STACK_STATE/up-1.txt"; sfail "proxy/mediator up"; return 1 2>/dev/null || exit 1; }
 for i in $(seq 60); do curl -sf --cacert "$CERTS/ca.crt" --resolve mediator.ci.keyring.test:8443:127.0.0.1 https://mediator.ci.keyring.test:8443/.well-known/did.jsonl -o /dev/null && break; sleep 3; done
