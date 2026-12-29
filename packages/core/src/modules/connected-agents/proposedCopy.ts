@@ -12,9 +12,6 @@
  * @module connected-agents/proposedCopy
  */
 export const PROPOSED_COPY: Readonly<Record<string, string>> = {
-  // UI-UX (12-29), the number step's field for screen readers: its value, after the digits typed, and what a deletion
-  // or a paste announces. fr and pt-br proposed as well.
-  NumberDigitsFilled: "UI-UX (12-29): the number field's value and its count after a deletion or a paste",
   // Alberto (12-08), after the demo build's "Change memories" showed only "New memory": the agent's own memory is
   // never in the picker, so an owner with no other memory saw an empty list with no word why.
   ChangeMemoriesOwn:
