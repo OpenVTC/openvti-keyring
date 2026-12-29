@@ -24,7 +24,12 @@ MEDIATOR=10.0.2.2:3010 PIN=1111
 # Farm has it (the plugin resolves a persona only at its VTA DID's host). Empty: at vta-a.ci.keyring.test, as before.
 export VTA_A_DID_URL=${VTA_A_DID_URL:-}
 # The agent plugin: the fork's integration/agent-connect at PLUGIN_REF (rooms answered by the daemon), built here.
-PLUGIN_REPO=albertoleon7794/vta-agent-memory PLUGIN_REF=${PLUGIN_REF:-58d98f3007e3e07fdab0d6678419fcd88cebc007}
+PLUGIN_REPO=albertoleon7794/vta-agent-memory
+# The default is the candidate this job gates: the merge of the plugin's #179 (what it sends the phone is authcrypt
+# only). A control plugin run (EXPECT=fail) defaults to 58d98f3007e3, from before #179, whose replies the phone unpacks
+# with no type; PLUGIN_REF names another for either.
+PLUGIN_CANDIDATE=1a7100252a4247d47c84efc6498ff324dfb16595 PLUGIN_CONTROL=58d98f3007e3e07fdab0d6678419fcd88cebc007
+if [ "${EXPECT:-pass}" = fail ]; then PLUGIN_REF=${PLUGIN_REF:-$PLUGIN_CONTROL}; else PLUGIN_REF=${PLUGIN_REF:-$PLUGIN_CANDIDATE}; fi
 RUST_IMAGE=${RUST_IMAGE:-rust:1.95.0-bookworm} PLUGIN_IMAGE=${PLUGIN_IMAGE:-node:20-bookworm-slim}
 PLUG=$ROOT/.plug PSRC=${TMPDIR:-/tmp}/fork20-plugsrc BOX=${COMPOSE_PROJECT_NAME:-civta}-plugin
 export STACK_STATE=$ROOT/.stack COMPOSE_PROJECT_NAME=civta

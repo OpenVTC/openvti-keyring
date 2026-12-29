@@ -467,8 +467,9 @@ keys.
 ## The plugin's next tag (`fork20-android.sh`)
 
 `fork20.mjs` on the same stack and phones as `room-agent-android.sh` (above): the run the agent plugin's next tag
-rests on. The plugin is built in the job at one exact commit (`PLUGIN_REF`, default the fork's integration at
-`58d98f30`); `build.txt` records its sha and the binary's sha256.
+rests on. The plugin is built in the job at one exact commit (`PLUGIN_REF`, default the candidate it gates, the
+fork's integration at `1a710025`, #179's merge; with `EXPECT=fail`, the control plugin `58d98f30`, from before #179);
+`build.txt` records its sha and the binary's sha256.
 
 ```sh
 cloudrun run --class emulator-pair --timeout 180m --timestamps --plan <name> \
