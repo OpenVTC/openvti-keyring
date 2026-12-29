@@ -224,7 +224,9 @@ depends on `@bifold/*` as `workspace:*` packages whose `main` is their source
 step, in development and in a release build. Only the Node-side packages
 (`trust-tasks`, `witness-server`, `mediator-server`, `vrc-contexts`, `vrc-shared`,
 `dtg-vocab`, `credo-tsp-adapter`) keep a build (`yarn build:packages` at the root runs
-them all). The framework was a git submodule at `bifold/` until 2026-11; its history is
+them all). One of those builds reaches the app too: `@bifold/core` reads the credential
+vocabulary's `packages/dtg-vocab/vocab/dist/accept-list.json`, which is not in git, so a
+fresh clone needs `yarn build:packages` once before the app bundles or its tests run. The framework was a git submodule at `bifold/` until 2026-11; its history is
 on the `history/bifold` ref, where the paths carry that prefix (`bifold/packages/…`).
 
 ## Getting started
@@ -249,10 +251,14 @@ on the `history/bifold` ref, where the paths carry that prefix (`bifold/packages
 git clone https://github.com/OpenVTC/openvti-keyring.git
 cd openvti-keyring
 yarn install
+yarn build:packages
 ```
 
 One install covers the app and the framework packages under `packages/`; there is
-no second `yarn install` and no build step for the packages the app bundles.
+no second `yarn install`. The packages the app bundles need no build, but
+`yarn build:packages` once after the install builds the credential vocabulary file the
+app reads (see "Repository layout" above); without it the bundle and the tests stop at
+"Cannot find module `../vocab/dist/accept-list.json`".
 
 #### Moving an existing checkout to the folded `main`
 
