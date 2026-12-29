@@ -260,7 +260,9 @@ paused (`kill -STOP`, adbd is root on these images) for 8 s first, so it reads i
 5-second window and the keystore refuses it, the failure the lab saw on some cold boots. The pause makes the system call the
 app not responding (its window took the focus back while it was stopped). That dialog covers the app's screen and any
 alert on it, and comes back 5 s after each Wait (hiding the system's error dialogs instead makes the system close the
-app), so the screen is read in that gap: Wait, then at once a screenshot and the page source of every window (the app and any alert over it); the row says so. The "No
+app), so the screen is read in that gap: Wait, then at once a screenshot and the page source. UiAutomator2 reads the top window only, so when an alert is up its
+words are kept, its OK pressed, and the screen under it read at once, nothing else done in between (the alert's
+screenshot shows both); the row says so. The "No
 internet connection" banner, which these screens show in this job before any pause too, is not counted as an approve
 error. Rows `expiry-check-failed`
 (the keystore's refusal is in the app's log after the PIN, and no second prompt came) and `expiry-one-error` (exactly

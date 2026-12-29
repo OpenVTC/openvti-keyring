@@ -674,16 +674,23 @@ async function expiry(tag) {
   }
   // The pause makes the system call the app not responding (its window took the focus back while it was stopped). That
   // dialog covers the app's screen, and any alert on it, and comes back 5 s after each Wait (hiding the system's error
-  // dialogs instead makes it close the app). So the screen is read in the gap: Wait, then at once the page source and a
-  // screenshot. Said in the rows.
+  // dialogs instead makes it close the app). So the screen is read in the gap: Wait, then at once a screenshot and the
+  // page source. UiAutomator2 reads the top window only, and an alert is a window of its own over the app's screen: when
+  // an alert is up its words are kept, its OK is pressed, and the screen under it is read at once (nothing else is done
+  // in between, so it is the screen the alert was over; the alert's screenshot shows both). Said in the rows.
   const anrLines = logcatLines().slice(mark).filter((l) => /E ActivityManager: ANR in/.test(l));
   let anr = "";
   let src = "";
   let after = null;
-  // Every window in the page source, not only the top one: an alert is a window of its own over the app's screen, and
-  // both are what the person sees at once.
-  await d.updateSettings({ enableMultiWindows: true }).catch((e) => log(`expiry-${tag}: enableMultiWindows: ${e.message}`));
-  for (let i = 1; i <= 4; i++) {
+  let alertWords = [];
+  const wordsOf = (xml) => [...xml.matchAll(/ (?:text|content-desc)="([^"]+)"/g)].map((m) => decode(m[1]));
+  const save = (png, xml, label) => {
+    const base = join(RUN, `${String(Math.round((Date.now() - t0) / 1000)).padStart(5, "0")}-expiry-${tag}-${label}`);
+    if (png) writeFileSync(`${base}.png`, Buffer.from(png, "base64"));
+    writeFileSync(`${base}.xml`, xml);
+    return `${base}.png`;
+  };
+  for (let i = 1; i <= 6; i++) {
     const wait = await d.$$('//*[@resource-id="android:id/aerr_wait"]').catch(() => []);
     if (wait.length) {
       if (i === 1) await shot(`expiry-${tag}-anr`);
@@ -691,22 +698,31 @@ async function expiry(tag) {
       await sleep(600);
       anr = `the system logged ${anrLines.length} ANR for the app after the pause; its dialog was answered with Wait and the screen read in the 5 s before it came back`;
     }
-    // The screenshot first, then the page source, both inside the gap.
     const png = await d.takeScreenshot().catch(() => null);
     src = await d.getPageSource().catch(() => "");
-    if (/resource-id="com\.ariesbifold:id\//.test(src) && !/resource-id="android:id\/aerr_wait"/.test(src)) {
-      const base = join(RUN, `${String(Math.round((Date.now() - t0) / 1000)).padStart(5, "0")}-expiry-${tag}-after`);
-      if (png) writeFileSync(`${base}.png`, Buffer.from(png, "base64"));
-      writeFileSync(`${base}.xml`, src);
-      after = `${base}.png`;
+    if (/resource-id="android:id\/aerr_wait"/.test(src)) {
+      log(`expiry-${tag}: read ${i} met the dialog again`);
+      continue;
+    }
+    if (/resource-id="android:id\/(alertTitle|message)"/.test(src) && !alertWords.length) {
+      alertWords = wordsOf(src);
+      after = save(png, src, "alert");
+      log(`expiry-${tag}: an alert is up (${JSON.stringify(alertWords).slice(0, 200)}); its OK, then the screen under it`);
+      const ok = await d.$$('//*[@resource-id="android:id/button1"]').catch(() => []);
+      if (ok.length) await ok[0].click().catch(() => undefined);
+      await sleep(500);
+      continue;
+    }
+    if (/resource-id="com\.ariesbifold:id\//.test(src)) {
+      const under = save(png, src, "after");
+      after = after ? `${after} and ${under}` : under;
       break;
     }
     log(`expiry-${tag}: read ${i} found none of the app's screen; again`);
     await sleep(6000);
   }
-  const all = [...src.matchAll(/ (?:text|content-desc)="([^"]+)"/g)].map((m) => decode(m[1]));
-  await d.updateSettings({ enableMultiWindows: false }).catch(() => undefined);
-  const alert = /resource-id="android:id\/(alertTitle|message)"/.test(src);
+  const all = [...alertWords, ...wordsOf(src)];
+  const alert = alertWords.length > 0 || /resource-id="android:id\/(alertTitle|message)"/.test(src);
   const expired = all.some((t) => /This code has expired/i.test(t));
   const notConfirmed = all.some((t) => /couldn.t confirm it.s you/i.test(t));
   const errors = [expired && "the code has expired", notConfirmed && `couldn't confirm it's you${alert ? " (in an alert)" : ""}`].filter(Boolean);
