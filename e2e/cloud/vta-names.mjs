@@ -34,7 +34,7 @@ import { fileURLToPath } from "node:url";
 
 import { createSession, ensureAppium, existsTestId, byTestId, scrollToTestId, sleep, stopAppium, tapTestId, waitForTestId } from "../lib/driver.js";
 import { completeOnboarding, ensureDeveloperToggle, handleBiometricConfirmIfPresent, CONFIRM_APPEARS_WITHIN_MS, openMyVta, returnToContacts } from "../lib/flows.js";
-import { androidCaps, ANDROID_AVD, ANDROID_AVD2 } from "../lib/config.js";
+import { androidCaps, ANDROID_AVD, ANDROID_AVD2, APP_ID } from "../lib/config.js";
 import { ADD_DOORS, agents, answerOwnerCheck } from "../lib/pages/agents.js";
 import { join as joinPage } from "../lib/pages/join.js";
 import { typeExact } from "../lib/typeExact.js";
@@ -223,6 +223,36 @@ async function readOtherLabel(who, roomId, theirText) {
   return { labels: (await texts(d)).filter((t) => /their name here|Member …/.test(t)), theirPost: false };
 }
 
+
+/**
+ * The app's JS from Metro: a debug build asks 10.0.2.2:8081 (the emulator's alias for the host) first, and one phone's
+ * first ask can time out there ("Unable to load script", seen on a cold emulator). Then the dev host is pointed at
+ * localhost:8081 (the adb reverse the session set up) and the app started again, up to three times.
+ */
+async function jsLoaded(who) {
+  const d = D[who];
+  for (let attempt = 0; attempt <= 3; attempt++) {
+    for (const until = Date.now() + 60_000; Date.now() < until; await sleep(2000)) {
+      const page = await d.getPageSource().catch(() => "");
+      if (/Unable to load script/.test(page)) break;
+      if (/com\.ariesbifold:id\/(GetStarted|EnterPIN|Contacts|Preface|Onboarding)/.test(page) || /resource-id="com\.ariesbifold:id\//.test(page)) return attempt ? `loaded after ${attempt} restart(s) on localhost:8081` : "loaded";
+    }
+    if (attempt === 3) break;
+    log(`${who}: the JS bundle did not load; pointing the dev host at localhost:8081 and restarting (${attempt + 1}/3)`);
+    adb(who, "reverse", "tcp:8081", "tcp:8081");
+    const prefs = `<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n    <string name="debug_http_host">localhost:8081</string>\n</map>\n`;
+    await d.terminateApp(APP_ID).catch(() => undefined);
+    const local = join(RUN, `prefs-${who}.xml`);
+    writeFileSync(local, prefs);
+    adb(who, "push", local, "/data/local/tmp/e2e-dev-host-prefs.xml");
+    adb(who, "shell", "run-as", APP_ID, "mkdir", "-p", "shared_prefs");
+    adb(who, "shell", "run-as", APP_ID, "cp", "/data/local/tmp/e2e-dev-host-prefs.xml", `shared_prefs/${APP_ID}_preferences.xml`);
+    await d.activateApp(APP_ID);
+  }
+  await shot[who]("js-not-loaded");
+  throw new Error("the app's JS did not load from Metro");
+}
+
 let personas = [];
 try {
   await ensureAppium();
@@ -233,6 +263,9 @@ try {
   shot.B = shotOf(D.B, "B");
   log(`A on ${ANDROID_AVD} (${UDID.A}), B on ${ANDROID_AVD2} (${UDID.B}); rooms ${ROOMS.join(", ")}`);
 
+  const loaded = await both(jsLoaded);
+  if (!loaded.ok) log(`JS: ${loaded.fails.join("; ")}`);
+  else log(`JS: A ${loaded.values[0]}, B ${loaded.values[1]}`);
   const onboarded = await both(async (who) => {
     await completeOnboarding(D[who], { firstName: PEOPLE[who].first, lastName: PEOPLE[who].last });
     await ensureDeveloperToggle(D[who], "ToggleEnableRoomNameWriting", "room names");
