@@ -5,7 +5,9 @@
  * @module connected-agents/status
  */
 
+import { isD63PairingEnabled } from './d63Flag'
 import { readHostClaim } from './hostClaim'
+import { NOT_FINISHED_AFTER_MS, readEnrolmentSnapshot } from './pairing'
 import { belongsToOtherVta } from './revoke'
 import type { HostClaim } from './hostClaim'
 import type { AgentConnection, AgentStatus, AgentView, MemoryRef } from './types'
@@ -92,6 +94,17 @@ const named =
   (names: MemoryNames) =>
   (id: string): MemoryRef => ({ id, name: names(id) ?? '' })
 
+/**
+ * Whether a "Not finished" row is still waiting for its agent (frame D13): its grant landed, the record keeps the
+ * pairing in flight, and less than {@link NOT_FINISHED_AFTER_MS} has passed since the grant by this phone's clock. Only
+ * while the D63 switch is on: with it off the row reads as it always has, whatever made it.
+ */
+export function waitingForAgent(record: AgentConnection, now: number): boolean {
+  if (!isD63PairingEnabled() || record.state !== 'notFinished') return false
+  const snapshot = readEnrolmentSnapshot(record.pairingInFlight)
+  return snapshot !== undefined && now >= snapshot.grantedAt && now - snapshot.grantedAt < NOT_FINISHED_AFTER_MS
+}
+
 /** The view a screen draws for one record; undefined for a pairing still in progress. */
 export function viewOf(
   record: AgentConnection,
@@ -129,6 +142,7 @@ export function viewOf(
     ...((record.rooms ?? []).length > 0 ? { hasRooms: true } : {}),
     ...(record.createdAt ? { createdAt: record.createdAt } : {}),
     ...withHostClaim(record.hostClaim),
+    ...(waitingForAgent(record, opts.now) ? { waitingForAgent: true as const } : {}),
   }
 }
 

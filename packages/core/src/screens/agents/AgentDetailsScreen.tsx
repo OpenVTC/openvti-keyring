@@ -102,6 +102,7 @@ export function agentRow(agent: ListedAgent): AgentDetailsData {
     temporary: agent.grantType === 'temporary',
     keyChanged: agent.keyChanged,
     otherVta: agent.otherVta,
+    ...(agent.waitingForAgent ? { waitingForAgent: true } : {}),
     drift: agent.drift,
     ownerName: agent.ownerName ?? '',
     memories: agent.memories,

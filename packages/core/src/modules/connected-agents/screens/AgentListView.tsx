@@ -41,6 +41,8 @@ export type AgentRowData = {
   answersOthers?: boolean
   /** Connected through a VTA other than the one linked now: a line says so. */
   otherVta?: boolean
+  /** D63 (frame D13): a "Not finished" row still waiting for its agent; it reads "Waiting for the agent", with Remove. */
+  waitingForAgent?: boolean
   /**
    * ISO 8601: when it was connected. Said as "Connected <date>" only on a row whose name another row of this list
    * shares ({@link connectedOnDates}); left out, or unreadable, no line.
@@ -88,7 +90,10 @@ const ACTION_TEST_ID: Record<'extend' | 'revoke' | 'remove' | 'connectAgain', st
 const chipProps = (agent: AgentRowData): AgentStatusChipProps =>
   agent.status === 'connectedUntil'
     ? { status: 'connectedUntil', until: agent.until ?? '' }
-    : { status: agent.status as Exclude<AgentStatus, 'connectedUntil'> }
+    : {
+        status: agent.status as Exclude<AgentStatus, 'connectedUntil'>,
+        ...(agent.waitingForAgent ? { waiting: true } : {}),
+      }
 
 /** A name as the list compares it: case and spacing aside, since two rows that read the same are the same to the owner. */
 const sameNameKey = (name: string): string => name.replace(/\s+/g, ' ').trim().toLowerCase()
@@ -383,7 +388,7 @@ const AgentListView: React.FC<AgentListViewProps> = ({
               agent.status === 'expired' ||
               agent.status === 'accessEnded' ||
               agent.status === 'revoked' ||
-              agent.status === 'notFinished'
+              (agent.status === 'notFinished' && !agent.waitingForAgent)
             const connectedLine =
               connectedOn[agent.id] === undefined
                 ? undefined
@@ -437,7 +442,7 @@ const AgentListView: React.FC<AgentListViewProps> = ({
                     {t('ConnectedAgents.OtherVtaLine')}
                   </ThemedText>
                 ) : null}
-                {agent.status === 'notFinished' ? (
+                {agent.status === 'notFinished' && !agent.waitingForAgent ? (
                   <ThemedText style={styles.sub}>{t('ConnectedAgents.NotFinishedLine')}</ThemedText>
                 ) : null}
                 {lines.extend ? (
