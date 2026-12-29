@@ -4275,6 +4275,8 @@
     "NumberBodyFourDigits": "Type the four digits your terminal shows. You get one try.",
     "NumberBodySixDigits": "Type the six digits your terminal shows. You get one try.",
     "PairWaitingTerminal": "Waiting for your terminal.",
+    "PairAgentOwnName": "It calls itself \"{{name}}\".",
+    "PairAgentNoOwnName": "An agent, with no name of its own.",
     "NumberFieldLabel": "Number from your terminal",
     "NumberDigitFilled": "Digit {{position}} of {{total}}, {{digit}}",
     "ApproveTitle": "Connect \"{{name}}\"?",

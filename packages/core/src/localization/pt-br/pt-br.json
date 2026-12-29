@@ -4149,6 +4149,8 @@
     "NumberBodyFourDigits": "Digite os quatro dígitos que seu terminal mostra. Você tem uma tentativa.",
     "NumberBodySixDigits": "Digite os seis dígitos que seu terminal mostra. Você tem uma tentativa.",
     "PairWaitingTerminal": "Aguardando seu terminal.",
+    "PairAgentOwnName": "Ele se chama \"{{name}}\".",
+    "PairAgentNoOwnName": "Um agente, sem nome próprio.",
     "NumberFieldLabel": "Número do seu terminal",
     "NumberDigitFilled": "Dígito {{position}} de {{total}}, {{digit}}",
     "ApproveTitle": "Conectar \"{{name}}\"?",

@@ -4234,6 +4234,8 @@
     "NumberBodyFourDigits": "Tapez les quatre chiffres affichés par votre terminal. Vous n'avez qu'un essai.",
     "NumberBodySixDigits": "Tapez les six chiffres affichés par votre terminal. Vous avez un seul essai.",
     "PairWaitingTerminal": "En attente de votre terminal.",
+    "PairAgentOwnName": "Il se nomme lui-même « {{name}} ».",
+    "PairAgentNoOwnName": "Un agent, sans nom propre.",
     "NumberFieldLabel": "Nombre de votre terminal",
     "NumberDigitFilled": "Chiffre {{position}} sur {{total}}, {{digit}}",
     "ApproveTitle": "Connecter « {{name}} » ?",

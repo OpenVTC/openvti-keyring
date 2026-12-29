@@ -70,6 +70,8 @@ export interface ConnectNumberViewProps {
   body?: string
   /** The field's screen-reader label. Left out, the base pairing's "Number from your terminal". */
   fieldLabel?: string
+  /** D63 (bam-5 R10): a line under the body naming the agent by its own name, which nothing vouches for. */
+  note?: string
 }
 
 /**
@@ -85,6 +87,7 @@ const ConnectNumberView: React.FC<ConnectNumberViewProps> = ({
   title,
   body,
   fieldLabel,
+  note,
 }) => {
   const { t } = useTranslation()
   const input = useRef<TextInput>(null)
@@ -131,6 +134,7 @@ const ConnectNumberView: React.FC<ConnectNumberViewProps> = ({
           {title ?? t('ConnectedAgents.NumberTitle')}
         </ThemedText>
         <ThemedText style={styles.line}>{body ?? t(bodyKey)}</ThemedText>
+        {note ? <ThemedText style={styles.line}>{note}</ThemedText> : null}
         <Pressable onPress={() => input.current?.focus()} accessible={false}>
           <DigitCells value={value} cells={cells} current={value.length} />
         </Pressable>

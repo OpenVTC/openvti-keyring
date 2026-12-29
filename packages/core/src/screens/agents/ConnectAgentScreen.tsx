@@ -200,6 +200,14 @@ const ConnectAgentScreen: React.FC<ConnectAgentScreenProps> = ({ navigation, rou
   const cellsRef = useRef(MATCH_NUMBER_DIGITS)
   if ('link' in state) cellsRef.current = state.link.kind === 'd63' ? D63_NUMBER_DIGITS : MATCH_NUMBER_DIGITS
   const cells = cellsRef.current
+  // D63 (bam-5 R10): the agent's own name from the code's `_n`, read and cut to 20 by the link reader, first shown on
+  // the number step and again on Approve. It is the agent's word, never shown as checked; with none, "An agent".
+  const ownNameLine =
+    'link' in state && state.link.kind === 'd63'
+      ? state.link.agentName
+        ? t('ConnectedAgents.PairAgentOwnName', { name: state.link.agentName, ...RAW })
+        : t('ConnectedAgents.PairAgentNoOwnName')
+      : undefined
 
   const back = useCallback(() => navigation.navigate(Screens.AiAgents), [navigation])
   // The name on the connecting step, kept for the list's line when that wait ends "Not finished" with the step open.
@@ -298,6 +306,7 @@ const ConnectAgentScreen: React.FC<ConnectAgentScreenProps> = ({ navigation, rou
       sameNetwork: disclosure?.sameNetwork,
       // D63 (frame D5): the VTA and granter as the terminal prints them.
       checkNames: state.names,
+      ownNameLine,
       confirm: askOwnerQuietly(t('ConnectedAgents.ApproveTitle', { name: choice.name, ...RAW })),
     }
   }, [state, memories, t])
@@ -379,6 +388,7 @@ const ConnectAgentScreen: React.FC<ConnectAgentScreenProps> = ({ navigation, rou
       return (
         <ConnectNumberView
           cells={cells}
+          note={ownNameLine}
           onSubmit={(digits) => {
             setTyped(digits)
             void pairing.enterNumber(digits).catch(() => undefined)

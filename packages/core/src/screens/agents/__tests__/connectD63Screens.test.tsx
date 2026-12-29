@@ -13,7 +13,10 @@ import { BasicAppContext } from '../../../../__tests__/helpers/app'
 import en from '../../../localization/en/en.json'
 import type { PickerMemory } from '../../../modules/connected-agents/types'
 import { type MyAgentStackParams, Screens } from '../../../types/navigators'
+import { setAgentConnectEnabled } from '../../../modules/connected-agents/agentConnectFlag'
 import { setD63PairingEnabled } from '../../../modules/connected-agents/d63Flag'
+import { pairingLinkFromTrigger } from '../../../modules/connected-agents/pairing'
+import { AGENT_CONNECT_FLOW, readTrigger, type TriggerAccept } from '../../../modules/trust-tasks/module/triggerLink'
 import { didFingerprint } from '../../../modules/connected-agents/pairClaim/fingerprint'
 import ConnectFailureView from '../../../modules/connected-agents/screens/ConnectFailureView'
 import { testIdWithKey } from '../../../utils/testable'
@@ -240,4 +243,77 @@ describe("a code whose mediator this phone can't use (bam-5 R10, R4): its own li
     expect(view.getByText(line)).toBeTruthy()
     expect(view.queryByText(/{{appName}}/)).toBeNull()
   })
+})
+
+describe("bam-5 R10: the agent's own name, on the number step and on Approve, never as checked", () => {
+  const NOW = 1791460800
+  /** A D63 code read as the scanner reads it, with `_n` as given (already encoded). */
+  const scanned = (n?: string) => {
+    setAgentConnectEnabled(true)
+    setD63PairingEnabled(true)
+    const text = [
+      `https://link.trustoverip.org/t#_from=${K_T}`,
+      '_id=Q7m2X9k4Lr8Vd1nT3pW6sA',
+      `_exp=${NOW + 120}`,
+      `_type=${AGENT_CONNECT_FLOW}/0.2`,
+      '_m=mb.example',
+      ...(n === undefined ? [] : [`_n=${n}`]),
+    ].join('&')
+    const read = readTrigger(text, { now: NOW }) as TriggerAccept
+    expect(read.outcome).toBe('accept')
+    const link = pairingLinkFromTrigger(read)
+    expect(link?.kind).toBe('d63')
+    return link as object
+  }
+  const onNumber = (link: object) => {
+    mockState.pairing = { phase: 'awaitingNumber', ...pending(link) }
+    return show()
+  }
+  const onApprove = (link: object) => {
+    mockState.pairing = {
+      phase: 'awaitingApproval',
+      ...pending(link),
+      subject: K_T,
+      names: { vta: 'vta.example.org', granter: 'k3f9a-2pq7d' },
+    }
+    return show()
+  }
+
+  it('present: "It calls itself" its name, on both screens', () => {
+    const link = scanned(encodeURIComponent('Notes helper'))
+    expect(onNumber(link).getByText('It calls itself "Notes helper".')).toBeTruthy()
+    expect(onApprove(link).getByText('It calls itself "Notes helper".')).toBeTruthy()
+  })
+
+  it('absent: "An agent", on both screens', () => {
+    const link = scanned()
+    expect(onNumber(link).getByText('An agent, with no name of its own.')).toBeTruthy()
+    expect(onApprove(link).getByText('An agent, with no name of its own.')).toBeTruthy()
+  })
+
+  it('too long: cut to 20 characters', () => {
+    // 26 characters, within the code's 251 bytes (bam-4 finding 3), past the 20 the phone shows.
+    const long = 'NotesHelperForTheWholeTeam'
+    const view = onNumber(scanned(long))
+    const line = view.getByText(/^It calls itself "/)
+    const name = /"(.*)"/.exec(String(line.props.children))?.[1] ?? ''
+    expect([...name].length).toBeLessThanOrEqual(20)
+    expect(name.length).toBeGreaterThan(0)
+    expect(long.startsWith(name.replace(/…$/, ''))).toBe(true)
+  })
+
+  it('with control characters: they are dropped, never drawn', () => {
+    const view = onNumber(scanned(`Notes${encodeURIComponent('\u0007\u001b')}helper`))
+    const line = view.getByText(/^It calls itself "/)
+    const drawn = String(line.props.children)
+    expect([...drawn].filter((c) => c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7f)).toEqual([])
+    expect(String(line.props.children)).toMatch(/Notes.*helper/)
+  })
+
+  it('CONTROL: a 0.1 code names nothing: no own-name line on either screen', () => {
+    expect(onNumber(fallback).queryByText(/It calls itself|with no name of its own/)).toBeNull()
+    expect(onApprove(fallback).queryByText(/It calls itself|with no name of its own/)).toBeNull()
+  })
+
+  afterAll(() => setAgentConnectEnabled(false))
 })

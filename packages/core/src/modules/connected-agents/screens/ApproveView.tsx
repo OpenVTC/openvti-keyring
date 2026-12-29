@@ -66,6 +66,8 @@ export interface ApproveViewProps {
    * short strings before approving. Absent on every other pairing.
    */
   checkNames?: { vta: string; granter: string }
+  /** D63 (bam-5 R10): the line naming the agent by its own name, which nothing vouches for. */
+  ownNameLine?: string
   /**
    * Asks the phone's face or fingerprint check; true only when it passed. Whatever this phone uses to ask (the app's
    * confirmation sheet) is passed in, so this view cannot approve on its own.
@@ -90,6 +92,7 @@ const ApproveView: React.FC<ApproveViewProps> = ({
   requester,
   sameNetwork,
   checkNames,
+  ownNameLine,
   confirm,
   onApproved,
 }) => {
@@ -136,6 +139,7 @@ const ApproveView: React.FC<ApproveViewProps> = ({
         </View>
         <View style={styles.card}>
           <Row first icon="console" text={t('ConnectedAgents.ApproveRunBy')} />
+          {ownNameLine ? <Row icon="robot-outline" text={ownNameLine} /> : null}
           {requester ? (
             <Row
               icon="account-question-outline"
