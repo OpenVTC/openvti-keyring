@@ -497,6 +497,8 @@ describe('ConnectedAgents words', () => {
       'screens/agents/ConnectAgentScreen.tsx -> agentCodeHooks',
       'screens/agents/ConnectAgentScreen.tsx -> chat/useAgentChat',
       'screens/agents/ConnectAgentScreen.tsx -> components/AgentActionNotice',
+      // D63 (the screens brief, section 2): with its switch on, the scan step shows no Share row. A switch, no words.
+      'screens/agents/ConnectAgentScreen.tsx -> d63Flag',
       // The pairing command, as for AiAgentsScreen above. TODO(D63): remove.
       'screens/agents/ConnectAgentScreen.tsx -> pairCommand',
       'screens/agents/ConnectAgentScreen.tsx -> pairing',

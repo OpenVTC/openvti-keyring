@@ -4,7 +4,7 @@
  */
 import { W3cCredentialRecord } from '@credo-ts/core'
 
-import { WITNESS_VERIFIED_TAG } from '../../../../src/modules/vrc/utils/witnessCredentialUtils'
+import { WITNESS_IN_PERSON_TAG, WITNESS_VERIFIED_TAG } from '../../../../src/modules/vrc/utils/witnessCredentialUtils'
 import { createDTGCredential, generateTestDid } from '../fixtures/dtg-credentials'
 
 const HOLDER = generateTestDid('holder')
@@ -19,7 +19,7 @@ const card = (issuer: { id: string; name: string; email?: string }, validFrom: s
 const witnessed = (subjectId: string, issuanceDate: string): W3cCredentialRecord =>
   ({
     id: `witness-${subjectId}`,
-    getTags: () => ({ [WITNESS_VERIFIED_TAG]: 'true' }),
+    getTags: () => ({ [WITNESS_VERIFIED_TAG]: 'true', [WITNESS_IN_PERSON_TAG]: 'true' }),
     encoded: {
       type: ['VerifiableCredential', 'WitnessCredential'],
       issuer: 'did:example:witness',

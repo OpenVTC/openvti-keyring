@@ -36,6 +36,7 @@ describe('the layers of a relationship', () => {
           issuanceDate: '2026-10-21T00:00:00Z',
           credentialId: 'v1',
           locality: { outcome: 'confirmed' },
+          metInPerson: true,
         } as never,
         { witnessDid: 'did:web:w', issuanceDate: '2026-10-05T00:00:00Z', credentialId: 'v2' } as never,
       ]

@@ -21,7 +21,7 @@ import {
 export { sleep };
 import { PIN, APP_ID, TEST_ID_PREFIX } from "./config.js";
 import { answerConfirmSheet } from "./confirmSheet.js";
-import { switchState, toggleAction } from "./developerToggle.js";
+import { switchState, toggleAction, switchCheckedInSource } from "./developerToggle.js";
 import { REAL_CLOCKS, parseClocks, textInSource } from "./clocks.js";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -771,11 +771,13 @@ export async function ensureDeveloperToggle(driver, key, label, { wantOn = true 
   // Near the bottom of the Developer screen's long ScrollView — same
   // scroll-into-view need as the Version footer above.
   const row = await scrollToTestId(driver, key);
-  const state = await readDeveloperToggle(driver, row);
+  const state = await readDeveloperToggle(driver, row, key);
   const action = toggleAction(state, wantOn);
   if (action === "tap") {
     await row.click();
-    console.log(`[e2e] ${driver.e2ePlatform}: ${label} switched ${wantOn ? "on" : "off"} (developer setting, was ${state})`);
+    await sleep(500);
+    const now = await readDeveloperToggle(driver, row, key);
+    console.log(`[e2e] ${driver.e2ePlatform}: ${label} switched ${wantOn ? "on" : "off"} (developer setting, was ${state}, reads ${now} now)`);
     // The toggle's dispatch updates React state immediately, but persisting it
     // to disk is a separate async side effect — restartApp's terminateApp()
     // below is a hard force-kill, and on a slow real device (or a fast
@@ -790,16 +792,18 @@ export async function ensureDeveloperToggle(driver, key, label, { wantOn = true 
   console.log(
     action === "leave"
       ? `[e2e] ${driver.e2ePlatform}: ${label} already ${wantOn ? "on" : "off"} (developer setting), left as is`
-      : `[e2e] ${driver.e2ePlatform}: ${label} switch state not readable here; left as is (the default is ${wantOn ? "on" : "off"}; the run's markers check it)`
+      : `[e2e] ${driver.e2ePlatform}: ${label} switch state not readable here; left as is, assumed ${wantOn ? "on" : "off"} (not read; the run's markers check it)`
   );
   await returnToContacts(driver);
 }
 
 /** The state of a Developer-screen switch row, true/false, or null when the platform exposes nothing readable. */
-async function readDeveloperToggle(driver, row) {
+async function readDeveloperToggle(driver, row, key) {
   if (driver.e2ePlatform === "android") {
     const sw = row.$("android.widget.Switch");
-    const checked = (await sw.isExisting().catch(() => false)) ? await sw.getAttribute("checked").catch(() => null) : null;
+    let checked = (await sw.isExisting().catch(() => false)) ? await sw.getAttribute("checked").catch(() => null) : null;
+    // The row element does not always expose its Switch: read it from the page source instead (developerToggle.js).
+    if (checked === null && key) checked = switchCheckedInSource(await driver.getPageSource().catch(() => ""), key);
     return switchState({ platform: "android", checked });
   }
   return switchState({ platform: "ios", value: await row.getAttribute("value").catch(() => null) });
