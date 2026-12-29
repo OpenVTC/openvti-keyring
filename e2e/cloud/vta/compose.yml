@@ -1,0 +1,147 @@
+# The cloud VTA stack (e2e/cloud/vta-android.sh): a TLS proxy, the messaging mediator and its redis, a DID host, three
+# VTAs (the community's, phone A's, phone B's) and the VTC, on one docker network. THROWAWAY, inside one job: plaintext
+# secrets, an OPEN mediator ACL, a CA made for the job.
+#
+# Names. Every service is reached at https://<name>.ci.keyring.test through the proxy, which holds the one leaf
+# certificate. The network is 192.88.99.0/24 (the retired 6to4 relay block, RFC 7526): the DID resolvers' PublicOnly
+# host policy refuses private, loopback, CGNAT and documentation (TEST-NET) addresses, and names under localhost,
+# .local and .internal, but not this block or `.test`, so the stack resolves its own did:webvh without a patched
+# mediator. extra_hosts points every name at the proxy; each service trusts the job's CA through its CA bundle
+# (CA_BUNDLE: the host's bundle with the job's CA appended, mounted over the system one and named by SSL_CERT_FILE).
+#
+# What listens on the host, all on 127.0.0.1: the proxy's :443 as 8443 (the emulators reach it through
+# `adb reverse tcp:443 tcp:8443`), and each service's own port for the job's admin script (plain http, loopback only).
+x-names: &names
+  extra_hosts:
+    - "mediator.ci.keyring.test:192.88.99.10"
+    - "vta.ci.keyring.test:192.88.99.10"
+    - "vta-a.ci.keyring.test:192.88.99.10"
+    - "vta-b.ci.keyring.test:192.88.99.10"
+    - "vtc.ci.keyring.test:192.88.99.10"
+    - "dids.ci.keyring.test:192.88.99.10"
+x-ca-env: &ca-env
+  SSL_CERT_FILE: /certs/bundle.pem
+x-vta: &vta
+  image: ${VTA_IMAGE:?}
+  networks: [lab]
+  <<: *names
+  entrypoint: ["/bin/sh", "/vta-entrypoint.sh"]
+  command: []
+  healthcheck:
+    test: ["CMD-SHELL", "wget -qO- http://localhost:8100/health >/dev/null && wget -qO- http://localhost:8100/.well-known/did.jsonl >/dev/null"]
+    interval: 5s
+    timeout: 5s
+    retries: 36
+    start_period: 10s
+
+networks:
+  lab:
+    ipam:
+      config: [{ subnet: 192.88.99.0/24 }]
+
+services:
+  proxy:
+    image: ${PROXY_IMAGE:?}
+    networks: { lab: { ipv4_address: 192.88.99.10 } }
+    ports: ["127.0.0.1:8443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${CERTS:?}/leaf.crt:/certs/leaf.crt:ro
+      - ${CERTS:?}/leaf.key:/certs/leaf.key:ro
+
+  redis:
+    image: ${REDIS_IMAGE:?}
+    networks: [lab]
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # The lab's mediator entrypoint (e2e/lab-agent-connect/hcp/mediator-entrypoint.sh): mediator-setup on first boot,
+  # OPEN ACL, its did:webvh served by itself. CORS admits its own origin, which the phone's socket sends.
+  mediator:
+    image: ${MEDIATOR_IMAGE:?}
+    networks: [lab]
+    <<: *names
+    entrypoint: ["/bin/sh", "/mediator-entrypoint.sh"]
+    command: []
+    user: "0:0"
+    depends_on: { redis: { condition: service_healthy } }
+    environment:
+      <<: *ca-env
+      MEDIATOR_HOST: mediator.ci.keyring.test
+      REDIS_URL: "redis://redis:6379/"
+      MEDIATOR_CORS_ALLOW_ORIGIN: "https://mediator.ci.keyring.test"
+    ports: ["127.0.0.1:7037:7037"]
+    volumes:
+      - ../../lab-agent-connect/hcp/mediator-entrypoint.sh:/mediator-entrypoint.sh:ro
+      - ${CA_BUNDLE:?}:/etc/ssl/certs/ca-certificates.crt:ro
+      - ${CA_BUNDLE:?}:/certs/bundle.pem:ro
+
+  # The community's VTA: the VTC's keys live in its context `vtc`.
+  vta:
+    <<: *vta
+    environment: { <<: *ca-env, ADMIN_DID: "${ADMIN_DID:?}", PUBLIC_HOST: vta.ci.keyring.test, MEDIATOR_DID: "${MEDIATOR_DID:?}", VTA_NAME: "Community agent", VTA_HARDENED_ALLOW_INSECURE_SEED_BACKEND: "1" }
+    ports: ["127.0.0.1:8100:8100"]
+    volumes:
+      - ./vta-entrypoint.sh:/vta-entrypoint.sh:ro
+      - ${CA_BUNDLE:?}:/etc/ssl/certs/ca-certificates.crt:ro
+      - ${CA_BUNDLE:?}:/certs/bundle.pem:ro
+  # Phone A's VTA and phone B's: each phone links to its own, as two people would.
+  vta-a:
+    <<: *vta
+    environment: { <<: *ca-env, ADMIN_DID: "${ADMIN_DID:?}", PUBLIC_HOST: vta-a.ci.keyring.test, MEDIATOR_DID: "${MEDIATOR_DID:?}", VTA_NAME: "Alice agent", VTA_HARDENED_ALLOW_INSECURE_SEED_BACKEND: "1" }
+    ports: ["127.0.0.1:8101:8100"]
+    volumes:
+      - ./vta-entrypoint.sh:/vta-entrypoint.sh:ro
+      - ${CA_BUNDLE:?}:/etc/ssl/certs/ca-certificates.crt:ro
+      - ${CA_BUNDLE:?}:/certs/bundle.pem:ro
+  vta-b:
+    <<: *vta
+    environment: { <<: *ca-env, ADMIN_DID: "${ADMIN_DID:?}", PUBLIC_HOST: vta-b.ci.keyring.test, MEDIATOR_DID: "${MEDIATOR_DID:?}", VTA_NAME: "Bob agent", VTA_HARDENED_ALLOW_INSECURE_SEED_BACKEND: "1" }
+    ports: ["127.0.0.1:8102:8100"]
+    volumes:
+      - ./vta-entrypoint.sh:/vta-entrypoint.sh:ro
+      - ${CA_BUNDLE:?}:/etc/ssl/certs/ca-certificates.crt:ro
+      - ${CA_BUNDLE:?}:/certs/bundle.pem:ro
+
+  dids:
+    image: ${DIDS_IMAGE:?}
+    networks: [lab]
+    <<: *names
+    entrypoint: ["/bin/sh", "/dids-entrypoint.sh"]
+    command: []
+    environment: { <<: *ca-env, PUBLIC_HOST: dids.ci.keyring.test, MEDIATOR_DID: "${MEDIATOR_DID:?}", OWNER_DIDS: "${OWNER_DIDS:-}" }
+    ports: ["127.0.0.1:8534:8534"]
+    volumes:
+      - ./dids-entrypoint.sh:/dids-entrypoint.sh:ro
+      - ${CA_BUNDLE:?}:/etc/ssl/certs/ca-certificates.crt:ro
+      - ${CA_BUNDLE:?}:/certs/bundle.pem:ro
+
+  # The lab's VTC entrypoint (e2e/lab-agent-connect/hcp/vtc-entrypoint.sh): it reads the community VTA's DID at
+  # http://vta:8100, waits for its setup key's hand-off grant (the admin script gives it), then sets up rooms and a
+  # step-up approver invite for the admin.
+  vtc:
+    image: ${VTC_IMAGE:?}
+    networks: [lab]
+    <<: *names
+    entrypoint: ["/bin/sh", "/vtc-entrypoint.sh"]
+    command: []
+    environment:
+      <<: *ca-env
+      ADMIN_DID: "${ADMIN_DID:?}"
+      PUBLIC_HOST: vtc.ci.keyring.test
+      MEDIATOR_DID: "${MEDIATOR_DID:?}"
+      MEDIATOR_HOST: mediator.ci.keyring.test
+      VTA_PORT: "8100"
+      VTC_PORT: "8272"
+      VTC_SERVER_HOST: "0.0.0.0"
+      VTC_SERVER_PORT: "8272"
+      VTC_CONTEXT: "vtc"
+    ports: ["127.0.0.1:8272:8272"]
+    volumes:
+      - ../../lab-agent-connect/hcp/vtc-entrypoint.sh:/vtc-entrypoint.sh:ro
+      - ${CA_BUNDLE:?}:/etc/ssl/certs/ca-certificates.crt:ro
+      - ${CA_BUNDLE:?}:/certs/bundle.pem:ro
