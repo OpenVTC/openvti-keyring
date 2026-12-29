@@ -456,6 +456,16 @@ export function mediatorEndpointsOf(
   return { did: mediatorDid, authEndpoint, wsEndpoint: wsUri, publicJwk, kid: vm.id }
 }
 
+/**
+ * Whether what an envelope opened to is a signed message (a JWS: `payload` and `signatures`, no `type`) rather than a
+ * plaintext one: what a sender that signs and then encrypts sends.
+ */
+export function isSignedInside(opened: unknown): boolean {
+  if (!opened || typeof opened !== 'object') return false
+  const o = opened as { payload?: unknown; signatures?: unknown; type?: unknown }
+  return typeof o.payload === 'string' && Array.isArray(o.signatures) && o.type === undefined
+}
+
 /** The client identity this transport speaks as — a v2 DID Credo already holds. */
 export interface VtiClientIdentity {
   did: string
@@ -1216,10 +1226,24 @@ export class VtiMediatorSession {
         return vm ? getPublicJwkFromVerificationMethod(vm) : null
       },
     })
+    // A sender that signs and then encrypts sends a JWS inside the envelope, which this session does not read: it has
+    // no `type`, so no handler takes it, and before this line nothing said why. Only a log line: what is passed on is
+    // unchanged. The line names no content or key, and of this phone's own DID only the short tail every line here
+    // carries (`ownerTag`). Said once per session, with how many on `stop`, so a sender that sends many can't fill the
+    // release log.
+    if (isSignedInside(plaintext)) {
+      this.signedInsideCount++
+      if (this.signedInsideCount === 1)
+        releaseWarn(
+          `${LOG_PREFIX} a message was signed inside its encryption, which this version does not read (owner ${this.ownerTag()})`
+        )
+    }
     return plaintext
   }
 
   private lastDeliveryRequestAt = 0
+  /** Messages signed inside their encryption this session has met (`unpack`): said once, then counted on `stop`. */
+  private signedInsideCount = 0
 
   /**
    * A Pickup 3.0 frame from the mediator is bookkeeping, never a message for
@@ -2057,6 +2081,10 @@ export class VtiMediatorSession {
 
   async stop(): Promise<void> {
     this.stopped = true
+    if (this.signedInsideCount > 1)
+      releaseWarn(
+        `${LOG_PREFIX} ${this.signedInsideCount} messages in all were signed inside their encryption (owner ${this.ownerTag()})`
+      )
     if (this.renewTimer) clearTimeout(this.renewTimer)
     this.renewTimer = undefined
     if (this.reopenTimer) clearTimeout(this.reopenTimer)
