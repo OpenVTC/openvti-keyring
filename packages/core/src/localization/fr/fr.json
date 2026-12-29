@@ -4235,7 +4235,7 @@
     "NumberBodyFourDigits": "Tapez les quatre chiffres affichés par votre terminal. Vous n'avez qu'un essai.",
     "NumberBodySixDigits": "Tapez les six chiffres affichés par votre ordinateur. Vous avez un seul essai.",
     "D63ScanTitle": "Scannez le code affiché sur votre ordinateur",
-    "D63ScanWhereCode": "Sur l'ordinateur où tourne votre agent, lancez sa connexion à {{appName}}. Le code s'y affiche.",
+    "D63ScanWhereCode": "Sur l'ordinateur où tourne votre agent, lancez sa connexion à {{appName}}. Le code s'affichera sur l'ordinateur.",
     "D63NumberTitle": "Saisissez le nombre affiché sur votre ordinateur",
     "D63NumberFieldLabel": "Nombre affiché sur votre ordinateur",
     "D63ApproveOwnComputer": "Ne continuez que si vous venez de créer ce code vous-même, sur votre propre ordinateur.",

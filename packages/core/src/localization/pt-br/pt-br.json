@@ -4153,7 +4153,7 @@
     "D63ScanWhereCode": "No computador onde seu agente roda, comece a conectá-lo ao {{appName}}. O código aparece lá.",
     "D63NumberTitle": "Digite o número mostrado no seu computador",
     "D63NumberFieldLabel": "Número mostrado no seu computador",
-    "D63ApproveOwnComputer": "Só continue se você acabou de criar este código, você mesmo, no seu próprio computador.",
+    "D63ApproveOwnComputer": "Só continue se foi você quem acabou de criar este código, no seu próprio computador.",
     "D63FailWrongNumber": "Esse não é o número mostrado no seu computador. Nada foi conectado.",
     "D63FailExpired": "Este código expirou. Obtenha um novo no seu computador.",
     "D63FailSpent": "Este código já foi usado. Obtenha um novo no seu computador.",
