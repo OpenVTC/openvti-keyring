@@ -157,9 +157,10 @@ over plain loopback http. The runners accept no inbound connections.
 The Members part of a room is not where names are read: for a member who is not an administrator it lists no one
 ("Only the community's administrators can see this"), so the names are read on the other member's post.
 
-Rows: `setup-onboarded`, `setup-linked`, `setup-joined`, then per room `<room>-profile-read` (both phones' VTAs read
-the room's profile through `rooms/keys/profile/read/0.1`, and it lists `kind` and `memberProfile`: what the app
-checks before it offers a name), `<room>-offer-accepted`, `<room>-name-offered`,
+Rows: `setup-onboarded`, `setup-linked`, `setup-joined`, then per room `<room>-offer-accepted`, `<room>-profile-read`
+(once both phones hold the room's credentials, both phones' VTAs read the room's profile through
+`rooms/keys/profile/read/0.1`, and it lists `kind` and `memberProfile`: what the app checks before it offers a name),
+`<room>-name-offered`,
 `<room>-name-written` (names only), `<room>-posted`, `<room>-names-shown`.
 
 **The control** is the `nonames` room, on the same phones: everything but the room's `recordMembers` is the same.

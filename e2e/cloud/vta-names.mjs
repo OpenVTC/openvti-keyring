@@ -12,9 +12,9 @@
  *
  * Rows (lib/rows.js; exit 3 when a row failed, 1 when the run broke outside its rows):
  *   setup-onboarded, setup-linked, setup-joined          both phones
+ *   <room>-offer-accepted                                both phones in the room
  *   <room>-profile-read                                  both phones' VTAs read the room's profile, and it lists
  *                                                        recordMembers kind and memberProfile (what the app needs)
- *   <room>-offer-accepted                                both phones in the room
  *   <room>-name-offered                                  the name editor offered (RoomNameAdd) on both
  *   <room>-name-written                                  both sent their name (names rooms only)
  *   <room>-posted                                        both posts sent
@@ -388,7 +388,11 @@ try {
     const roomId = (out.match(/^ROOM (\S+)/m) || [])[1];
     if (!roomId) throw new Error(`stack.mjs room gave no room: ${out.slice(0, 300)}`);
     log(`${mode}: room ${roomId} ("${label}")`);
-    // What each VTA reads of the room's profile (the app reads it through its own VTA, rooms/keys/profile/read).
+    const accepted = await both((who) => acceptOffer(who, roomId));
+    await rows.row(`${mode}-offer-accepted`, () => ({ ok: accepted.ok, detail: accepted.ok ? "both in the room" : accepted.fails.join("; ") }));
+    if (!accepted.ok) continue;
+    // What each VTA reads of the room's profile (the app reads it through its own VTA, rooms/keys/profile/read), once
+    // both phones hold the room's credentials (a VTA answers notAMember before).
     const profile = stack("record-members", roomId).trim();
     for (const line of profile.split("\n")) log(`${mode}: ${line.slice(0, 600)}`);
     const phonesRead = profile.split("\n").filter((l) => /^PROFILE at VTA (a|b):/.test(l));
@@ -397,9 +401,6 @@ try {
       detail: `the phones' VTAs read the room's profile: ${phonesRead.map((l) => l.slice(0, 260)).join(" | ")}`,
     }));
 
-    const accepted = await both((who) => acceptOffer(who, roomId));
-    await rows.row(`${mode}-offer-accepted`, () => ({ ok: accepted.ok, detail: accepted.ok ? "both in the room" : accepted.fails.join("; ") }));
-    if (!accepted.ok) continue;
 
     const offered = await both((who) => nameOffered(who, mode === "names" ? 90000 : 45000));
     await rows.row(`${mode}-name-offered`, () => ({
