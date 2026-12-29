@@ -266,7 +266,8 @@ error. Rows `expiry-check-failed`
 (the keystore's refusal is in the app's log after the PIN, and no second prompt came) and `expiry-one-error` (exactly
 one error shows, the expired code). **Control**: the approve screens as they were before their one-check fix
 (`git apply -R` of that merge's own diff under `packages/core/src`, tests left out, kept as
-`run/control-reverted.diff`), served by Metro after an app restart: `old-expiry-check-failed` must pass and
+`run/control-reverted.diff`), served by Metro after an app restart; the bundle Metro serves is read to show that the
+fix's own testID (`HcpApproveCheckLine`) left it, and Metro is started again if its watcher missed the change: `old-expiry-check-failed` must pass and
 `old-expiry-one-error` must FAIL with "2 errors" (the expired code, and "couldn't confirm it's you" in an alert).
 
 The job ends with one `VERDICT` line per part and a `VERDICT all` line. Exit codes: 0 every real run passed and every

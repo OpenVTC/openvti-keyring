@@ -38,7 +38,7 @@
  */
 import "../lib/cli-guard.js";
 import { execFileSync, spawn } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -715,7 +715,7 @@ async function expiry(tag) {
   }));
   await rows.row(`${p}expiry-one-error`, () => ({
     ok: errors.length === 1 && expired,
-    detail: `${errors.length} error${errors.length === 1 ? "" : "s"}: ${errors.join(" + ") || "none"}; on screen ${JSON.stringify(all.filter((t) => /expired|confirm|Approve/i.test(t))).slice(0, 300)}${banner}${anr ? `; after the pause: ${anr}` : ""} (${after})`,
+    detail: `${errors.length} error${errors.length === 1 ? "" : "s"}: ${errors.join(" + ") || "none"}; on screen ${JSON.stringify(all.filter((t) => /expired|confirm|Approve/i.test(t))).slice(0, 300)}${banner}${anr ? `; after the pause: ${anr}` : ""}${tag === "old" && controlBundle ? `; ${controlBundle}` : ""} (${after})`,
   }));
   // Clear the screen for what comes next.
   if (alert) await d.$('//*[@resource-id="android:id/button1"]').then((b) => b.click()).catch(() => undefined);
@@ -723,14 +723,45 @@ async function expiry(tag) {
   await d.back().catch(() => undefined);
 }
 
+let controlBundle = "";
+/** How many times the bundle Metro serves holds the fix's own testID (`HcpApproveCheckLine`); -1 when it cannot be read. */
+async function fixInBundle() {
+  try {
+    const r = await fetch("http://127.0.0.1:8081/index.bundle?platform=android&dev=true&minify=false", { signal: AbortSignal.timeout(900_000) });
+    return ((await r.text()).match(/HcpApproveCheckLine/g) ?? []).length;
+  } catch {
+    return -1;
+  }
+}
+
 /** The approve screens as they were before their one-check fix, in the JS only; Metro serves it, the app restarts. */
 async function revertFix() {
   const diff = execFileSync("git", ["-C", REPO, "diff", `${FIX_COMMIT}^1`, FIX_COMMIT, "--", "packages/core/src", ":!**/__tests__/**"], { encoding: "utf8" });
   const file = join(RUN, "control-reverted.diff");
   writeFileSync(file, diff);
+  const before = await fixInBundle();
   execFileSync("git", ["-C", REPO, "apply", "-R", file]);
-  log(`control: reverted ${FIX_COMMIT.slice(0, 9)}'s screens (${diff.split("\n").filter((l) => /^diff --git/.test(l)).length} files); reloading the app`);
-  await sleep(5000);
+  log(`control: reverted ${FIX_COMMIT.slice(0, 9)}'s screens (${diff.split("\n").filter((l) => /^diff --git/.test(l)).length} files); the bundle held the fix's marker ${before}x before`);
+  // The bundle Metro serves must have taken the revert: the fix's own testID (HcpApproveCheckLine, drawn only by the
+  // fixed HcpApproveView) is gone from it. If Metro's watcher missed the change, Metro is started again.
+  let after = before;
+  for (const until = Date.now() + 180_000; after > 0 && Date.now() < until; await sleep(10_000)) after = await fixInBundle();
+  if (after > 0) {
+    log(`control: the bundle still holds the fix's marker ${after}x; starting Metro again`);
+    try {
+      execFileSync("pkill", ["-f", "start --reset-cache --host 127.0.0.1"]);
+    } catch {
+      /* none running */
+    }
+    const out = openSync(join(RUN, "metro-control.txt"), "a");
+    spawn("yarn", ["start", "--host", "127.0.0.1"], { cwd: join(REPO, "app"), detached: true, stdio: ["ignore", out, out] }).unref();
+    for (const until = Date.now() + 180_000; Date.now() < until; await sleep(3000))
+      if (await fetch("http://127.0.0.1:8081/status", { signal: AbortSignal.timeout(5000) }).then((r) => r.ok).catch(() => false)) break;
+    after = await fixInBundle();
+  }
+  controlBundle = `the served bundle held the fix's own testID ${before}x before the revert and ${after}x after`;
+  log(`control: ${controlBundle}`);
+  if (after !== 0) throw new Error(`the control's bundle still holds the fix (${controlBundle})`);
   await restartApp(d);
   await jsLoaded();
   await waitForTestId(d, "EnterPIN", 120000).catch(() => undefined);
