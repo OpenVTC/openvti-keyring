@@ -1,0 +1,6 @@
+#!/bin/sh
+# A stand-in `claude` on the agent's PATH (e2e/cloud/agent-android.sh): the daemon answers room mentions by running
+# `claude -p` itself, whatever its turn command. This job has no model and no AI account, so this answers nothing; each
+# call is noted in /plug/claude-calls.log, its arguments only.
+echo "$(date -u +%FT%TZ) $*" >> /plug/claude-calls.log
+exit 0
