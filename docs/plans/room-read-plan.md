@@ -6,7 +6,7 @@
 **Roadmap epic:** none yet.
 **Scope:** Keyring's half of "read recent posts in this room": the owner's per-room switch, off by default, the members' notice before it takes effect, the grant the agent enforces, member opt-out, a log of what the agent was shown, and the tests that prove the notice comes first.
 **Companions:** [`room-read-plan/`](./room-read-plan/), dated reviews (§12).
-**Parent / related:** [`agent-connect-plan.md`](./agent-connect-plan.md) (D56, D69, D71, agent-connect-plan §3.6 and agent-connect-plan §11 Q16, which this plan builds on and does not change); [`rooms-chat-plan.md`](./rooms-chat-plan.md) (the writer's rule for record members); sibling `agent-memory-plan.md`, a separate draft (what an agent keeps; memory in rooms is not this plan's).
+**Parent / related:** [`agent-connect-plan.md`](./agent-connect-plan.md) (D56, D69, D71, agent-connect-plan §3.6 and agent-connect-plan §11 Q16, which this plan builds on and does not change); [`rooms-chat-plan.md`](./rooms-chat-plan.md) (the writer's rule for record members); sibling [`agent-memory-plan.md`](./agent-memory-plan.md) (what an agent keeps; memory in rooms is not this plan's).
 
 ## Overview
 <!-- plan-part: human -->
@@ -83,7 +83,7 @@ The owner's path through the screens, in this plan's copy: the switch, the confi
 | An owner's mention gets the room's recent posts only where the owner turned on "Read recent posts here" for that agent in that room; off by default; the members are told by a notice first (agent connect D69) | Alberto | 2026-12-06 | What reaches an AI provider is told to the room before it happens, and the owner chooses room by room |
 | The room session reads the mentioned room's recent posts only for the owner's own mention, in a room turned on; any other mention gets the mention only (agent connect D71) | Alberto | 2026-12-07 | A question whose answer is in an earlier post needs that post; the narrowing keeps within D69 |
 
-**Not doing:** memory in rooms (the sibling memory plan); sealed rooms; a per-question approval card; asking VTI for anything this plan needs to ship (§1, §5).
+**Not doing:** memory in rooms (the sibling [agent memory plan](./agent-memory-plan.md)); sealed rooms; a per-question approval card; asking VTI for anything this plan needs to ship (this plan's §1 and §5).
 
 ---
 
@@ -97,7 +97,7 @@ The owner's path through the screens, in this plan's copy: the switch, the confi
 
 **Scope.** Keyring's half of D69 and D71 of [`agent-connect-plan.md`](./agent-connect-plan.md): the owner's per-room switch "Read recent posts here", off by default; the notice to the room before it takes effect (`agentRecentPosts`); the room read grant Keyring writes and sends in room offer 1.4; the end time; the agent's room list on its VTA entry; the notice when an agent is added (`agentOffered`); member opt-out; the log of what the agent was shown; the room's ceiling; and the tests, including the required privacy test that the notice is stored before any grant goes out. The design is the earlier proposal for layered room read access (2026-12-07), recorded in this plan's companion with how each of its parts maps here; this plan states it as current design and leaves its decisions open (this plan's §11).
 
-**Non-goals.** Memory in rooms (an agent recalling the owner's memories in a room) is the sibling agent memory plan's question (`agent-memory-plan.md`, a separate draft) and stays out (D55 holds here). Sealed rooms: an agent holds no `roomOpen`, so it is offered open rooms only (agent connect D53). A per-question approval card is not built. The agent's name as other members see it is not this plan's. No VTI change is needed to ship.
+**Non-goals.** Memory in rooms (an agent recalling the owner's memories in a room) is the sibling [agent memory plan](./agent-memory-plan.md)'s question and stays out (D55 holds here). Sealed rooms: an agent holds no `roomOpen`, so it is offered open rooms only (agent connect D53). A per-question approval card is not built. The agent's name as other members see it is not this plan's. No VTI change is needed to ship.
 
 **Non-claims.** This plan does not make an AI service forget what it was given; does not make other members' consent a cryptographic check; and does not claim the VTA holds the window (how many posts, from when, until when): the agent's software holds it, and the label says so (§3.5, §9).
 
