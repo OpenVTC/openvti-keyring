@@ -745,7 +745,12 @@ try {
     }
     agentDid = fb.agentDid ?? "";
     await rows.row("paired-fallback", () => ({ ok: !fb.error, detail: fb.error ? `FAILED: ${fb.error}` : `today's pairing, after D63 failed: ${fb.how}; agent ${agentDid}` }));
-    if (fb.error) throw new Error("pairing failed, D63 and today's");
+    if (fb.error) {
+      // No pairing completed: the rows after it cannot be reached. Recorded as FAIL with that reason, so a control
+      // plugin's run says so row by row rather than leaving them absent.
+      for (const r of ["chat-turn", "reply-on-A", "reply-on-B"]) await rows.row(r, () => ({ ok: false, detail: "not reached: no paired agent (neither D63 nor today's pairing completed)" }));
+      throw new Error("pairing failed, D63 and today's");
+    }
   }
 
   const run = startDaemon();

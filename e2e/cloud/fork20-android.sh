@@ -226,6 +226,8 @@ echo "listening: $(ss -Hltnp 2>/dev/null | awk '{print $4}' | sort -u | tr '\n' 
 # The verdict. EXPECT=pass (the default): the rows must pass, and with SHORT=1 only the short ones. EXPECT=fail (a
 # control plugin): the D63 pairing, the chat turn and the room answer must FAIL, for the reason UNTYPED names: the phone
 # unpacking the plugin's messages to an authcrypt message with no type, "Unpacked DIDComm v2 authcrypt message {}".
+# When no pairing completes, the driver records the chat turn and the room answer as FAIL "not reached: no paired
+# agent", and the control then rests on the untyped count.
 row() { grep -E "^ROW $1 (PASS|FAIL|SKIP)" "$RUN/driver.out" | tail -1 | awk '{print $3}'; }
 untyped=$(awk '/Unpacked DIDComm v2 authcrypt message \{\}/ {n++} /Unpacked DIDComm v2 authcrypt message \{ *$/ {open=1; next} open && /ReactNativeJS: \} *$/ {n++} {open=0} END {print n+0}' "$LOGS/logcat-$A.txt")
 echo "the phone's untyped authcrypt unpacks (\"Unpacked DIDComm v2 authcrypt message {}\"): $untyped"
