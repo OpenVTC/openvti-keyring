@@ -385,3 +385,25 @@ What it keeps, under `.cloud-out/`: as `vta-android.sh`, plus `run/agent/` (`tur
 `run/pair-terminal.txt`, `run/room-agents-lines.txt` (the app's `[Rooms:Agents]` lines) and `run/netinfo.txt` (what the
 app's reachability check answered, and the URL it asks, without its query). Never the plugin's home, which holds its
 keys.
+
+## The plugin's next tag (`fork20-android.sh`)
+
+`fork20.mjs` on the same stack and phones as `room-agent-android.sh` (above): the run the agent plugin's next tag
+rests on. The plugin is built in the job at one exact commit (`PLUGIN_REF`, default the fork's integration at
+`58d98f30`); `build.txt` records its sha and the binary's sha256.
+
+```sh
+cloudrun run --class emulator-pair --timeout 180m --timestamps --plan <name> \
+  --artifact '.cloud-out/**' -- bash -c "$(cat e2e/cloud/fork20-android.sh)"
+```
+
+What it adds to `room-agent.mjs`, on phone A, before the rooms: the newer pairing (D63) with its Developer switch off
+first (`d63-switch-off`, the control: the phone must refuse the code; any other end is BROKEN CONTROL), then on
+(`d63-switch-on`); `d63-paste` (a second code, its number pasted as the terminal shows it, "004 217", from the
+clipboard with the keyboard's paste key; the attempt stops at Approve); the pairing itself in the plugin's own home,
+with `d63-cells-fit` (the six cells within the screen, from the page source) and `d63-number-path` (the number typed
+into `ConnectNumberField` with typeExact, not a fallback); `vdc-check` (the plugin's check of the phone's delegation
+credential, `vdc::check_grant`, read from `vta-agent-memory.log`: "its acceptance is queued" or "did not accept it"
+with the outcome); and `chat-turn` (one chat from A reaches the stub turn and its answer shows in A's chat). Then
+`room-agent.mjs`'s rows unchanged, its control (`control-not-added`) among them. After the driver it records whether
+TalkBack is on the image and takes the setting (`run/talkback.txt`).
