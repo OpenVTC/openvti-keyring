@@ -33,16 +33,12 @@ on the Trust over IP [Decentralized Trust Graph (DTG)](https://github.com/trusto
 specifications.
 
 > **Beta.** OpenVTI Keyring is in active development and is not ready for production use.
-> Testers get new builds every few days, and data or behaviour may change between
-> builds. See [issues](https://github.com/OpenVTC/openvti-keyring/issues).
+> Data or behaviour may change from one version to the next. See
+> [issues](https://github.com/OpenVTC/openvti-keyring/issues).
 
-**Getting the app.** OpenVTI Keyring is available only as a test build. It has no
-public store listing.
-
-- **iPhone:** join the beta on [TestFlight](https://testflight.apple.com/join/NQYt25SQ).
-- **Android:** join [Google Play open testing](https://play.google.com/store/apps/details?id=org.openvti.keyring).
-
-Both links are also on [openvtc.net](https://openvtc.net) as QR codes, to scan from a computer screen.
+**Getting the app.** OpenVTI Keyring is a reference app. It is not in the app stores
+and has no test builds to join: you build it from source.
+[`docs/DEMO_QUICKSTART.md`](docs/DEMO_QUICKSTART.md) takes you through it.
 
 ## Talk to us
 
@@ -56,7 +52,7 @@ exchanging a credential.
 
 ## What you can do with OpenVTI Keyring
 
-Everything below is in the builds testers use today, unless it says otherwise.
+Everything below is in the app today, unless it says otherwise.
 
 ### Your identity
 
@@ -388,11 +384,10 @@ build that will ship. See [`docs/RELEASE_GATE.md`](docs/RELEASE_GATE.md) and
 
 ## Releases
 
-- **Store builds.** Testers get numbered builds through TestFlight (iOS) and
-  Google Play open testing (Android). There is no public store listing. This repository no longer has a store-build workflow
-  (it was removed); builds are made and uploaded outside it.
+- **Store builds.** None are made here. OpenVTI Keyring is a reference app with no
+  store listing; an app built on this code makes and ships its own builds.
 - **Over-the-air updates.** Between store builds, a change that touches only the
-  app's JavaScript can reach testers as a signed update, for example "276.3".
+  app's JavaScript can reach that app's testers as a signed update, for example "276.3".
   [`scripts/release/tier.mjs`](scripts/release/tier.mjs) decides from the files a
   change touches whether it may go over the air or needs a store build. An update
   can go to the maintainers' own phones first, before everyone. Each one needs
