@@ -43,6 +43,7 @@ import {
 } from '@bifold/core'
 import { BrandingOverlayType, RemoteOCABundleResolver } from '@bifold/oca/build/legacy'
 import { getProofRequestTemplates } from '@bifold/verifier'
+import { brand } from '@keyring/brand'
 // import { Agent } from '@credo-ts/core' // DISABLED: Only used by push notifications
 import { NavigationProp } from '@react-navigation/native'
 import { TFunction } from 'react-i18next'
@@ -57,6 +58,7 @@ import AppGlobalListeners from '@/components/AppGlobalListeners'
 import { appPushNotificationsConfig } from '@/push/pushDefaults'
 import { appMessagePickupLifecycle, setLivePickupEnabled } from '@/utils/livePickup'
 import { offerFeedbackReport } from '@/utils/problemReport'
+import { appUpdateConfigFor } from '@/utils/storeLinks'
 import { expirationOverrideInMinutes } from '@utils/expiration'
 import BCLogger from '@utils/logger'
 import AddCredentialButton from './src/keyring-theme/components/AddCredentialButton'
@@ -69,9 +71,7 @@ import PersonCredentialLoading from './src/keyring-theme/features/person-flow/sc
 import { pages } from './src/components/OnboardingPages'
 import {
   // appHelpUrl,
-  appleAppStoreUrl,
   autoDisableRemoteLoggingIntervalInMinutes,
-  googlePlayStoreUrl,
 } from './src/constants'
 import { useNotifications } from './src/hooks/notifications'
 import { generateOnboardingWorkflowSteps } from './src/onboarding'
@@ -266,10 +266,9 @@ export class AppContainer implements Container {
       // the build names a push gateway, so a tester's build has no prompt, no
       // Settings switch and no registration.
       enablePushNotifications: appPushNotificationsConfig(),
-      appUpdateConfig: {
-        appleAppStoreUrl,
-        googlePlayStoreUrl,
-      },
+      // The brand pack's store listing, or none (src/utils/storeLinks.ts); set even when undefined, so bifold's
+      // placeholder links in defaultConfig never reach the update screen.
+      appUpdateConfig: appUpdateConfigFor(brand.links.storeUrls),
     })
     this._container.registerInstance(TOKENS.HOOK_USE_AGENT_SETUP, useBCAgentSetup)
     this._container.registerInstance(TOKENS.COMPONENT_CRED_LIST_HEADER_RIGHT, AddCredentialButton)

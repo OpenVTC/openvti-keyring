@@ -13,6 +13,7 @@
 import { defaultMessagePickupLifecycle, MainContainer, TOKENS } from '@bifold/core'
 import { DidCommMediatorPickupStrategy } from '@credo-ts/didcomm'
 import { HotUpdater } from '@hot-updater/react-native'
+import { brand } from '@keyring/brand'
 import path from 'path'
 import { container } from 'tsyringe'
 
@@ -126,5 +127,24 @@ describe('the restart a wallet import asks for', () => {
   it('CONTROL: a bare bifold container has none', () => {
     const bare = new MainContainer(container.createChildContainer()).init()
     expect(() => bare.resolve(TOKENS.UTIL_RESTART_APP)).toThrow()
+  })
+})
+
+// The update screen's store links come from the brand pack (src/utils/storeLinks.ts). Jest serves the tests' pack,
+// which lists both stores, so its links must reach the config; a pack with none is checked in storeLinks.test.ts.
+describe("the update screen's store links", () => {
+  it("the composed container's config carries the brand pack's store links", () => {
+    const { app } = composeContainers(((key: string) => key) as any, jest.fn(), jest.fn())
+    expect(app.resolve(TOKENS.CONFIG).appUpdateConfig).toEqual({
+      appleAppStoreUrl: brand.links.storeUrls.ios,
+      googlePlayStoreUrl: brand.links.storeUrls.android,
+    })
+  }, 60_000)
+
+  it("CONTROL: a bare bifold container keeps bifold's placeholder links", () => {
+    const bare = new MainContainer(container.createChildContainer()).init()
+    const placeholder = bare.resolve(TOKENS.CONFIG).appUpdateConfig
+    expect(placeholder?.appleAppStoreUrl).toBeTruthy()
+    expect(placeholder?.appleAppStoreUrl).not.toBe(brand.links.storeUrls.ios)
   })
 })
