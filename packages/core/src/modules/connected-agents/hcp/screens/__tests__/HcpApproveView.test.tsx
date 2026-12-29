@@ -643,6 +643,13 @@ describe('HcpConnectFlowView', () => {
     expect(tree.queryByText('ConnectedAgents.NumberBodyFourDigits')).toBeNull()
     expect(tree.getByTestId(id('ConnectNumberField')).props.accessibilityLabel).toBe(en('NumberFieldWhereStarted'))
     expect(tree.getAllByTestId(id('ConnectNumberCell'), { includeHiddenElements: true })).toHaveLength(4)
+    // The field, for a screen reader: its hint is HCP's own body, and it takes a paste with a space (no maxLength).
+    const field = tree.getByTestId(id('ConnectNumberField'))
+    expect(field.props.accessibilityHint).toBe(en('NumberBodyWhereStarted'))
+    expect(field.props.maxLength).toBeUndefined()
+    expect(field.props.accessibilityValue).toEqual({ text: expect.any(String) })
+    fireEvent.changeText(tree.getByTestId(id('ConnectNumberField')), '26 44')
+    expect(tree.getByTestId(id('ConnectNumberField')).props.value).toBe('2644')
     fireEvent.changeText(tree.getByTestId(id('ConnectNumberField')), '2644')
     fireEvent.press(tree.getByTestId(id('ConnectNumberContinue')))
     fireEvent.press(tree.getByTestId(id('ConnectNumberContinue')))
