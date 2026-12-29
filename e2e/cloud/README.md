@@ -206,3 +206,44 @@ What it keeps, under `.cloud-out/`:
   DID host's build, install, mediator, Gradle, Metro, both emulators, both logcats, `trust.txt` (the CA, hosts and reverse on each
   emulator)
 - `build.txt` (commit, APK, every DID), `steps.tsv`, `resources.tsv`
+
+## Polls after a join, and a room (`polls-android.sh`)
+
+`polls-rooms.mjs` on the same stack and phones as `vta-android.sh` (above), for two things never run for real: the
+polls check after a join, and a room between two phones.
+
+```sh
+cloudrun run --class emulator-pair --timeout 150m --timestamps --plan <name> \
+  --artifact '.cloud-out/**' -- bash -c "$(cat e2e/cloud/polls-android.sh)"
+```
+
+**Two Metros.** Phone A takes its JavaScript from Metro on 8081: the app as committed. Phone B takes it from a second
+Metro on 8082 (`polls/metro.before-fix.config.cjs`), which resolves one module, `polls/pollsWaiting.ts`, to its version
+from before the fix "a community just joined shows its polls without waiting for the hour" (`POLLS_FIX`, default
+`a786a63f`; the job writes the parent's copy beside the module as `pollsWaiting.before-fix.ts`, with one line it logs
+when it loads, and removes it at the end). The job checks that the two bundles differ in that module as they should
+(the fix's own words in A's, the older module's line in B's); the driver's `before-fix-bundle` row checks that B's log
+has the older module's line and A's does not. Each phone points its debug build's dev host at `localhost:<port>`
+and has that port reversed.
+
+**What is measured.** The Waiting for you check logs one `[Polls] … for <community>` line each time it asks a
+community, whether the community lists polls or refuses. The stack's VTC is built without `voting`, so it refuses the
+list (`unsupportedType`) and no poll card can show: the rows measure when the phone asks, which is what the fix
+changed, not a card on screen. The driver writes marks into each phone's own log (`adb shell log -t E2E-MARK`:
+`join-asked`, `member-seen`, `window-end`, `to-background`), so the app's lines and the driver's steps read on one
+clock. From the member check the driver touches nothing for `JOIN_WINDOW_S` (90 s) and the app stays in front.
+
+Rows: `setup-onboarded`, `setup-linked`, `setup-joined`, `before-fix-bundle`; `polls-at-join-A` (a `[Polls]` line for
+the community between A's ask to join and the end of its window); `polls-at-join-B` (the same on B: **the control,
+which must FAIL**); `polls-on-foreground-B` (B sent to the home screen and brought back, then a `[Polls]` line for the
+community: B's check works and reaches the community, it was only waiting); `rooms-offer-accepted`, `rooms-posted`,
+`rooms-both-ways` (one community room with both personas: each posts and each shows the other's post); `solo-posted`
+and `solo-seen-by-B` (a room with A's persona alone: A accepts and posts, and B's rooms list shows nothing of it within
+120 s: **a control, which must FAIL**).
+
+Exit codes as for the other jobs: 0 the real run passed and the controls failed as they should, 3 either did not, 1 a
+setup step broke, 4 a second copy of the command.
+
+What it keeps, under `.cloud-out/`: as `vta-android.sh`, plus `logs/metro-before-fix.txt`, `run/polls-<serial>.txt`
+(each phone's `[Polls]` lines and the driver's marks) and, in `build.txt`, each bundle's count of the fix's own words
+and of the older module's line.
