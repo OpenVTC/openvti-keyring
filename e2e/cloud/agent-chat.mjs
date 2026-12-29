@@ -14,9 +14,10 @@
  *
  *   setup-onboarded, setup-linked, setup-joined
  * The newer pairing (D63, sign-in style with a number check), behind Developer options' "Pair agents with a number from
- * the terminal", first (D63=1, the default; D63=0 leaves it out). Each attempt runs the plugin's `pair --d63` in a home
- * of its own (/plug/home-d63-<n>), its pairing messages through the stack's mediator (`--pair-mediator`), the number to
- * a notice file, and pastes its link into "Connect an agent":
+ * the terminal", first (D63=1, the default; D63=0 leaves it out). Each attempt runs the plugin's `pair --d63` (with a
+ * `--name` of its own, which the phone shows) in a home of its own (/plug/home-d63-<n>), its pairing messages through
+ * the stack's mediator (`--pair-mediator`, by host), the number to a notice file, and pastes its link into "Connect an
+ * agent" (the scanner or the name form first, whichever the app shows):
  *   d63-switch-off      the control first: the switch read off, the 0.2 link pasted. The phone must not pair (FAIL)
  *   d63-switch-on       the switch turned on, read back from the switch itself
  *   d63-link            the terminal printed a version 0.2 agent link
@@ -268,19 +269,22 @@ async function afterLinkScreen(name) {
   return "other";
 }
 
-/** AI agents → "Connect an agent", to the scanner; a name form first (an older order) is filled in with `name`. */
+/**
+ * AI agents → "Connect an agent", to the scanner. Which comes first depends on the way in (the scanner first on the HCP
+ * lane, else the name form), so whichever shows is taken; the value says which: "scanner first" or "name form first".
+ */
 async function toScanner(name) {
   await returnToContacts(d).catch(() => undefined);
   await tapTestId(d, "MyAgent", 30000);
   await waitForTestId(d, "AgentList", 60000);
   await tapTestId(d, "AgentListConnect", 30000);
   for (const until = Date.now() + 120000; Date.now() < until; await sleep(1000)) {
-    if (await existsTestId(d, "ConnectScan", 500)) return;
+    if (await existsTestId(d, "ConnectScan", 500)) return "scanner first";
     if (await existsTestId(d, "ConnectAgentName", 500)) {
       await typeExact(await byTestId(d, "ConnectAgentName"), name, { platform: "android" });
       await tapTestId(d, "ConnectAgentContinue", 30000);
       await waitForTestId(d, "ConnectScan", 60000);
-      return;
+      return "name form first";
     }
     if (await existsTestId(d, "ConnectFailure", 500)) throw new Error(`"Connect an agent" ended at once: ${(await texts()).slice(0, 6).join(" | ")}`);
   }
@@ -292,7 +296,7 @@ async function pair() {
   const admin = await readPhoneAdmin({ repo, baseUrl: "http://127.0.0.1:8101", vtaDid: VTA_DID, adminSeedFile: join(STACK_STATE, "admin.seed") });
   if (!admin.did) throw new Error(`no granter: ${admin.error}`);
   log(`granter (the phone's administrator key at its VTA): ${admin.did}`);
-  await toScanner("CI agent");
+  const lane = await toScanner("CI agent");
   pairProc = startPair(admin.did);
   const printed = await untilTerminal((o) => o.link, 90000, "link");
   log(`the terminal's link: ${printed.flow}`);
@@ -322,7 +326,7 @@ async function pair() {
   const done = await untilTerminal((o) => o.approved, 300000, '"Approved"');
   const exit = await pairProc.exited;
   if (exit !== 0) throw new Error(`the plugin exited ${exit} after Approved`);
-  return `${how}; agent ${done.agentDid}`;
+  return `${lane}; ${how}; agent ${done.agentDid}`;
 }
 
 // ---- D63 ----
@@ -369,12 +373,12 @@ async function d63Attempt(granterDid) {
   inBox("mkdir", "-p", home);
   let text = "";
   const p = spawn("docker", ["exec", "-i", "-w", home, "-e", `HOME=${home}`, "-e", `XDG_CONFIG_HOME=${home}/.config`, "-e", `VTA_AGENT_MEMORY_CONFIG=${home}/config.json`, BOX,
-    "vta-agent-memory", "pair", "--d63", "--pair-mediator", D63_MEDIATOR, "--vta-did", VTA_DID, "--granter-did", granterDid, "--notice-file", notice], { stdio: ["pipe", "pipe", "pipe"] });
+    "vta-agent-memory", "pair", "--d63", "--pair-mediator", D63_MEDIATOR, "--vta-did", VTA_DID, "--granter-did", granterDid, "--name", `ci-d63-${d63Runs}`, "--notice-file", notice], { stdio: ["pipe", "pipe", "pipe"] });
   p.stdout.on("data", (c) => (text += c.toString()));
   p.stderr.on("data", (c) => (text += c.toString()));
-  const out = { link: null, screen: "", words: [], terminal: "", notice: "" };
+  const out = { lane: "", link: null, screen: "", words: [], terminal: "", notice: "" };
   try {
-    await toScanner(`D63 agent ${d63Runs}`);
+    out.lane = await toScanner(`D63 agent ${d63Runs}`);
     for (const until = Date.now() + 120_000; Date.now() < until && !out.link && p.exitCode === null; await sleep(500)) {
       out.link = (text.match(/https:\/\/[^\s]+\/t#[^\s]*_type=[^\s]*\/vti\/flow\/agent-connect\/0\.2[^\s]*/) || [])[0] ?? null;
     }
@@ -426,7 +430,7 @@ async function d63Attempt(granterDid) {
   }
   return out;
 }
-const d63Words = (o) => `phone: ${o.screen || "(no link to paste)"} ${JSON.stringify(o.words).slice(0, 200)}; terminal: ${o.terminal.trim().split("\n").slice(-3).join(" | ").slice(0, 300)}`;
+const d63Words = (o) => `Connect: ${o.lane || "not reached"}; phone: ${o.screen || "(no link to paste)"} ${JSON.stringify(o.words).slice(0, 200)}; terminal: ${o.terminal.trim().split("\n").slice(-3).join(" | ").slice(0, 300)}`;
 
 try {
   await ensureAppium();
