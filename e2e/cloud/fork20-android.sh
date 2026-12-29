@@ -230,6 +230,10 @@ row() { grep -E "^ROW $1 (PASS|FAIL|SKIP)" "$RUN/driver.out" | tail -1 | awk '{p
 untyped=$(awk '/Unpacked DIDComm v2 authcrypt message \{\}/ {n++} /Unpacked DIDComm v2 authcrypt message \{ *$/ {open=1; next} open && /ReactNativeJS: \} *$/ {n++} {open=0} END {print n+0}' "$LOGS/logcat-$A.txt")
 echo "the phone's untyped authcrypt unpacks (\"Unpacked DIDComm v2 authcrypt message {}\"): $untyped"
 awk '/Unpacked DIDComm v2 authcrypt message \{\}/ {print FNR": "substr($0,1,160); c++} /Unpacked DIDComm v2 authcrypt message \{ *$/ {open=$0; ln=FNR; next} open != "" && /ReactNativeJS: \} *$/ {print ln": "substr(open,1,160)" (then }, no type)"; c++} {open=""} c >= 2 {exit}' "$LOGS/logcat-$A.txt"
+# The phone's TYPED unpacks of the plugin's pairing verdicts ("Unpacked DIDComm v2 authcrypt message {" then its
+# "type": "…keyring/agent/pair-verdict/1.0…" line): what the fixed plugin must give.
+typed=$(awk '/Unpacked DIDComm v2 authcrypt message \{ *$/ {open=1; next} open && /"type": *"[^"]*keyring\/agent\/pair-verdict\/1\.0/ {n++} {open=0} END {print n+0}' "$LOGS/logcat-$A.txt")
+echo "the phone's typed unpacks of keyring/agent/pair-verdict/1.0: $typed"
 short="d63-switch-on d63-cells-fit d63-number-path paired daemon-started chat-turn settings-handle rooms-made offer-accepted agent-added agent-took-offer agent-baseline mention-posted agent-turn reply-queued reply-on-A reply-on-B reply-author"
 for r in d63-switch-off d63-switch-on d63-paste d63-cells-fit d63-number-path paired paired-fallback vdc-check chat-turn agent-added agent-took-offer agent-turn reply-queued reply-on-A reply-on-B reply-author control-not-added control-live-after; do grep -E "^ROW $r " "$RUN/driver.out" | tail -1 | cut -c1-600; done
 pv=$(git -C "$PSRC" rev-parse --short=9 HEAD 2>/dev/null)
@@ -247,11 +251,12 @@ need="setup-onboarded setup-linked setup-joined $short"
 for r in $need; do
   v=$(row $r); [ "$v" = PASS ] || { echo "real run: $r is ${v:-absent}"; real_ok=0; }
 done
+[ "$typed" -gt 0 ] || { echo "real run: no typed pair-verdict unpack in the phone's log"; real_ok=0; }
 if [ "${SHORT:-0}" = 1 ]; then ctl_ok=1
 else
   [ "$(row control-not-added)" = FAIL ] && [ "$(row control-live-after)" = PASS ] \
     && [ "$(row d63-switch-off)" = FAIL ] && grep -E '^ROW d63-switch-off FAIL' "$RUN/driver.out" | grep -q ' refused: ' && ctl_ok=1
 fi
-echo "VERDICT real run (plugin $pv$([ "${SHORT:-0}" = 1 ] && echo ', short rows')): $([ $real_ok = 1 ] && echo PASS || echo FAIL); controls: $([ "${SHORT:-0}" = 1 ] && echo 'none in this run (short)' || { [ $ctl_ok = 1 ] && echo 'failed as they should' || echo 'did NOT fail as they should'; }); untyped authcrypt unpacks on the phone: $untyped (driver exit $rc)"
+echo "VERDICT real run (plugin $pv$([ "${SHORT:-0}" = 1 ] && echo ', short rows')): $([ $real_ok = 1 ] && echo PASS || echo FAIL); controls: $([ "${SHORT:-0}" = 1 ] && echo 'none in this run (short)' || { [ $ctl_ok = 1 ] && echo 'failed as they should' || echo 'did NOT fail as they should'; }); on the phone: $typed typed pair-verdict unpack(s), $untyped untyped (driver exit $rc)"
 [ $real_ok = 1 ] && [ $ctl_ok = 1 ] && exit 0
 exit 3
