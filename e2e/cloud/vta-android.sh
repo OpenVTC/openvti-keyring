@@ -35,11 +35,12 @@ fi
 # outside this job's cgroup), then whatever the job left running stopped, sparing this script and its ancestors.
 cleanup() {
   local rc=$? cg keep p left
-  if [ -f "$STACK_STATE/stack.env" ] || docker compose -f "$ROOT/e2e/cloud/vta/compose.yml" ps -q 2>/dev/null | grep -q .; then
-    docker compose -f "$ROOT/e2e/cloud/vta/compose.yml" logs --no-color --timestamps > "$LOGS/stack-compose.txt" 2>&1
-    cp "$STACK_STATE"/*.txt "$STACK_STATE"/*.err "$STACK_STATE/stack.env" "$LOGS/" 2>/dev/null
-    docker compose -f "$ROOT/e2e/cloud/vta/compose.yml" down -v -t 5 > /dev/null 2>&1
-  fi
+  # Each container's log, then the stack down (compose needs its variables, which stack-up.sh set in its own shell).
+  for c in $(docker ps -aq --filter label=com.docker.compose.project=$COMPOSE_PROJECT_NAME 2>/dev/null); do
+    n=$(docker inspect -f '{{.Name}}' "$c" 2>/dev/null); docker logs -t "$c" > "$LOGS/stack-${n#/}.txt" 2>&1
+  done
+  cp "$STACK_STATE"/*.txt "$STACK_STATE"/*.err "$STACK_STATE/stack.env" "$LOGS/" 2>/dev/null
+  docker rm -f -v $(docker ps -aq --filter label=com.docker.compose.project=$COMPOSE_PROJECT_NAME) > /dev/null 2>&1
   cg=/sys/fs/cgroup$(cut -d: -f3- /proc/self/cgroup | head -1)
   keep=$$ p=$$
   while [ "${p:-1}" -gt 1 ]; do p=$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' '); [ -n "$p" ] && keep="$keep|$p"; done

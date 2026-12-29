@@ -126,14 +126,19 @@ async function acceptOffer(who, roomId) {
   await el.click();
   await waitForTestId(d, "RoomOfferAccept", 60000);
   await shot[who](`offer-${roomHandle(roomId)}`);
-  await tapTestId(d, "RoomOfferAccept", 15000);
-  await handleBiometricConfirmIfPresent(d, { appearWithin: CONFIRM_APPEARS_WITHIN_MS }).catch((e) => log(`${who}: confirm sheet: ${e.message}`));
-  await owner(who)("accept room offer");
-  if (!(await existsTestId(d, "RoomScreen", 90000))) {
-    await shot[who](`accept-stuck-${roomHandle(roomId)}`);
-    throw new Error("the room did not open after Join room");
+  // A new offer's notice can open a second Room offer screen over the first (seen: "Tab Message Stack › Room offer"),
+  // so a Join room that leaves the offer on screen is tapped again, up to three times.
+  for (let tap = 1; tap <= 3; tap++) {
+    await tapTestId(d, "RoomOfferAccept", 15000);
+    await handleBiometricConfirmIfPresent(d, { appearWithin: CONFIRM_APPEARS_WITHIN_MS }).catch((e) => log(`${who}: confirm sheet: ${e.message}`));
+    await owner(who)("accept room offer");
+    if (await existsTestId(d, "RoomScreen", 45000)) return tap > 1 ? `in the room after ${tap} taps on Join room` : "in the room";
+    if (!(await existsTestId(d, "RoomOfferAccept", 2000))) break;
+    log(`${who}: still on the offer after Join room (${tap}/3)`);
   }
-  return "in the room";
+  if (await existsTestId(d, "RoomScreen", 45000)) return "in the room";
+  await shot[who](`accept-stuck-${roomHandle(roomId)}`);
+  throw new Error("the room did not open after Join room");
 }
 
 /** The composer's "Writing as …" opens the identity sheet; its name section is the room-name editor, if offered. */
@@ -296,7 +301,8 @@ let personas = [];
 try {
   await ensureAppium();
   D.A = await createSession("android");
-  D.B = await createSession("android", androidCaps(ANDROID_AVD2));
+  // Its own UiAutomator2 port: both on the default 8200 share one host forward, and A's commands then reach B's server.
+  D.B = await createSession("android", { ...androidCaps(ANDROID_AVD2), "appium:systemPort": 8201 });
   rows.setDriver(D.B);
   shot.A = shotOf(D.A, "A");
   shot.B = shotOf(D.B, "B");

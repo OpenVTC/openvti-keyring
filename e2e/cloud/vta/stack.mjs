@@ -266,11 +266,22 @@ async function room(label, mode, dids) {
   console.log(`ROOM ${roomId}`);
 }
 
+/**
+ * What the room's profile lists, as each VTA reads it (rooms/keys/profile/read/0.1 at the community's VTA and the
+ * phones' two), and the VTC's DID document's keys, for when a reader rejects the profile.
+ */
 async function recordMembers(roomId) {
   const env = readEnv();
-  const s = await session(PORTS.vta);
-  const r = await call(s, "rooms/keys/profile/read/0.1", { roomId, host: env.VTC_DID });
-  console.log(`PROFILE ${r.ok ? JSON.stringify(r.payload).slice(0, 600) : `refused ${r.status} ${r.code} ${r.message}`}`);
+  for (const [k, port] of [["vta", PORTS.vta], ["a", PORTS.a], ["b", PORTS.b]]) {
+    const r = await call(await session(port), "rooms/keys/profile/read/0.1", { roomId, host: env.VTC_DID });
+    console.log(`PROFILE at VTA ${k}: ${r.ok ? JSON.stringify(r.payload).slice(0, 500) : `refused ${r.status} ${r.code} ${r.message}`}`);
+  }
+  const log = (await (await fetch(`${loop(PORTS.vtc)}/.well-known/did.jsonl`)).text()).trim().split("\n");
+  const doc = JSON.parse(log[log.length - 1]).state ?? {};
+  const ids = (xs) => (xs ?? []).map((x) => (typeof x === "string" ? x : x.id)).map((x) => x.replace(/^.*#/, "#"));
+  console.log(`VTC DID log: ${log.length} entr${log.length === 1 ? "y" : "ies"}; verificationMethod ${JSON.stringify(ids(doc.verificationMethod))}; assertionMethod ${JSON.stringify(ids(doc.assertionMethod))}; authentication ${JSON.stringify(ids(doc.authentication))}`);
+  const d = await call(await session(PORTS.vta), "vta/webvh/dids/get/1.0", { did: env.VTC_DID, includeLog: true });
+  console.log(`the community VTA's record of the VTC DID: ${d.ok ? JSON.stringify(d.payload).slice(0, 700) : `refused ${d.status} ${d.code} ${d.message}`}`);
 }
 
 const [sub, ...args] = process.argv.slice(2);
