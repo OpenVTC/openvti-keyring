@@ -223,4 +223,6 @@ export type AgentView = {
    * agent"; its status, its Remove and the leftover sweep stay those of "Not finished".
    */
   waitingForAgent?: true
+  /** With `waitingForAgent`: when the wait ends (epoch ms), so a screen left open can read the list again then. */
+  waitingUntil?: number
 }

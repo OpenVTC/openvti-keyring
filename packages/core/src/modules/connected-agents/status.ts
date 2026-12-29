@@ -100,9 +100,16 @@ const named =
  * while the D63 switch is on: with it off the row reads as it always has, whatever made it.
  */
 export function waitingForAgent(record: AgentConnection, now: number): boolean {
-  if (!isD63PairingEnabled() || record.state !== 'notFinished') return false
+  return waitingUntil(record, now) !== undefined
+}
+
+/** When a row that is waiting for its agent stops waiting (epoch ms), or undefined when it is not waiting at `now`. */
+export function waitingUntil(record: AgentConnection, now: number): number | undefined {
+  if (!isD63PairingEnabled() || record.state !== 'notFinished') return undefined
   const snapshot = readEnrolmentSnapshot(record.pairingInFlight)
-  return snapshot !== undefined && now >= snapshot.grantedAt && now - snapshot.grantedAt < NOT_FINISHED_AFTER_MS
+  if (snapshot === undefined || now < snapshot.grantedAt) return undefined
+  const until = snapshot.grantedAt + NOT_FINISHED_AFTER_MS
+  return now < until ? until : undefined
 }
 
 /** The view a screen draws for one record; undefined for a pairing still in progress. */
@@ -142,9 +149,12 @@ export function viewOf(
     ...((record.rooms ?? []).length > 0 ? { hasRooms: true } : {}),
     ...(record.createdAt ? { createdAt: record.createdAt } : {}),
     ...withHostClaim(record.hostClaim),
-    ...(waitingForAgent(record, opts.now) ? { waitingForAgent: true as const } : {}),
+    ...withWaiting(waitingUntil(record, opts.now)),
   }
 }
+
+const withWaiting = (until: number | undefined): { waitingForAgent?: true; waitingUntil?: number } =>
+  until === undefined ? {} : { waitingForAgent: true, waitingUntil: until }
 
 /** The agent's claim of what it runs on, read again through `readHostClaim`: a record is never trusted to hold it clean. */
 const withHostClaim = (raw: unknown): { hostClaim?: HostClaim } => {

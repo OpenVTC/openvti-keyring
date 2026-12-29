@@ -96,7 +96,12 @@ describe('a display, not a status: Remove, the sweep and My devices read it as b
   it('the view marks it, and only while it waits', () => {
     setD63PairingEnabled(true)
     const view = (now: number) => viewOf(waitingRow(), { now, names: () => undefined })
-    expect(view(FIXTURE_NOW)).toMatchObject({ status: 'notFinished', waitingForAgent: true })
+    expect(view(FIXTURE_NOW)).toMatchObject({
+      status: 'notFinished',
+      waitingForAgent: true,
+      waitingUntil: GRANTED_AT + NOT_FINISHED_AFTER_MS,
+    })
+    expect(view(GRANTED_AT + NOT_FINISHED_AFTER_MS)?.waitingUntil).toBeUndefined()
     expect(view(GRANTED_AT + NOT_FINISHED_AFTER_MS)?.waitingForAgent).toBeUndefined()
     setD63PairingEnabled(false)
     expect(view(FIXTURE_NOW)?.waitingForAgent).toBeUndefined()

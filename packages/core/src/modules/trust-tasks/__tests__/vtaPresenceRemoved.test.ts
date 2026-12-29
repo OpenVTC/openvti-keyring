@@ -11,7 +11,8 @@
 import { VtiRefusal } from '../module/vtiAgent'
 import { KEY_COPIES_TOGETHER } from '../module/keyCopySweep'
 import { VtaAgentController } from '../module/vtaAgent'
-import { DeviceActionRefused } from '../module/vtaOwner'
+import { DeviceActionRefused, deviceRefusalOf } from '../module/vtaOwner'
+import { isLinkOnline } from '../module/vtaPresence'
 
 const LINKED_AT = '2026-09-30T06:00:00.000Z'
 
@@ -350,5 +351,77 @@ describe('the key sweep of a phone its agent removed', () => {
   it('nothing to fetch (every copy is held): no report line', async () => {
     await onlineController({ personas: five })
     expect(logger.info.mock.calls.map(([l]) => String(l)).some((l) => l.startsWith('[VTA] key copies:'))).toBe(false)
+  })
+})
+
+// The agent's answer to a device it disabled or wiped (vta-service auth/backend.rs device_access_gate, from 0.115.0
+// and VTI-Fig-R4, over DIDComm and TSP as over REST). Neither can be undone at the agent, so each ends the link as a
+// removal does; only the wipe changes the removed phone's words. A suspended entry, or one not in force, is a pause
+// an administrator may lift, and leaves the link as it is.
+const DISABLED = () => new VtiRefusal('permissionDenied', 'permission denied: forbidden: device is disabled')
+const WIPED = () => new VtiRefusal('permissionDenied', 'permission denied: forbidden: device has been wiped')
+
+describe('a device its agent disabled or wiped', () => {
+  beforeAll(() => jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] }))
+  afterAll(() => jest.useRealTimers())
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockClient.whoAmI.mockImplementation(async () => ({ roles: ['admin'] }))
+    mockClient.holdPersonaKeys.mockImplementation(async () => false)
+  })
+
+  it('disabled, at a heartbeat: removed, worded as a removal, and no longer online, so presence stops', async () => {
+    const vta = await onlineController()
+    vta.presenceFailed(DISABLED())
+    await settle()
+    expect(vta.getState().link).toMatchObject({ kind: 'revoked', vtaDid: 'did:webvh:bob', cause: 'notInAcl' })
+    expect(isLinkOnline(vta.getState().link)).toBe(false)
+    expect(vta.getState().status).toBe('disconnected')
+  })
+
+  it('wiped, at a heartbeat: removed, worded as a wipe, and no longer online', async () => {
+    const vta = await onlineController()
+    vta.presenceFailed(WIPED())
+    await settle()
+    expect(vta.getState().link).toMatchObject({ kind: 'revoked', vtaDid: 'did:webvh:bob', cause: 'wiped' })
+    expect(isLinkOnline(vta.getState().link)).toBe(false)
+  })
+
+  it("disabled or wiped, at the connect's hello: the link is removed at once", async () => {
+    mockClient.whoAmI.mockRejectedValue(DISABLED())
+    const disabled = await onlineController({ expect: 'revoked' })
+    expect(disabled.getState().link).toMatchObject({ kind: 'revoked', cause: 'notInAcl' })
+    mockClient.whoAmI.mockRejectedValue(WIPED())
+    const wiped = await onlineController({ expect: 'revoked' })
+    expect(wiped.getState().link).toMatchObject({ kind: 'revoked', cause: 'wiped' })
+  })
+
+  it('an owner act refused either way reads as the agent no longer accepting this phone', () => {
+    expect(deviceRefusalOf(DISABLED()).reason).toBe('accessRevoked')
+    expect(deviceRefusalOf(WIPED()).reason).toBe('accessRevoked')
+  })
+
+  it('CONTROL: another forbidden answer still reads as not permitted, and the link stays', async () => {
+    const policy = new VtiRefusal('permissionDenied', 'permission denied: forbidden: policy denies this task')
+    expect(deviceRefusalOf(policy).reason).toBe('notPermitted')
+    const vta = await onlineController()
+    vta.presenceFailed(policy)
+    expect(vta.getState().link).toMatchObject({ kind: 'linked', connection: { kind: 'online' } })
+  })
+
+  it('CONTROL: a suspended entry, or one not in force, is a pause: the link stays', async () => {
+    const vta = await onlineController()
+    const suspended = new VtiRefusal(
+      'permissionDenied',
+      'permission denied: forbidden: ACL entry suspended: did:peer:2.permanent — the entry that wrote it departed'
+    )
+    const notInForce = new VtiRefusal(
+      'permissionDenied',
+      'permission denied: forbidden: ACL entry not in force: did:peer:2.permanent — the entry that wrote it has lapsed'
+    )
+    vta.presenceFailed(suspended)
+    vta.presenceFailed(notInForce)
+    expect(vta.getState().link).toMatchObject({ kind: 'linked', connection: { kind: 'online' } })
+    expect(deviceRefusalOf(suspended).reason).toBe('notPermitted')
   })
 })
