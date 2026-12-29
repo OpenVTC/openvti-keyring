@@ -21,6 +21,9 @@
  *   <room>-names-shown                                   A shows "Bob R. (their name here)" on B's post, and B shows
  *                                                        "Alice R. (their name here)" on A's: each the other's own
  *                                                        name for itself in this room
+ * The names room's profile-read, name-offered, name-written and names-shown rows are expected to fail at the pinned
+ * VTA and VTC (vta/xfail.mjs, README "What it shows at these pins"): each passes as "XFAIL (…)" only when it failed for
+ * that reason, and fails otherwise, a pass included. NAMES_XFAIL=0 runs them strictly.
  * In a `nonames` room (the control), `nonames-name-offered` and `nonames-names-shown` must FAIL, and the labels in
  * the detail say what the posts show instead ("Member …" and the DID's last characters).
  *
@@ -41,6 +44,7 @@ import { ADD_DOORS, agents, answerOwnerCheck } from "../lib/pages/agents.js";
 import { join as joinPage } from "../lib/pages/join.js";
 import { typeExact } from "../lib/typeExact.js";
 import { createRows } from "../lib/rows.js";
+import { judge, memberLabels, noEditor, profileRefused, xfailOn } from "./vta/xfail.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const STACK = join(here, "vta", "stack.mjs");
@@ -54,6 +58,8 @@ const RUN = process.env.E2E_RUN_DIR || join(here, "..", ".vta-names");
 mkdirSync(RUN, { recursive: true });
 const PEOPLE = { A: { first: "Alice", last: "Anderson", room: "Alice R." }, B: { first: "Bob", last: "Baker", room: "Bob R." } };
 const rows = createRows({ label: "vta-names" });
+// The names room's four expected failures (vta/xfail.mjs): on unless NAMES_XFAIL=0.
+const XFAIL = xfailOn();
 const t0 = Date.now();
 const log = (m) => console.log(`[vta-names] +${Math.round((Date.now() - t0) / 1000)}s ${m}`);
 
@@ -396,20 +402,42 @@ try {
     const profile = stack("record-members", roomId).trim();
     for (const line of profile.split("\n")) log(`${mode}: ${line.slice(0, 600)}`);
     const phonesRead = profile.split("\n").filter((l) => /^PROFILE at VTA (a|b):/.test(l));
-    await rows.row(`${mode}-profile-read`, () => ({
-      ok: phonesRead.length === 2 && phonesRead.every((l) => /"recordMembers":\[[^\]]*"kind"[^\]]*\]/.test(l) && l.includes('"memberProfile"')),
-      detail: `the phones' VTAs read the room's profile: ${phonesRead.map((l) => l.slice(0, 260)).join(" | ")}`,
-    }));
+    // The names room's rows are judged by vta/xfail.mjs: a known failure (the profile refused for its signature) is an
+    // XFAIL, any other failure or a pass is a FAIL. The control's rows are as they are.
+    const xf = XFAIL && mode === "names";
+    const refusedForSignature = profileRefused(phonesRead);
+    await rows.row(`${mode}-profile-read`, () =>
+      judge(
+        {
+          ok: phonesRead.length === 2 && phonesRead.every((l) => /"recordMembers":\[[^\]]*"kind"[^\]]*\]/.test(l) && l.includes('"memberProfile"')),
+          detail: `the phones' VTAs read the room's profile: ${phonesRead.map((l) => l.slice(0, 260)).join(" | ")}`,
+        },
+        refusedForSignature,
+        xf,
+      ),
+    );
 
 
     const offered = await both((who) => nameOffered(who, mode === "names" ? 90000 : 45000));
-    await rows.row(`${mode}-name-offered`, () => ({
-      ok: offered.ok && offered.values.every(Boolean),
-      detail: offered.ok ? `the room-name editor (RoomNameAdd): A ${offered.values[0] ? "offered" : "not offered"}, B ${offered.values[1] ? "offered" : "not offered"}; ${profile.slice(0, 200)}` : offered.fails.join("; "),
-    }));
+    await rows.row(`${mode}-name-offered`, () =>
+      judge(
+        {
+          ok: offered.ok && offered.values.every(Boolean),
+          detail: offered.ok ? `the room-name editor (RoomNameAdd): A ${offered.values[0] ? "offered" : "not offered"}, B ${offered.values[1] ? "offered" : "not offered"}; ${profile.slice(0, 200)}` : offered.fails.join("; "),
+        },
+        refusedForSignature && noEditor(offered),
+        xf,
+      ),
+    );
     if (mode === "names") {
       const written = await both(async (who) => (offered.values[who === "A" ? 0 : 1] ? writeName(who) : Promise.reject(new Error("no name editor"))));
-      await rows.row(`${mode}-name-written`, () => ({ ok: written.ok, detail: written.ok ? `A ${written.values[0]}, B ${written.values[1]}` : written.fails.join("; ") }));
+      await rows.row(`${mode}-name-written`, () =>
+        judge(
+          { ok: written.ok, detail: written.ok ? `A ${written.values[0]}, B ${written.values[1]}` : written.fails.join("; ") },
+          refusedForSignature && noEditor(offered) && !written.ok && written.fails.length === 2 && written.fails.every((f) => /no name editor$/.test(f)),
+          xf,
+        ),
+      );
     }
     for (const who of ["A", "B"]) await closeSheet(who);
 
@@ -423,10 +451,14 @@ try {
       if (!read.ok) return { ok: false, detail: read.fails.join("; ") };
       const aSees = (atA?.labels ?? []).some((t) => t.includes(`${PEOPLE.B.room} (their name here)`));
       const bSees = (atB?.labels ?? []).some((t) => t.includes(`${PEOPLE.A.room} (their name here)`));
-      return {
-        ok: aSees && bSees,
-        detail: `A labels B's post ${JSON.stringify(atA?.labels ?? [])} (B's post ${atA?.theirPost ? "seen" : "not seen"}); B labels A's post ${JSON.stringify(atB?.labels ?? [])} (A's post ${atB?.theirPost ? "seen" : "not seen"})`,
-      };
+      return judge(
+        {
+          ok: aSees && bSees,
+          detail: `A labels B's post ${JSON.stringify(atA?.labels ?? [])} (B's post ${atA?.theirPost ? "seen" : "not seen"}); B labels A's post ${JSON.stringify(atB?.labels ?? [])} (A's post ${atB?.theirPost ? "seen" : "not seen"})`,
+        },
+        refusedForSignature && memberLabels(atA, atB),
+        xf,
+      );
     });
   }
 } catch (e) {
