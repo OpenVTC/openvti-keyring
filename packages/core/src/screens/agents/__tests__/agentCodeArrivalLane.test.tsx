@@ -220,3 +220,20 @@ describe('a VTA kept as not serving the lane, and a Memory access code arrives',
     expect(navigation.navigate).toHaveBeenCalledTimes(1)
   })
 })
+
+it('scanned three times on the main scanner, the VTA asked each time and giving no list: the third says to try later', async () => {
+  mockServedTypes.mockImplementation(async () => undefined)
+  const { result, rerender } = tab(false)
+  const said: unknown[] = []
+  for (let scan = 1; scan <= 3; scan++) {
+    // The main scanner is over the tab; the code brings the tab back, which asks the VTA again.
+    rerender({ on: false })
+    act(() => void openAgentCode(HCP, { navigate: jest.fn() }, 'person'))
+    await act(async () => rerender({ on: true }))
+    said.push(result.current.refusal)
+  }
+  expect(said).toEqual(['notChecked', 'notChecked', 'stillNotChecked'])
+  expect(mockServedTypes).toHaveBeenCalledTimes(3)
+  expect(hcpServedKnown()).toMatchObject({ vtaDid: VTA, served: 'failed', asks: 3 })
+  expect(navigation.navigate).not.toHaveBeenCalled()
+})

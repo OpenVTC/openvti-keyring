@@ -4420,6 +4420,7 @@
     "CodeWaits": "Termine primeiro o que você abriu em Agentes de IA. Este código espera 5 minutos.",
     "CodeNotServed": "Este código é para o acesso às memórias. Seu VTA ainda não oferece isso.",
     "CodeNotChecked": "Não foi possível verificar se seu VTA oferece o acesso às memórias. Escaneie o código novamente.",
+    "CodeStillNotChecked": "Ainda não é possível verificar se seu VTA oferece o acesso às memórias. Ele pode estar offline ou ainda não configurado para isso. Tente novamente mais tarde ou pergunte a quem administra seu VTA.",
     "HcpAddNote": "Adicionar uma nota",
     "YourProfile": "Seu perfil",
     "YourProfileRowSub": "O que os apps e as escolas que você aprova podem ler",

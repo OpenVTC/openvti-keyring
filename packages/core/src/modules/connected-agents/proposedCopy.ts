@@ -97,6 +97,8 @@ export const PROPOSED_COPY: Readonly<Record<string, string>> = {
     '283.x (eb, 12-03; IN-1283): an agent code opened from outside while something else is open on the AI agents tab',
   CodeNotServed: '283.x (eb, 12-03; IN-1283): a Memory access code where the VTA answered that it lacks the lane',
   CodeNotChecked: '283.x (eb, 12-03; IN-1283): a Memory access code where the VTA gave no list, so it is not known',
+  CodeStillNotChecked:
+    'Alberto (12-29): the third Memory access code in a row where the VTA gave no list; Close only, never "scan again"',
   MemoriesLoadFailed:
     '283.x (eb, 12-03): the memory pickers and Your memories, where the memories could not be listed; with TryAgain',
   ListLoadFailed:

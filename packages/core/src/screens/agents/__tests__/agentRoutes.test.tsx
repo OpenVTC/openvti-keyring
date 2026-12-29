@@ -1809,6 +1809,41 @@ describe('the HCP routes (backlog 4 part 5)', () => {
       }
     })
 
+    it('the third Memory access code in a row that could not be checked says to try later, with Close only', () => {
+      setAgentConnectEnabled(true)
+      setHcpEnabled(true)
+      mockLane.current = 'base'
+      mockVta.did = 'did:web:vta'
+      const restored = { ...vtaAgent.getState(), linkRestored: true }
+      const state = jest.spyOn(vtaAgent, 'getState').mockReturnValue(restored)
+      try {
+        const view = show(<AiAgentsScreen {...screenProps(navigation())} />)
+        const said = [1, 2, 3].map(() => {
+          act(() => void openAgentCode(HCP_LINK, { navigate: jest.fn() }, 'person'))
+          const notice = within(view.getByTestId(id('AgentCodeRefused')))
+          const words = notice.queryByText('ConnectedAgents.CodeStillNotChecked') ? 'still' : 'scanAgain'
+          if (words === 'scanAgain') expect(notice.getByText('ConnectedAgents.CodeNotChecked')).toBeTruthy()
+          return [words, notice.getAllByRole('button').map((b) => b.props.testID)]
+        })
+        const close = [id('AgentCodeClose')]
+        expect(said).toEqual([
+          ['scanAgain', close],
+          ['scanAgain', close],
+          ['still', close],
+        ])
+        const notice = within(view.getByTestId(id('AgentCodeRefused')))
+        expect(notice.getByText('Global.Close')).toBeTruthy()
+        expect(notice.queryByText('ConnectedAgents.CodeNotChecked')).toBeNull()
+        fireEvent.press(view.getByTestId(id('AgentCodeClose')))
+        expect(view.queryByTestId(id('AgentCodeRefused'))).toBeNull()
+      } finally {
+        state.mockRestore()
+        mockLane.current = undefined
+        mockVta.did = undefined
+        takeAgentCode()
+      }
+    })
+
     it("on Your profile, a tap on a reader opens that connection's HCP details, never the base details", () => {
       setAgentConnectEnabled(true)
       setHcpEnabled(true)

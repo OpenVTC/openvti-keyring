@@ -4538,6 +4538,7 @@
     "CodeWaits": "Finish what you have open in AI agents first. This code waits 5 minutes.",
     "CodeNotServed": "This code is for Memory access. Your VTA doesn't offer it yet.",
     "CodeNotChecked": "We couldn't check if your VTA offers Memory access. Scan the code again.",
+    "CodeStillNotChecked": "We still can't check if your VTA offers Memory access. It may be offline or not set up for it yet. Try again later, or ask whoever runs your VTA.",
     "HcpAddNote": "Add a note",
     "YourProfile": "Your profile",
     "YourProfileRowSub": "What apps and schools you approve can read",
