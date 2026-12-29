@@ -637,6 +637,23 @@ async function expiry(tag) {
   const paused = adb("shell", `kill -STOP ${pid} && input keyevent 66 && sleep 8 && kill -CONT ${pid} && echo paused-and-resumed`).trim();
   log(`expiry-${tag}: app pid ${pid}: ${paused}`);
   await sleep(10000);
+  // The pause can leave the system's "isn't responding" dialog over the app (the app was stopped while its window had
+  // the focus): it is answered with Wait, as the gate's settle step does (e2e/gate/ci/android-anr.sh), and said in the rows.
+  let anr = "";
+  for (let i = 0; i < 4; i++) {
+    let out = "";
+    try {
+      out = execFileSync("bash", [join(REPO, "e2e", "gate", "ci", "android-anr.sh"), UDID], { encoding: "utf8", timeout: 60_000 });
+    } catch (e) {
+      out = String(e.stdout ?? "");
+    }
+    if (!/ANR dialog up/.test(out)) break;
+    if (!anr) await shot(`expiry-${tag}-anr`);
+    anr = out.trim().split("\n").pop();
+    log(`expiry-${tag}: ${out.trim().replace(/\n/g, " | ")}`);
+    await sleep(3000);
+  }
+  await sleep(4000);
   let again = null;
   if (promptWin()) {
     again = await capture(`expiry-${tag}-prompt-again`);
@@ -649,6 +666,8 @@ async function expiry(tag) {
   const expired = all.some((t) => /This code has expired/i.test(t));
   const notConfirmed = all.some((t) => /couldn.t confirm it.s you/i.test(t));
   const errors = [expired && "the code has expired", notConfirmed && `couldn't confirm it's you${alert ? " (in an alert)" : ""}`].filter(Boolean);
+  // Not an approve error: a banner the app shows while its connection check catches up after the pause.
+  const banner = all.some((t) => /No internet connection/i.test(t)) ? "; the No internet connection banner also shows" : "";
   const after = await shot(`expiry-${tag}-after`);
   const keystore = logcatLines()
     .slice(mark)
@@ -661,7 +680,7 @@ async function expiry(tag) {
   }));
   await rows.row(`${p}expiry-one-error`, () => ({
     ok: errors.length === 1 && expired,
-    detail: `${errors.length} error${errors.length === 1 ? "" : "s"}: ${errors.join(" + ") || "none"}; on screen ${JSON.stringify(all.filter((t) => /expired|confirm|Approve/i.test(t))).slice(0, 300)} (${after})`,
+    detail: `${errors.length} error${errors.length === 1 ? "" : "s"}: ${errors.join(" + ") || "none"}; on screen ${JSON.stringify(all.filter((t) => /expired|confirm|Approve/i.test(t))).slice(0, 300)}${banner}${anr ? `; after the pause: ${anr}` : ""} (${after})`,
   }));
   // Clear the screen for what comes next.
   if (alert) await d.$('//*[@resource-id="android:id/button1"]').then((b) => b.click()).catch(() => undefined);
