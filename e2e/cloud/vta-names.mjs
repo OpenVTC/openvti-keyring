@@ -96,14 +96,24 @@ const D = {};
 const shot = {};
 const owner = (who) => (tag) => answerOwnerCheck(D[who], tag, { pin: PIN, adb: (...a) => adb(who, ...a) });
 
-/** Your agent's home, then its Rooms card, then the rooms list (RoomsHome). */
+/**
+ * Your agent's home, then its Rooms card, then the rooms list (RoomsHome). The card is disabled while the rooms are
+ * still being read, and a tap on it then opens nothing (seen once: RoomsHome never came): so up to three tries, each
+ * from Your agent again.
+ */
 async function openRooms(who) {
   const d = D[who];
-  await toMyVta(who);
-  const card = await scrollToTestId(d, "RoomsCard", 8, { from: 0.7 }).catch(() => undefined);
-  if (!card) throw new Error("no Rooms card on Your agent");
-  await tapTestId(d, "RoomsCard", 15000);
-  await waitForTestId(d, "RoomsHome", 30000);
+  for (let tries = 1; ; tries++) {
+    await toMyVta(who);
+    const card = await scrollToTestId(d, "RoomsCard", 8, { from: 0.7 }).catch(() => undefined);
+    if (!card) throw new Error("no Rooms card on Your agent");
+    await tapTestId(d, "RoomsCard", 15000);
+    if (await existsTestId(d, "RoomsHome", 30000)) return;
+    await shot[who](`no-rooms-home-${tries}`);
+    if (tries >= 3) throw new Error("the Rooms card did not open the rooms list (RoomsHome) in three tries");
+    log(`${who}: the Rooms card did not open the rooms list; again (${tries}/3)`);
+    await sleep(5000);
+  }
 }
 
 /** Into the room from the rooms list, by its handle. */
@@ -118,20 +128,26 @@ async function openRoom(who, roomId) {
 }
 
 /** The offer for `roomId` in the rooms list (asked for every 20 s while the list shows), accepted. Ends in the room. */
-async function acceptOffer(who, roomId) {
+async function acceptOffer(who, roomId, label) {
   const d = D[who];
-  await openRooms(who);
-  const row = `RoomOfferRow_${roomHandle(roomId)}`;
-  let el;
-  for (const until = Date.now() + 240_000; Date.now() < until && !el; ) {
-    el = await scrollToTestId(d, row, 2, { from: 0.6 }).catch(() => undefined);
-    if (!el) await sleep(8000);
+  // A new offer's notice can open its Room offer screen by itself (over whatever the phone showed): take it there
+  // when it names this room.
+  const already = (await existsTestId(d, "RoomOfferAccept", 2000)) && (await d.getPageSource().catch(() => "")).includes(label);
+  if (already) log(`${who}: the offer for "${label}" is on screen already (its notice opened it)`);
+  else {
+    await openRooms(who);
+    const row = `RoomOfferRow_${roomHandle(roomId)}`;
+    let el;
+    for (const until = Date.now() + 240_000; Date.now() < until && !el; ) {
+      el = await scrollToTestId(d, row, 2, { from: 0.6 }).catch(() => undefined);
+      if (!el) await sleep(8000);
+    }
+    if (!el) {
+      await shot[who](`no-offer-${roomHandle(roomId)}`);
+      throw new Error(`no ${row} within 240 s`);
+    }
+    await el.click();
   }
-  if (!el) {
-    await shot[who](`no-offer-${roomHandle(roomId)}`);
-    throw new Error(`no ${row} within 240 s`);
-  }
-  await el.click();
   await waitForTestId(d, "RoomOfferAccept", 60000);
   await shot[who](`offer-${roomHandle(roomId)}`);
   // A new offer's notice can open a second Room offer screen over the first (seen: "Tab Message Stack › Room offer"),
@@ -394,7 +410,7 @@ try {
     const roomId = (out.match(/^ROOM (\S+)/m) || [])[1];
     if (!roomId) throw new Error(`stack.mjs room gave no room: ${out.slice(0, 300)}`);
     log(`${mode}: room ${roomId} ("${label}")`);
-    const accepted = await both((who) => acceptOffer(who, roomId));
+    const accepted = await both((who) => acceptOffer(who, roomId, label));
     await rows.row(`${mode}-offer-accepted`, () => ({ ok: accepted.ok, detail: accepted.ok ? "both in the room" : accepted.fails.join("; ") }));
     if (!accepted.ok) continue;
     // What each VTA reads of the room's profile (the app reads it through its own VTA, rooms/keys/profile/read), once
