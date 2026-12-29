@@ -22,16 +22,11 @@
  */
 
 import type { Agent } from '@credo-ts/core'
-import {
-  ClaimFormat,
-  JsonTransformer,
-  W3cJsonLdVerifiableCredential,
-  W3cJsonLdVerifiablePresentation,
-  W3cPresentation,
-} from '@credo-ts/core'
+import { JsonTransformer, W3cJsonLdVerifiableCredential, W3cJsonLdVerifiablePresentation } from '@credo-ts/core'
 
 import { getTrustTasksService } from './ceremony'
 import { digestBytesEqual, taskDigestMultibase, verifyDocumentProof } from './documentProof'
+import { signCredentialPresentation } from './module/sharedConnectCredential'
 import { taskCitationOf } from './taskCitation'
 
 const LOG_PREFIX = '[TrustTasks:Evidence]'
@@ -105,36 +100,16 @@ export async function assembleVwcPresentation(agent: Agent, options: AssembleOpt
     throw new Error(`outcome evidence incomplete for taskContext ${taskContext}`)
   }
 
-  const holderDid = options.verificationMethodId.split('#')[0]
-  const contexts: unknown[] = Array.isArray(options.vwc['@context'])
-    ? (options.vwc['@context'] as unknown[])
-    : [options.vwc['@context']]
-  const vpContext = contexts.includes('https://www.w3.org/ns/credentials/v2')
-    ? 'https://www.w3.org/ns/credentials/v2'
-    : 'https://www.w3.org/2018/credentials/v1'
-  const vpUnsigned = JsonTransformer.fromJSON(
-    {
-      '@context': [vpContext],
-      type: ['VerifiablePresentation'],
-      holder: holderDid,
-      verifiableCredential: [options.vwc],
-    },
-    W3cPresentation
+  const presentation = await signCredentialPresentation(
+    agent,
+    options.vwc,
+    options.verificationMethodId,
+    options.challenge,
+    options.domain
   )
-  // proofPurpose omitted deliberately — same runtime note as the witnessed
-  // submit path: vc builds an AuthenticationProofPurpose from challenge+domain.
-  const signedVp = await agent.w3cCredentials.signPresentation({
-    format: ClaimFormat.LdpVp,
-    presentation: vpUnsigned,
-    verificationMethod: options.verificationMethodId,
-    proofType: 'Ed25519Signature2018',
-    challenge: options.challenge,
-    domain: options.domain,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  } as any)
 
   return {
-    presentation: JsonTransformer.toJSON(signedVp) as Record<string, unknown>,
+    presentation,
     outcomeEvidence: {
       initiating: pair.initiating.document,
       terminal: pair.terminal.document,

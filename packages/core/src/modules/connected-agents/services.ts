@@ -80,6 +80,8 @@ import { addAgentToRoom, type RoomAddPorts, type RoomAgentsPort, settleRoomAdds 
 import { roomRecordAgentsSetting } from './rooms/communitySetting'
 import { DELEGATION_MEMBER, WEBVH_PREFIX } from './rooms/delegationRecord'
 import { KeyedRoomAddIntentStore } from './rooms/roomIntent'
+import { mediatorPairChannel } from './pairClaim/channel'
+import { PairSession } from './pairClaim/session'
 import { roomContextsOf } from './status'
 import { AgentConnectionStore, KeyedLockoutStore, KeyedSpentRequestStore } from './store'
 import type { AgentConnection } from './types'
@@ -1086,6 +1088,18 @@ export function connectedAgentsServices(
         signingKeyIdOf,
         verify: (answer, did) => verifyDocumentProof(agent, answer, did, { proofPurpose: 'assertionMethod' }),
         administrator: administratorSigner(agent, session),
+        // D63 (behind its switch; only a 0.2 code reaches it): this phone's VTA and its administrator are what the
+        // number asserts (bam-5 R5), and the session meets the agent on the link's own mediator.
+        d63Session: (link, hooks) =>
+          new PairSession(
+            {
+              agent,
+              channelFor: (pairingKey, host) => mediatorPairChannel(agent, pairingKey, host),
+              phoneIdentity: async () => ({ vtaDid, granterDid: administratorSigner(agent, session).did }),
+              recordWrongNumber: hooks.recordWrongNumber,
+            },
+            link
+          ),
         connections,
         lockoutStore: new KeyedLockoutStore(agent),
         spent: new KeyedSpentRequestStore(agent, clock),

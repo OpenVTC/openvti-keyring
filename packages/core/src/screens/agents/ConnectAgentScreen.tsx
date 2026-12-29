@@ -6,7 +6,8 @@
  * |---|---|
  * | `idle` | `ConnectAgentForm`, guarded by `useConnectGuard()` |
  * | `awaitingScan` | `ConnectScanView`, with the app's camera |
- * | `awaitingNumber` | `ConnectNumberView` |
+ * | `awaitingTerminal` | `TerminalWaitView` (D63: "Waiting for your terminal.") |
+ * | `awaitingNumber` | `ConnectNumberView` (D63: six cells) |
  * | `awaitingApproval` | `ApproveView`, confirmed on the phone (`askOwnerQuietly`: face, fingerprint or passcode) |
  * | `awaitingEnrolment` | `ConnectingView` |
  * | `confirmed` | `ConnectedView` |
@@ -32,10 +33,16 @@ import {
 import { useConnectRunning, useHoldsAgentCode } from '../../modules/connected-agents/agentCodeHooks'
 import { useAgentChatService } from '../../modules/connected-agents/chat/useAgentChat'
 import type { AgentActionLine } from '../../modules/connected-agents/components/AgentActionNotice'
-import { MATCH_NUMBER_DIGITS, aclScopeFor, pairingLinkFromTrigger } from '../../modules/connected-agents/pairing'
+import { isD63PairingEnabled } from '../../modules/connected-agents/d63Flag'
+import {
+  D63_NUMBER_DIGITS,
+  MATCH_NUMBER_DIGITS,
+  aclScopeFor,
+  pairingLinkFromTrigger,
+} from '../../modules/connected-agents/pairing'
 import ApproveView from '../../modules/connected-agents/screens/ApproveView'
 import ConnectAgentForm, { type ConnectFormChoice } from '../../modules/connected-agents/screens/ConnectAgentForm'
-import ConnectedView, { ConnectingView } from '../../modules/connected-agents/screens/ConnectedView'
+import ConnectedView, { ConnectingView, TerminalWaitView } from '../../modules/connected-agents/screens/ConnectedView'
 import ConnectFailureView from '../../modules/connected-agents/screens/ConnectFailureView'
 import ConnectNumberView from '../../modules/connected-agents/screens/ConnectNumberView'
 import ConnectScanView from '../../modules/connected-agents/screens/ConnectScanView'
@@ -57,6 +64,18 @@ const RAW = { interpolation: { escapeValue: false } }
 
 /** Why a connect ended (`failureCopy.ts`'s `ConnectEnd`), as the failure view takes it. */
 type ConnectEnd = React.ComponentProps<typeof ConnectFailureView>['end']
+
+/**
+ * A scanned code the link reader refused, as the connect ends. A D63 code's mediator (bam-5 R10), read only while its
+ * switch is on: one this phone does not know says to update the app, and a malformed one that the code can't be read.
+ * No claim is sent for either.
+ */
+export function refusedScanEnd(reason: string): ConnectEnd {
+  if (reason === 'expired') return 'expired'
+  if (reason === 'unknown-mediator') return 'mediator-unknown'
+  if (reason === 'bad-mediator' || reason === 'missing-mediator') return 'code-unreadable'
+  return 'not-a-pairing-code'
+}
 
 /**
  * The camera, once the phone allows it; without it the slot is empty and "Paste the link instead" still works. Exported
@@ -134,6 +153,7 @@ const Connected: React.FC<{
 /** The phases after the form in which the pairing is under way; any other has ended. */
 const RUNNING: ReadonlySet<string> = new Set([
   'awaitingScan',
+  'awaitingTerminal',
   'awaitingNumber',
   'awaitingApproval',
   'awaitingEnrolment',
@@ -165,8 +185,7 @@ const ConnectAgentScreen: React.FC<ConnectAgentScreenProps> = ({ navigation, rou
     | undefined => {
     if (given === undefined) return undefined
     const trigger = readTrigger(given)
-    if (trigger.outcome === 'reject')
-      return { refused: trigger.reason === 'expired' ? 'expired' : 'not-a-pairing-code' }
+    if (trigger.outcome === 'reject') return { refused: refusedScanEnd(trigger.reason) }
     const link = pairingLinkFromTrigger(trigger)
     return link ? { link } : { refused: 'not-a-pairing-code' }
   }, [given])
@@ -176,6 +195,19 @@ const ConnectAgentScreen: React.FC<ConnectAgentScreenProps> = ({ navigation, rou
   )
   const [typed, setTyped] = useState('')
   const { state } = pairing
+  // The number's cells: D63's six (frame D4) on a D63 code, else the base pairing's. Kept for a wrong number's view,
+  // whose state no longer names the link.
+  const cellsRef = useRef(MATCH_NUMBER_DIGITS)
+  if ('link' in state) cellsRef.current = state.link.kind === 'd63' ? D63_NUMBER_DIGITS : MATCH_NUMBER_DIGITS
+  const cells = cellsRef.current
+  // D63 (bam-5 R10): the agent's own name from the code's `_n`, read and cut to 20 by the link reader, first shown on
+  // the number step and again on Approve. It is the agent's word, never shown as checked; with none, "An agent".
+  const ownNameLine =
+    'link' in state && state.link.kind === 'd63'
+      ? state.link.agentName
+        ? t('ConnectedAgents.PairAgentOwnName', { name: state.link.agentName, ...RAW })
+        : t('ConnectedAgents.PairAgentNoOwnName')
+      : undefined
 
   const back = useCallback(() => navigation.navigate(Screens.AiAgents), [navigation])
   // The name on the connecting step, kept for the list's line when that wait ends "Not finished" with the step open.
@@ -225,7 +257,7 @@ const ConnectAgentScreen: React.FC<ConnectAgentScreenProps> = ({ navigation, rou
     (text: string) => {
       const trigger = readTrigger(text)
       if (trigger.outcome === 'reject') {
-        setRefused(trigger.reason === 'expired' ? 'expired' : 'not-a-pairing-code')
+        setRefused(refusedScanEnd(trigger.reason))
         return
       }
       const link = pairingLinkFromTrigger(trigger)
@@ -272,9 +304,12 @@ const ConnectAgentScreen: React.FC<ConnectAgentScreenProps> = ({ navigation, rou
       until,
       requester: disclosure?.requester,
       sameNetwork: disclosure?.sameNetwork,
+      // D63 (frame D5): the VTA and granter as the terminal prints them.
+      checkNames: state.names,
+      ownNameLine,
       confirm: askOwnerQuietly(t('ConnectedAgents.ApproveTitle', { name: choice.name, ...RAW })),
     }
-  }, [state, memories, t])
+  }, [state, memories, t, ownNameLine])
 
   const formGuard =
     guard !== 'ok'
@@ -338,11 +373,22 @@ const ConnectAgentScreen: React.FC<ConnectAgentScreenProps> = ({ navigation, rou
         />
       )
     case 'awaitingScan':
-      return <ConnectScanView camera={<AgentScanCamera onLink={onLink} />} onLink={onLink} pairCommand={pairCommand} />
+      return (
+        <ConnectScanView
+          camera={<AgentScanCamera onLink={onLink} />}
+          onLink={onLink}
+          pairCommand={pairCommand}
+          // With D63 on, no Share row and no command (the screens brief, section 2): the terminal shows the code.
+          noCommandRow={isD63PairingEnabled()}
+        />
+      )
+    case 'awaitingTerminal':
+      return <TerminalWaitView />
     case 'awaitingNumber':
       return (
         <ConnectNumberView
-          cells={MATCH_NUMBER_DIGITS}
+          cells={cells}
+          note={ownNameLine}
           onSubmit={(digits) => {
             setTyped(digits)
             void pairing.enterNumber(digits).catch(() => undefined)
@@ -377,7 +423,7 @@ const ConnectAgentScreen: React.FC<ConnectAgentScreenProps> = ({ navigation, rou
         <ConnectFailureView
           end={state.reason}
           typed={state.reason === 'wrong-number' ? typed : undefined}
-          cells={state.reason === 'wrong-number' ? MATCH_NUMBER_DIGITS : undefined}
+          cells={state.reason === 'wrong-number' ? cells : undefined}
           onClose={back}
         />
       )
