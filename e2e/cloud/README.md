@@ -257,7 +257,8 @@ community: B's check works and reaches the community, it was only waiting); `roo
 `rooms-both-ways` (one community room with both personas: each posts and each shows the other's post); `solo-posted`
 and `solo-seen-by-outsider` (a room with one persona alone, the first the admin approved: the phone it is offered to
 accepts and posts, and the other phone's rooms list shows nothing of it within 120 s: **a control, which must
-FAIL**).
+FAIL**, counted only while the same scan finds that phone's row for the room both share, which shows its list was
+open; without it the row is a PASS marked BROKEN CONTROL and the verdict fails).
 
 Exit codes as for the other jobs: 0 the real run passed and the controls failed as they should, 3 either did not, 1 a
 setup step broke, 4 a second copy of the command.

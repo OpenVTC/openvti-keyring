@@ -24,7 +24,9 @@
  *   rooms-both-ways        A shows B's post and B shows A's
  *   solo-posted            a second room with one phone's persona alone; that phone accepts it and posts
  *   solo-seen-by-outsider  the other phone's rooms list shows that room (offer or row) within 120 s. A CONTROL: it is
- *                          not a member, so this row must FAIL
+ *                          not a member, so this row must FAIL, and only while the same scan finds that phone's row
+ *                          for the room both share (its list was open); without that row it is a PASS row marked
+ *                          BROKEN CONTROL
  *
  * Environment: VTA_A_DID, VTA_B_DID, VTC_DID, STACK_STATE (stack.mjs's), ANDROID_AVD, ANDROID_AVD2, ANDROID_APK,
  * UDID_A, UDID_B, OWNER_PIN, LOGCAT_A, LOGCAT_B (the job's logcat files for each phone), METRO_A, METRO_B (the ports
@@ -432,9 +434,14 @@ try {
     soloPosted = `FAILED: ${e.message}`;
   }
   await rows.row("solo-posted", () => ({ ok: soloPosted === "sent", detail: `${member ? `${member}, the room's one member` : "no member found"}: ${soloPosted}` }));
+  // The same scan must also find the outsider's own row for the room both phones share: without it, nothing proves its
+  // rooms list was open, and an empty scan would read as the control passing.
   let seen = "";
+  let listOpen = false;
+  const sharedRow = roomId ? `RoomRow_${roomHandle(roomId)}` : "";
   await openRooms(outsider).catch((e) => log(`${outsider}: rooms: ${e.message}`));
   for (const until = Date.now() + 120_000; Date.now() < until && !seen; await sleep(10000)) {
+    if (sharedRow && !listOpen && (await scrollToTestId(D[outsider], sharedRow, 2, { from: 0.6 }).catch(() => undefined))) listOpen = true;
     for (const key of [soloOffer, `RoomRow_${roomHandle(soloId)}`]) {
       if (!seen && (await scrollToTestId(D[outsider], key, 2, { from: 0.6 }).catch(() => undefined))) seen = key;
     }
@@ -445,7 +452,12 @@ try {
     }
   }
   await shot[outsider]("solo-not-member");
-  await rows.row("solo-seen-by-outsider", () => ({ ok: Boolean(seen), detail: seen ? `${outsider} shows the room it is not in: ${seen}` : `${outsider}'s rooms list shows nothing of the room it is not in, within 120 s` }));
+  await rows.row("solo-seen-by-outsider", () => {
+    if (seen) return { ok: true, detail: `${outsider} shows the room it is not in: ${seen}` };
+    // A broken control is a PASS row, so the verdict fails.
+    if (!listOpen) return { ok: true, detail: `BROKEN CONTROL: ${outsider}'s rooms list was never seen open (no ${sharedRow || "row for the shared room"} in 120 s)` };
+    return { ok: false, detail: `${outsider}'s rooms list, open (it shows ${sharedRow}, the room both phones are in), shows nothing of the room it is not in, within 120 s` };
+  });
 } catch (e) {
   rows.fatal(e);
 } finally {

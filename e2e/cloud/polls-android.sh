@@ -171,7 +171,8 @@ for r in setup-onboarded setup-linked setup-joined before-fix-bundle polls-at-jo
   v=$(row $r); [ "$v" = PASS ] || { echo "real run: $r is ${v:-absent}"; real_ok=0; }
 done
 [ "$(row polls-at-join-B)" = FAIL ] && grep -E '^ROW polls-at-join-B FAIL' "$RUN/driver.out" | grep -q 'no \[Polls\] line' && [ "$(row polls-on-foreground-B)" = PASS ] \
-  && [ "$(row solo-posted)" = PASS ] && [ "$(row solo-seen-by-outsider)" = FAIL ] && ctl_ok=1
+  && [ "$(row solo-posted)" = PASS ] && [ "$(row solo-seen-by-outsider)" = FAIL ] \
+  && grep -E '^ROW solo-seen-by-outsider FAIL' "$RUN/driver.out" | grep -q 'shows nothing of the room it is not in' && ctl_ok=1
 for r in polls-at-join-A polls-at-join-B polls-on-foreground-B rooms-both-ways solo-posted solo-seen-by-outsider; do grep -E "^ROW $r " "$RUN/driver.out" | tail -1 | cut -c1-400; done
 echo "VERDICT real run: $([ $real_ok = 1 ] && echo PASS || echo FAIL); controls: $([ $ctl_ok = 1 ] && echo 'failed as they should' || echo 'did NOT fail as they should') (driver exit $rc)"
 [ $real_ok = 1 ] && [ $ctl_ok = 1 ] && exit 0
