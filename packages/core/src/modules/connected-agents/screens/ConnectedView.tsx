@@ -240,13 +240,13 @@ const ConnectedView: React.FC<ConnectedViewProps> = ({
 export default ConnectedView
 
 /**
- * D63's wait for the terminal (frame D3): "Waiting for your terminal.", busy, with nothing to press. Shown while the
+ * D63's wait for the terminal (frame D3): "Waiting for your computer.", busy, with nothing to press. Shown while the
  * phone signs in on the link's mediator and its claim waits for an answer, and again while its number waits for the
  * verdict: at most 20 s each (bam-5 R3), after which the pairing ends with its own line.
  */
 export const TerminalWaitView: React.FC = () => {
   const { t } = useTranslation()
-  const words = t('ConnectedAgents.PairWaitingTerminal')
+  const words = t('ConnectedAgents.PairWaitingComputer')
   return (
     <View style={styles.screen}>
       <View style={styles.connecting}>

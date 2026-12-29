@@ -203,7 +203,7 @@ const translation = {
     "EnableV2Mailbox": "DIDComm v2 mailbox (v2 invitations)",
     "EnableSharedConnect": "Connect from a shared code (experimental)",
     "EnableSharedConnectInvite": "Show a code for others to scan (experimental; needs the switch above)",
-    "EnableD63Pairing": "Pair agents with a number from the terminal (experimental)",
+    "EnableD63Pairing": "Pair agents with a number from your computer (experimental)",
     "EnableOpenIdLinks": "Open OpenID credential offers and presentation requests (experimental)",
     "EnableRoomNameWriting": "Let me give myself a name in rooms (experimental)",
     "LinkedAgentsPreview": "Preview linked agents (example data)",
