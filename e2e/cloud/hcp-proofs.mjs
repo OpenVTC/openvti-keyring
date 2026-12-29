@@ -663,33 +663,47 @@ async function expiry(tag) {
   // The check fails: the PIN goes in, the app is paused 8 s first, so its key is read after its 5-second window.
   const pid = adb("shell", "pidof", APP_ID).trim().split(/\s+/)[0];
   const mark = logcatLines().length;
-  // The pause makes the system call the app not responding (its window took the focus back while it was stopped). Its
-  // dialog, raised again 5 s after each Wait, would cover the app's own screen and any alert on it, so the job hides the
-  // system's error dialogs (hide_error_dialogs, set before the emulator's last boot); the ANR is still logged, and said
-  // in the rows.
   adb("shell", "input", "text", PIN);
   const paused = adb("shell", `kill -STOP ${pid} && input keyevent 66 && sleep 8 && kill -CONT ${pid} && echo paused-and-resumed`).trim();
   log(`expiry-${tag}: app pid ${pid}: ${paused}`);
   await sleep(12000);
-  const anrLines = logcatLines().slice(mark).filter((l) => /E ActivityManager: ANR in/.test(l));
-  const anr = anrLines.length ? `the system logged ${anrLines.length} ANR for the app after the pause (its dialog hidden)` : "";
-  const dialogUp = (await d.$$('//*[@resource-id="android:id/aerr_wait"]').catch(() => [])).length > 0;
-  if (dialogUp) log(`expiry-${tag}: an "isn't responding" dialog is up despite hide_error_dialogs`);
   let again = null;
   if (promptWin()) {
     again = await capture(`expiry-${tag}-prompt-again`);
     await cancelPrompt();
   }
-  await sleep(4000);
-  const src = await d.getPageSource().catch(() => "");
-  const all = await texts();
+  // The pause makes the system call the app not responding (its window took the focus back while it was stopped). That
+  // dialog covers the app's screen, and any alert on it, and comes back 5 s after each Wait (hiding the system's error
+  // dialogs instead makes it close the app). So the screen is read in the gap: Wait, then at once the page source and a
+  // screenshot. Said in the rows.
+  const anrLines = logcatLines().slice(mark).filter((l) => /E ActivityManager: ANR in/.test(l));
+  let anr = "";
+  let src = "";
+  let after = null;
+  for (let i = 1; i <= 4; i++) {
+    const wait = await d.$$('//*[@resource-id="android:id/aerr_wait"]').catch(() => []);
+    if (wait.length) {
+      if (i === 1) await shot(`expiry-${tag}-anr`);
+      await wait[0].click().catch(() => undefined);
+      await sleep(600);
+      anr = `the system logged ${anrLines.length} ANR for the app after the pause; its dialog was answered with Wait and the screen read in the 5 s before it came back`;
+    }
+    src = await d.getPageSource().catch(() => "");
+    if (/resource-id="com\.ariesbifold:id\//.test(src)) {
+      after = await shot(`expiry-${tag}-after`);
+      break;
+    }
+    log(`expiry-${tag}: read ${i} found none of the app's screen; again`);
+    await sleep(6000);
+  }
+  const all = [...src.matchAll(/ (?:text|content-desc)="([^"]+)"/g)].map((m) => decode(m[1]));
   const alert = /resource-id="android:id\/(alertTitle|message)"/.test(src);
   const expired = all.some((t) => /This code has expired/i.test(t));
   const notConfirmed = all.some((t) => /couldn.t confirm it.s you/i.test(t));
   const errors = [expired && "the code has expired", notConfirmed && `couldn't confirm it's you${alert ? " (in an alert)" : ""}`].filter(Boolean);
-  // Not an approve error: a banner the app shows while its connection check catches up after the pause.
+  // Not an approve error: a banner these screens show in this job before any pause too.
   const banner = all.some((t) => /No internet connection/i.test(t)) ? "; the No internet connection banner also shows" : "";
-  const after = await shot(`expiry-${tag}-after`);
+  if (!after) after = await shot(`expiry-${tag}-after`);
   const keystore = logcatLines()
     .slice(mark)
     .filter((l) => /not authenticated|auth token|UserNotAuthenticated|KeyPermanentlyInvalidated|Key user not authenticated/i.test(l))
