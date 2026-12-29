@@ -14,9 +14,10 @@
  *   node stack.mjs grant <a|b> <did>    an unrestricted admin entry for a phone's temporary key at its VTA (the link)
  *   node stack.mjs approve <n> <secs>   approve join requests at the VTC until n members besides the admin, or time
  *                                       runs out; prints each applicant (a phone's persona) as `MEMBER <did>`
- *   node stack.mjs room <label> <names|nonames> <did>...
+ *   node stack.mjs room <label> <names|nonames> <did>[+curate]...
  *                                       an open community room, its profile's recordMembers ["kind","memberProfile"]
- *                                       (names) or none (nonames), and each DID added as a member; prints `ROOM <id>`
+ *                                       (names) or none (nonames), and each DID added as a member (read and write,
+ *                                       and curate where it is written <did>+curate); prints `ROOM <id>`
  *   node stack.mjs record-members <roomId>
  *                                       what the room's profile lists, read back through the community's VTA
  *   node stack.mjs hcp-manage <a|b>     the phone linked to that VTA (its one unrestricted administrator besides the
@@ -260,13 +261,21 @@ async function approve(want, secs) {
 }
 
 async function room(label, mode, dids) {
-  if (!label || !["names", "nonames"].includes(mode) || !dids.length) die("usage: room <label> <names|nonames> <did>...");
+  if (!label || !["names", "nonames"].includes(mode) || !dids.length) die("usage: room <label> <names|nonames> <did>[+curate]...");
   const { stepped } = await vtcClient();
   const payload = { label, visibility: "open", reason: "ci room", ...(mode === "names" ? { recordMembers: ["kind", "memberProfile"] } : {}) };
   const created = await stepped("community/create", "vtc/rooms/community/create/0.6", payload);
   const roomId = roomIdOfCreated(created);
   say(`room ${roomId} (${mode}; profile ${JSON.stringify(created.roomProfile ?? created.profile ?? null)})`);
-  for (const did of dids) await stepped(`members/add ${did}`, "vtc/rooms/community/members/add/0.2", membersAddPayload(roomId, did, new Date()));
+  // A DID written `<did>+curate` is added with `curate` beside read and write (members/add 0.2's MemberAction): the
+  // room's curators may add their agent where the community has not said whether agents are allowed.
+  for (const arg of dids) {
+    const [did, extra] = arg.split("+");
+    const payload = membersAddPayload(roomId, did, new Date());
+    if (extra === "curate") payload.actions = [...payload.actions, "curate"];
+    else if (extra) die(`unknown member suffix +${extra} (only +curate)`);
+    await stepped(`members/add ${did}${extra ? ` (${payload.actions.join(",")})` : ""}`, "vtc/rooms/community/members/add/0.2", payload);
+  }
   console.log(`ROOM ${roomId}`);
 }
 
@@ -348,6 +357,6 @@ switch (sub) {
     await hcpManage(args[0]);
     break;
   default:
-    die("usage: stack.mjs seed | up | grant <a|b> <did> | approve <n> <secs> | room <label> <names|nonames> <did>... | record-members <roomId> | hcp-manage <a|b>");
+    die("usage: stack.mjs seed | up | grant <a|b> <did> | approve <n> <secs> | room <label> <names|nonames> <did>[+curate]... | record-members <roomId> | hcp-manage <a|b>");
 }
 process.exit(0);
