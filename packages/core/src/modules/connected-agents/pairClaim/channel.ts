@@ -31,8 +31,17 @@ import type { PairChannel } from './session'
 
 const LOG_PREFIX = '[ConnectedAgents:Pairing]'
 const PLAIN = 'application/didcomm-plain+json'
-/** How long the did.jsonl read may take before `did:web` is used instead. */
-export const DID_LOG_TIMEOUT_MS = 5_000
+/**
+ * How long the did.jsonl read may take: the plugin's own bound (`mediator_did_for`, 15 s). A read that takes longer is
+ * a failed read, never a fallback (see {@link pairMediatorDid}).
+ */
+export const DID_LOG_TIMEOUT_MS = 15_000
+
+/**
+ * The did.jsonl read: `ok` with its text, `none` when the host publishes no log (404), `failed` when it could not be
+ * read at all (offline, a timeout, any other status).
+ */
+export type DidLogRead = { read: 'ok'; text: string } | { read: 'none' } | { read: 'failed' }
 
 /** What the channel needs of a mediator session: {@link VtiMediatorSession} in the app, a fake in tests. */
 export interface PairMediatorSession {
@@ -43,8 +52,8 @@ export interface PairMediatorSession {
 }
 
 export interface PairChannelDeps {
-  /** The text of `https://<host>/.well-known/did.jsonl`, or undefined. Default `fetch`, bounded. */
-  readDidLog?: (host: string) => Promise<string | undefined>
+  /** The read of `https://<host>/.well-known/did.jsonl`. Default `fetch`, bounded by {@link DID_LOG_TIMEOUT_MS}. */
+  readDidLog?: (host: string) => Promise<DidLogRead>
   resolveMediator?: (agent: Agent, mediatorDid: string) => Promise<VtiMediatorEndpoints>
   identityOf?: (agent: Agent, did: string) => Promise<VtiClientIdentity>
   makeSession?: (
@@ -78,26 +87,34 @@ export function webvhDidFromLog(host: string, log: string): string | undefined {
     : undefined
 }
 
-async function fetchDidLog(host: string): Promise<string | undefined> {
+export async function fetchDidLog(host: string): Promise<DidLogRead> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), DID_LOG_TIMEOUT_MS)
   try {
     const response = await fetch(`https://${host}/.well-known/did.jsonl`, { signal: controller.signal })
-    return response.ok ? await response.text() : undefined
+    if (response.ok) return { read: 'ok', text: await response.text() }
+    return response.status === 404 ? { read: 'none' } : { read: 'failed' }
   } catch {
-    return undefined
+    return { read: 'failed' }
   } finally {
     clearTimeout(timer)
   }
 }
 
-/** The DID the link's mediator answers to, as the agent names it: its did:webvh, else `did:web:<host>`. */
+/**
+ * The DID the link's mediator answers to, as the agent names it: its did:webvh, else `did:web:<host>` for a mediator
+ * that publishes no did:webvh (a log read that names none, or no log at all). Undefined when the log could not be read:
+ * a mediator that holds its keys under its did:webvh refuses a sign-in addressed to its did:web form (the plugin's
+ * `webvh_did_from_log`), so a guess here would fail the sign-in later with a line that blames the mediator. The phone
+ * says it could not reach the terminal instead, and the person runs `pair` again.
+ */
 export async function pairMediatorDid(
   host: string,
-  readDidLog: (host: string) => Promise<string | undefined> = fetchDidLog
-): Promise<string> {
-  const log = await readDidLog(host).catch(() => undefined)
-  return (log !== undefined && webvhDidFromLog(host, log)) || `did:web:${host}`
+  readDidLog: (host: string) => Promise<DidLogRead> = fetchDidLog
+): Promise<string | undefined> {
+  const log = await readDidLog(host).catch((): DidLogRead => ({ read: 'failed' }))
+  if (log.read === 'failed') return undefined
+  return (log.read === 'ok' && webvhDidFromLog(host, log.text)) || `did:web:${host}`
 }
 
 /** `K_p` on the mediator at `host`. One per pairing; closed when the pairing ends. */
@@ -109,7 +126,6 @@ export function mediatorPairChannel(
 ): PairChannel {
   const handlers = new Set<(body: unknown) => void>()
   let session: PairMediatorSession | undefined
-  let mediatorDid: string | undefined
   let closed = false
 
   const onMessage = async (plaintext: DidCommV2PlaintextMessage): Promise<void> => {
@@ -151,9 +167,14 @@ export function mediatorPairChannel(
     async open() {
       if (closed) return 'unreachable'
       let opened: PairMediatorSession
+      let named: string | undefined
       try {
-        mediatorDid = await pairMediatorDid(host, deps.readDidLog)
-        const mediator = await (deps.resolveMediator ?? resolveVtiMediator)(agent, mediatorDid)
+        named = await pairMediatorDid(host, deps.readDidLog)
+        if (named === undefined) {
+          agent.config.logger.info(`${LOG_PREFIX} the pairing mediator's did.jsonl could not be read`)
+          return 'unreachable'
+        }
+        const mediator = await (deps.resolveMediator ?? resolveVtiMediator)(agent, named)
         const identity = await (deps.identityOf ?? vtiClientIdentityFromDid)(agent, pairingKey)
         opened = deps.makeSession
           ? deps.makeSession(agent, identity, mediator, onMessage)
@@ -173,7 +194,7 @@ export function mediatorPairChannel(
         await opened.stop().catch(() => undefined)
         return 'unreachable'
       }
-      const granted = await selfGrant(opened, mediatorDid)
+      const granted = await selfGrant(opened, named)
       if (granted !== 'open') agent.config.logger.info(`${LOG_PREFIX} the pairing mediator account: ${granted}`)
       return granted
     },

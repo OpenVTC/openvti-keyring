@@ -5,7 +5,14 @@
 import type { DidCommV2PlaintextMessage } from '@credo-ts/didcomm'
 
 import { MediatorRefusalError } from '../chat/carrier'
-import { mediatorPairChannel, pairMediatorDid, webvhDidFromLog, type PairMediatorSession } from '../pairClaim/channel'
+import {
+  type DidLogRead,
+  fetchDidLog,
+  mediatorPairChannel,
+  pairMediatorDid,
+  webvhDidFromLog,
+  type PairMediatorSession,
+} from '../pairClaim/channel'
 import type { SignedPairDocument } from '../pairClaim/messages'
 
 const HOST = 'mb.example'
@@ -31,16 +38,50 @@ describe('the mediator is named as the agent names it', () => {
     expect(webvhDidFromLog(HOST, log)).toBeUndefined()
   })
 
-  it('did:web:<host> when the log names none, or cannot be read', async () => {
-    expect(await pairMediatorDid(HOST, async () => undefined)).toBe('did:web:mb.example')
-    expect(await pairMediatorDid(HOST, async () => Promise.reject(new Error('offline')))).toBe('did:web:mb.example')
-    expect(await pairMediatorDid(HOST, async () => logEntry('did:webvh:Qm:mb.example'))).toBe('did:webvh:Qm:mb.example')
+  it('did:web:<host> only for a mediator that publishes no did:webvh: a log naming none, or no log (404)', async () => {
+    const ok = (text: string) => async (): Promise<DidLogRead> => ({ read: 'ok', text })
+    expect(await pairMediatorDid(HOST, ok(logEntry('did:webvh:Qm:mb.example')))).toBe('did:webvh:Qm:mb.example')
+    expect(await pairMediatorDid(HOST, ok(logEntry('did:web:mb.example')))).toBe('did:web:mb.example')
+    expect(await pairMediatorDid(HOST, async () => ({ read: 'none' }))).toBe('did:web:mb.example')
+  })
+
+  it('a log that could not be read is no DID at all, never a guess of did:web', async () => {
+    expect(await pairMediatorDid(HOST, async () => ({ read: 'failed' }))).toBeUndefined()
+    expect(await pairMediatorDid(HOST, async () => Promise.reject(new Error('offline')))).toBeUndefined()
+  })
+
+  describe('reading the log', () => {
+    const realFetch = global.fetch
+    afterEach(() => {
+      global.fetch = realFetch
+    })
+    const answer = (status: number, text = '') =>
+      jest.fn(async () => ({ ok: status >= 200 && status < 300, status, text: async () => text })) as never
+
+    it.each([
+      ['200, with its text', answer(200, 'line'), { read: 'ok', text: 'line' }],
+      ['404: no log published', answer(404), { read: 'none' }],
+      ['500: failed', answer(500), { read: 'failed' }],
+      [
+        'a network error: failed',
+        jest.fn(async () => Promise.reject(new Error('offline'))) as never,
+        { read: 'failed' },
+      ],
+    ])('%s', async (_name, fetcher, expected) => {
+      global.fetch = fetcher
+      expect(await fetchDidLog(HOST)).toEqual(expected)
+      expect((fetcher as jest.Mock).mock.calls[0][0]).toBe('https://mb.example/.well-known/did.jsonl')
+    })
   })
 })
 
 type Answer = { sendForwarded?: boolean; receiveForwarded?: boolean } | Error
 
-function harness(answer: Answer, start: () => Promise<void> = async () => undefined) {
+function harness(
+  answer: Answer,
+  start: () => Promise<void> = async () => undefined,
+  readLog: () => Promise<DidLogRead> = async () => ({ read: 'ok', text: logEntry('did:webvh:QmMb:mb.example') })
+) {
   const asked: Record<string, unknown>[] = []
   const sent: { peer: string; plaintext: DidCommV2PlaintextMessage }[] = []
   let deliver: ((p: DidCommV2PlaintextMessage) => Promise<void>) | undefined
@@ -66,7 +107,7 @@ function harness(answer: Answer, start: () => Promise<void> = async () => undefi
     K_P,
     HOST,
     {
-      readDidLog: async () => logEntry('did:webvh:QmMb:mb.example'),
+      readDidLog: readLog,
       resolveMediator,
       identityOf: async () => ({ did: K_P }) as never,
       makeSession: (_a, _i, _m, onMessage) => {
@@ -109,6 +150,14 @@ describe('R4: K_p signs in and switches on both forwarded flags', () => {
 
   it('no answer to the update: unreachable', async () => {
     expect(await harness(new Error('socket closed')).channel.open()).toBe('unreachable')
+  })
+
+  it("a did.jsonl that can't be read: unreachable, with no sign-in tried and nothing asked", async () => {
+    const h = harness({ sendForwarded: true, receiveForwarded: true }, undefined, async () => ({ read: 'failed' }))
+    expect(await h.channel.open()).toBe('unreachable')
+    expect(h.resolveMediator).not.toHaveBeenCalled()
+    expect(h.session.start).not.toHaveBeenCalled()
+    expect(h.asked).toHaveLength(0)
   })
 
   it('a sign-in that fails with no refusal: unreachable, and nothing is asked', async () => {
