@@ -4257,6 +4257,7 @@
     "HowLongUntilBody": "Il reste connecté jusqu'à {{time}}. Rien d'autre ne change.",
     "HowLongUntilRevokedBody": "Il reste connecté jusqu'à ce que vous le révoquiez. Rien n'y met fin tout seul, et il ne peut pas revenir à une durée fixe.",
     "KeepConnectedTitle": "Garder « {{name}} » connecté jusqu'à ce que vous le révoquiez ?",
+    "ExtendPromptTitle": "Prolonger « {{name}} » ?",
     "NeedsScreenLockIos": "{{appName}} vérifie que c'est vous grâce au verrouillage de votre téléphone avant qu'un agent IA obtienne un accès. Activez d'abord Face ID, Touch ID ou un code dans Réglages.",
     "NeedsScreenLockAndroid": "{{appName}} vérifie que c'est vous grâce au verrouillage de votre téléphone avant qu'un agent IA obtienne un accès. Activez d'abord une empreinte, le déverrouillage par le visage ou un verrouillage d'écran dans les Paramètres.",
     "FailExpired": "Ce code a expiré. Relancez la commande.",
