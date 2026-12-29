@@ -8,7 +8,7 @@ import ContactDetails from '../../../../src/modules/vrc/screens/ContactDetails'
 import { TEST_CONTACTS, generateTestDid } from '../fixtures/dtg-credentials'
 import { ContactCredentialDetails } from '../../../../src/types/navigators'
 import { useOpenIDCredentials } from '../../../../src/modules/openid/context/OpenIDCredentialRecordProvider'
-import { WITNESS_VERIFIED_TAG } from '../../../../src/modules/vrc/utils/witnessCredentialUtils'
+import { WITNESS_IN_PERSON_TAG, WITNESS_VERIFIED_TAG } from '../../../../src/modules/vrc/utils/witnessCredentialUtils'
 import { testIdWithKey } from '../../../../src/utils/testable'
 import { ContainerProvider } from '../../../../src/container-api'
 import { MainContainer } from '../../../../src/container-impl'
@@ -48,11 +48,13 @@ const TestContainerWrapper: React.FC<{ children: React.ReactNode }> = ({ childre
 function createLocalityVwc(
   subjectId: string,
   witnessContext: Record<string, unknown>,
-  verified = true
+  verified = true,
+  inPerson = witnessContext.localityConfirmed === true
 ): W3cCredentialRecord {
   return {
     id: 'credential-locality-vwc',
-    getTags: () => (verified ? { [WITNESS_VERIFIED_TAG]: 'true' } : {}),
+    getTags: () =>
+      verified ? { [WITNESS_VERIFIED_TAG]: 'true', [WITNESS_IN_PERSON_TAG]: inPerson ? 'true' : 'false' } : {},
     encoded: {
       type: ['VerifiableCredential', 'WitnessCredential'],
       issuer: 'did:example:witness',
@@ -678,6 +680,14 @@ describe('ContactDetails Screen', () => {
         expect(queryByText('ContactDetails.BadgeInPerson')).toBeNull()
         expect(queryByText('Confirmed — ATL, Room 2')).toBeNull()
       })
+    })
+
+    test('case 11', async () => {
+      const tree = renderWith(createLocalityVwc(TEST_CONTACTS.alice.issuer.id, confirmed, true, false))
+
+      expect(await tree.findByTestId('WitnessedBadge')).toBeTruthy()
+      expect(tree.queryByTestId('LocalityConfirmedBadge')).toBeNull()
+      expect(tree.queryByText('ContactDetails.BadgeInPerson')).toBeNull()
     })
 
     test('shows both badges for the same credential once the ceremony verified it', async () => {

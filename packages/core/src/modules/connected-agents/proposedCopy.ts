@@ -12,6 +12,10 @@
  * @module connected-agents/proposedCopy
  */
 export const PROPOSED_COPY: Readonly<Record<string, string>> = {
+  // D63 (bam-5 R10; I-Reviewer on #89, the coordinator 12-28): the agent's own name from the code's `_n`, on the number
+  // step and on Approve, as the agent's word and never as checked; "An agent" with none. The brief drew no line for it.
+  PairAgentOwnName: "bam-5 R10: the agent's own name from the code (`_n`), unverified, on the number step and Approve",
+  PairAgentNoOwnName: 'bam-5 R10: a code with no `_n`, so the agent shows as "An agent"',
   // Alberto (12-08), after the demo build's "Change memories" showed only "New memory": the agent's own memory is
   // never in the picker, so an owner with no other memory saw an empty list with no word why.
   ChangeMemoriesOwn:

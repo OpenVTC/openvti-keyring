@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { androidCaps, androidDeviceCaps, iosDeviceCaps } from "./config.js";
 
-const KNOBS = ["ANDROID_SYSTEM_PORT", "WDA_LOCAL_PORT", "IOS_TEAM_ID", "IOS_WDA_BUNDLE_ID"];
+const KNOBS = ["ANDROID_SYSTEM_PORT", "ANDROID_AVD", "ANDROID_AVD2", "WDA_LOCAL_PORT", "IOS_TEAM_ID", "IOS_WDA_BUNDLE_ID"];
 
 function withEnv(env, fn) {
   const saved = Object.fromEntries(KNOBS.map((k) => [k, process.env[k]]));
@@ -31,6 +31,22 @@ test("ANDROID_SYSTEM_PORT moves the Android systemPort", () => {
   withEnv({ ANDROID_SYSTEM_PORT: "8210" }, () => {
     assert.equal(androidCaps()["appium:systemPort"], 8210);
     assert.equal(androidDeviceCaps("serial")["appium:systemPort"], 8210);
+  });
+});
+
+test("the second emulator's session gets its own systemPort, the next one", () => {
+  withEnv({ ANDROID_AVD: "Pixel_8_API_33", ANDROID_AVD2: "Pixel_8_API_33_b" }, () => {
+    assert.equal(androidCaps()["appium:systemPort"], 8200);
+    assert.equal(androidCaps("Pixel_8_API_33")["appium:systemPort"], 8200);
+    assert.equal(androidCaps("Pixel_8_API_33_b")["appium:systemPort"], 8201);
+  });
+  withEnv({ ANDROID_SYSTEM_PORT: "8210", ANDROID_AVD2: "Pixel_8_API_33_b" }, () => {
+    assert.equal(androidCaps()["appium:systemPort"], 8210);
+    assert.equal(androidCaps("Pixel_8_API_33_b")["appium:systemPort"], 8211);
+  });
+  // One AVD named twice is one emulator: one session at a time, the base port.
+  withEnv({ ANDROID_AVD: "Same_AVD", ANDROID_AVD2: "Same_AVD" }, () => {
+    assert.equal(androidCaps("Same_AVD")["appium:systemPort"], 8200);
   });
 });
 

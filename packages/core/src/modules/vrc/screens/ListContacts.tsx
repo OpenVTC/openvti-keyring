@@ -104,7 +104,7 @@ const ListContacts: React.FC = () => {
   const hasLocalityConfirmed = useCallback(
     (contactIssuerId: string): boolean => {
       const vwcs = getVerifiedWitnessCredentialsForSubject(w3cCredentialRecords, contactIssuerId)
-      return vwcs.some((vwc) => extractWitnessInfo(vwc)?.locality?.outcome === 'confirmed')
+      return vwcs.some((vwc) => extractWitnessInfo(vwc)?.metInPerson === true)
     },
     [w3cCredentialRecords]
   )
