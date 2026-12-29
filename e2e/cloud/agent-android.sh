@@ -202,7 +202,7 @@ echo "VERDICT real run: $([ $real_ok = 1 ] && echo PASS || echo FAIL); control: 
 d63_ok=1 d63_ctl=0
 if [ "${D63:-1}" != 0 ]; then
   for r in d63-switch-on d63-link d63-number-asked d63-paired; do v=$(row $r); [ "$v" = PASS ] || { echo "D63: $r is ${v:-absent}"; d63_ok=0; }; done
-  [ "$(row d63-switch-off)" = FAIL ] && d63_ctl=1
+  [ "$(row d63-switch-off)" = FAIL ] && grep -E '^ROW d63-switch-off FAIL' "$RUN/driver.out" | grep -q ' refused: ' && d63_ctl=1
   for r in d63-switch-off d63-switch-on d63-link d63-number-asked d63-paired; do grep -E "^ROW $r " "$RUN/driver.out" | tail -1 | cut -c1-400; done
   echo "VERDICT D63 pairing with the switch on: $([ $d63_ok = 1 ] && echo PASS || echo FAIL); switch off: $([ $d63_ctl = 1 ] && echo 'did not pair, as it should' || echo 'did NOT fail as it should') (today's pairing with the switch on: $(row paired))"
 else

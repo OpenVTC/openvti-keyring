@@ -18,7 +18,10 @@
  * `--name` of its own, which the phone shows) in a home of its own (/plug/home-d63-<n>), its pairing messages through
  * the stack's mediator (`--pair-mediator`, by host), the number to a notice file, and pastes its link into "Connect an
  * agent" (the scanner or the name form first, whichever the app shows):
- *   d63-switch-off      the control first: the switch read off, the 0.2 link pasted. The phone must not pair (FAIL)
+ *   d63-switch-off      the control first: the switch read off, the 0.2 link pasted, and the phone's refusal: FAIL,
+ *                       as it should. A control that did not run so (switch unread, no link, another screen) is a PASS
+ *                       row marked BROKEN CONTROL, so the verdict fails
+ * Each D63 row also names the plugin's "A message was dropped" lines and whether the phone showed its offline banner.
  *   d63-switch-on       the switch turned on, read back from the switch itself
  *   d63-link            the terminal printed a version 0.2 agent link
  *   d63-number-asked    THE CLAIM'S FIRST STEP: with the switch on, the phone takes the link and asks for the number
@@ -430,7 +433,13 @@ async function d63Attempt(granterDid) {
   }
   return out;
 }
-const d63Words = (o) => `Connect: ${o.lane || "not reached"}; phone: ${o.screen || "(no link to paste)"} ${JSON.stringify(o.words).slice(0, 200)}; terminal: ${o.terminal.trim().split("\n").slice(-3).join(" | ").slice(0, 300)}`;
+/** The plugin's "A message was dropped (…)" lines in an attempt's terminal, and whether the phone showed its offline banner. */
+const d63Signals = (o) => {
+  const dropped = (o.terminal.match(/^A message was dropped \(.*$/gm) || []).map((l) => l.replace(/^A message was dropped \((.*)\); nothing was spent\.$/, "$1"));
+  const banner = o.words.some((t) => t.includes("No internet connection"));
+  return { dropped, banner, words: `dropped ${dropped.length} (${[...new Set(dropped)].join(", ").slice(0, 160)}); "No internet connection" banner: ${banner ? "shown" : "not shown"}` };
+};
+const d63Words = (o) => `Connect: ${o.lane || "not reached"}; signals: ${d63Signals(o).words}; phone: ${o.screen || "(no link to paste)"} ${JSON.stringify(o.words).slice(0, 200)}; terminal: ${o.terminal.trim().split("\n").slice(-3).join(" | ").slice(0, 300)}`;
 
 try {
   await ensureAppium();
@@ -488,10 +497,20 @@ try {
     const off = await setD63(false);
     log(`D63 control: ${off.detail}`);
     const ctl = await d63Attempt(admin.did);
-    await rows.row("d63-switch-off", () => ({ ok: off.ok && ["number", "approve", "connected"].includes(ctl.screen), detail: `${off.detail}; ${d63Words(ctl)}` }));
+    // The control counts only when it ran as designed: the switch read off, a 0.2 link pasted, and the phone's refusal
+    // (Connect's end screen). Anything else is a broken control, reported as a PASS row so the verdict fails.
+    const refused = off.ok && Boolean(ctl.link) && ctl.screen === "failure";
+    const paired = ["number", "approve", "connected"].includes(ctl.screen);
+    await rows.row("d63-switch-off", () => ({
+      ok: !refused,
+      detail: refused
+        ? `refused: ${off.detail}; ${d63Words(ctl)}`
+        : `BROKEN CONTROL (${paired ? "the phone went on to pair" : !off.ok ? "the switch was not read off" : !ctl.link ? "no 0.2 link to paste" : `the phone showed ${ctl.screen || "nothing"}, not its refusal`}): ${off.detail}; ${d63Words(ctl)}`,
+    }));
     const on = await setD63(true);
     await rows.row("d63-switch-on", () => on);
     const real = await d63Attempt(admin.did);
+    for (const [k, o] of [["off", ctl], ["on", real]]) log(`D63 signals, switch ${k}: ${d63Signals(o).words}`);
     await rows.row("d63-link", () => ({ ok: Boolean(real.link), detail: real.link ? `a 0.2 link (${real.link.length} characters)` : `no 0.2 link within 120 s; ${d63Words(real)}` }));
     await rows.row("d63-number-asked", () => ({ ok: ["number", "approve", "connected"].includes(real.screen), detail: d63Words(real) }));
     await rows.row("d63-paired", () => ({ ok: real.screen === "connected" && /^Approved\./m.test(real.terminal), detail: `${d63Words(real)}; notice file: ${real.notice.slice(0, 200)}` }));

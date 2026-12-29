@@ -264,10 +264,12 @@ options' "Pair agents with a number from the terminal", off by default. Each att
 mediator.ci.keyring.test --vta-did … --granter-did … --notice-file …` in a plugin home of its own (the stack's
 mediator, since the plugin's default `wm` names a mediator the app has retired), and pastes its version 0.2 link into
 "Connect an agent"; a number the phone asks for is read from the notice file and typed. Rows: `d63-switch-off` (the
-control, run first: the switch read off, and the phone must not pair, so the row must FAIL), `d63-switch-on` (read back
+control, run first: the switch read off, a 0.2 link pasted and the phone's refusal, so the row must FAIL; a control
+that did not run so is a PASS row marked BROKEN CONTROL, and the verdict fails), `d63-switch-on` (read back
 from the switch itself), `d63-link`, `d63-number-asked` and `d63-paired` (the claim: the phone takes the link, asks for
 the number, and reaches Connected with the terminal's "Approved"). The switch stays on for today's pairing, so
-`paired` also shows whether today's pairing still works with it on. The D63 rows have a VERDICT line of their own.
+`paired` also shows whether today's pairing still works with it on. The D63 rows have a VERDICT line of their own, and each names two signals: the plugin's "A message was dropped (…)"
+lines and whether the phone showed its "No internet connection" banner.
 
 The plugin's own notes name a window this does not cover: the mediator's copy of a message is deleted once the SDK
 hands it to the session's in-memory queue, so a crash between that and the plugin's write loses it. The job stops the
