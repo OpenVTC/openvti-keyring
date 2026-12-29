@@ -130,9 +130,17 @@ const keepStateCaps = () =>
 // UiAutomator2's on-device server is reached through a host port (default 8200).
 // Two checkouts driving Android at once collide there; set ANDROID_SYSTEM_PORT
 // per checkout (see README, "Running several checkouts at once").
-const systemPortCaps = () => ({
-  "appium:systemPort": Number(process.env.ANDROID_SYSTEM_PORT || 8200),
-});
+// Two sessions in one run collide there too: the port is one `adb forward` on
+// the host, so the second session's forward takes the first one's place and the
+// first session's commands reach the second emulator's server. So the second
+// emulator's session (ANDROID_AVD2, when it is not ANDROID_AVD) takes the next
+// port. Read at call time, as the variables can be set after this module loads.
+const systemPortCaps = (avd) => {
+  const base = Number(process.env.ANDROID_SYSTEM_PORT || 8200);
+  const first = process.env.ANDROID_AVD || "Pixel_8_API_33";
+  const second = process.env.ANDROID_AVD2 || "";
+  return { "appium:systemPort": second && avd === second && second !== first ? base + 1 : base };
+};
 
 // A machine where each user runs their own adb server sets ANDROID_ADB_SERVER_PORT (adb's own variable). Appium
 // ignores it and asks port 5037, which may be another user's server, with other devices: name the port.
@@ -159,7 +167,7 @@ export function androidCaps(avd = ANDROID_AVD) {
     "appium:adbExecTimeout": 120000,
     "appium:uiautomator2ServerLaunchTimeout": 120000,
     ...adbPortCaps(),
-    ...systemPortCaps(),
+    ...systemPortCaps(avd),
     ...ANDROID_SETTINGS,
     ...keepStateCaps(),
   };
