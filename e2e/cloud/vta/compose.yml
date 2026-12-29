@@ -92,7 +92,7 @@ services:
   # Phone A's VTA and phone B's: each phone links to its own, as two people would.
   vta-a:
     <<: *vta
-    environment: { <<: *ca-env, ADMIN_DID: "${ADMIN_DID:?}", PUBLIC_HOST: vta-a.ci.keyring.test, MEDIATOR_DID: "${MEDIATOR_DID:?}", VTA_NAME: "Alice agent", VTA_HARDENED_ALLOW_INSECURE_SEED_BACKEND: "1" }
+    environment: { <<: *ca-env, ADMIN_DID: "${ADMIN_DID:?}", PUBLIC_HOST: vta-a.ci.keyring.test, VTA_DID_URL: "${VTA_A_DID_URL:-}", MEDIATOR_DID: "${MEDIATOR_DID:?}", VTA_NAME: "Alice agent", VTA_HARDENED_ALLOW_INSECURE_SEED_BACKEND: "1" }
     ports: ["127.0.0.1:8101:8100"]
     volumes:
       - ./vta-entrypoint.sh:/vta-entrypoint.sh:ro

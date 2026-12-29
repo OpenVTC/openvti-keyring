@@ -59,6 +59,8 @@ const rows = createRows({ label: "fork20" });
 const D63_MEDIATOR = process.env.D63_MEDIATOR || "mediator.ci.keyring.test";
 /** SHORT=1: only the D63 pairing, one chat turn and one room mention (no switch-off control, paste or room control). */
 const SHORT = process.env.SHORT === "1";
+/** VDC_ONLY=1: end after the delegation credential's check (the pairing and the daemon before it). */
+const VDC_ONLY = process.env.VDC_ONLY === "1";
 const t0 = Date.now();
 const log = (m) => console.log(`[fork20] +${Math.round((Date.now() - t0) / 1000)}s ${m}`);
 
@@ -764,6 +766,7 @@ try {
     ok: Boolean(vdcLine) && /acceptance is queued for Keyring/.test(vdcLine),
     detail: vdcLine ? vdcLine.replace(/^.*?(inbox: kept a VDC grant)/, "$1").slice(0, 400) + (/did not accept/.test(vdcLine) ? ` [${(vdcLine.match(/outcome=([^ ]+(?: [^ ]+)?)/) || [])[1] ?? "outcome in the line"}]` : "") : `no "kept a VDC grant" line in vta-agent-memory.log within 180 s; its last lines: ${tail(readText(join(HOME, "vta-agent-memory.log")), 400)}`,
   }));
+  if (VDC_ONLY) throw Object.assign(new Error("VDC_ONLY: stopping after the delegation credential's check"), { done: true });
 
   // One chat turn: A writes to the agent, the stub turn runs, and its answer shows in A's chat.
   const chatWords = `ci chat ${Date.now().toString(36)}`;
@@ -907,7 +910,8 @@ try {
   await rows.row("other-mention", () => ({ ok: true, detail: `INFO: B's mention ${otherPosted}; turns that saw it: ${turnSaw(tok.other).length}; in the room inbox: ${inboxHas(tok.other) ? "yes" : "no"}; B's room after 90 s, by the mention: [${otherTexts.slice(Math.max(0, iOther), iOther + 6).join(" | ").slice(0, 300)}]` }));
   }
 } catch (e) {
-  rows.fatal(e);
+  if (e?.done) log(e.message);
+  else rows.fatal(e);
 } finally {
   rows.summary();
   process.exitCode = rows.exitCode();

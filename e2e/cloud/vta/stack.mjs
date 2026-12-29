@@ -165,7 +165,9 @@ async function vtcClient() {
 async function up() {
   const env = readEnv();
   const vtaDids = { vta: await didAt(PORTS.vta), a: await didAt(PORTS.a), b: await didAt(PORTS.b) };
-  for (const [k, d] of Object.entries(vtaDids)) if (!d.endsWith(`:${HOST(k === "vta" ? "vta" : `vta-${k}`)}`)) die(`VTA ${k}'s DID ${d} is not at its name`);
+  // VTA a's DID may be made on the DID host instead (VTA_A_DID_URL, compose.yml): did:webvh:…:dids.ci.keyring.test:vta-a.
+  const at = (k, d) => d.endsWith(`:${HOST(k === "vta" ? "vta" : `vta-${k}`)}`) || (k === "a" && d.endsWith(`:${HOST("dids")}:vta-a`));
+  for (const [k, d] of Object.entries(vtaDids)) if (!at(k, d)) die(`VTA ${k}'s DID ${d} is not at its name`);
   writeEnv({ VTA_DID: vtaDids.vta, VTA_A_DID: vtaDids.a, VTA_B_DID: vtaDids.b, MEDIATOR_DID: process.env.MEDIATOR_DID });
   say(`VTAs: ${Object.values(vtaDids).join(" ")}`);
 

@@ -20,6 +20,9 @@ LOGS=$OUT/logs VIDEO=$OUT/video RUN=$OUT/run
 mkdir -p "$LOGS" "$VIDEO" "$RUN"
 BID=org.openvti.keyring A=emulator-5554 B=emulator-5556 AVD_A=${AVD_A:-Pixel_8_API_33} AVD_B=${AVD_B:-Pixel_8_API_33_b}
 MEDIATOR=10.0.2.2:3010 PIN=1111
+# VTA_A_DID_URL=https://dids.ci.keyring.test/vta-a makes phone A's VTA's DID on the DID host, beside the personas, as the
+# Farm has it (the plugin resolves a persona only at its VTA DID's host). Empty: at vta-a.ci.keyring.test, as before.
+export VTA_A_DID_URL=${VTA_A_DID_URL:-}
 # The agent plugin: the fork's integration/agent-connect at PLUGIN_REF (rooms answered by the daemon), built here.
 PLUGIN_REPO=albertoleon7794/vta-agent-memory PLUGIN_REF=${PLUGIN_REF:-58d98f3007e3e07fdab0d6678419fcd88cebc007}
 RUST_IMAGE=${RUST_IMAGE:-rust:1.95.0-bookworm} PLUGIN_IMAGE=${PLUGIN_IMAGE:-node:20-bookworm-slim}
@@ -180,7 +183,7 @@ done
 ( while [ -f "$REC" ]; do for e in $A $B; do adb -s $e exec-out screencap -p > "$RUN/screen-$e-$(date -u +%H%M%S).png" 2>/dev/null; done; sleep 15; done ) &
 
 export ANDROID_APK=$APK ANDROID_AVD=$AVD_A ANDROID_AVD2=$AVD_B APPIUM_PORT=4723 PLATFORMS=android,android
-export UDID_A=$A UDID_B=$B OWNER_PIN=$PIN E2E_RUN_DIR=$RUN VTA_A_DID VTA_B_DID VTC_DID STACK_STATE PLUGIN_CONTAINER=$BOX PLUG SHORT=${SHORT:-0}
+export UDID_A=$A UDID_B=$B OWNER_PIN=$PIN E2E_RUN_DIR=$RUN VTA_A_DID VTA_B_DID VTC_DID STACK_STATE PLUGIN_CONTAINER=$BOX PLUG SHORT=${SHORT:-0} VDC_ONLY=${VDC_ONLY:-0}
 rc=0
 grep -E '^plugin (source|binary sha256)' "$LOGS/plugin-build.txt" | tee -a "$OUT/build.txt"
 step drive bash -c 'cd e2e && timeout 5400 node cloud/fork20.mjs > "$0/driver.out" 2>&1' "$RUN" || rc=$?
@@ -239,6 +242,12 @@ echo "the phone's typed unpacks of keyring/agent/pair-verdict/1.0: $typed"
 short="d63-switch-on d63-cells-fit d63-number-path paired daemon-started chat-turn settings-handle rooms-made offer-accepted agent-added agent-took-offer agent-baseline mention-posted agent-turn reply-queued reply-on-A reply-on-B reply-author"
 for r in d63-switch-off d63-switch-on d63-paste d63-cells-fit d63-number-path paired paired-fallback vdc-check chat-turn agent-added agent-took-offer agent-turn reply-queued reply-on-A reply-on-B reply-author control-not-added control-live-after; do grep -E "^ROW $r " "$RUN/driver.out" | tail -1 | cut -c1-600; done
 pv=$(git -C "$PSRC" rev-parse --short=9 HEAD 2>/dev/null)
+if [ "${VDC_ONLY:-0}" = 1 ]; then
+  ok=1; for r in setup-joined d63-switch-on paired daemon-started vdc-check; do [ "$(row $r)" = PASS ] || { echo "vdc run: $r is $(row $r || true)"; ok=0; }; done
+  echo "VERDICT VDC check (plugin $pv; VTA a's DID $(grep -m1 '^VTA_A_DID=' "$STACK_STATE/stack.env" 2>/dev/null | cut -d= -f2)): $([ $ok = 1 ] && echo PASS || echo FAIL) (driver exit $rc)"
+  [ $ok = 1 ] && exit 0
+  exit 3
+fi
 if [ "${EXPECT:-pass}" = fail ]; then
   ok=1
   for r in paired chat-turn reply-on-A; do [ "$(row $r)" = FAIL ] || { echo "control: $r is $(row $r || true)"; ok=0; }; done
