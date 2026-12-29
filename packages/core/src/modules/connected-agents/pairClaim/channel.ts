@@ -118,7 +118,10 @@ const READ_FAILED: DidLogRead = { read: 'failed' }
 
 /**
  * One GET of a mailbox's DID file. An answer is used only when it came, unredirected, from the address asked for:
- * `response.redirected` is false and `response.url` is that address. `redirect: 'error'` is passed as well.
+ * `response.redirected` is not true and `response.url` is that address, exactly. An answer that names no address (an
+ * empty or missing `response.url`) is not used either. On a phone, React Native fills `response.url` with the address
+ * that answered on both platforms (Android, OkHttp's `response.request().url()`; iOS, `NSURLResponse.URL`, read in
+ * `RCTNetworking.mm`). `redirect: 'error'` is passed as well.
  *
  * Size: a Content-Length over the cap is refused before the body is read, and a body over it once it is read (React
  * Native reads the whole body before `text()` answers).
@@ -129,7 +132,7 @@ export async function readMailboxFile(url: string, fetchImpl: typeof fetch = fet
   try {
     const response = await fetchImpl(url, { signal: controller.signal, redirect: 'error' })
     if (response.redirected === true) return READ_FAILED
-    if (typeof response.url === 'string' && response.url !== '' && response.url !== url) return READ_FAILED
+    if (response.url !== url) return READ_FAILED
     if (response.status === 404) return { read: 'none' }
     if (!response.ok) return READ_FAILED
     const length = Number(response.headers?.get?.('content-length') ?? undefined)

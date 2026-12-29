@@ -145,6 +145,9 @@ describe("the mailbox's DID files are used only from the address asked for, unre
   })
 
   it.each([
+    ['an empty address', response({ url: '' })],
+    ['no address at all', response({ url: undefined })],
+    ['the address asked for, in other letters', response({ url: URL_ASKED.toUpperCase() })],
     ['redirected', response({ redirected: true })],
     ['answered from another address', response({ url: 'https://other.test/x' })],
     ['a redirected 404', response({ ok: false, status: 404, url: 'https://other.test/x' })],
