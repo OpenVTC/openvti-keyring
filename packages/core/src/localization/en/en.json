@@ -4280,6 +4280,7 @@
     "PairAgentNoOwnName": "An agent, with no name of its own.",
     "NumberFieldLabel": "Number from your terminal",
     "NumberDigitFilled": "Digit {{position}} of {{total}}, {{digit}}",
+    "NumberDigitsFilled": "{{filled}} of {{total}} digits",
     "ApproveTitle": "Connect \"{{name}}\"?",
     "ApproveRunBy": "Run by you, from your own terminal.",
     "ApproveCheckNames": "Check that your terminal shows the same: VTA {{vta}}, approved by {{granter}}.",

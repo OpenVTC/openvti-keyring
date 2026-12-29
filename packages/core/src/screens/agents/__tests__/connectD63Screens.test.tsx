@@ -144,6 +144,11 @@ describe('D63 pairing, step by step', () => {
     expect(view.getByText('Enter the number from your terminal')).toBeTruthy()
     expect(view.getByText('Type the six digits your terminal shows. You get one try.')).toBeTruthy()
     expect(view.getAllByTestId(testIdWithKey('ConnectNumberCell'), { includeHiddenElements: true })).toHaveLength(6)
+    // The field, for a screen reader: the count, and the words above it again (the body, then the own-name line).
+    const field = view.getByTestId(testIdWithKey('ConnectNumberField'))
+    expect(field.props.accessibilityValue).toEqual({ text: '0 of 6 digits' })
+    expect(field.props.accessibilityHint).toMatch(/^Type the six digits your terminal shows\. You get one try\. \S/)
+    expect(field.props.maxLength).toBeUndefined()
   })
 
   it('CONTROL: the base pairing keeps its two cells and its words', () => {
@@ -154,6 +159,9 @@ describe('D63 pairing, step by step', () => {
     const view = show()
     expect(view.getByText('Type the two digits your terminal shows. You get one try.')).toBeTruthy()
     expect(view.getAllByTestId(testIdWithKey('ConnectNumberCell'), { includeHiddenElements: true })).toHaveLength(2)
+    const field = view.getByTestId(testIdWithKey('ConnectNumberField'))
+    expect(field.props.accessibilityValue).toEqual({ text: '0 of 2 digits' })
+    expect(field.props.accessibilityHint).toBe('Type the two digits your terminal shows. You get one try.')
   })
 
   it("D5: Approve with the VTA's host and the granter's fingerprint, as the terminal prints them", () => {
