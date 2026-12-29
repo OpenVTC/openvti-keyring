@@ -218,6 +218,17 @@ async function jsLoaded() {
   throw new Error("the app's JS did not load from Metro");
 }
 
+/**
+ * The number typed where the phone asks for it. D63's six-digit step draws cells over a 1 x 1, transparent field that
+ * has the focus and the keyboard, which UiAutomator does not list; there the digits go in as the keyboard would type
+ * them (`adb shell input text`), and the step's own Continue sends them.
+ */
+async function typeNumber(digits) {
+  if (await existsTestId(d, "ConnectNumberField", 2000)) await typeExact(await byTestId(d, "ConnectNumberField"), digits, { platform: "android" });
+  else adb("shell", "input", "text", digits);
+  await sleep(1000);
+}
+
 // ---- pairing ----
 
 let terminal = "";
@@ -312,7 +323,7 @@ async function pair() {
   if (next.action === "stop") throw new Error(next.why);
   let how = next.action === "typeNumber" ? "a number typed from the terminal" : next.note;
   if (next.action === "typeNumber") {
-    await typeExact(await byTestId(d, "ConnectNumberField"), next.number, { platform: "android" });
+    await typeNumber(next.number);
     await tapTestId(d, "ConnectNumberContinue", 30000);
     await waitForTestId(d, "ConnectApprove", 90000);
   }
@@ -397,7 +408,8 @@ async function d63Attempt(granterDid) {
           number = (inBox("sh", "-c", `cat ${notice} 2>/dev/null || true`).match(/\b(\d{3})[ -]?(\d{3})\b/) || []).slice(1).join("");
         }
         if (number) {
-          await typeExact(await byTestId(d, "ConnectNumberField"), number, { platform: "android" });
+          await typeNumber(number);
+          await shot(`d63-${d63Runs}-number-typed`);
           await tapTestId(d, "ConnectNumberContinue", 30000);
           await waitForTestId(d, "ConnectApprove", 90000).catch(() => undefined);
           if (await existsTestId(d, "ConnectApprove", 2000)) {
