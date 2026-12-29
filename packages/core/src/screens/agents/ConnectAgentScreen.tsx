@@ -309,7 +309,7 @@ const ConnectAgentScreen: React.FC<ConnectAgentScreenProps> = ({ navigation, rou
       ownNameLine,
       confirm: askOwnerQuietly(t('ConnectedAgents.ApproveTitle', { name: choice.name, ...RAW })),
     }
-  }, [state, memories, t])
+  }, [state, memories, t, ownNameLine])
 
   const formGuard =
     guard !== 'ok'
