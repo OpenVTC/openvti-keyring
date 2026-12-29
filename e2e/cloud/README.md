@@ -189,8 +189,9 @@ status `written`), and `rooms/keys/profile/read/0.1` at each of the three VTAs a
   proof, so it is refused, and the profile read maps that refusal to `signature`.
 
 That chain is read from VTI's source at `0faeda7d` and matched to the logs, not traced inside the VTA. VTI's main
-still signs a room body with one proof. A VTC provisioned before the `vtc-host` template had its post-quantum slot
-has one assertion key and would not meet it. So on a fresh stack at these pins, members of a community room show as
+still signs a room body with one proof. It is not only this stack's VTC: each Farm community VTC whose DID this
+repository names, read on 2026-12-29 (four answered), publishes the same pair of assertion keys, Ed25519 and
+ML-DSA-44. So a reader VTA that applies VTI-KEY-222 refuses those communities' room profiles too. So on a fresh stack at these pins, members of a community room show as
 "Member …" whatever the room's `recordMembers` say, and the control cannot fail for its own reason: both rooms fail
 the same way.
 
