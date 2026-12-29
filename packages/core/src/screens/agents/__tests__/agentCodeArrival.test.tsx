@@ -220,6 +220,71 @@ it('the words go when closed', () => {
   expect(result.current.refusal).toBeUndefined()
 })
 
+describe('Memory access codes in a row that could not be checked', () => {
+  beforeEach(() => {
+    mockServed = { vtaDid: VTA, served: 'failed', asks: 1 }
+  })
+  /** An HCP code from the main scanner: the tab is left for it, and shown again with the code. */
+  const scanAgain = (tab: ReturnType<typeof arrive>, lane: Props['lane'] = 'base') => {
+    tab.rerender({ lane, shown: false })
+    act(() => void openAgentCode(HCP, outside, 'person'))
+    tab.rerender({ lane, shown: true })
+    return tab.result.current.refusal
+  }
+  const threeFailed = (tab: ReturnType<typeof arrive>) => [1, 2, 3].map(() => scanAgain(tab))
+
+  it('the first two say to scan again, the third says to try later', () => {
+    const tab = arrive({ lane: 'base', shown: true })
+    expect(threeFailed(tab)).toEqual(['notChecked', 'notChecked', 'stillNotChecked'])
+    expect(scanAgain(tab)).toBe('stillNotChecked')
+    expect(navigation.navigate).not.toHaveBeenCalled()
+  })
+
+  it('also while the tab stays shown (a link opened from outside)', () => {
+    const { result } = arrive({ lane: 'base', shown: true })
+    const said = [1, 2, 3].map(() => {
+      act(() => void openAgentCode(HCP, outside, 'person'))
+      return result.current.refusal
+    })
+    expect(said).toEqual(['notChecked', 'notChecked', 'stillNotChecked'])
+  })
+
+  it('a Memory access code that opens starts the count again', () => {
+    const tab = arrive({ lane: 'base', shown: true })
+    expect([scanAgain(tab), scanAgain(tab)]).toEqual(['notChecked', 'notChecked'])
+    mockServed = { vtaDid: VTA, served: 'served', asks: 1 }
+    expect(scanAgain(tab, 'hcp')).toBeUndefined()
+    expect(navigation.navigate).toHaveBeenCalledWith(Screens.HcpConnect, { link: HCP })
+    mockServed = { vtaDid: VTA, served: 'failed', asks: 1 }
+    expect(threeFailed(tab)).toEqual(['notChecked', 'notChecked', 'stillNotChecked'])
+  })
+
+  it('a "does not serve it" answer starts the count again', () => {
+    const tab = arrive({ lane: 'base', shown: true })
+    expect([scanAgain(tab), scanAgain(tab)]).toEqual(['notChecked', 'notChecked'])
+    mockServed = { vtaDid: VTA, served: 'notServed', asks: 1 }
+    expect(scanAgain(tab)).toBe('notServed')
+    mockServed = { vtaDid: VTA, served: 'failed', asks: 1 }
+    expect(threeFailed(tab)).toEqual(['notChecked', 'notChecked', 'stillNotChecked'])
+  })
+
+  it('leaving the tab and coming back with no code starts the count again', () => {
+    const tab = arrive({ lane: 'base', shown: true })
+    expect([scanAgain(tab), scanAgain(tab)]).toEqual(['notChecked', 'notChecked'])
+    tab.rerender({ lane: 'base', shown: false })
+    tab.rerender({ lane: 'base', shown: true })
+    expect(threeFailed(tab)).toEqual(['notChecked', 'notChecked', 'stillNotChecked'])
+  })
+
+  it('CONTROL: an agent-connect code in between is not a Memory access answer, and does not start it again', () => {
+    const tab = arrive({ lane: 'base', shown: true })
+    expect([scanAgain(tab), scanAgain(tab)]).toEqual(['notChecked', 'notChecked'])
+    act(() => void openAgentCode(BASE, outside, 'person'))
+    expect(navigation.navigate).toHaveBeenCalledWith(Screens.ConnectAgent, { link: BASE })
+    expect(scanAgain(tab)).toBe('stillNotChecked')
+  })
+})
+
 // The lead's phone (12-06): "Connect an agent"'s scanner, pointed at a site's "which VTA?" code, said "This isn't a code
 // for connecting an agent". It opens the screen the main scanner opens for that code, through the main scanner's entry.
 describe('a site\'s "which VTA?" code on the AI agents scanner', () => {

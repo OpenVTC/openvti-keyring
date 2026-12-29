@@ -441,6 +441,7 @@ const HcpLaneList: React.FC<AiAgentsScreenProps> = (props) => {
 const REFUSED_WORDS: Record<AgentCodeRefusal, string> = {
   notServed: 'ConnectedAgents.CodeNotServed',
   notChecked: 'ConnectedAgents.CodeNotChecked',
+  stillNotChecked: 'ConnectedAgents.CodeStillNotChecked',
 }
 
 /** Why a code that came from outside was not opened; "Close" takes it away. */

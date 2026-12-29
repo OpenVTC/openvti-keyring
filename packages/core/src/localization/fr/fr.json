@@ -4505,6 +4505,7 @@
     "CodeWaits": "Terminez d'abord ce que vous avez ouvert dans Agents IA. Ce code attend 5 minutes.",
     "CodeNotServed": "Ce code est pour l'accès aux mémoires. Votre VTA ne le propose pas encore.",
     "CodeNotChecked": "Nous n'avons pas pu vérifier si votre VTA propose l'accès aux mémoires. Scannez à nouveau le code.",
+    "CodeStillNotChecked": "Nous ne pouvons toujours pas vérifier si votre VTA propose l'accès aux mémoires. Il est peut-être hors ligne ou pas encore configuré pour cela. Réessayez plus tard, ou demandez à la personne qui gère votre VTA.",
     "HcpAddNote": "Ajouter une note",
     "YourProfile": "Votre profil",
     "YourProfileRowSub": "Ce que les applis et les écoles que vous approuvez peuvent lire",
