@@ -637,20 +637,17 @@ async function expiry(tag) {
   const paused = adb("shell", `kill -STOP ${pid} && input keyevent 66 && sleep 8 && kill -CONT ${pid} && echo paused-and-resumed`).trim();
   log(`expiry-${tag}: app pid ${pid}: ${paused}`);
   await sleep(10000);
-  // The pause can leave the system's "isn't responding" dialog over the app (the app was stopped while its window had
-  // the focus): it is answered with Wait, as the gate's settle step does (e2e/gate/ci/android-anr.sh), and said in the rows.
+  // The pause leaves the system's "isn't responding" dialog over the app (the app was stopped while its window took the
+  // focus back): it is answered with its Wait, found through Appium (a `uiautomator dump` cannot run beside it), and
+  // said in the rows.
   let anr = "";
-  for (let i = 0; i < 4; i++) {
-    let out = "";
-    try {
-      out = execFileSync("bash", [join(REPO, "e2e", "gate", "ci", "android-anr.sh"), UDID], { encoding: "utf8", timeout: 60_000 });
-    } catch (e) {
-      out = String(e.stdout ?? "");
-    }
-    if (!/ANR dialog up/.test(out)) break;
+  for (let i = 0; i < 6; i++) {
+    const wait = await d.$$('//*[@resource-id="android:id/aerr_wait"]').catch(() => []);
+    if (!wait.length) break;
     if (!anr) await shot(`expiry-${tag}-anr`);
-    anr = out.trim().split("\n").pop();
-    log(`expiry-${tag}: ${out.trim().replace(/\n/g, " | ")}`);
+    await wait[0].click().catch(() => undefined);
+    anr = `the "isn't responding" dialog came up and was answered with Wait (${i + 1}x)`;
+    log(`expiry-${tag}: ${anr}`);
     await sleep(3000);
   }
   await sleep(4000);

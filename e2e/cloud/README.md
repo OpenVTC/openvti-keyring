@@ -258,7 +258,7 @@ CLI is stopped, so nothing asks the VTA again). Approve raises the owner prompt,
 run out (5 minutes from the ask, the VTA's hold, and 45 s more). Then the check fails: the PIN goes in, but the app is
 paused (`kill -STOP`, adbd is root on these images) for 8 s first, so it reads its owner-confirm key after the key's
 5-second window and the keystore refuses it, the failure the lab saw on some cold boots. The pause leaves the system's
-"isn't responding" dialog over the app; it is answered with Wait (`e2e/gate/ci/android-anr.sh`) before the screen is
+"isn't responding" dialog over the app; it is answered with its Wait button before the screen is
 read, and the "No internet connection" banner the app shows while it catches up is not an approve error. Rows `expiry-check-failed`
 (the keystore's refusal is in the app's log after the PIN, and no second prompt came) and `expiry-one-error` (exactly
 one error shows, the expired code). **Control**: the approve screens as they were before their one-check fix
