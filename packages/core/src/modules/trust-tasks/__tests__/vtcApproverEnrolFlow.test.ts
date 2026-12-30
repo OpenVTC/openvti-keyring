@@ -333,18 +333,44 @@ describe('nothing more is sent', () => {
     expect(log[log.length - 1]).toBe('session ends')
   })
 
-  test('a signed refusal of the invite: not accepted, with the community’s words', async () => {
+  const ERROR = { type: 'https://trusttasks.org/spec/trust-task-error/0.1' }
+  const MISMATCH = 'auth/step-up/approver/redeem/start:codeMismatch'
+
+  test('a signed refusal of the invite: not accepted, with the community’s words, code and tries left', async () => {
     answerStart = (sent) =>
       communityReply(
         sent,
-        { code: 'claimCodeInvalid', message: 'the claim code does not match' },
-        { type: 'https://trusttasks.org/spec/trust-task-error/0.1' }
+        {
+          code: MISMATCH,
+          retryable: true,
+          message: 'the claim code does not match',
+          details: { attemptsRemaining: 3 },
+        },
+        ERROR
       )
     expect(await enrolApprover(invite, enrolling(), 'x')).toEqual({
       kind: 'notAccepted',
       theirWords: 'the claim code does not match',
+      code: MISMATCH,
+      attemptsRemaining: 3,
     })
     expect(records.size).toBe(0)
+  })
+
+  test.each([
+    ['more than the spec allows', 5],
+    ['not a whole number', 2.5],
+    ['text', '3'],
+    ['below zero', -1],
+  ])('tries left that are %s are not passed on; the code still is', async (_name, attemptsRemaining) => {
+    answerStart = (sent) =>
+      communityReply(sent, { code: MISMATCH, retryable: true, details: { attemptsRemaining } }, ERROR)
+    expect(await enrolApprover(invite, enrolling(), 'x')).toStrictEqual({ kind: 'notAccepted', code: MISMATCH })
+  })
+
+  test('CONTROL: a refusal with no code or words is still not accepted, with nothing more', async () => {
+    answerStart = (sent) => communityReply(sent, { retryable: false }, ERROR)
+    expect(await enrolApprover(invite, enrolling(), 'x')).toStrictEqual({ kind: 'notAccepted' })
   })
 })
 
@@ -387,6 +413,21 @@ describe('the expiry the gate checks', () => {
 })
 
 describe('after finish', () => {
+  test('a signed refusal of finish passes its code on, for the plain line', async () => {
+    const tooMany = 'auth/step-up/approver/redeem/finish:tooManyApprovers'
+    answerFinish = (sent) =>
+      communityReply(
+        sent,
+        { code: tooMany, retryable: false, message: 'five live approvers' },
+        { type: 'https://trusttasks.org/spec/trust-task-error/0.1' }
+      )
+    expect(await enrolApprover(invite, enrolling(), 'x')).toStrictEqual({
+      kind: 'notAccepted',
+      theirWords: 'five live approvers',
+      code: tooMany,
+    })
+  })
+
   test('a reply naming another key: may have gone through, and the key stays sent for a retry', async () => {
     answerFinish = (sent) => communityReply(sent, { approver: { approverDid: 'did:key:z6MkOther', subject: PERSONA } })
     expect(await enrolApprover(invite, enrolling(), 'x')).toEqual({ kind: 'mayHaveGone' })

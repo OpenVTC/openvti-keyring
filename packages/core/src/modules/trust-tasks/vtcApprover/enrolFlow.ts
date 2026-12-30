@@ -30,7 +30,7 @@ import { serviceEndpointOfType } from '../module/triggerLink'
 import type { ApproverKeys } from './approverKey'
 import { signEnrolStatement, type Enrolment } from './approverStatement'
 import { sendToTheCommunity, type CommunityReader } from './communityPost'
-import { isObject, readCommunityReply, sentDocument } from './communityReply'
+import { isObject, readCommunityReply, sentDocument, type CommunityReply } from './communityReply'
 import { ENROL_TYPE, redeemFinishRequest, redeemStartRequest } from './enrolRequest'
 import { withIdentityAgent } from './identitySignature'
 import { readHolds } from './linkReads'
@@ -64,10 +64,23 @@ export type Enrolling = {
 export type EnrolResult =
   /** The community bound this phone's key as the identity's approver. */
   | { kind: 'enrolled'; approverDid: string }
-  /** The community signed a refusal. `theirWords` is its message, if it gave one. */
-  | { kind: 'notAccepted'; theirWords?: string }
+  /**
+   * The community signed a refusal. `theirWords` is its message, if it gave one; `code` and `attemptsRemaining` are
+   * its code and tries left, for a plain line above their words (`refusalLineOf`).
+   */
+  | { kind: 'notAccepted'; theirWords?: string; code?: string; attemptsRemaining?: number }
   /** Sending began and nothing can be checked. The key stays sent, so a retry uses it again. */
   | { kind: 'mayHaveGone' }
+
+/** A signed refusal, as the result says it: their words, and the code and tries left when it gave them. */
+function notAccepted({ message, code, attemptsRemaining }: Extract<CommunityReply, { kind: 'error' }>): EnrolResult {
+  return {
+    kind: 'notAccepted',
+    ...(message !== undefined ? { theirWords: message } : {}),
+    ...(code !== undefined ? { code } : {}),
+    ...(attemptsRemaining !== undefined ? { attemptsRemaining } : {}),
+  }
+}
 
 const INVITE_PATH = '/admin/enrol-approver'
 const TOKEN = /^(?:.*&)?token=([^&]+)(?:&.*)?$/
@@ -143,7 +156,7 @@ export async function enrolApprover(
       place,
       communities
     )
-    if (startReply.kind === 'error') return { kind: 'notAccepted', theirWords: startReply.message }
+    if (startReply.kind === 'error') return notAccepted(startReply)
     const enrolment =
       startReply.kind === 'response' ? enrolmentOf(startReply.payload, communityDid, identity.did) : undefined
     // The invite is spent or not, unknown: nothing more is signed for it.
@@ -163,7 +176,7 @@ export async function enrolApprover(
       place,
       communities
     )
-    if (finishReply.kind === 'error') return { kind: 'notAccepted', theirWords: finishReply.message }
+    if (finishReply.kind === 'error') return notAccepted(finishReply)
     if (!finishSent || finishReply.kind !== 'response') return { kind: 'mayHaveGone' }
     const bound = finishReply.payload.approver
     if (!isObject(bound) || bound.approverDid !== approverDid || bound.subject !== identity.did) {
