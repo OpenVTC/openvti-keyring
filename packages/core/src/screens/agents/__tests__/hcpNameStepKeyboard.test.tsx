@@ -83,7 +83,7 @@ describe("HCP connect's name step", () => {
     }
   })
 
-  // td-039 (Alberto): with the keyboard down, an empty band stood between the field and the buttons, because the field's
+  // With the keyboard down, an empty band stood between the field and the buttons, because the field's
   // scroll area grew to fill the screen and pushed them to its foot.
   it('the field area takes only its own height, so the buttons sit right under the field', () => {
     const area = StyleSheet.flatten(naming().getByTestId(id('HcpConnectNameArea')).props.style)

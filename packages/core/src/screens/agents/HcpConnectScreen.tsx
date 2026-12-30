@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
   },
   // The name step's field area takes only its own height, so Continue and Cancel sit right under the field, not at the
-  // foot of the screen with an empty band above them (Alberto, td-039). It still shrinks when the keyboard is up.
+  // foot of the screen with an empty band above them. It still shrinks when the keyboard is up.
   nameArea: { flexGrow: 0, flexShrink: 1 },
   nameBar: { paddingHorizontal: 16, paddingBottom: 16, gap: 12 },
   claimLine: { paddingHorizontal: 16, paddingTop: 12 },
