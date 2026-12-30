@@ -14,7 +14,7 @@
  */
 import { useAgent } from '@bifold/react-hooks'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Platform, ScrollView, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -25,13 +25,14 @@ import { useTheme } from '../../../contexts/theme'
 import { Screens } from '../../../types/navigators'
 import { testIdWithKey } from '../../../utils/testable'
 import { listedAiAgents } from '../../connected-agents/listedAgents'
-import { vtaAgent } from '../module/vtaAgent'
+import { vtaAgent, type KeyChangeReport } from '../module/vtaAgent'
 import { devicesOfTheOwner, type AgentDevice } from '../module/vtaDevices'
 import { deviceRefusalOf } from '../module/vtaOwner'
 
 import { DeviceNamePrompt } from './DeviceNamePrompt'
 import { DeviceRow } from './DeviceRow'
-import { LostPhoneCard, type RotationSupport } from './LostPhoneCard'
+import { keyChangeSaid } from './keyChangeWords'
+import { LostPhoneCard, type KeyChangeSaid, type RotationSupport } from './LostPhoneCard'
 import { deviceViewOf } from './deviceWords'
 import { didHashKey } from './testIdKey'
 import { useRoomAboveTabBar } from './aboveTabBar'
@@ -84,6 +85,11 @@ const VtaDevices: React.FC = () => {
   /** Whose name is being changed: this phone (its own record) or another device (its label). */
   const [renaming, setRenaming] = useState<AgentDevice | undefined>()
   const [rotation, setRotation] = useState<RotationSupport | undefined>()
+  /** The last change of keys here: pressing again carries it on, and does not change again what it changed. */
+  const keyChange = useRef<KeyChangeReport | undefined>(undefined)
+  const [moreToChange, setMoreToChange] = useState(false)
+  /** A new card for each phone removed: that phone may have copies of the keys an earlier change made. */
+  const [lostCard, setLostCard] = useState(0)
   const navigation = useNavigation()
 
   const styles = StyleSheet.create({
@@ -117,35 +123,23 @@ const VtaDevices: React.FC = () => {
     useCallback(() => {
       void load()
       if (agent) void vtaAgent.canRotatePersonaKeys(agent).then(setRotation)
+      // Back from bringing identities back: theirs are still to change.
+      if (agent && keyChange.current) void vtaAgent.hasKeysToChange(agent, keyChange.current).then(setMoreToChange)
     }, [load, agent])
   )
 
   /**
    * A lost phone's second step (new-phone-new-device-plan.md §D): every
-   * identity's keys, behind one owner check. Identities that could not be
-   * changed, or changed but not yet published, are said, and the button
-   * stays to try again.
+   * identity's keys, behind one owner check. What was changed and what was not
+   * is said, and the button stays only where trying again can help.
    */
-  const onRotate = async (): Promise<string | void> => {
-    if (!agent) return
-    const { rotated, unpublished, failed } = await vtaAgent.rotateAllPersonaKeys(agent)
-    // A phone just linked holds no identity until they are brought back: nothing was asked of the agent, so
-    // nothing is said to be done.
-    if (rotated.length + unpublished.length + failed.length === 0)
-      throw Object.assign(new Error('this phone holds no identity to change'), { none: true })
-    if (failed.length > 0)
-      throw Object.assign(new Error('some identities were not changed'), { partial: failed.length })
-    // Changed on the agent (the lost phone can't use the old keys any more),
-    // but DID hosts serve cached documents for a few minutes: calm, expected,
-    // and never pressed again, which would change the keys a second time.
-    if (unpublished.length > 0) return t('AgentKeys.RotateUnpublished')
+  const onRotate = async (): Promise<KeyChangeSaid> => {
+    if (!agent) return { lines: [], again: true, bringBack: false }
+    const report = await vtaAgent.rotateAllPersonaKeys(agent, keyChange.current)
+    keyChange.current = report
+    setMoreToChange(false)
+    return keyChangeSaid(report, t)
   }
-  const rotateWords = (e: unknown): string | undefined =>
-    e && typeof e === 'object' && 'none' in e
-      ? t('AgentKeys.RotateNone')
-      : e && typeof e === 'object' && 'partial' in e
-        ? t('AgentKeys.RotatePartial', { count: (e as { partial: number }).partial })
-        : deviceErrorWords(e, t)
 
   const onRemove = async (device: AgentDevice) => {
     if (!agent) return
@@ -154,6 +148,9 @@ const VtaDevices: React.FC = () => {
     setBusy(device.did)
     try {
       const { mode } = await vtaAgent.removeAgentDevice(agent, device)
+      keyChange.current = undefined
+      setMoreToChange(false)
+      setLostCard((n) => n + 1)
       const name = deviceViewOf(device, t).name
       setRemoved(
         t(mode === 'wiped' ? 'Devices.RemovedWiped' : 'Devices.Removed', {
@@ -241,7 +238,18 @@ const VtaDevices: React.FC = () => {
         {/* Also when only this phone is left: a lost phone that never
             registered is gone from the list once revoked, and its keys
             still want changing. */}
-        {devices ? <LostPhoneCard rotation={rotation} onRotate={onRotate} errorOf={rotateWords} /> : null}
+        {devices ? (
+          <LostPhoneCard
+            key={lostCard}
+            rotation={rotation}
+            onRotate={onRotate}
+            moreToChange={moreToChange}
+            onBringBack={() =>
+              (navigation as unknown as { navigate: (n: string) => void }).navigate(Screens.VtaAgentSettings)
+            }
+            errorOf={wordsFor}
+          />
+        ) : null}
         {devices?.length === 1 ? (
           <ThemedText style={styles.muted} testID={testIdWithKey('AgentDeviceOnlyThis')}>
             {t('Devices.OnlyThisPhone')}

@@ -11,7 +11,7 @@ import { BasicAppContext } from '../../../../__tests__/helpers/app'
 import { testIdWithKey } from '../../../utils/testable'
 import { AgentUnreachableNotice } from '../screens/AgentUnreachableNotice'
 import { KeysMovedNotice } from '../screens/KeysMovedNotice'
-import { LostPhoneCard } from '../screens/LostPhoneCard'
+import { LostPhoneCard, type KeyChangeSaid } from '../screens/LostPhoneCard'
 
 jest.mock('@bifold/credo-tsp-adapter', () => ({}))
 
@@ -19,11 +19,18 @@ const id = (key: string) => testIdWithKey(key)
 const inApp = (node: React.ReactElement) => render(<BasicAppContext>{node}</BasicAppContext>)
 
 describe('a lost phone', () => {
+  const said = (line: string, extra: Partial<KeyChangeSaid> = {}): KeyChangeSaid => ({
+    lines: [line],
+    again: false,
+    bringBack: false,
+    ...extra,
+  })
   const card = (props: Partial<React.ComponentProps<typeof LostPhoneCard>> = {}) =>
     inApp(
       <LostPhoneCard
         rotation="yes"
-        onRotate={jest.fn().mockResolvedValue(undefined)}
+        onRotate={jest.fn().mockResolvedValue(said('AgentKeys.Rotated'))}
+        onBringBack={jest.fn()}
         errorOf={() => 'could not'}
         {...props}
       />
@@ -38,7 +45,7 @@ describe('a lost phone', () => {
   })
 
   test('changing the keys, then saying it is done', async () => {
-    const onRotate = jest.fn().mockResolvedValue(undefined)
+    const onRotate = jest.fn().mockResolvedValue(said('AgentKeys.Rotated'))
     const tree = card({ onRotate })
     await act(async () => {
       fireEvent.press(tree.getByTestId(id('LostPhoneRotate')))
@@ -49,7 +56,7 @@ describe('a lost phone', () => {
   })
 
   test('a change made but not yet seen by everyone is said calmly, as done, with no button', async () => {
-    const tree = card({ onRotate: jest.fn().mockResolvedValue('Saved; a few minutes for everyone') })
+    const tree = card({ onRotate: jest.fn().mockResolvedValue(said('Saved; a few minutes for everyone')) })
     await act(async () => {
       fireEvent.press(tree.getByTestId(id('LostPhoneRotate')))
     })
@@ -76,6 +83,24 @@ describe('a lost phone', () => {
     })
     expect(tree.getByTestId(id('LostPhoneState'))).toHaveTextContent('Agent said no')
     expect(tree.getByTestId(id('LostPhoneRotate'))).toBeTruthy()
+  })
+
+  test('something left to try again keeps the button; identities elsewhere offer the way to bring them back', async () => {
+    const onBringBack = jest.fn()
+    const onRotate = jest
+      .fn()
+      .mockResolvedValueOnce(said('one failed', { again: true }))
+      .mockResolvedValueOnce(said('one is elsewhere', { bringBack: true }))
+    const tree = card({ onRotate, onBringBack })
+    const press = () => act(async () => void fireEvent.press(tree.getByTestId(id('LostPhoneRotate'))))
+    await press()
+    expect(tree.getByTestId(id('LostPhoneState'))).toHaveTextContent('one failed')
+    expect(tree.queryByTestId(id('LostPhoneBringBack'))).toBeNull()
+    await press()
+    expect(tree.getByTestId(id('LostPhoneState'))).toHaveTextContent('one is elsewhere')
+    expect(tree.queryByTestId(id('LostPhoneRotate'))).toBeNull()
+    fireEvent.press(tree.getByTestId(id('LostPhoneBringBack')))
+    expect(onBringBack).toHaveBeenCalledTimes(1)
   })
 
   test('an agent too old for a safe change gets no button, and says why', () => {
