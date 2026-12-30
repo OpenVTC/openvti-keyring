@@ -5,7 +5,7 @@
 import { HeaderHeightContext } from '@react-navigation/elements'
 import { act, fireEvent, render, within } from '@testing-library/react-native'
 import React from 'react'
-import { type LayoutChangeEvent, Platform, View } from 'react-native'
+import { type LayoutChangeEvent, Platform, StyleSheet, View } from 'react-native'
 
 import { BasicAppContext } from '../../../../__tests__/helpers/app'
 import { testIdWithKey } from '../../../utils/testable'
@@ -81,6 +81,15 @@ describe("HCP connect's name step", () => {
     } finally {
       Platform.OS = os
     }
+  })
+
+  // td-039 (Alberto): with the keyboard down, an empty band stood between the field and the buttons, because the field's
+  // scroll area grew to fill the screen and pushed them to its foot.
+  it('the field area takes only its own height, so the buttons sit right under the field', () => {
+    const area = StyleSheet.flatten(naming().getByTestId(id('HcpConnectNameArea')).props.style)
+    expect(area?.flexGrow).toBe(0)
+    // Control: it may still shrink, so with the keyboard up the field scrolls and the buttons stay above the keyboard.
+    expect(area?.flexShrink).toBe(1)
   })
 
   it('still names and continues: the name given reaches Continue', () => {

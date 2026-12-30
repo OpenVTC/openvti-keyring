@@ -94,7 +94,10 @@ const styles = StyleSheet.create({
     minHeight: 48,
     fontSize: 18,
   },
-  bar: { padding: 16, gap: 12, borderTopWidth: 1, borderTopColor: '#E7E7E9' },
+  // The name step's field area takes only its own height, so Continue and Cancel sit right under the field, not at the
+  // foot of the screen with an empty band above them (Alberto, td-039). It still shrinks when the keyboard is up.
+  nameArea: { flexGrow: 0, flexShrink: 1 },
+  nameBar: { paddingHorizontal: 16, paddingBottom: 16, gap: 12 },
   claimLine: { paddingHorizontal: 16, paddingTop: 12 },
 })
 
@@ -135,7 +138,12 @@ export const HcpNameStep: React.FC<{
       keyboardVerticalOffset={keyboard.offset}
       testID={testIdWithKey('HcpConnectName')}
     >
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        style={styles.nameArea}
+        contentContainerStyle={styles.body}
+        keyboardShouldPersistTaps="handled"
+        testID={testIdWithKey('HcpConnectNameArea')}
+      >
         <ThemedText style={styles.label} accessibilityRole="header">
           {t('ConnectedAgents.HcpNameThisSite')}
         </ThemedText>
@@ -148,7 +156,7 @@ export const HcpNameStep: React.FC<{
           testID={testIdWithKey('HcpConnectNameField')}
         />
       </ScrollView>
-      <View style={styles.bar}>
+      <View style={styles.nameBar}>
         <Button
           title={t('Global.Continue')}
           buttonType={ButtonType.Primary}
