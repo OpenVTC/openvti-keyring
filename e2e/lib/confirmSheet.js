@@ -42,6 +42,8 @@ export async function answerConfirmSheet(io, { pin, appearWithin = 1500, pinWith
     return "none";
   }
   log(`confirm sheet up after ${now() - asked} ms`);
+  // Optional: keep what the sheet said (its title and the other person's name), before any tap changes it.
+  if (io.capture) await io.capture("confirm-sheet");
   // Two taps at most: when the biometric key is not there, the first Confirm leaves the sheet up, now offering the
   // Keyring PIN under the same button.
   for (let tap = 1; tap <= 2; tap++) {

@@ -1338,6 +1338,19 @@ async function dumpConnectStrategyError(driver) {
  */
 export const CONFIRM_APPEARS_WITHIN_MS = 6000;
 
+/**
+ * A screenshot and the page source of a sheet as it stands, for reading its words afterwards. Never fails the run: a
+ * capture that can't be taken is logged and skipped.
+ */
+export async function captureSheet(driver, label) {
+  try {
+    await screenshot(driver, label);
+    await dumpSource(driver, label);
+  } catch (err) {
+    console.log(`[e2e] ${driver.e2ePlatform}: could not capture ${label}: ${err?.message ?? err}`);
+  }
+}
+
 export async function handleBiometricConfirmIfPresent(driver, { appearWithin = 1500 } = {}) {
   const io = {
     exists: (key, ms) => existsTestId(driver, key, ms),
@@ -1357,6 +1370,7 @@ export async function handleBiometricConfirmIfPresent(driver, { appearWithin = 1
     },
     sleep,
     log: (line) => console.log(`[e2e] ${driver.e2ePlatform}: ${line}`),
+    capture: (label) => captureSheet(driver, label),
   };
   const how = await answerConfirmSheet(io, { pin: PIN, appearWithin });
   if (how === "none") return false;
@@ -2317,6 +2331,8 @@ export async function acceptRelationshipProposalIfPrompted(driver, timeout = 900
   const deadline = Date.now() + deviceWait(driver, timeout);
   while (Date.now() < deadline) {
     if (await existsTestId(driver, "ProposalAccept", 3000)) {
+      // Keep the request sheet as it stood (what stands where the other person's name belongs) before the tap.
+      await captureSheet(driver, "relationship-request-sheet");
       await tapTestId(driver, "ProposalAccept");
       console.log(`[e2e] ${driver.e2ePlatform}: relationship proposal accepted`);
       return true;

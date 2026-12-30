@@ -47,6 +47,25 @@ if (bothAndroid && !ANDROID_AVD2) {
   process.exit(1);
 }
 
+/**
+ * Which connection type the invitation is (out-of-band 1.x or 2.0), with its label and goal, read from the URL itself.
+ * The relationship request sheet's wording can differ by type, so a run's captures are read against this line.
+ */
+function logInvitationKind(url) {
+  try {
+    const params = new URL(url).searchParams;
+    const raw = params.get("oob") ?? params.get("_oob") ?? params.get("c_i");
+    if (!raw) return console.log("[e2e] invitation kind: no oob parameter in the URL (a short link?)");
+    const json = JSON.parse(Buffer.from(raw.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
+    const type = json["@type"] ?? json.type ?? "unknown";
+    const label = json.label ?? json.body?.label ?? "(none)";
+    const goal = json.goal ?? json.body?.goal ?? "(none)";
+    console.log(`[e2e] invitation kind: ${type}; label: ${JSON.stringify(label)}; goal: ${JSON.stringify(goal)}`);
+  } catch (err) {
+    console.log(`[e2e] invitation kind: unreadable (${err?.message ?? err})`);
+  }
+}
+
 let a, b;
 try {
   await ensureAppium();
@@ -65,6 +84,7 @@ try {
   ]);
 
   const invitationUrl = await showRelationshipInvitation(a);
+  logInvitationKind(invitationUrl);
   await acceptInvitationViaPaste(b, invitationUrl);
 
   // v4 pairs: consent is the RELATIONSHIP PROPOSAL — one side gets the
