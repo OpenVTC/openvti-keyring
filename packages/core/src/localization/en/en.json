@@ -2897,6 +2897,7 @@
     "Moving": "Moving your keys to your agent…",
     "RotatePartial_one": "{{count}} of your identities couldn't be changed. Try again.",
     "RotatePartial_other": "{{count}} of your identities couldn't be changed. Try again.",
+    "RotateNone": "Nothing was changed: this phone doesn't have your identities yet. In Agent settings, bring back your communities and cards, then change the keys here.",
     "RotateUnpublished": "Your new keys are saved. It can take a few minutes for everyone to see them."
   },
   "FullScreenErrorModal": {

@@ -128,7 +128,11 @@ const VtaDevices: React.FC = () => {
    */
   const onRotate = async (): Promise<string | void> => {
     if (!agent) return
-    const { unpublished, failed } = await vtaAgent.rotateAllPersonaKeys(agent)
+    const { rotated, unpublished, failed } = await vtaAgent.rotateAllPersonaKeys(agent)
+    // A phone just linked holds no identity until they are brought back: nothing was asked of the agent, so
+    // nothing is said to be done.
+    if (rotated.length + unpublished.length + failed.length === 0)
+      throw Object.assign(new Error('this phone holds no identity to change'), { none: true })
     if (failed.length > 0)
       throw Object.assign(new Error('some identities were not changed'), { partial: failed.length })
     // Changed on the agent (the lost phone can't use the old keys any more),
@@ -137,9 +141,11 @@ const VtaDevices: React.FC = () => {
     if (unpublished.length > 0) return t('AgentKeys.RotateUnpublished')
   }
   const rotateWords = (e: unknown): string | undefined =>
-    e && typeof e === 'object' && 'partial' in e
-      ? t('AgentKeys.RotatePartial', { count: (e as { partial: number }).partial })
-      : deviceErrorWords(e, t)
+    e && typeof e === 'object' && 'none' in e
+      ? t('AgentKeys.RotateNone')
+      : e && typeof e === 'object' && 'partial' in e
+        ? t('AgentKeys.RotatePartial', { count: (e as { partial: number }).partial })
+        : deviceErrorWords(e, t)
 
   const onRemove = async (device: AgentDevice) => {
     if (!agent) return

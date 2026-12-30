@@ -18,6 +18,9 @@ import type { VtiPersona } from './VtiIdentityStore'
 
 export const ROTATE_KEYS_TASK = 'https://trusttasks.org/spec/vta/webvh/dids/rotate-keys/1.0'
 
+/** The acknowledgement agents from vta-service 0.110.0 take with this change. An older agent ignores it. */
+const HOLDERS_LOSE_THEIR_COPY = { 'org.openvtc.holder-break': { acknowledge: true } }
+
 export type RotationSupport = 'yes' | 'unknown' | 'agentTooOld'
 
 /** Whether an agent at `version` rotates keys in place: from vta-service 0.43.0. */
@@ -73,7 +76,11 @@ export async function rotatePersonaKeys(
   store: { setPersona(persona: VtiPersona): Promise<void> },
   persona: VtiPersona
 ): Promise<{ persona: VtiPersona; publicKeys: string[] }> {
-  await port.task(ROTATE_KEYS_TASK, { did: persona.did, label: 'Keys rotated from OpenVTI Keyring after a lost phone' })
+  await port.task(ROTATE_KEYS_TASK, {
+    did: persona.did,
+    label: 'Keys rotated from OpenVTI Keyring after a lost phone',
+    ext: HOLDERS_LOSE_THEIR_COPY,
+  })
   const [keyAgreement, signing] = await Promise.all([
     port.borrowKey(persona.vtaKeyIds.keyAgreement),
     port.borrowKey(persona.vtaKeyIds.signing),
