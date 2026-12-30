@@ -28,8 +28,8 @@ import { dropRowPreviews, onRoomsListed, readRowPreviewsWith, type RowPreview } 
  * private room's words, and a private room's author (which its host never sees), are kept as the agent opened them: a
  * copy that removal from the room's group no longer protects; only the emptyings here do (plan, Privacy).
  *
- * Off, and emptied, on a phone without biometric unlock: there the wallet key is kept ACCESSIBLE.ALWAYS
- * (services/keychain.ts), no better than the PIN it comes from (Alberto, 11-18, decision 6).
+ * Off, and emptied, on a phone without biometric unlock: there the wallet key is not behind the device's biometrics
+ * (services/keychain.ts), and is no better than the PIN it comes from (Alberto, 11-18, decision 6).
  *
  * Emptied, never removed: an emptied record names nothing, only why it was emptied (a word of a fixed list) and when;
  * and a removal would make every change here a store build (tier.mjs, "deletes stored records"), so the kill could not
@@ -134,7 +134,7 @@ const recordIdOf = (personaDid: string, roomId: string) => `${RECORD_PREFIX}${ha
 
 /**
  * Whether this phone may keep words at all: the app's biometric unlock is on (preferences `useBiometry`), which is what
- * puts the wallet key behind the device's biometrics rather than ACCESSIBLE.ALWAYS. Unreadable reads as off.
+ * puts the wallet key behind the device's biometrics. Unreadable reads as off.
  */
 let biometryGate: () => Promise<boolean> = async () => {
   const prefs = await PersistentStorage.fetchValueForKey<{ useBiometry?: unknown }>(LocalStorageKeys.Preferences)
