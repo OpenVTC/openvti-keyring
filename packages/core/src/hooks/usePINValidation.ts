@@ -86,7 +86,8 @@ export const usePINValidation = (PIN: string) => {
           return false
         }
       }
-      return pinTwo ? comparePINEntries(pinOne, pinTwo) : true
+      // The second PIN is always compared: an empty one is a mismatch, never a pass, or a mistyped first PIN is set.
+      return comparePINEntries(pinOne, pinTwo)
     },
     [t, attentionMessage, PINSecurity.rules, comparePINEntries]
   )
