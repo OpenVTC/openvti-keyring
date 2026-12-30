@@ -13,6 +13,11 @@ import { outgoing, type About, type Outgoing } from './outgoing'
 
 const APPROVER = 'https://trusttasks.org/spec/auth/step-up/approver'
 
+/**
+ * 0.1, which every community serves (vtc-service 0.12.0 to 0.62.0, beside 0.2 from 0.49.0). 0.2 only lets the DID
+ * members run to 4,096 characters, for a post-quantum `did:key`; an identity or approver this phone has is far shorter,
+ * and a community before 0.49.0 would refuse 0.2.
+ */
 export const ENROL_TYPE = {
   redeemStart: `${APPROVER}/redeem/start/0.1`,
   redeemFinish: `${APPROVER}/redeem/finish/0.1`,
