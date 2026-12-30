@@ -1908,5 +1908,6 @@ Decided and so not listed (where each now lives): the number typed, not compared
 | 96 | [`2026-12-29-al.md`](./agent-connect-plan/2026-12-29-al.md): the number step's field for screen readers and paste: it lies over the cells, reads the digits and their count, announces a deletion or a paste, and takes a pasted number; the count's words, approved by Alberto, are quoted in this plan's §6 |
 | 97 | [`2026-12-28-al-2.md`](./agent-connect-plan/2026-12-28-al-2.md): three D63 failures use mockup 18's layout; it decides no wording |
 | 98 | [`2026-12-29-al-2.md`](./agent-connect-plan/2026-12-29-al-2.md): D63's words say "your computer" (a terminal or a local app), approved by Alberto: the scan step's new line, no "Run by you" row on Approve, a laptop on the check line, and mockups 29 to 34 redrawn with a new 36 |
+| 99 | [`2026-12-29-bam-2.md`](./agent-connect-plan/2026-12-29-bam-2.md): the message formats of pairing 2.0 (the phone checks the number, then one signed request from an app or an agent, for chat and memories, rooms or both; one attempt for each code), with shared test values. Formats only; 1.0 is unchanged |
 
 The ledger of asks for upstream is [`agent-connect-plan/vti-asks.md`](./agent-connect-plan/vti-asks.md) (this plan's §10).
