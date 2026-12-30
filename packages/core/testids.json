@@ -1028,6 +1028,7 @@
     "HcpConnectEnd": ["src/modules/connected-agents/hcp/screens/HcpConnectFlowView.tsx"],
     "HcpConnectEndClose": ["src/modules/connected-agents/hcp/screens/HcpConnectFlowView.tsx"],
     "HcpConnectName": ["src/screens/agents/HcpConnectScreen.tsx"],
+    "HcpConnectNameArea": ["src/screens/agents/HcpConnectScreen.tsx"],
     "HcpConnectNameCancel": ["src/screens/agents/HcpConnectScreen.tsx"],
     "HcpConnectNameContinue": ["src/screens/agents/HcpConnectScreen.tsx"],
     "HcpConnectNameField": ["src/screens/agents/HcpConnectScreen.tsx"],

@@ -288,6 +288,7 @@ const HCP_TEST_IDS: string[] = [
   'HcpConnectEnd',
   'HcpConnectEndClose',
   'HcpConnectName',
+  'HcpConnectNameArea',
   'HcpConnectNameCancel',
   'HcpConnectNameContinue',
   'HcpConnectNameField',
