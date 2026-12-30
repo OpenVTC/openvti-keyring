@@ -145,6 +145,9 @@ step stack-wait bash -c "while kill -0 $STACK_PID 2>/dev/null; do sleep 5; done"
 cat "$LOGS/stack-up.txt" | grep -vE '^\s*$' | tail -30
 [ -n "$VTI_REF" ] && { cat "$LOGS/vti-build.txt"; grep -E '^(VTI source|built|VTI images)' "$LOGS/vti-build.txt" >> "$OUT/build.txt"; }
 [ "$(cat "$OUT/.stack-rc" 2>/dev/null)" = 0 ] || die "the VTA stack did not come up (logs/stack-up.txt)"
+# The VTC's DID log as it serves it (read only), and its latest state's @context, which the app's DID check reads.
+curl -s --max-time 15 http://127.0.0.1:8272/.well-known/did.jsonl > "$RUN/vtc-did.jsonl"
+echo "VTC did.jsonl: $(wc -l < "$RUN/vtc-did.jsonl") entr(ies); latest @context: $(tail -1 "$RUN/vtc-did.jsonl" | node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{try{console.log(JSON.stringify(JSON.parse(s).state["@context"]))}catch(e){console.log("unreadable: "+e.message)}})')"
 . "$STACK_STATE/stack.env"
 { echo "commit=$(git rev-parse HEAD)"; echo "apk=$(basename "$APK") $(du -h "$APK" | cut -f1) sha256=$(sha256sum "$APK" | cut -c1-12)"; echo "brand=$(cat brands/active.json)"
   echo "vta=$VTA_DID"; echo "vta-a=$VTA_A_DID"; echo "vta-b=$VTA_B_DID"; echo "vtc=$VTC_DID"; echo "mediator=$MEDIATOR_DID"; echo "dids=$DIDS_DID"; } | tee "$OUT/build.txt"
