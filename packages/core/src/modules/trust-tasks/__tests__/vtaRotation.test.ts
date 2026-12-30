@@ -5,7 +5,13 @@
  * vta-service 0.43.0), since an older one renumbers them and breaks every
  * relationship that names them.
  */
-import { agentVersion, ROTATE_KEYS_TASK, rotateEachPersona, rotatePersonaKeys, rotationSupport } from '../module/vtaRotation'
+import {
+  agentVersion,
+  ROTATE_KEYS_TASK,
+  rotateEachPersona,
+  rotatePersonaKeys,
+  rotationSupport,
+} from '../module/vtaRotation'
 import type { VtiPersona } from '../module/VtiIdentityStore'
 
 const VTA = 'did:webvh:QmVta:agent.example'
@@ -85,6 +91,29 @@ describe('rotating a persona', () => {
     expect(saved[0].vtaKeyIds).toEqual(persona.vtaKeyIds)
   })
 
+  /**
+   * vta-service 0.109.0 on (VTI 8eebfa1a, #3425) refuses to rotate an identity whose keys were ever exported, unless
+   * the request acknowledges that whoever holds a copy loses it. This phone exports every identity's keys, so every
+   * identity is one of those, and cutting off the copies is the point of the act.
+   */
+  it('acknowledges that holders of a copy lose it, as an agent from 0.109.0 requires', async () => {
+    const saved: VtiPersona[] = []
+    await rotatePersonaKeys(
+      {
+        task: async (_type, payload) => {
+          const ext = payload.ext as Record<string, { acknowledge?: boolean }> | undefined
+          if (ext?.['org.openvtc.holder-break']?.acknowledge !== true)
+            throw new Error("vta/webvh:heldElsewhere: the DID's keys are held outside this VTA")
+          return {} as never
+        },
+        borrowKey: async (id: string) => ({ keyId: `kms-new-${id}`, curve: 'Ed25519' as const }),
+      },
+      { setPersona: async (p: VtiPersona) => void saved.push(p) },
+      persona
+    )
+    expect(saved).toHaveLength(1)
+  })
+
   it('keeps the persona as it was when the agent refuses', async () => {
     const saved: VtiPersona[] = []
     await expect(
@@ -143,7 +172,11 @@ describe('rotating every identity on this phone', () => {
     const result = await rotateEachPersona(
       {
         task: async () => ({}) as never,
-        borrowKey: async (id: string) => ({ keyId: `kms-${id}`, curve: 'Ed25519' as const, publicKeyMultibase: `z-new-${id}` }),
+        borrowKey: async (id: string) => ({
+          keyId: `kms-${id}`,
+          curve: 'Ed25519' as const,
+          publicKeyMultibase: `z-new-${id}`,
+        }),
       },
       { setPersona: async () => undefined },
       personas.slice(0, 2),

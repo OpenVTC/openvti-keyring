@@ -18,6 +18,14 @@ import type { VtiPersona } from './VtiIdentityStore'
 
 export const ROTATE_KEYS_TASK = 'https://trusttasks.org/spec/vta/webvh/dids/rotate-keys/1.0'
 
+/**
+ * From vta-service 0.109.0 the agent refuses this change (`vta/webvh:heldElsewhere`) for an identity whose keys were
+ * ever exported, since whoever holds a copy loses it, unless the request says so. This phone exports every identity's
+ * keys, so that is all of them, and cancelling the copies is what the person confirmed. An older agent ignores it.
+ * It is never honoured for the DID of the mediator the agent connects through.
+ */
+const HOLDERS_LOSE_THEIR_COPY = { 'org.openvtc.holder-break': { acknowledge: true } }
+
 export type RotationSupport = 'yes' | 'unknown' | 'agentTooOld'
 
 /** Whether an agent at `version` rotates keys in place: from vta-service 0.43.0. */
@@ -73,7 +81,11 @@ export async function rotatePersonaKeys(
   store: { setPersona(persona: VtiPersona): Promise<void> },
   persona: VtiPersona
 ): Promise<{ persona: VtiPersona; publicKeys: string[] }> {
-  await port.task(ROTATE_KEYS_TASK, { did: persona.did, label: 'Keys rotated from OpenVTI Keyring after a lost phone' })
+  await port.task(ROTATE_KEYS_TASK, {
+    did: persona.did,
+    label: 'Keys rotated from OpenVTI Keyring after a lost phone',
+    ext: HOLDERS_LOSE_THEIR_COPY,
+  })
   const [keyAgreement, signing] = await Promise.all([
     port.borrowKey(persona.vtaKeyIds.keyAgreement),
     port.borrowKey(persona.vtaKeyIds.signing),

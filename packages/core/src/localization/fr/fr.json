@@ -2858,6 +2858,7 @@
     "Moving": "Transfert de vos clés vers votre agent…",
     "RotatePartial_one": "{{count}} de vos identités n'a pas pu être changée. Réessayez.",
     "RotatePartial_other": "{{count}} de vos identités n'ont pas pu être changées. Réessayez.",
+    "RotateNone": "Rien n’a été changé : ce téléphone n’a pas encore vos identités. Dans les réglages de l’agent, récupérez vos communautés et vos cartes, puis changez les clés ici.",
     "RotateUnpublished": "Vos nouvelles clés sont enregistrées. Il peut falloir quelques minutes pour que tout le monde les voie."
   },
   "SignIn": {
