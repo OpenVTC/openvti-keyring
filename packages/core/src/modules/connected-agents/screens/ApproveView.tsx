@@ -62,6 +62,18 @@ export interface ApproveViewProps {
   /** Whether the terminal is on this phone's network; undefined when unknown (§3.2 step 5). */
   sameNetwork?: boolean
   /**
+   * D63 (frame D5): the VTA and the granter as the terminal prints them (bam-4 finding 8), so the person compares two
+   * short strings before approving. Absent on every other pairing.
+   */
+  checkNames?: { vta: string; granter: string }
+  /** D63 (bam-5 R10): the line naming the agent by its own name, which nothing vouches for. */
+  ownNameLine?: string
+  /**
+   * D63 (Alberto, 2026-12-29): no "Run by you, from your own terminal." row (the phone can't know it; the warning asks
+   * it), the check line drawn with a laptop, and the warning in D63's words, "your own computer".
+   */
+  d63?: boolean
+  /**
    * Asks the phone's face or fingerprint check; true only when it passed. Whatever this phone uses to ask (the app's
    * confirmation sheet) is passed in, so this view cannot approve on its own.
    */
@@ -84,6 +96,9 @@ const ApproveView: React.FC<ApproveViewProps> = ({
   until,
   requester,
   sameNetwork,
+  checkNames,
+  ownNameLine,
+  d63,
   confirm,
   onApproved,
 }) => {
@@ -129,7 +144,8 @@ const ApproveView: React.FC<ApproveViewProps> = ({
           </ThemedText>
         </View>
         <View style={styles.card}>
-          <Row first icon="console" text={t('ConnectedAgents.ApproveRunBy')} />
+          {d63 ? null : <Row first icon="console" text={t('ConnectedAgents.ApproveRunBy')} />}
+          {ownNameLine ? <Row first={d63} icon="robot-outline" text={ownNameLine} /> : null}
           {requester ? (
             <Row
               icon="account-question-outline"
@@ -166,6 +182,16 @@ const ApproveView: React.FC<ApproveViewProps> = ({
           ) : null}
           <Row icon="clock-outline" text={t('ConnectedAgents.ApproveUntil', { time: until })} />
           <Row icon="key-outline" text={t('ConnectedAgents.ApproveNotSignIn')} />
+          {checkNames ? (
+            <Row
+              icon={d63 ? 'laptop' : 'console'}
+              text={t('ConnectedAgents.ApproveCheckNames', {
+                vta: checkNames.vta,
+                granter: checkNames.granter,
+                ...RAW,
+              })}
+            />
+          ) : null}
         </View>
         {sameNetwork === false ? (
           <ConnectNotice
@@ -176,7 +202,7 @@ const ApproveView: React.FC<ApproveViewProps> = ({
         ) : null}
         <ConnectNotice
           tone="warn"
-          text={t('ConnectedAgents.ApproveOwnTerminal')}
+          text={t(d63 ? 'ConnectedAgents.D63ApproveOwnComputer' : 'ConnectedAgents.ApproveOwnTerminal')}
           testID={testIdWithKey('ConnectApproveOwnTerminal')}
         />
       </ScrollView>

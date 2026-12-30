@@ -186,6 +186,7 @@ function setUp(document: SignInDidDocument, community: ReturnType<typeof fakeCom
     now: () => NOW,
     vta: agent.vta,
     uvDid: async () => UV_DID,
+    uvStoredDid: async () => UV_DID,
     uvSign: async (bytes) => ed25519.sign(bytes, uvSecret),
     uvReset: async () => undefined,
     persona: { did: PERSONA, entryId: 'vault_1' },

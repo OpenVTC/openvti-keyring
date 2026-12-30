@@ -44,7 +44,7 @@ export function relationshipLayers(
     kind: 'witnessed',
     at: w.issuanceDate,
     witnessName: w.witnessName,
-    inPerson: w.locality?.outcome === 'confirmed',
+    inPerson: w.metInPerson === true,
     // The whole record, for the day's detail: its event and how the location check went.
     record: w,
   }))

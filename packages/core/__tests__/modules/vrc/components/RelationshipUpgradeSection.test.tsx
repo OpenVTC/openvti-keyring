@@ -148,4 +148,38 @@ describe('adding to a relationship', () => {
     expect(disabled(tree, 'RelationshipUpgradeResign')).toBe(true)
     expect(disabled(tree, 'RelationshipUpgradeWitness')).toBe(false)
   })
+
+  test.each([
+    ['unfinished', 'Relationship.WitnessStepUnfinished', true],
+    ['contactUnconfirmed', 'Relationship.WitnessContactUnconfirmed', true],
+    ['nearnessUnchecked', 'Relationship.WitnessNearnessUnchecked', false],
+    ['nearnessOneSide', 'Relationship.WitnessNearnessOneSide', false],
+  ] as const)('witness message %s', async (witnessFeedback, words, button) => {
+    const tree = await show({ witnessFeedback, hardwareSigned: true })
+    expect(tree.getByTestId(id('RelationshipWitnessFeedback'))).toHaveTextContent(words)
+    expect(Boolean(tree.queryByTestId(id('RelationshipWitnessFeedbackAdd')))).toBe(button)
+  })
+
+  test('case 8', async () => {
+    const tree = await show({ witnessFeedback: 'unfinished' })
+    await act(async () => fireEvent.press(tree.getByTestId(id('RelationshipWitnessFeedbackAdd'))))
+    await act(async () => fireEvent.press(tree.getByTestId(id('RelationshipUpgradeSend'))))
+    expect(mockUpgrade).toHaveBeenCalledWith(agent, 'conn-1', { witnessed: true })
+  })
+
+  test.each([
+    ['row 1', () => (mockWitness = undefined), {}],
+    ['row 2', () => mockPending.mockResolvedValue({ exchangeId: 'x', witnessed: true }), {}],
+    ['row 3', () => undefined, { connectionId: null }],
+  ])('case 9 %s', async (_name, arrange, props) => {
+    arrange()
+    const tree = await show({ witnessFeedback: 'unfinished', ...props })
+    expect(tree.getByTestId(id('RelationshipWitnessFeedback'))).toBeTruthy()
+    expect(tree.queryByTestId(id('RelationshipWitnessFeedbackAdd'))).toBeNull()
+  })
+
+  test('case 10', async () => {
+    const tree = await show()
+    expect(tree.queryByTestId(id('RelationshipWitnessFeedback'))).toBeNull()
+  })
 })

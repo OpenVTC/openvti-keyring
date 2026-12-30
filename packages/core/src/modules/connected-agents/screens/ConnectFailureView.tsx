@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native'
 import Button, { ButtonType } from '../../../components/buttons/Button'
 import { testIdWithKey } from '../../../utils/testable'
 import ConnectNotice from '../components/ConnectNotice'
-import { CONNECT_END_KEY, ConnectEnd, connectEndIcon } from '../failureCopy'
+import { CONNECT_END_KEY, ConnectEnd, connectEndIcon, connectEndKey } from '../failureCopy'
 
 import { DigitCells } from './ConnectNumberView'
 
@@ -23,6 +23,8 @@ export interface ConnectFailureViewProps {
   typed?: string
   /** For "wrong-number": how many cells (MATCH_NUMBER_DIGITS). */
   cells?: number
+  /** D63's words where an end has its own (`D63_END_KEY`): the code came from "your computer". */
+  d63?: boolean
   onClose: () => void
 }
 
@@ -30,9 +32,9 @@ export interface ConnectFailureViewProps {
  * How a connect ends when it does not connect (§6 "Failure, ..."; canvas frames 4, 18 and K23): one notice naming
  * what happened, and "Close". Nothing on it offers a retry: a code is spent or gone, and the plan's one try is one.
  */
-const ConnectFailureView: React.FC<ConnectFailureViewProps> = ({ end, minutesLeft, typed, cells, onClose }) => {
+const ConnectFailureView: React.FC<ConnectFailureViewProps> = ({ end, minutesLeft, typed, cells, d63, onClose }) => {
   const { t } = useTranslation()
-  const text = end === 'locked' ? t(CONNECT_END_KEY.locked, { count: minutesLeft ?? 1 }) : t(CONNECT_END_KEY[end])
+  const text = end === 'locked' ? t(CONNECT_END_KEY.locked, { count: minutesLeft ?? 1 }) : t(connectEndKey(end, d63))
   return (
     <View style={styles.screen} testID={testIdWithKey('ConnectFailure')}>
       <ScrollView contentContainerStyle={styles.body}>

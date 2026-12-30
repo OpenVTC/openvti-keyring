@@ -13,6 +13,7 @@
 import { defaultMessagePickupLifecycle, MainContainer, TOKENS } from '@bifold/core'
 import { DidCommMediatorPickupStrategy } from '@credo-ts/didcomm'
 import { HotUpdater } from '@hot-updater/react-native'
+import { brand } from '@keyring/brand'
 import path from 'path'
 import { container } from 'tsyringe'
 
@@ -46,12 +47,16 @@ const fakeAgent = () => {
 // a bare mock in jest: give that copy (resolved from bifold core, as its register.ts resolves it) the one call.
 // The directory app/jest.config.js maps @bifold/core into.
 const bifoldCoreDir = path.resolve(__dirname, '../../packages/core')
-for (const from of [__dirname, bifoldCoreDir]) {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires -- the copy that directory resolves
-  const i18nModule = require(require.resolve('i18next', { paths: [from] }))
-  const i18n = i18nModule.default ?? i18nModule
-  i18n.addResourceBundle ??= jest.fn()
+// A function, because a test that reloads modules in isolation gets fresh copies and gives them the call again.
+const shimI18nBundles = () => {
+  for (const from of [__dirname, bifoldCoreDir]) {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires -- the copy that directory resolves
+    const i18nModule = require(require.resolve('i18next', { paths: [from] }))
+    const i18n = i18nModule.default ?? i18nModule
+    i18n.addResourceBundle ??= jest.fn()
+  }
 }
+shimI18nBundles()
 
 describe('container composition', () => {
   it("the composed container gives the app's pickup lifecycle, not bifold's default", async () => {
@@ -126,5 +131,46 @@ describe('the restart a wallet import asks for', () => {
   it('CONTROL: a bare bifold container has none', () => {
     const bare = new MainContainer(container.createChildContainer()).init()
     expect(() => bare.resolve(TOKENS.UTIL_RESTART_APP)).toThrow()
+  })
+})
+
+// The update screen's store links come from the brand pack (src/utils/storeLinks.ts). Jest serves the tests' pack,
+// which lists both stores, so its links must reach the config; a pack with none is checked in storeLinks.test.ts.
+describe("the update screen's store links", () => {
+  it("the composed container's config carries the brand pack's store links", () => {
+    const { app } = composeContainers(((key: string) => key) as any, jest.fn(), jest.fn())
+    expect(app.resolve(TOKENS.CONFIG).appUpdateConfig).toEqual({
+      appleAppStoreUrl: brand.links.storeUrls.ios,
+      googlePlayStoreUrl: brand.links.storeUrls.android,
+    })
+  }, 60_000)
+
+  it("a pack with no store listing leaves the config with none, not bifold's placeholder links", () => {
+    // The same composition, with @keyring/brand swapped for the tests' pack minus its store listing. Leaving
+    // appUpdateConfig out of the app's config when a pack has no links would let defaultConfig's placeholder through,
+    // and only this would notice.
+    let appUpdateConfig: unknown = 'not read'
+    jest.isolateModules(() => {
+      jest.doMock('@keyring/brand', () => ({
+        brand: { ...brand, links: { ...brand.links, storeUrls: { ios: null, android: null } } },
+      }))
+      shimI18nBundles()
+      // Fresh copies, so the container is built against the swapped pack.
+      /* eslint-disable @typescript-eslint/no-var-requires */
+      const isolated = require('../container-compose')
+      const { TOKENS: isolatedTokens } = require('@bifold/core')
+      /* eslint-enable @typescript-eslint/no-var-requires */
+      const { app } = isolated.composeContainers(((key: string) => key) as any, jest.fn(), jest.fn())
+      appUpdateConfig = app.resolve(isolatedTokens.CONFIG).appUpdateConfig
+    })
+    jest.dontMock('@keyring/brand')
+    expect(appUpdateConfig).toBeUndefined()
+  }, 120_000)
+
+  it("CONTROL: a bare bifold container keeps bifold's placeholder links", () => {
+    const bare = new MainContainer(container.createChildContainer()).init()
+    const placeholder = bare.resolve(TOKENS.CONFIG).appUpdateConfig
+    expect(placeholder?.appleAppStoreUrl).toBeTruthy()
+    expect(placeholder?.appleAppStoreUrl).not.toBe(brand.links.storeUrls.ios)
   })
 })

@@ -102,6 +102,7 @@ import { GenericRecordsTspProbeStore, runTspProbe, type TspProbeOutcome, type Ts
 import { purposeForDocumentType } from './proofPurpose'
 import { checkVtaReply } from './vtaReplyProof'
 import { releaseWarn } from './releaseLog'
+import { CLAIM_DURATION_SECS, collectionClaims, NOT_CLAIMABLE_RECHECK_MS } from './vtiCollectionClaims'
 import { isConnectDrainEarlyOn } from './connectDrainSwitch'
 import { isKeyCopiesTogetherOn } from './keyCopySweep'
 import { isReplacedSessionStopsOn } from './replacedSessionSwitch'
@@ -259,6 +260,10 @@ export const VTA_TASK = {
   memoryGet02: 'https://trusttasks.org/spec/vta/memory/get/0.2',
   memoryDelete03: 'https://trusttasks.org/spec/vta/memory/delete/0.3',
   credentialsPresent01: 'https://trusttasks.org/spec/vault/credentials/present/0.1',
+  // Collection claims (VTI-NTF-082 – 084; trust-tasks-tf vta/collection/{claim,release}/0.1, served from vta-service
+  // 0.78.0). Each pinned to its one version: an agent that does not serve it is not asked another (collectionClaim).
+  collectionClaim01: 'https://trusttasks.org/spec/vta/collection/claim/0.1',
+  collectionRelease01: 'https://trusttasks.org/spec/vta/collection/release/0.1',
 } as const
 
 /**
@@ -1164,6 +1169,19 @@ export class ManagerKeyUnresolved extends Error {
  * key the VTA knows. For a probe this is conclusive: the key is not (or no
  * longer) on the ACL.
  *
+ * A device the agent disabled or wiped is refused the same way, as
+ * `forbidden: device is disabled` / `forbidden: device has been wiped`
+ * (vta-service `auth/backend.rs` `device_access_gate`, over every transport
+ * from vta-service 0.115.0 and VTI-Fig-R4). Neither can be undone at the
+ * agent: no task clears `disabledAt` or `wipedAt`, so both end the link as a
+ * removal does. Only the wipe changes the words the removed phone shows
+ * (`revocationCause`).
+ *
+ * Two refusals of the same kind are left out on purpose: `ACL entry
+ * suspended` and `ACL entry not in force` (vti-common `acl/mod.rs`,
+ * VTI-ACL-075). They mean the entry's writer departed and an administrator
+ * may re-establish it, so they are a pause, not an end.
+ *
  * The one test for "this phone's agent no longer accepts this phone" (IN-350):
  * the link, the device screens and the persona inbox all read it from here.
  * It reads any error's message, so a refusal wrapped by the caller (the persona
@@ -1172,7 +1190,7 @@ export class ManagerKeyUnresolved extends Error {
  * it only to an error from a call to this phone's own agent, never to one from
  * a community.
  */
-const NOT_ON_ACL = /not in (the )?ACL|ACL entry expired/i
+const NOT_ON_ACL = /not in (the )?ACL|ACL entry expired|\bdevice is disabled\b|\bdevice has been wiped\b/i
 export function refusedAsNotOnAcl(error: unknown): boolean {
   return error instanceof Error && NOT_ON_ACL.test(error.message)
 }
@@ -1444,6 +1462,37 @@ export interface CredentialPresentation {
   presentation: string | Record<string, unknown>
   disclosed: string[]
 }
+
+/**
+ * What `vta/collection/claim/0.1` came to (its bundle at vta-service 0.110.0): the grant, with the VTA's `endsAt` as
+ * sent and `renewed` true when it moved the end of a claim this phone already held; or one of the task's declared
+ * refusals; or `notServed`, an agent older than collection claims (before vta-service 0.78.0), where nothing was
+ * claimed and nothing need be. Anything else (no answer, a refusal the task does not declare) is thrown.
+ */
+export type CollectionClaimOutcome =
+  | { kind: 'granted'; identifier: string; endsAt: string; renewed: boolean }
+  | { kind: 'notServed' }
+  /** Not an identifier the VTA collects for in that context (VTI-NTF-080): nothing to claim. */
+  | { kind: 'notCollectable' }
+  /** Another client's claim is in force (VTI-NTF-081, VTI-NTF-082). */
+  | { kind: 'claimHeld' }
+  /** This phone's claim was released by another party and ends at its end without renewal (VTI-NTF-084). */
+  | { kind: 'claimNotRenewable' }
+
+/**
+ * What `vta/collection/release/0.1` came to. `endsAt` is absent when no claim was in force, and nothing changed.
+ * `notServed` and `notCollectable` as for a claim.
+ */
+export type CollectionReleaseOutcome =
+  | { kind: 'released'; identifier: string; endsAt?: string }
+  | { kind: 'notServed' }
+  | { kind: 'notCollectable' }
+
+/** How long a collection task waits for its answer: a claim is answered once the VTA has closed its own connection. */
+export const COLLECTION_TASK_TIMEOUT_MS = 30_000
+
+/** A declared refusal's own name: `vta/collection/claim:claimHeld` and a bare `claimHeld` both read `claimHeld`. */
+const declaredCode = (code: string): string => code.slice(code.lastIndexOf(':') + 1)
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -3405,6 +3454,119 @@ export class VtaClient {
     return { existed: answer.existed }
   }
 
+  /*
+   * Collection claims (VTI-NTF-082 – 084, docs/02-vta/collection.md "Claims"; why the phone makes them is in
+   * vtiCollectionClaims). Both tasks are optional: an agent older than vta-service 0.78.0 serves neither, and there a
+   * claim is a quiet no-op (`notServed`), since such an agent never collects for an identity and there is nothing to
+   * agree with it. Whether it serves them is read from its own discovery answer (`supportedTypes`), as `servesPcs`
+   * reads it; an agent that lists nothing is asked anyway, and its `unsupportedType` refusal is the same no-op. A yes
+   * is kept for the life of this client, so discovery is asked once, not before every claim. A no is kept for
+   * {@link NOT_CLAIMABLE_RECHECK_MS}, as vtiCollectionClaims keeps it, and asked again after that: the agent may be
+   * upgraded while the app stays open, and a no kept for the client's life left such a phone never claiming.
+   *
+   * Both are the phone's own housekeeping, so one held for consent is refused at once, as `memoryDelete` is, rather
+   * than waited on.
+   */
+
+  /** This agent serves collection claims, known for the life of this client. */
+  private collectionServed = false
+  /** It does not, as last asked: kept until this time, by this phone's clock. */
+  private collectionNotServedUntil = 0
+
+  private collectionNotServed(): void {
+    this.collectionServed = false
+    this.collectionNotServedUntil = Date.now() + NOT_CLAIMABLE_RECHECK_MS
+  }
+
+  /** Whether this agent serves collection claims: undefined when it cannot be told. */
+  private async servesCollection(): Promise<boolean | undefined> {
+    if (this.collectionServed) return true
+    if (Date.now() < this.collectionNotServedUntil) return false
+    const uris = await this.supportedTypes()
+    if (!uris) return undefined
+    if (uris.includes(VTA_TASK.collectionClaim01)) this.collectionServed = true
+    else this.collectionNotServed()
+    return this.collectionServed
+  }
+
+  /** One collection task, or undefined when the agent does not serve it (said by discovery or by its refusal). */
+  private async collectionTask(type: string, payload: Record<string, unknown>): Promise<unknown | undefined> {
+    if ((await this.servesCollection()) === false) return undefined
+    try {
+      // version-pinned: VTI-NTF-082 – 084 name only 0.1; an older one does not exist and a newer one is not asked
+      const answer = await this.task<unknown>(type, payload, COLLECTION_TASK_TIMEOUT_MS, {}, undefined, {
+        waitForConsent: false,
+      })
+      this.collectionServed = true
+      return answer
+    } catch (error) {
+      if (isUnsupportedVersionRefusal(error)) {
+        this.collectionNotServed()
+        return undefined
+      }
+      throw error
+    }
+  }
+
+  /**
+   * `vta/collection/claim/0.1`: make this phone, until the answered `endsAt`, the one collector of the messages queued
+   * at the mediator for `identifier`, one of its identities in `contextId`; or renew the claim it holds. The VTA stops
+   * collecting for it and closes its own connection before it answers, so the phone connects only once this has
+   * answered (VTI-NTF-083). `durationSecs` is what the phone asks for; the VTA grants no more than its maximum.
+   */
+  async collectionClaim(request: {
+    contextId: string
+    identifier: string
+    durationSecs?: number
+  }): Promise<CollectionClaimOutcome> {
+    const payload = {
+      contextId: request.contextId,
+      identifier: request.identifier,
+      ...(request.durationSecs !== undefined ? { durationSeconds: request.durationSecs } : {}),
+    }
+    let answer: unknown
+    try {
+      answer = await this.collectionTask(VTA_TASK.collectionClaim01, payload)
+    } catch (error) {
+      const code = error instanceof VtiRefusal ? declaredCode(error.code) : undefined
+      if (code === 'notCollectable' || code === 'claimHeld' || code === 'claimNotRenewable') return { kind: code }
+      throw error
+    }
+    if (answer === undefined) return { kind: 'notServed' }
+    if (!isObject(answer) || typeof answer.identifier !== 'string' || typeof answer.endsAt !== 'string')
+      throw new Error(`${LOG_PREFIX} vta/collection/claim answered without an identifier and an end`)
+    if (Number.isNaN(Date.parse(answer.endsAt)))
+      throw new Error(`${LOG_PREFIX} vta/collection/claim answered an end that is not a time`)
+    return { kind: 'granted', identifier: answer.identifier, endsAt: answer.endsAt, renewed: answer.renewed === true }
+  }
+
+  /**
+   * `vta/collection/release/0.1`: end this phone's claim for `identifier` at once, so the VTA collects for it again.
+   * Sent only once the phone has stopped collecting for it (VTI-NTF-084), and only for a claim the phone holds: a
+   * release of another client's claim makes that claim unrenewable.
+   */
+  async collectionRelease(request: { contextId: string; identifier: string }): Promise<CollectionReleaseOutcome> {
+    let answer: unknown
+    try {
+      answer = await this.collectionTask(VTA_TASK.collectionRelease01, {
+        contextId: request.contextId,
+        identifier: request.identifier,
+      })
+    } catch (error) {
+      if (error instanceof VtiRefusal && declaredCode(error.code) === 'notCollectable')
+        return { kind: 'notCollectable' }
+      throw error
+    }
+    if (answer === undefined) return { kind: 'notServed' }
+    if (!isObject(answer) || typeof answer.identifier !== 'string')
+      throw new Error(`${LOG_PREFIX} vta/collection/release answered without an identifier`)
+    return {
+      kind: 'released',
+      identifier: answer.identifier,
+      ...(typeof answer.endsAt === 'string' ? { endsAt: answer.endsAt } : {}),
+    }
+  }
+
   /**
    * `vault/credentials/present/0.1`: present the vault credential `id` to `audience`, disclosing `claims`. The VTA makes
    * the consent record itself, with `purpose` (the 7.23 brief's fact 1), so nothing is sent before it. Answers the
@@ -3664,6 +3826,18 @@ export class VtaClient {
     }
     await this.store.setPersona(persona)
     await this.store.clearMintKey?.(options.communityDid)
+    // A new identity is claimed before anything connects as it (VTI-NTF-083): the VTA may start collecting for it on
+    // its next pass, and a join's first answers arrive on it. Over this session, which is signed in already. Bounded,
+    // and never a reason to fail the join (vtiCollectionClaims).
+    if (!existing)
+      await collectionClaims.ensure(persona, {
+        claim: (target) =>
+          this.collectionClaim({
+            contextId: target.contextId,
+            identifier: target.did,
+            durationSecs: CLAIM_DURATION_SECS,
+          }),
+      })
     return persona
   }
 

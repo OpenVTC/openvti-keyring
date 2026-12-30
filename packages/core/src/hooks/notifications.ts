@@ -24,6 +24,7 @@ import { OpenId4VPRequestRecord } from '../modules/openid/types'
 import { useExpiredNotifications } from '../modules/openid/hooks/useExpiredNotifications'
 import { useReplacementNotifications } from '../modules/openid/hooks/useReplacementNotifications'
 import { OpenIDCredentialRecord } from '../modules/openid/credentialRecord'
+import { UNMATCHED_WITNESS_OFFER_METADATA } from '../modules/vrc/utils/witnessMatch'
 
 /**
  * Module-level store for connection IDs to exclude from notifications.
@@ -202,7 +203,8 @@ export const useNotifications = ({
       (offer) =>
         !isExcluded(offer.connectionId) &&
         !offer.metadata.get('rcardExchange') &&
-        !offer.metadata.get('offerClassifying')
+        !offer.metadata.get('offerClassifying') &&
+        !offer.metadata.get(UNMATCHED_WITNESS_OFFER_METADATA)
     )
 
     // Filter proofs from excluded connections

@@ -39,6 +39,16 @@ const styles = StyleSheet.create({
   // Pasting: the title stays at the top, as before; the field below it.
   pasteTitle: { flex: 1, justifyContent: 'center', paddingHorizontal: 16 },
   pasteTitleText: { fontFamily: 'SourceSans3-Bold', fontSize: 21, color: '#FFFFFF', textAlign: 'center' },
+  // D63's line under the title: where the code comes from (line 16, Alberto 2026-12-29).
+  whereCode: {
+    fontFamily: 'SourceSans3-Regular',
+    fontSize: 17,
+    lineHeight: 23,
+    color: '#FFFFFF',
+    textAlign: 'center',
+    marginHorizontal: 40,
+    marginTop: 10,
+  },
   paste: { padding: 16, gap: 12, backgroundColor: '#F4F4F5' },
   // The paste panel scrolls when the keyboard leaves it less room than it needs (a long command, a small phone); it
   // takes only its own height otherwise, so the title above keeps the rest.
@@ -67,6 +77,13 @@ export interface ConnectScanViewProps {
   onLink: (link: string) => void
   /** The filled-in pairing command, for the row's Share (`usePairCommand`); without it the row has no Share. */
   pairCommand?: string
+  /** D63 (the screens brief, section 2): no Share row and no command, since the terminal shows the code itself. */
+  noCommandRow?: boolean
+  /**
+   * D63 on (Alberto, 2026-12-29): the title says "your computer" (a terminal or a local app), and a line under it says
+   * where the code comes from, since the command row is not drawn.
+   */
+  d63?: boolean
   /**
    * A line above the pairing command, never in the way of the camera or the paste (the HCP scanner's "be a member of a
    * community first" when this VTA lists no identity). Left out, nothing.
@@ -82,8 +99,17 @@ export interface ConnectScanViewProps {
  * same viewfinder mask, with the title as its one line at the top (with the scan icon) and "Paste the link instead"
  * at the bottom. Only the words are this flow's own.
  */
-const ConnectScanView: React.FC<ConnectScanViewProps> = ({ camera, onLink, pairCommand, notice }) => {
+const ConnectScanView: React.FC<ConnectScanViewProps> = ({
+  camera,
+  onLink,
+  pairCommand,
+  noCommandRow,
+  d63,
+  notice,
+}) => {
   const { t } = useTranslation()
+  const title = t(d63 ? 'ConnectedAgents.D63ScanTitle' : 'ConnectedAgents.ScanTitle')
+  const whereCode = d63 ? t('ConnectedAgents.D63ScanWhereCode') : undefined
   const { ColorPalette } = useTheme()
   const [pasting, setPasting] = useState(false)
   // The keyboard avoider's offset is where it starts on screen, measured (#1408): in the My Agent tab the stack's header
@@ -97,7 +123,7 @@ const ConnectScanView: React.FC<ConnectScanViewProps> = ({ camera, onLink, pairC
   const top = (
     <View style={styles.top} testID={testIdWithKey('ConnectScanTop')}>
       {notice}
-      <PairCommandRow command={pairCommand} />
+      {noCommandRow ? null : <PairCommandRow command={pairCommand} />}
     </View>
   )
 
@@ -117,8 +143,13 @@ const ConnectScanView: React.FC<ConnectScanViewProps> = ({ camera, onLink, pairC
         {top}
         <View style={styles.pasteTitle}>
           <ThemedText style={styles.pasteTitleText} accessibilityRole="header">
-            {t('ConnectedAgents.ScanTitle')}
+            {title}
           </ThemedText>
+          {whereCode ? (
+            <ThemedText style={styles.whereCode} testID={testIdWithKey('ConnectScanWhereCode')}>
+              {whereCode}
+            </ThemedText>
+          ) : null}
         </View>
         <ScrollView
           style={styles.pasteScroll}
@@ -162,9 +193,14 @@ const ConnectScanView: React.FC<ConnectScanViewProps> = ({ camera, onLink, pairC
           <View style={styles.message}>
             <Icon name="qrcode-scan" size={40} style={styles.icon} />
             <ThemedText variant="title" style={styles.title} accessibilityRole="header">
-              {t('ConnectedAgents.ScanTitle')}
+              {title}
             </ThemedText>
           </View>
+          {whereCode ? (
+            <ThemedText style={styles.whereCode} testID={testIdWithKey('ConnectScanWhereCode')}>
+              {whereCode}
+            </ThemedText>
+          ) : null}
           <TouchableOpacity
             style={styles.link}
             onPress={() => setPasting(true)}

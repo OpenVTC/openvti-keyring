@@ -49,6 +49,7 @@ import {
   verifyDocumentProof,
 } from './documentProof'
 import { WITNESS_VERIFIED_TAG } from '../vrc/utils/witnessCredentialUtils'
+import { reconcileWitnessMarks, WITNESS_EXCHANGE_TAG } from '../vrc/utils/witnessMatch'
 
 import { taskCitationOf } from './taskCitation'
 
@@ -506,8 +507,9 @@ export async function runWitnessSession(
   // Only marked records earn the witness and locality marks in the UI
   // (WITNESS_VERIFIED_TAG, getVerifiedWitnessCredentialsForSubject).
   const vwcRecord = new W3cCredentialRecord({ credentialInstances: [{ credential: vwc as never }] })
-  vwcRecord.setTags({ [WITNESS_VERIFIED_TAG]: 'true' } as never)
+  vwcRecord.setTags({ [WITNESS_VERIFIED_TAG]: 'true', [WITNESS_EXCHANGE_TAG]: options.exchangeId } as never)
   await agent.w3cCredentials.store({ record: vwcRecord })
+  await reconcileWitnessMarks(agent)
   logger.info(`${LOG_PREFIX} VWC stored — taskContext bound to session ${sessionId} (outcome evidence retained)`)
 
   return {

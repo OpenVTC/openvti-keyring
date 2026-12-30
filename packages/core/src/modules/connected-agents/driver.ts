@@ -121,6 +121,8 @@ export type DriverPorts = {
   createAgentContext?: PairingDeps['createAgentContext']
   /** Remove that context when the VTA refuses the pairing's grant (`vta/contexts/delete` without `force`). */
   removeAgentContext?: PairingDeps['removeAgentContext']
+  /** D63's phone half for one scan (`pairClaim/session.ts`); absent, a D63 code ends `unsupported`. */
+  d63Session?: PairingDeps['d63Session']
   /**
    * Remove a leftover now (the actions' Remove: revoke the entry, and drop the row once it is known gone). Asked for
    * the one leftover that must not wait for the owner or the ten-minute sweep: an entry that came back differing from
@@ -298,6 +300,7 @@ export class AgentConnectDriver {
       takenHandles: (agentDid) => this.takenHandles(agentDid),
       createAgentContext: ports.createAgentContext,
       removeAgentContext: ports.removeAgentContext,
+      d63Session: ports.d63Session,
       // The key a room add lists, which a rotated entry may have kept (`entryKeptLimits`' room-added key set).
       personaKeyIdOf: ports.signingKeyIdOf ?? personaSigningKeyId,
       onTransition: (state) => this.transition(state),

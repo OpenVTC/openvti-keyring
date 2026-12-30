@@ -7,6 +7,7 @@ import { AgentActions, allowedBesideMemories, heldContexts } from '../actions'
 import { HOW_LONG_MS } from '../howLong'
 import type { AccessEntry, AgentAccessPort } from '../carriage'
 import { MEMORY_DELETE_TASK, MEMORY_LIST_TASK } from '../memories'
+import { setD63PairingEnabled } from '../d63Flag'
 import { NOT_FINISHED_AFTER_MS, TEMPORARY_GRANT_MS } from '../pairing'
 import { AgentConnectionStore } from '../store'
 import { agentRecord, FIXTURE_NOW, vtaListedExpiry } from '../testing/fixtures'
@@ -1012,6 +1013,30 @@ describe('Remove (§3.10, §7.7)', () => {
     expect(await t.connections.get(record.id)).toBeUndefined()
     expect(t.vta.entries.has('did:key:z6MkNewerPairing')).toBe(true)
   })
+
+  it.each([true, false])(
+    'D63 (frame D13): a waiting row, with the switch on then off (%p), is removed by Remove as any unfinished pairing: its entry revoked and its record dropped',
+    async (switchOnAtRemove) => {
+      setD63PairingEnabled(true)
+      const record = agentRecord({
+        state: 'notFinished',
+        pairingInFlight: {
+          phase: 'awaitingEnrolment',
+          vtaDid: 'did:webvh:QmVtaScid:vta.example.org',
+          grantedContexts: ['keyring-agent-own'],
+          grantedAt: FIXTURE_NOW - 60_000,
+          subject: agentRecord().agentDid,
+        },
+      })
+      const t = setup(record)
+      await t.ready()
+      setD63PairingEnabled(switchOnAtRemove)
+      expect(await t.actions.remove(record.id)).toEqual({ ok: true })
+      expect(t.revoked).toEqual([record.agentDid])
+      expect(await t.connections.get(record.id)).toBeUndefined()
+      setD63PairingEnabled(false)
+    }
+  )
 
   it("no deviceId: once its entry's recorded expiry has passed, it is gone under any key, and the record is dropped", async () => {
     const until = new Date(FIXTURE_NOW + 60 * 60 * 1000).toISOString()

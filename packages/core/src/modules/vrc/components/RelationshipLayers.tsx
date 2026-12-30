@@ -105,6 +105,7 @@ export const RelationshipLayers: React.FC<{ name: string; layers: RelationshipLa
     const check = record.locality
     if (!check || check.outcome === 'not-offered') return undefined
     if (check.outcome === 'confirmed') {
+      if (!record.metInPerson) return undefined
       const venue = check.venue ? ` · ${check.venue}` : ''
       return `${t('Relationship.DayLocationConfirmed')}${venue}`
     }
