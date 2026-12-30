@@ -61,6 +61,12 @@ cleanup() {
   exit $rc
 }
 trap cleanup EXIT
+# Which DID layout this run uses: vdc-check passes only when VTA a's DID shares the personas' host (the Farm's layout).
+if [ -n "$VTA_A_DID_URL" ]; then
+  echo "DID layout: VTA a's DID on the DID host ($VTA_A_DID_URL), beside the personas, as the Farm has it"
+else
+  echo "DID layout: VTA a's DID at vta-a.ci.keyring.test, apart from the personas; vdc-check is expected to FAIL here (PersonaNotResolved). Set VTA_A_DID_URL=https://dids.ci.keyring.test/vta-a for the Farm's layout"
+fi
 echo "host: $(nproc) cpus, $(free -g | awk '/Mem:/ {print $2}') GB, $(df -h / | tail -1 | awk '{print $4}') free; node $(node -v); commit $(git rev-parse HEAD)"
 ( while :; do printf '%s\t%s\t%s\t%s\n' "$(date -u +%T)" "$(free -m | awk '/Mem:/ {print $3}')" "$(free -m | awk '/Mem:/ {print $7}')" "$(df -BG / | awk 'NR==2 {print $3+0}')"; sleep 15; done > "$OUT/resources.tsv" ) &
 
