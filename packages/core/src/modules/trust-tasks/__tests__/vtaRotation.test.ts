@@ -91,12 +91,7 @@ describe('rotating a persona', () => {
     expect(saved[0].vtaKeyIds).toEqual(persona.vtaKeyIds)
   })
 
-  /**
-   * vta-service 0.109.0 on (VTI 8eebfa1a, #3425) refuses to rotate an identity whose keys were ever exported, unless
-   * the request acknowledges that whoever holds a copy loses it. This phone exports every identity's keys, so every
-   * identity is one of those, and cutting off the copies is the point of the act.
-   */
-  it('acknowledges that holders of a copy lose it, as an agent from 0.109.0 requires', async () => {
+  it('sends the acknowledgement an agent from 0.110.0 takes', async () => {
     const saved: VtiPersona[] = []
     await rotatePersonaKeys(
       {

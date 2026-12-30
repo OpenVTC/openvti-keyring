@@ -18,12 +18,7 @@ import type { VtiPersona } from './VtiIdentityStore'
 
 export const ROTATE_KEYS_TASK = 'https://trusttasks.org/spec/vta/webvh/dids/rotate-keys/1.0'
 
-/**
- * From vta-service 0.109.0 the agent refuses this change (`vta/webvh:heldElsewhere`) for an identity whose keys were
- * ever exported, since whoever holds a copy loses it, unless the request says so. This phone exports every identity's
- * keys, so that is all of them, and cancelling the copies is what the person confirmed. An older agent ignores it.
- * It is never honoured for the DID of the mediator the agent connects through.
- */
+/** The acknowledgement agents from vta-service 0.110.0 take with this change. An older agent ignores it. */
 const HOLDERS_LOSE_THEIR_COPY = { 'org.openvtc.holder-break': { acknowledge: true } }
 
 export type RotationSupport = 'yes' | 'unknown' | 'agentTooOld'
