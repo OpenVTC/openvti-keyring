@@ -57,7 +57,7 @@ const failure = (did: string, error: string, detail: string): DidResolutionResul
 })
 
 /** The log's signatures, checked with the agent's KMS (as Credo's own `WebVhDidCrypto` does). */
-const kmsVerifier = (agentContext: AgentContext) => ({
+export const kmsVerifier = (agentContext: AgentContext) => ({
   async verify(signature: Uint8Array, message: Uint8Array, publicKey: Uint8Array): Promise<boolean> {
     try {
       const kms = agentContext.dependencyManager.resolve(Kms.KeyManagementApi)

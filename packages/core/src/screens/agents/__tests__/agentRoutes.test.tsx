@@ -25,6 +25,7 @@ import { BasicAppContext } from '../../../../__tests__/helpers/app'
 import { memoryGenericRecords } from '../../../../__tests__/modules/vrc/fixtures/memoryGenericRecords'
 import { AgentActions } from '../../../modules/connected-agents/actions'
 import type { AgentAccessPort } from '../../../modules/connected-agents/carriage'
+import { HOW_LONG_MS } from '../../../modules/connected-agents/howLong'
 import { AgentConnectionStore } from '../../../modules/connected-agents/store'
 import { agentRecord, FIXTURE_NOW } from '../../../modules/connected-agents/testing/fixtures'
 import { requestBiometricConfirmationUI } from '../../../contexts/biometric-confirmation'
@@ -55,11 +56,22 @@ import AgentDetailsScreen from '../AgentDetailsScreen'
 import AgentMemoriesScreen from '../AgentMemoriesScreen'
 import AiAgentsScreen, { LIST_LOAD_WAIT_MS } from '../AiAgentsScreen'
 import ConnectAgentScreen, { AgentScanCamera } from '../ConnectAgentScreen'
-import { vtaAgent, type VtiApproval } from '../../../modules/trust-tasks/module/vtaAgent'
+import {
+  APPROVE_REASON,
+  vtaAgent,
+  VtaAgentController,
+  type VtiApproval,
+} from '../../../modules/trust-tasks/module/vtaAgent'
 import { holdForScan, isHeldForScan, releaseScanHold } from '../../../modules/trust-tasks/module/scanHeldRequests'
-import { hcpApproval } from '../../../modules/connected-agents/hcp/__tests__/fixtures/hcpApproval'
+import {
+  HELD_AT,
+  hcpApproval,
+  NUMBER as HCP_NUMBER,
+} from '../../../modules/connected-agents/hcp/__tests__/fixtures/hcpApproval'
+import { createHcpApproveFlow } from '../../../modules/connected-agents/hcp/approveFlow'
+import { ownerCheckLineKey } from '../../../modules/connected-agents/components/OwnerCheckLine'
 import AgentDetailsView from '../../../modules/connected-agents/screens/AgentDetailsView'
-import ConnectedView from '../../../modules/connected-agents/screens/ConnectedView'
+import ConnectedView, { CONNECTING_STILL_WAITING_MS } from '../../../modules/connected-agents/screens/ConnectedView'
 import { formatAgentTime, retryPendingTitle } from '../AgentDetailsScreen'
 import { hcpAnswersView } from '../../../modules/connected-agents/hcp/answersOn/view'
 import { HCP_DIRECTIVES_SET } from '../../../modules/connected-agents/hcp/answersOn/directive'
@@ -398,6 +410,42 @@ beforeEach(() => {
 describe('AiAgentsScreen', () => {
   // Alberto, 283.13: pull to refresh on Your agents. The spinner stops once the phone's records are drawn again
   // (`pull`), not when the VTA's check ends.
+  // A connect whose wait ended "Not finished" with its connecting step open is said on the list, until Close or the list is left.
+  it('says an agent did not finish connecting, with its name as typed, and Close takes the line away', () => {
+    const spy = withKeyParams()
+    try {
+      const nav = { ...navigation(), setParams: jest.fn() }
+      const view = show(<AiAgentsScreen {...screenProps(nav, { notFinished: "Maya's tutor" })} />)
+      const line = view.getByTestId(id('ConnectNotFinishedLine'))
+      expect(line.props.accessibilityRole).toBe('alert')
+      const raw = { interpolation: { escapeValue: false } }
+      expect(
+        within(line).getByText(
+          `ConnectedAgents.ConnectNotFinishedLine ${JSON.stringify({ name: "Maya's tutor", ...raw })}`
+        )
+      ).toBeTruthy()
+      fireEvent.press(view.getByTestId(id('ConnectNotFinishedClose')))
+      expect(nav.setParams).toHaveBeenCalledWith({ notFinished: undefined })
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('leaving the list takes the line away, so it is not drawn again on the way back', () => {
+    const nav = { ...navigation(), setParams: jest.fn() }
+    show(<AiAgentsScreen {...screenProps(nav, { notFinished: 'Notes helper' })} />)
+    act(() => {
+      for (const [event, listener] of nav.addListener.mock.calls as unknown as [string, () => void][])
+        if (event === 'blur') listener()
+    })
+    expect(nav.setParams).toHaveBeenCalledWith({ notFinished: undefined })
+  })
+
+  it('CONTROL: opened with no name, the list draws no such line', () => {
+    const view = show(<AiAgentsScreen {...screenProps(navigation())} />)
+    expect(view.queryByTestId(id('ConnectNotFinishedLine'))).toBeNull()
+  })
+
   it("a pull on Your agents calls the hook's pull, and the spinner stops when it resolves", async () => {
     const held = heldPull()
     const refresh = jest.fn(async () => undefined)
@@ -1054,10 +1102,21 @@ describe('what is open on the list holds a code that arrives', () => {
   })
 })
 
-// Extend from the LIST: the same sheet and the same phone check as from the details, and nothing is sent before both.
-// The list's other acts give an agent nothing more: Revoke and Remove take access away, and "Connect again" starts a
-// new connect with its own approval. Extend is the list's one act that gives.
-describe('AiAgentsScreen: Extend from a row', () => {
+// "How long?" from the LIST (in place of Extend): the same sheet and the same phone check as from the details, and
+// nothing is sent before both. The list's other acts give an agent nothing more: Revoke and Remove take access away,
+// and "Connect again" starts a new connect with its own approval. "How long?" is the list's one act that gives.
+describe('AiAgentsScreen: How long from a row', () => {
+  // An agent with an hour left by the clock the sheet reads (jestSetup freezes Date.now): every set length ends later,
+  // so the sheet offers all three. (The shared fixture's end is on NOW's date, which that frozen clock is years before.)
+  beforeEach(() => {
+    const agents = [agentView({ expiresAt: Date.now() + 3_600_000 })]
+    mockHooks.useAgentConnections = jest.fn(() => ({
+      agents,
+      loading: false,
+      read: true,
+      refresh: jest.fn(async () => undefined),
+    }))
+  })
   const list = () => show(<AiAgentsScreen {...screenProps(navigation())} />)
   const pressExtend = (view: ReturnType<typeof render>) => fireEvent.press(view.getByTestId(id('AgentRowExtend')))
 
@@ -1065,35 +1124,85 @@ describe('AiAgentsScreen: Extend from a row', () => {
     const view = list()
     expect(agentCodeOnHold()).toBe(false)
     pressExtend(view)
-    expect(view.getByTestId(id('ExtendSheet'))).toBeTruthy()
+    expect(view.getByTestId(id('HowLongSheet'))).toBeTruthy()
     expect(agentCodeOnHold()).toBe(true)
     view.unmount()
     expect(agentCodeOnHold()).toBe(false)
   })
   beforeEach(() => (confirmOwner as jest.Mock).mockClear())
 
-  it("the row's Extend opens the sheet and sends nothing: nothing is asked of the phone, nothing is extended", () => {
+  it("the row's How long opens the sheet and sends nothing: nothing is asked of the phone, nothing is extended", () => {
     const view = list()
+    expect(view.getByTestId(id('AgentRowExtend'))).toHaveTextContent('ConnectedAgents.HowLong', { exact: false })
     pressExtend(view)
-    expect(view.getByTestId(id('ExtendSheet'))).toBeTruthy()
+    expect(view.getByTestId(id('HowLongSheet'))).toBeTruthy()
     expect(confirmOwner).not.toHaveBeenCalled()
     expect(agentActions.extend).not.toHaveBeenCalled()
   })
 
-  it("the sheet's Extend asks the phone, and only its yes extends, once", async () => {
+  it("the sheet's Confirm asks the phone, with Approve's prompt title, and only its yes extends, once, by 4 hours", async () => {
     let answer: (value: { ok: boolean }) => void = () => undefined
     ;(confirmOwner as jest.Mock).mockImplementation(() => new Promise((resolve) => (answer = resolve)))
     const view = list()
     pressExtend(view)
     await act(async () => {
-      fireEvent.press(view.getByTestId(id('ExtendSheetConfirm')))
+      fireEvent.press(view.getByTestId(id('HowLongSheetConfirm')))
     })
     // The phone is asking, and has not answered: still nothing is sent.
     expect(confirmOwner).toHaveBeenCalledTimes(1)
     expect(agentActions.extend).not.toHaveBeenCalled()
+    expect((confirmOwner as jest.Mock).mock.calls).toEqual([['ConnectedAgents.ApproveTitle']])
     await act(async () => answer({ ok: true }))
     await waitFor(() => expect(agentActions.extend).toHaveBeenCalledTimes(1))
-    expect(agentActions.extend).toHaveBeenCalledWith('did:key:agent-1')
+    expect(agentActions.extend).toHaveBeenCalledWith('did:key:agent-1', HOW_LONG_MS.fourHours)
+    expect(agentActions.keepConnected).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['1 day', 'HowLongOptionOneDay', HOW_LONG_MS.oneDay],
+    ['7 days', 'HowLongOptionSevenDays', HOW_LONG_MS.sevenDays],
+  ])('from the list, %s extends by that length, once the phone said yes', async (_what, option, forMs) => {
+    ;(confirmOwner as jest.Mock).mockResolvedValue({ ok: true })
+    const view = list()
+    pressExtend(view)
+    fireEvent.press(view.getByTestId(id(option)))
+    await act(async () => {
+      fireEvent.press(view.getByTestId(id('HowLongSheetConfirm')))
+    })
+    await waitFor(() => expect(agentActions.extend).toHaveBeenCalledTimes(1))
+    expect(agentActions.extend).toHaveBeenCalledWith('did:key:agent-1', forMs)
+    expect((confirmOwner as jest.Mock).mock.calls).toEqual([['ConnectedAgents.ApproveTitle']])
+  })
+
+  it('an agent with more than a day left is offered only 7 days: How long never shortens it, and 7 days is picked', () => {
+    const agents = [agentView({ expiresAt: Date.now() + 3 * 24 * 3_600_000 })]
+    mockHooks.useAgentConnections = jest.fn(() => ({ agents, loading: false, read: true, refresh: jest.fn() }))
+    const view = list()
+    pressExtend(view)
+    expect(view.queryByTestId(id('HowLongOptionFourHours'))).toBeNull()
+    expect(view.queryByTestId(id('HowLongOptionOneDay'))).toBeNull()
+    expect(view.getByTestId(id('HowLongOptionSevenDays')).props.accessibilityState).toMatchObject({ checked: true })
+  })
+
+  it('CONTROL: an agent with an hour left is offered all three set lengths, 4 more hours picked', () => {
+    const view = list()
+    pressExtend(view)
+    expect(view.getByTestId(id('HowLongOptionFourHours')).props.accessibilityState).toMatchObject({ checked: true })
+    expect(view.getByTestId(id('HowLongOptionOneDay'))).toBeTruthy()
+    expect(view.getByTestId(id('HowLongOptionSevenDays'))).toBeTruthy()
+  })
+
+  it('from the list, "Until you revoke it" is offered only where Keep it connected is', () => {
+    const view = list()
+    pressExtend(view)
+    expect(view.queryByTestId(id('HowLongOptionUntilRevoked'))).toBeNull()
+    view.unmount()
+    // CONTROL: offered, the same row's sheet draws it.
+    mockHooks.useKeepConnectedOffered = jest.fn(() => true)
+    const offered = list()
+    pressExtend(offered)
+    expect(offered.getByTestId(id('HowLongOptionUntilRevoked'))).toBeTruthy()
+    expect(mockHooks.useKeepConnectedOffered).toHaveBeenCalledWith('did:key:agent-1')
   })
 
   it.each([
@@ -1107,7 +1216,7 @@ describe('AiAgentsScreen: Extend from a row', () => {
     const view = list()
     pressExtend(view)
     await act(async () => {
-      fireEvent.press(view.getByTestId(id('ExtendSheetConfirm')))
+      fireEvent.press(view.getByTestId(id('HowLongSheetConfirm')))
     })
     expect(confirmOwner).toHaveBeenCalledTimes(1)
     expect(agentActions.extend).not.toHaveBeenCalled()
@@ -1118,12 +1227,12 @@ describe('AiAgentsScreen: Extend from a row', () => {
     const view = list()
     pressExtend(view)
     await act(async () => {
-      fireEvent.press(view.getByTestId(id('ExtendSheetConfirm')))
+      fireEvent.press(view.getByTestId(id('HowLongSheetConfirm')))
     })
     expect(agentActions.extend).not.toHaveBeenCalled()
   })
 
-  it("an Extend held past the sheet's wait: the row says it is still asking; once refused, the row's line is its own and the list is read again", async () => {
+  it("a How long held past the sheet's wait: the row says it is still asking; once refused, the row's line is its own and the list is read again", async () => {
     jest.useFakeTimers()
     try {
       ;(confirmOwner as jest.Mock).mockResolvedValue({ ok: true })
@@ -1134,12 +1243,12 @@ describe('AiAgentsScreen: Extend from a row', () => {
       const view = list()
       pressExtend(view)
       await act(async () => {
-        fireEvent.press(view.getByTestId(id('ExtendSheetConfirm')))
+        fireEvent.press(view.getByTestId(id('HowLongSheetConfirm')))
       })
       await act(async () => {
         await jest.advanceTimersByTimeAsync(ACT_SHEET_WAIT_MS)
       })
-      expect(view.queryByTestId(id('ExtendSheet'))).toBeNull()
+      expect(view.queryByTestId(id('HowLongSheet'))).toBeNull()
       expect(view.getByTestId(id('AgentRowExtendLine'))).toHaveTextContent('ConnectedAgents.ExtendStillAsking', {
         exact: false,
       })
@@ -1162,9 +1271,9 @@ describe('AiAgentsScreen: Extend from a row', () => {
     const view = list()
     pressExtend(view)
     await act(async () => {
-      fireEvent.press(view.getByTestId(id('ExtendSheetNotNow')))
+      fireEvent.press(view.getByTestId(id('HowLongSheetNotNow')))
     })
-    expect(view.queryByTestId(id('ExtendSheet'))).toBeNull()
+    expect(view.queryByTestId(id('HowLongSheet'))).toBeNull()
     expect(confirmOwner).not.toHaveBeenCalled()
     expect(agentActions.extend).not.toHaveBeenCalled()
   })
@@ -2565,40 +2674,127 @@ describe('the HCP routes (backlog 4 part 5)', () => {
       expect(flow.typeNumber).toHaveBeenCalledWith('4821')
     })
 
-    it("Approve asks the owner's confirmation on the phone (confirmOwner), and only then approves", async () => {
-      ;(confirmOwner as jest.Mock).mockClear()
-      const { view, flow } = named({ state: 'approve', view: HCP_VIEW })
-      expect(view.getByTestId(id('HcpApprove'))).toBeTruthy()
-      expect(view.getByText('Run by Example Labs.')).toBeTruthy()
+    // The real approve flow over a real VTA controller (fake transport), whose `decide` asks the phone's owner check
+    // (this file's mocked `confirmOwner`) before it sends anything: the one owner check on the HCP approve path. The
+    // screen reads the flow's state as the real hook does.
+    const realFlow = () => {
+      setAgentConnectEnabled(true)
+      setHcpEnabled(true)
+      const decideConsent = jest.fn(async () => ({ status: 'granted' }))
+      const vta = new VtaAgentController()
+      vta.configure({ decisionDeadlineMs: 50, confirmOwner } as never)
+      const internals = vta as unknown as {
+        current?: { client: unknown; vtaDid: string }
+        set(next: Record<string, unknown>): void
+      }
+      internals.current = { client: { decideConsent }, vtaDid: 'did:webvh:vta' }
+      internals.set({ approvals: [hcpApproval()] })
+      const decide = jest.spyOn(vta, 'decide')
+      const flow = createHcpApproveFlow({
+        source: {
+          list: () => vta.getState().approvals,
+          subscribe: (l) => vta.subscribe(l),
+          decide: (...args) => vta.decide(...args),
+        },
+        lockout: { state: async () => ({ locked: false }), recordWrongNumber: async () => undefined } as never,
+        // The fixture's request is live at this clock (it ends five minutes after HELD_AT).
+        clock: () => new Date(HELD_AT + 10 * 1000),
+        beforeApprove: async () => undefined,
+        onApproved: async () => undefined,
+      })
+      mockHooks.useHcpApproveFlow = jest.fn(() => {
+        const state = React.useSyncExternalStore(flow.subscribe, flow.state)
+        return { state, start: flow.start, typeNumber: flow.typeNumber, approve: flow.approve, cancel: flow.cancel }
+      })
+      return { flow, decide, decideConsent }
+    }
+    /** Name, number, then the approve screen, through the screen itself. */
+    const toApprove = async (name = 'Notes helper') => {
+      const view = connect()
+      fireEvent.changeText(view.getByTestId(id('HcpConnectNameField')), name)
+      fireEvent.press(view.getByTestId(id('HcpConnectNameContinue')))
+      await waitFor(() => expect(view.getByTestId(id('ConnectNumberField'))).toBeTruthy())
+      fireEvent.changeText(view.getByTestId(id('ConnectNumberField')), HCP_NUMBER)
+      fireEvent.press(view.getByTestId(id('ConnectNumberContinue')))
+      await waitFor(() => expect(view.getByTestId(id('HcpApprove'))).toBeTruthy())
+      return view
+    }
+    const pressApprove = async (view: ReturnType<typeof connect>) => {
       await act(async () => {
         fireEvent.press(view.getByTestId(id('HcpApproveButton')))
       })
-      await waitFor(() => expect(flow.approve).toHaveBeenCalledTimes(1))
-      expect(confirmOwner as jest.Mock).toHaveBeenCalledTimes(1)
-      // The prompt carries Approve's own title, as the base path's does.
-      expect((confirmOwner as jest.Mock).mock.calls[0][0]).toBe('ConnectedAgents.ApproveTitle')
+    }
+
+    it("Approve asks the owner's check on the phone once, inside the approve (decide), and approves", async () => {
+      jest.mocked(confirmOwner).mockClear()
+      const t = realFlow()
+      const view = await toApprove()
+      expect(confirmOwner).not.toHaveBeenCalled()
+      await pressApprove(view)
+      await waitFor(() => expect(view.getByTestId(id('ConnectConnected'))).toBeTruthy())
+      // Once, not twice: the screen asks none of its own, and decide asks it before it sends the decision, with
+      // Approve's title in the person's language as its prompt (in place of decide's own fixed English words).
+      expect(jest.mocked(confirmOwner).mock.calls).toEqual([['ConnectedAgents.ApproveTitle']])
+      expect(t.decide.mock.calls).toEqual([
+        ['consent-1', 'approve', undefined, { skipHook: true, ownerPrompt: 'ConnectedAgents.ApproveTitle' }],
+      ])
+      expect(t.decideConsent).toHaveBeenCalledTimes(1)
+      expect(jest.mocked(confirmOwner).mock.invocationCallOrder[0]).toBeLessThan(
+        t.decideConsent.mock.invocationCallOrder[0]
+      )
       expect(requestBiometricConfirmationUI).not.toHaveBeenCalled()
     })
 
-    it("Approve's prompt names the agent as typed, never with &#39;", async () => {
-      jest.mocked(confirmOwner).mockClear()
+    // The one check is decide's, and its prompt is Approve's title naming the agent as typed: i18next is told not to
+    // escape it, so an apostrophe never reaches the prompt as &#39;. Never decide's own fixed English words.
+    it("Approve's one prompt names the agent as typed, never with &#39;, and is not decide's fixed words", async () => {
       const spy = withKeyParams()
       try {
-        const { view, flow } = named({ state: 'approve', view: HCP_VIEW })
-        await act(async () => {
-          fireEvent.press(view.getByTestId(id('HcpApproveButton')))
-        })
-        await waitFor(() => expect(flow.approve).toHaveBeenCalledTimes(1))
-        expect(jest.mocked(confirmOwner).mock.calls[0][0]).toBe(
-          `ConnectedAgents.ApproveTitle ${JSON.stringify({
-            name: 'Notes helper',
-            interpolation: { escapeValue: false },
-          })}`
-        )
+        jest.mocked(confirmOwner).mockClear()
+        realFlow()
+        const view = await toApprove("Maya's helper")
+        await pressApprove(view)
+        await waitFor(() => expect(view.getByTestId(id('ConnectConnected'))).toBeTruthy())
+        const raw = { interpolation: { escapeValue: false } }
+        expect(jest.mocked(confirmOwner).mock.calls).toEqual([
+          [`ConnectedAgents.ApproveTitle ${JSON.stringify({ name: "Maya's helper", ...raw })}`],
+        ])
+        expect(jest.mocked(confirmOwner).mock.calls.flat()).not.toContain(APPROVE_REASON)
       } finally {
         spy.mockRestore()
       }
     })
+
+    it.each([
+      ['cancelled', undefined],
+      ['failed', 'notConfirmed'],
+      ['unavailable', 'noScreenLock'],
+    ] as const)(
+      'control: an owner check that ends %s approves nothing, sends nothing, and Approve comes back',
+      async (reason, line) => {
+        jest.mocked(confirmOwner).mockClear()
+        jest.mocked(confirmOwner).mockResolvedValueOnce({ ok: false, reason })
+        const t = realFlow()
+        const view = await toApprove()
+        await pressApprove(view)
+        await waitFor(() => expect(t.flow.state()).toMatchObject({ state: 'approve' }))
+        expect(confirmOwner).toHaveBeenCalledTimes(1)
+        expect(t.decideConsent).not.toHaveBeenCalled()
+        expect(view.queryByTestId(id('ConnectConnected'))).toBeNull()
+        expect(view.getByTestId(id('HcpApproveButton')).props.accessibilityState.disabled).toBe(false)
+        // A cancel says nothing; any other end says why, under Approve.
+        if (line) {
+          expect(view.getByTestId(id('HcpApproveCheckLine')).props.accessibilityLabel).toBe(ownerCheckLineKey(line))
+        } else {
+          expect(view.queryByTestId(id('HcpApproveCheckLine'))).toBeNull()
+        }
+        // Another press asks the check once more (once per press), and with it passing, approves.
+        await pressApprove(view)
+        await waitFor(() => expect(view.getByTestId(id('ConnectConnected'))).toBeTruthy())
+        expect(confirmOwner).toHaveBeenCalledTimes(2)
+        expect(t.decideConsent).toHaveBeenCalledTimes(1)
+      }
+    )
 
     // Since #1681 Requests opens this screen too, with `{ link }` alone: that approve keeps the warning in view.
     it('opened the Requests way ({ link } only): the "Only continue if…" warning is on the main screen', () => {
@@ -2660,15 +2856,6 @@ describe('the HCP routes (backlog 4 part 5)', () => {
       const { view, flow } = named({ state: 'approve', view: HCP_VIEW })
       fireEvent.press(view.getByTestId(id('HcpApproveDecline')))
       expect(flow.cancel).toHaveBeenCalledTimes(1)
-      expect(flow.approve).not.toHaveBeenCalled()
-    })
-
-    it('control: an owner confirmation that is not ok does not approve', async () => {
-      ;(confirmOwner as jest.Mock).mockResolvedValueOnce({ ok: false, reason: 'cancelled' })
-      const { view, flow } = named({ state: 'approve', view: HCP_VIEW })
-      await act(async () => {
-        fireEvent.press(view.getByTestId(id('HcpApproveButton')))
-      })
       expect(flow.approve).not.toHaveBeenCalled()
     })
 
@@ -3383,8 +3570,9 @@ describe('AgentDetailsScreen', () => {
     expect(view.getByTestId(id('AgentDetails'))).toBeTruthy()
     expect(mockHooks.useMemoryCounts).toHaveBeenCalledWith('did:key:agent-1', ['keyring-memory-a'])
     expect(view.getByTestId(id('AgentDetailsMemoryCount'))).toBeTruthy()
-    // Keep it connected is offered only through useKeepConnectedOffered, which says no here.
+    // No separate Keep it connected: "How long?" is the one control for the agent's time.
     expect(view.queryByTestId(id('AgentDetailsKeepConnected'))).toBeNull()
+    expect(view.getByTestId(id('AgentDetailsExtend'))).toHaveTextContent('ConnectedAgents.HowLong', { exact: false })
   })
 
   // With the chat (R3): Message opens this agent's chat, offered only while the chat service is mounted.
@@ -3479,40 +3667,64 @@ describe('AgentDetailsScreen', () => {
     })
   })
 
-  // Keep it connected (step 7.28, canvas 5c): the press opens KeepConnectedSheet; its "Keep connected" takes the
-  // owner's confirmation once (the containers' confirm), and only then is the act run.
+  // "Until you revoke it" (Keep it connected, step 7.28, canvas 5c) is a choice in the How long sheet, offered only
+  // through useKeepConnectedOffered: its Confirm takes the owner's confirmation once (the containers' confirm), with
+  // Keep it connected's own prompt title, and only then is the act run.
   const ask = () => confirmOwner as jest.Mock
-  const keepFrom = async (view: ReturnType<typeof render>, opener: string) => {
+  /** Opens How long from the details, picks "Until you revoke it" and presses Confirm. */
+  const keepFrom = async (view: ReturnType<typeof render>) => {
     await act(async () => {
-      fireEvent.press(view.getByTestId(id(opener)))
+      fireEvent.press(view.getByTestId(id('AgentDetailsExtend')))
     })
+    fireEvent.press(view.getByTestId(id('HowLongOptionUntilRevoked')))
     await act(async () => {
-      fireEvent.press(view.getByTestId(id('KeepConnectedSheetConfirm')))
+      fireEvent.press(view.getByTestId(id('HowLongSheetConfirm')))
     })
   }
 
-  it("Keep it connected opens the sheet, and acting waits for its Keep connected and the owner's one confirmation", async () => {
+  it('offers "Until you revoke it" in the How long sheet only where Keep it connected is offered, and never picked', async () => {
+    const view = details()
+    await act(async () => {
+      fireEvent.press(view.getByTestId(id('AgentDetailsExtend')))
+    })
+    expect(mockHooks.useKeepConnectedOffered).toHaveBeenCalledWith('did:key:agent-1')
+    expect(view.getByTestId(id('HowLongSheet'))).toBeTruthy()
+    expect(view.queryByTestId(id('HowLongOptionUntilRevoked'))).toBeNull()
+    view.unmount()
+    // CONTROL: offered, the same sheet draws it, with "4 more hours" still the one picked.
+    mockHooks.useKeepConnectedOffered = jest.fn(() => true)
+    const offered = details()
+    await act(async () => {
+      fireEvent.press(offered.getByTestId(id('AgentDetailsExtend')))
+    })
+    expect(offered.getByTestId(id('HowLongOptionUntilRevoked')).props.accessibilityState.checked).toBe(false)
+    expect(offered.getByTestId(id('HowLongOptionFourHours')).props.accessibilityState.checked).toBe(true)
+  })
+
+  it('"Until you revoke it" waits for Confirm and the owner\'s one confirmation, with Keep\'s prompt title, then keeps it connected', async () => {
     mockHooks.useKeepConnectedOffered = jest.fn(() => true)
     agentActions.keepConnected = jest.fn(async () => ({ ok: true as const }))
     ask().mockClear()
     const view = details()
-    expect(mockHooks.useKeepConnectedOffered).toHaveBeenCalledWith('did:key:agent-1')
     await act(async () => {
-      fireEvent.press(view.getByTestId(id('AgentDetailsKeepConnected')))
+      fireEvent.press(view.getByTestId(id('AgentDetailsExtend')))
     })
-    expect(view.getByTestId(id('KeepConnectedSheet'))).toBeTruthy()
+    expect(view.getByTestId(id('HowLongSheet'))).toBeTruthy()
+    fireEvent.press(view.getByTestId(id('HowLongOptionUntilRevoked')))
     expect(ask()).not.toHaveBeenCalled()
     expect(agentActions.keepConnected).not.toHaveBeenCalled()
     await act(async () => {
-      fireEvent.press(view.getByTestId(id('KeepConnectedSheetConfirm')))
+      fireEvent.press(view.getByTestId(id('HowLongSheetConfirm')))
     })
     expect(ask()).toHaveBeenCalledTimes(1)
-    // The phone's prompt carries the sheet's own title, by key (this suite's translator answers keys).
+    // The phone's prompt carries Keep it connected's own title, by key (this suite's translator answers keys).
     expect(ask().mock.calls[0]).toEqual(['ConnectedAgents.KeepConnectedTitle'])
     await waitFor(() => expect(agentActions.keepConnected).toHaveBeenCalledTimes(1))
     expect(agentActions.keepConnected).toHaveBeenCalledWith('did:key:agent-1')
+    expect(agentActions.extend).not.toHaveBeenCalled()
     // Kept: the sheet closes, and no line is drawn.
-    await waitFor(() => expect(view.queryByTestId(id('KeepConnectedSheet'))).toBeNull())
+    await waitFor(() => expect(view.queryByTestId(id('HowLongSheet'))).toBeNull())
+    expect(view.queryByTestId(id('AgentDetailsExtendLine'))).toBeNull()
     expect(view.queryByTestId(id('AgentDetailsKeepConnectedLine'))).toBeNull()
   })
 
@@ -3522,36 +3734,46 @@ describe('AgentDetailsScreen', () => {
     ask().mockClear()
     const view = details()
     await act(async () => {
-      fireEvent.press(view.getByTestId(id('AgentDetailsKeepConnected')))
+      fireEvent.press(view.getByTestId(id('AgentDetailsExtend')))
     })
     await act(async () => {
-      fireEvent.press(view.getByTestId(id('KeepConnectedSheetNotNow')))
+      fireEvent.press(view.getByTestId(id('HowLongSheetNotNow')))
     })
-    expect(view.queryByTestId(id('KeepConnectedSheet'))).toBeNull()
+    expect(view.queryByTestId(id('HowLongSheet'))).toBeNull()
     expect(ask()).not.toHaveBeenCalled()
     ask().mockResolvedValueOnce({ ok: false, reason: 'cancelled' })
-    await keepFrom(view, 'AgentDetailsKeepConnected')
+    await keepFrom(view)
     expect(ask()).toHaveBeenCalledTimes(1)
-    expect(view.getByTestId(id('KeepConnectedSheet'))).toBeTruthy()
+    expect(view.getByTestId(id('HowLongSheet'))).toBeTruthy()
     expect(agentActions.keepConnected).not.toHaveBeenCalled()
     // A second press after the declined check asks again, exactly once, and only that confirmed one acts.
     await act(async () => {
-      fireEvent.press(view.getByTestId(id('KeepConnectedSheetConfirm')))
+      fireEvent.press(view.getByTestId(id('HowLongSheetConfirm')))
     })
     expect(ask()).toHaveBeenCalledTimes(2)
     await waitFor(() => expect(agentActions.keepConnected).toHaveBeenCalledTimes(1))
+    expect(agentActions.extend).not.toHaveBeenCalled()
   })
 
   it('a Keep it connected that did not fully happen draws its line on the sheet, and on the details once closed', async () => {
     mockHooks.useKeepConnectedOffered = jest.fn(() => true)
     agentActions.keepConnected = jest.fn(async () => ({ ok: false as const, code: 'notRecorded' as const }))
     const view = details()
-    await keepFrom(view, 'AgentDetailsKeepConnected')
-    await waitFor(() => expect(view.getByTestId(id('KeepConnectedSheetLine'))).toBeTruthy())
-    await act(async () => {
-      fireEvent.press(view.getByTestId(id('KeepConnectedSheetNotNow')))
+    await keepFrom(view)
+    await waitFor(() => expect(view.getByTestId(id('HowLongSheetLine'))).toBeTruthy())
+    expect(view.getByTestId(id('HowLongSheetLine'))).toHaveTextContent('ConnectedAgents.KeepNotRecorded', {
+      exact: false,
     })
-    expect(view.getByTestId(id('AgentDetailsKeepConnectedLine'))).toBeTruthy()
+    // The line spends Confirm: there is nothing to press again on this sheet.
+    expect(view.queryByTestId(id('HowLongSheetConfirm'))).toBeNull()
+    await act(async () => {
+      fireEvent.press(view.getByTestId(id('HowLongSheetNotNow')))
+    })
+    // On the details it is drawn in the How long control's place, which it spends.
+    expect(view.getByTestId(id('AgentDetailsExtendLine'))).toHaveTextContent('ConnectedAgents.KeepNotRecorded', {
+      exact: false,
+    })
+    expect(view.queryByTestId(id('AgentDetailsExtend'))).toBeNull()
     expect(view.queryByTestId(id('AgentDetailsKeepConnected'))).toBeNull()
   })
 
@@ -3581,13 +3803,13 @@ describe('AgentDetailsScreen', () => {
       const kept = heldAct<{ ok: true }>()
       agentActions.keepConnected = jest.fn(() => kept.promise)
       const view = details()
-      await keepFrom(view, 'AgentDetailsKeepConnected')
-      expect(view.getByTestId(id('KeepConnectedSheet'))).toBeTruthy()
+      await keepFrom(view)
+      expect(view.getByTestId(id('HowLongSheet'))).toBeTruthy()
       await act(async () => {
         await jest.advanceTimersByTimeAsync(ACT_SHEET_WAIT_MS)
       })
-      expect(view.queryByTestId(id('KeepConnectedSheet'))).toBeNull()
-      expect(view.getByTestId(id('AgentDetailsKeepConnectedLine'))).toHaveTextContent(
+      expect(view.queryByTestId(id('HowLongSheet'))).toBeNull()
+      expect(view.getByTestId(id('AgentDetailsExtendLine'))).toHaveTextContent(
         'ConnectedAgents.KeepConnectedStillAsking',
         {
           exact: false,
@@ -3597,7 +3819,7 @@ describe('AgentDetailsScreen', () => {
       await act(async () => {
         kept.release({ ok: true })
       })
-      await waitFor(() => expect(view.queryByTestId(id('AgentDetailsKeepConnectedLine'))).toBeNull())
+      await waitFor(() => expect(view.queryByTestId(id('AgentDetailsExtendLine'))).toBeNull())
       expect(refresh).toHaveBeenCalled()
       expect(agentActions.keepConnected).toHaveBeenCalledTimes(1)
     })
@@ -3608,7 +3830,7 @@ describe('AgentDetailsScreen', () => {
       const kept = heldAct<{ ok: false; code: 'notRecorded' }>()
       agentActions.keepConnected = jest.fn(() => kept.promise) as never
       const view = details()
-      await keepFrom(view, 'AgentDetailsKeepConnected')
+      await keepFrom(view)
       await act(async () => {
         await jest.advanceTimersByTimeAsync(ACT_SHEET_WAIT_MS)
       })
@@ -3616,12 +3838,9 @@ describe('AgentDetailsScreen', () => {
         kept.release({ ok: false, code: 'notRecorded' })
       })
       await waitFor(() =>
-        expect(view.getByTestId(id('AgentDetailsKeepConnectedLine'))).toHaveTextContent(
-          'ConnectedAgents.KeepNotRecorded',
-          {
-            exact: false,
-          }
-        )
+        expect(view.getByTestId(id('AgentDetailsExtendLine'))).toHaveTextContent('ConnectedAgents.KeepNotRecorded', {
+          exact: false,
+        })
       )
     })
 
@@ -3631,22 +3850,21 @@ describe('AgentDetailsScreen', () => {
       const kept = heldAct<{ ok: false; code: 'notRecorded' }>()
       agentActions.keepConnected = jest.fn(() => kept.promise) as never
       const first = details()
-      await keepFrom(first, 'AgentDetailsKeepConnected')
+      await keepFrom(first)
       await act(async () => {
         await jest.advanceTimersByTimeAsync(ACT_SHEET_WAIT_MS)
       })
       const second = details()
-      await keepFrom(second, 'AgentDetailsKeepConnected')
+      await keepFrom(second)
       expect(agentActions.keepConnected).toHaveBeenCalledTimes(1)
       await act(async () => {
         kept.release({ ok: false, code: 'notRecorded' })
       })
       for (const view of [first, second])
         await waitFor(() =>
-          expect(view.getByTestId(id('AgentDetailsKeepConnectedLine'))).toHaveTextContent(
-            'ConnectedAgents.KeepNotRecorded',
-            { exact: false }
-          )
+          expect(view.getByTestId(id('AgentDetailsExtendLine'))).toHaveTextContent('ConnectedAgents.KeepNotRecorded', {
+            exact: false,
+          })
         )
       expect(agentActions.keepConnected).toHaveBeenCalledTimes(1)
     })
@@ -3657,16 +3875,16 @@ describe('AgentDetailsScreen', () => {
       const kept = heldAct<{ ok: true }>()
       agentActions.keepConnected = jest.fn(() => kept.promise)
       const view = details()
-      await keepFrom(view, 'AgentDetailsKeepConnected')
+      await keepFrom(view)
       await act(async () => {
         await jest.advanceTimersByTimeAsync(ACT_SHEET_WAIT_MS - 1000)
       })
-      expect(view.getByTestId(id('KeepConnectedSheet'))).toBeTruthy()
+      expect(view.getByTestId(id('HowLongSheet'))).toBeTruthy()
       await act(async () => {
         kept.release({ ok: true })
       })
-      await waitFor(() => expect(view.queryByTestId(id('KeepConnectedSheet'))).toBeNull())
-      expect(view.queryByTestId(id('AgentDetailsKeepConnectedLine'))).toBeNull()
+      await waitFor(() => expect(view.queryByTestId(id('HowLongSheet'))).toBeNull())
+      expect(view.queryByTestId(id('AgentDetailsExtendLine'))).toBeNull()
     })
 
     it('Extend held past the wait: the sheet closes with the still-working line; once extended, the line goes and the agent is read again', async () => {
@@ -3676,12 +3894,12 @@ describe('AgentDetailsScreen', () => {
       const view = details()
       fireEvent.press(view.getByTestId(id('AgentDetailsExtend')))
       await act(async () => {
-        fireEvent.press(view.getByTestId(id('ExtendSheetConfirm')))
+        fireEvent.press(view.getByTestId(id('HowLongSheetConfirm')))
       })
       await act(async () => {
         await jest.advanceTimersByTimeAsync(ACT_SHEET_WAIT_MS)
       })
-      expect(view.queryByTestId(id('ExtendSheet'))).toBeNull()
+      expect(view.queryByTestId(id('HowLongSheet'))).toBeNull()
       expect(view.getByTestId(id('AgentDetailsExtendLine'))).toHaveTextContent('ConnectedAgents.ExtendStillAsking', {
         exact: false,
       })
@@ -3693,15 +3911,19 @@ describe('AgentDetailsScreen', () => {
       expect(refresh).toHaveBeenCalled()
     })
 
-    it('CONTROL: an Extend that ends within the wait, refused, draws its line as before', async () => {
+    it('CONTROL: an Extend that ends within the wait, refused, draws its line on the sheet and on the details', async () => {
       withRefresh()
       agentActions.extend = jest.fn(async () => ({ ok: false, code: 'expired' })) as never
       const view = details()
       fireEvent.press(view.getByTestId(id('AgentDetailsExtend')))
       await act(async () => {
-        fireEvent.press(view.getByTestId(id('ExtendSheetConfirm')))
+        fireEvent.press(view.getByTestId(id('HowLongSheetConfirm')))
       })
-      await waitFor(() => expect(view.queryByTestId(id('ExtendSheet'))).toBeNull())
+      await waitFor(() =>
+        expect(view.getByTestId(id('HowLongSheetLine'))).toHaveTextContent('ConnectedAgents.ActionExpired', {
+          exact: false,
+        })
+      )
       expect(view.getByTestId(id('AgentDetailsExtendLine'))).toHaveTextContent('ConnectedAgents.ActionExpired', {
         exact: false,
       })
@@ -3714,8 +3936,8 @@ describe('AgentDetailsScreen', () => {
       throw new Error('crashed')
     })
     const view = details()
-    await keepFrom(view, 'AgentDetailsKeepConnected')
-    await waitFor(() => expect(view.getByTestId(id('KeepConnectedSheetLine'))).toBeTruthy())
+    await keepFrom(view)
+    await waitFor(() => expect(view.getByTestId(id('HowLongSheetLine'))).toBeTruthy())
   })
 
   it('Revoke calls revokeAgentConnection with the deps and the id, and closes on revoked', async () => {
@@ -3924,9 +4146,9 @@ describe('AgentDetailsScreen', () => {
     expect(view.getByTestId(id('RevokeAgentSheet'))).toBeTruthy()
   })
 
-  // Extend has a sheet of its own (the accepted-wording brief of 2026-12-01, part 3 point 2): not the connect
-  // approval drawn again.
-  describe('Extend', () => {
+  // "How long?" (in place of Extend) has a sheet of its own (the accepted-wording brief of 2026-12-01, part 3 point 2,
+  // and Alberto's 2026-12-21 How long): not the connect approval drawn again.
+  describe('How long, a set length (Extend)', () => {
     const open = () => {
       const view = details()
       fireEvent.press(view.getByTestId(id('AgentDetailsExtend')))
@@ -3940,16 +4162,21 @@ describe('AgentDetailsScreen', () => {
       spy = undefined
     })
 
-    it("opens its own sheet, with its own words and the time the grant will run to, and none of Approve's", () => {
+    it("opens its own sheet, with its own words and the time each length will run to, and none of Approve's", () => {
       spy = withKeyParams()
       const view = open()
-      const sheet = view.getByTestId(id('ExtendSheet'))
+      const sheet = view.getByTestId(id('HowLongSheet'))
       expect(sheet).toHaveTextContent(
-        'ConnectedAgents.ExtendTitle {"name":"Notes helper","interpolation":{"escapeValue":false}}',
+        'ConnectedAgents.HowLongTitle {"name":"Notes helper","interpolation":{"escapeValue":false}}',
         { exact: false }
       )
-      const until = formatAgentTime(Date.now() + 4 * 60 * 60 * 1000)
-      expect(sheet).toHaveTextContent(`ConnectedAgents.ExtendBody ${JSON.stringify({ time: until })}`, { exact: false })
+      const body = () => view.getByTestId(id('HowLongSheetBody'))
+      const until = (ms: number) => JSON.stringify({ time: formatAgentTime(Date.now() + ms) })
+      expect(body()).toHaveTextContent(`ConnectedAgents.HowLongUntilBody ${until(4 * 60 * 60 * 1000)}`)
+      fireEvent.press(view.getByTestId(id('HowLongOptionOneDay')))
+      expect(body()).toHaveTextContent(`ConnectedAgents.HowLongUntilBody ${until(24 * 60 * 60 * 1000)}`)
+      fireEvent.press(view.getByTestId(id('HowLongOptionSevenDays')))
+      expect(body()).toHaveTextContent(`ConnectedAgents.HowLongUntilBody ${until(7 * 24 * 60 * 60 * 1000)}`)
       // Not the connect approval: no Approve screen, and none of its lines.
       expect(view.queryByTestId(id('ConnectApprove'))).toBeNull()
       expect(view.queryByTestId(id('ConnectApproveOwnTerminal'))).toBeNull()
@@ -3957,46 +4184,71 @@ describe('AgentDetailsScreen', () => {
       expect(agentActions.extend).not.toHaveBeenCalled()
     })
 
-    it('"Extend" asks the phone first, with the prompt\'s own title and not the sheet\'s, then extends once and closes', async () => {
+    it('"Confirm" asks the phone first, with Approve\'s prompt title and not the sheet\'s, then extends 4 hours once and closes', async () => {
       ;(confirmOwner as jest.Mock).mockClear()
       const view = open()
       await act(async () => {
-        fireEvent.press(view.getByTestId(id('ExtendSheetConfirm')))
+        fireEvent.press(view.getByTestId(id('HowLongSheetConfirm')))
       })
-      await waitFor(() => expect(agentActions.extend).toHaveBeenCalledWith('did:key:agent-1'))
+      await waitFor(() => expect(agentActions.extend).toHaveBeenCalledWith('did:key:agent-1', HOW_LONG_MS.fourHours))
       expect(agentActions.extend).toHaveBeenCalledTimes(1)
+      expect(agentActions.keepConnected).not.toHaveBeenCalled()
       expect((confirmOwner as jest.Mock).mock.calls).toEqual([['ConnectedAgents.ApproveTitle']])
-      await waitFor(() => expect(view.queryByTestId(id('ExtendSheet'))).toBeNull())
+      await waitFor(() => expect(view.queryByTestId(id('HowLongSheet'))).toBeNull())
+      expect(view.queryByTestId(id('AgentDetailsExtendLine'))).toBeNull()
+    })
+
+    it.each([
+      ['1 day', 'HowLongOptionOneDay', HOW_LONG_MS.oneDay],
+      ['7 days', 'HowLongOptionSevenDays', HOW_LONG_MS.sevenDays],
+    ])('%s: the same one prompt, then extends by that length once', async (_what, option, forMs) => {
+      ;(confirmOwner as jest.Mock).mockClear()
+      const view = open()
+      fireEvent.press(view.getByTestId(id(option)))
+      await act(async () => {
+        fireEvent.press(view.getByTestId(id('HowLongSheetConfirm')))
+      })
+      await waitFor(() => expect(agentActions.extend).toHaveBeenCalledTimes(1))
+      expect(agentActions.extend).toHaveBeenCalledWith('did:key:agent-1', forMs)
+      expect((confirmOwner as jest.Mock).mock.calls).toEqual([['ConnectedAgents.ApproveTitle']])
     })
 
     it('"Not now" closes the sheet: nothing is asked of the phone and nothing is sent', async () => {
       ;(confirmOwner as jest.Mock).mockClear()
       const view = open()
       await act(async () => {
-        fireEvent.press(view.getByTestId(id('ExtendSheetNotNow')))
+        fireEvent.press(view.getByTestId(id('HowLongSheetNotNow')))
       })
-      expect(view.queryByTestId(id('ExtendSheet'))).toBeNull()
+      expect(view.queryByTestId(id('HowLongSheet'))).toBeNull()
       expect(confirmOwner).not.toHaveBeenCalled()
       expect(agentActions.extend).not.toHaveBeenCalled()
     })
 
-    it('an Extend that did not fully happen closes the sheet and leaves its line on the details', async () => {
+    it('an Extend that did not fully happen keeps the sheet open with its line, and leaves it on the details once closed', async () => {
       agentActions.extend.mockResolvedValue({ ok: false, code: 'expired' } as never)
       const view = open()
       await act(async () => {
-        fireEvent.press(view.getByTestId(id('ExtendSheetConfirm')))
+        fireEvent.press(view.getByTestId(id('HowLongSheetConfirm')))
       })
-      await waitFor(() => expect(view.queryByTestId(id('ExtendSheet'))).toBeNull())
-      expect(view.getByTestId(id('AgentDetailsExtendLine'))).toBeTruthy()
+      await waitFor(() => expect(view.getByTestId(id('HowLongSheetLine'))).toBeTruthy())
+      expect(view.queryByTestId(id('HowLongSheetConfirm'))).toBeNull()
+      await act(async () => {
+        fireEvent.press(view.getByTestId(id('HowLongSheetNotNow')))
+      })
+      expect(view.queryByTestId(id('HowLongSheet'))).toBeNull()
+      expect(view.getByTestId(id('AgentDetailsExtendLine'))).toHaveTextContent('ConnectedAgents.ActionExpired', {
+        exact: false,
+      })
+      expect(agentActions.extend).toHaveBeenCalledTimes(1)
     })
 
-    it('an Extend that throws still closes the sheet, and is drawn as a line, never as nothing', async () => {
+    it('an Extend that throws is drawn as a line, on the sheet and the details, never as nothing', async () => {
       agentActions.extend.mockRejectedValue(new Error('the VTA did not answer'))
       const view = open()
       await act(async () => {
-        fireEvent.press(view.getByTestId(id('ExtendSheetConfirm')))
+        fireEvent.press(view.getByTestId(id('HowLongSheetConfirm')))
       })
-      await waitFor(() => expect(view.queryByTestId(id('ExtendSheet'))).toBeNull())
+      await waitFor(() => expect(view.getByTestId(id('HowLongSheetLine'))).toBeTruthy())
       expect(view.getByTestId(id('AgentDetailsExtendLine'))).toBeTruthy()
     })
   })
@@ -4058,6 +4310,77 @@ describe('ConnectAgentScreen draws each pairing phase', () => {
     pairingIn(state)
     const view = connect()
     expect(view.getByTestId(id(testId))).toBeTruthy()
+  })
+
+  // A wait on the connecting step that runs long says what it waits for, and leaving cancels nothing; a wait
+  // that ends "Not finished" with the step open sends its name to the list, which says so.
+  describe('a long wait on the connecting step', () => {
+    const enrolling = {
+      phase: 'awaitingEnrolment',
+      choice: pending.choice,
+      vtaDid: 'did:web:vta',
+      grantedContexts: [],
+      grantedAt: NOW,
+    }
+    afterEach(() => jest.useRealTimers())
+
+    it('after a minute: the line and "Wait in the background", which goes to the list and cancels nothing', () => {
+      jest.useFakeTimers()
+      const pairing = pairingIn(enrolling)
+      const nav = navigation()
+      const view = connect(nav)
+      act(() => jest.advanceTimersByTime(CONNECTING_STILL_WAITING_MS - 1))
+      expect(view.queryByTestId(id('ConnectStillWaiting'))).toBeNull()
+      expect(view.queryAllByRole('button')).toHaveLength(0)
+      act(() => jest.advanceTimersByTime(1))
+      expect(view.getByTestId(id('ConnectStillWaiting'))).toHaveTextContent('ConnectedAgents.ConnectingStillWaiting')
+      // The busy step keeps its words and stays apart from the line and the button.
+      expect(view.getByTestId(id('ConnectConnecting')).props.accessibilityLabel).toBe('ConnectedAgents.Connecting')
+      fireEvent.press(view.getByTestId(id('ConnectWaitInBackground')))
+      expect(nav.navigate).toHaveBeenCalledWith(Screens.AiAgents)
+      expect(pairing.cancel).not.toHaveBeenCalled()
+    })
+
+    it('ends "Not finished" with the step open: the list is opened with its name', () => {
+      pairingIn(enrolling)
+      const nav = navigation()
+      const view = connect(nav)
+      pairingIn({ phase: 'notFinished' })
+      view.rerender(
+        <BasicAppContext>
+          <ConnectAgentScreen {...screenProps(nav)} />
+        </BasicAppContext>
+      )
+      expect(nav.navigate).toHaveBeenCalledWith(Screens.AiAgents, { notFinished: pending.choice.name })
+    })
+
+    it('the name is sent once: a later "Not finished" on the same screen, with no connecting step, carries none', () => {
+      pairingIn(enrolling)
+      const nav = navigation()
+      const view = connect(nav)
+      const again = (state: object) => {
+        pairingIn(state)
+        view.rerender(
+          <BasicAppContext>
+            <ConnectAgentScreen {...screenProps(nav)} />
+          </BasicAppContext>
+        )
+      }
+      again({ phase: 'notFinished' })
+      again({ phase: 'idle' })
+      nav.navigate.mockClear()
+      again({ phase: 'notFinished' })
+      expect(nav.navigate).toHaveBeenCalledWith(Screens.AiAgents)
+      expect(nav.navigate).not.toHaveBeenCalledWith(Screens.AiAgents, expect.anything())
+    })
+
+    it('CONTROL: "Not finished" with no connecting step seen goes to the list with no name, as before', () => {
+      pairingIn({ phase: 'notFinished' })
+      const nav = navigation()
+      connect(nav)
+      expect(nav.navigate).toHaveBeenCalledWith(Screens.AiAgents)
+      expect(nav.navigate).not.toHaveBeenCalledWith(Screens.AiAgents, expect.anything())
+    })
   })
 
   // The memory-access connect's number step has neutral words (12-05); the base pairing keeps its terminal title.
@@ -4502,7 +4825,7 @@ describe('ConnectAgentScreen draws each pairing phase', () => {
     expect(nav.replace).toHaveBeenCalledWith(Screens.AgentDetails, { agentId: 'did:key:agent-1', name: 'Notes helper' })
   })
 
-  it("Connected's Keep it connected opens the sheet; Keep connected takes one confirmation, then the act; CONTROL: Not now sends nothing", async () => {
+  it("Connected's How long opens the sheet; Until you revoke it takes one confirmation, then the act; CONTROL: Not now sends nothing", async () => {
     pairingIn({
       phase: 'confirmed',
       agent: { name: 'Notes helper', agentDid: 'did:key:agent-1', expiresAt: new Date(NOW + 3_600_000).toISOString() },
@@ -4512,26 +4835,58 @@ describe('ConnectAgentScreen draws each pairing phase', () => {
     agentActions.keepConnected = jest.fn(async () => ({ ok: true as const }))
     ask.mockClear()
     const view = connect(navigation())
+    expect(view.getByTestId(id('ConnectKeepConnected'))).toHaveTextContent('ConnectedAgents.HowLong', { exact: false })
     await act(async () => {
       fireEvent.press(view.getByTestId(id('ConnectKeepConnected')))
     })
     await act(async () => {
-      fireEvent.press(view.getByTestId(id('KeepConnectedSheetNotNow')))
+      fireEvent.press(view.getByTestId(id('HowLongSheetNotNow')))
     })
     expect(ask).not.toHaveBeenCalled()
     expect(agentActions.keepConnected).not.toHaveBeenCalled()
     await act(async () => {
       fireEvent.press(view.getByTestId(id('ConnectKeepConnected')))
     })
+    fireEvent.press(view.getByTestId(id('HowLongOptionUntilRevoked')))
     await act(async () => {
-      fireEvent.press(view.getByTestId(id('KeepConnectedSheetConfirm')))
+      fireEvent.press(view.getByTestId(id('HowLongSheetConfirm')))
     })
     expect(ask).toHaveBeenCalledTimes(1)
     expect(ask.mock.calls[0]).toEqual(['ConnectedAgents.KeepConnectedTitle'])
     await waitFor(() => expect(agentActions.keepConnected).toHaveBeenCalledTimes(1))
+    expect(agentActions.keepConnected).toHaveBeenCalledWith('did:key:agent-1')
+    expect(agentActions.extend).not.toHaveBeenCalled()
   })
 
-  it("Connected's Keep it connected holds a code that arrives, for as long as its sheet is open", async () => {
+  it("Connected's How long is offered where Keep it connected is not, with only the set lengths: 4 more hours extends", async () => {
+    pairingIn({
+      phase: 'confirmed',
+      agent: { name: 'Notes helper', agentDid: 'did:key:agent-1', expiresAt: new Date(NOW + 3_600_000).toISOString() },
+    })
+    const ask = confirmOwner as jest.Mock
+    ask.mockClear()
+    // useKeepConnectedOffered says no (this suite's default).
+    const view = connect(navigation())
+    await act(async () => {
+      fireEvent.press(view.getByTestId(id('ConnectKeepConnected')))
+    })
+    expect(view.getByTestId(id('HowLongSheet'))).toBeTruthy()
+    expect(view.queryByTestId(id('HowLongOptionUntilRevoked'))).toBeNull()
+    expect(mockHooks.useKeepConnectedOffered).toHaveBeenCalledWith('did:key:agent-1')
+    await act(async () => {
+      fireEvent.press(view.getByTestId(id('HowLongSheetConfirm')))
+    })
+    expect(ask.mock.calls).toEqual([['ConnectedAgents.ApproveTitle']])
+    await waitFor(() => expect(agentActions.extend).toHaveBeenCalledTimes(1))
+    expect(agentActions.extend).toHaveBeenCalledWith('did:key:agent-1', HOW_LONG_MS.fourHours)
+    expect(agentActions.keepConnected).not.toHaveBeenCalled()
+    // Done: the sheet closes, and How long is still there with no line.
+    await waitFor(() => expect(view.queryByTestId(id('HowLongSheet'))).toBeNull())
+    expect(view.queryByTestId(id('ConnectKeepConnectedLine'))).toBeNull()
+    expect(view.getByTestId(id('ConnectKeepConnected'))).toBeTruthy()
+  })
+
+  it("Connected's How long holds a code that arrives, for as long as its sheet is open", async () => {
     pairingIn({
       phase: 'confirmed',
       agent: { name: 'Notes helper', agentDid: 'did:key:agent-1', expiresAt: new Date(NOW + 3_600_000).toISOString() },
@@ -4544,13 +4899,13 @@ describe('ConnectAgentScreen draws each pairing phase', () => {
     })
     expect(agentCodeOnHold()).toBe(true)
     await act(async () => {
-      fireEvent.press(view.getByTestId(id('KeepConnectedSheetNotNow')))
+      fireEvent.press(view.getByTestId(id('HowLongSheetNotNow')))
     })
     expect(agentCodeOnHold()).toBe(false)
     view.unmount()
   })
 
-  it("Connected's Keep it connected that did not fully happen draws its line, on the sheet and on Connected", async () => {
+  it("Connected's Until you revoke it that did not fully happen draws its line, on the sheet and on Connected", async () => {
     pairingIn({
       phase: 'confirmed',
       agent: { name: 'Notes helper', agentDid: 'did:key:agent-1', expiresAt: new Date(NOW + 3_600_000).toISOString() },
@@ -4561,14 +4916,17 @@ describe('ConnectAgentScreen draws each pairing phase', () => {
     await act(async () => {
       fireEvent.press(view.getByTestId(id('ConnectKeepConnected')))
     })
+    fireEvent.press(view.getByTestId(id('HowLongOptionUntilRevoked')))
     await act(async () => {
-      fireEvent.press(view.getByTestId(id('KeepConnectedSheetConfirm')))
+      fireEvent.press(view.getByTestId(id('HowLongSheetConfirm')))
     })
-    await waitFor(() => expect(view.getByTestId(id('KeepConnectedSheetLine'))).toBeTruthy())
+    await waitFor(() => expect(view.getByTestId(id('HowLongSheetLine'))).toBeTruthy())
     expect(view.getByTestId(id('ConnectKeepConnectedLine'))).toBeTruthy()
+    // The line spends the control on Connected.
+    expect(view.queryByTestId(id('ConnectKeepConnected'))).toBeNull()
   })
 
-  it("Connected's Keep it connected held past the sheet's wait: the line says it is still asking, and goes once kept", async () => {
+  it("Connected's Until you revoke it held past the sheet's wait: the line says it is still asking, and goes once kept", async () => {
     jest.useFakeTimers()
     try {
       pairingIn({
@@ -4586,13 +4944,14 @@ describe('ConnectAgentScreen draws each pairing phase', () => {
       await act(async () => {
         fireEvent.press(view.getByTestId(id('ConnectKeepConnected')))
       })
+      fireEvent.press(view.getByTestId(id('HowLongOptionUntilRevoked')))
       await act(async () => {
-        fireEvent.press(view.getByTestId(id('KeepConnectedSheetConfirm')))
+        fireEvent.press(view.getByTestId(id('HowLongSheetConfirm')))
       })
       await act(async () => {
         await jest.advanceTimersByTimeAsync(ACT_SHEET_WAIT_MS)
       })
-      expect(view.queryByTestId(id('KeepConnectedSheet'))).toBeNull()
+      expect(view.queryByTestId(id('HowLongSheet'))).toBeNull()
       expect(view.getByTestId(id('ConnectKeepConnectedLine'))).toHaveTextContent(
         'ConnectedAgents.KeepConnectedStillAsking',
         { exact: false }
@@ -5038,27 +5397,28 @@ describe("the owner's confirmation gates each act that gives an agent something"
       },
     },
     {
-      act: 'Extend',
+      act: 'How long, a set length (Extend)',
       reason: 'ConnectedAgents.ApproveTitle',
-      line: 'ExtendSheetCheckLine',
-      again: 'ExtendSheetConfirm',
+      line: 'HowLongSheetCheckLine',
+      again: 'HowLongSheetConfirm',
       run: async () => {
         const view = detailsScreen()
         await press(view, 'AgentDetailsExtend')
-        await press(view, 'ExtendSheetConfirm')
+        await press(view, 'HowLongSheetConfirm')
         return { sent: agentActions.extend, view }
       },
     },
     {
-      act: 'Keep it connected',
+      act: 'How long, until you revoke it (Keep it connected)',
       reason: 'ConnectedAgents.KeepConnectedTitle',
-      line: 'KeepConnectedSheetCheckLine',
-      again: 'KeepConnectedSheetConfirm',
+      line: 'HowLongSheetCheckLine',
+      again: 'HowLongSheetConfirm',
       run: async () => {
         mockHooks.useKeepConnectedOffered = jest.fn(() => true)
         const view = detailsScreen()
-        await press(view, 'AgentDetailsKeepConnected')
-        await press(view, 'KeepConnectedSheetConfirm')
+        await press(view, 'AgentDetailsExtend')
+        await press(view, 'HowLongOptionUntilRevoked')
+        await press(view, 'HowLongSheetConfirm')
         return { sent: agentActions.keepConnected, view }
       },
     },
@@ -5357,7 +5717,7 @@ describe('"Try again" on memories a grant has not reached', () => {
       return view
     }
 
-    it.each(['AgentDetailsChangeMemories', 'AgentDetailsExtend', 'AgentDetailsKeepConnected', 'AgentDetailsRevoke'])(
+    it.each(['AgentDetailsChangeMemories', 'AgentDetailsExtend', 'AgentDetailsRevoke'])(
       'opening %s clears it',
       async (button) => {
         const view = await failedTry()

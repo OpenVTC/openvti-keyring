@@ -186,7 +186,7 @@ export interface AgentActionsPort {
   narrow(agentId: string, memoryId: string): Promise<ActionResult>
   restore(agentId: string): Promise<ActionResult>
   retryPending(agentId: string): Promise<ActionResult>
-  extend(agentId: string): Promise<ActionResult>
+  extend(agentId: string, forMs?: number): Promise<ActionResult>
   remove(agentId: string): Promise<ActionResult>
   /**
    * Step 7.28's "Keep it connected" (`connected-agents/keepConnected.ts`), the one path for the act: called only after

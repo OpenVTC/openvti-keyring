@@ -69,6 +69,7 @@ export interface AgentDetailsViewProps {
    * pressed.
    */
   retryCheck?: OwnerCheckFailure
+  /** "How long?" (in place of Extend and Keep it connected): opens the How long sheet. */
   onExtend: () => void
   onRemove: () => void
   /** Remove is running (IN-1281): its button says "Removing…", and it and "Connect again" cannot be pressed. */
@@ -76,8 +77,6 @@ export interface AgentDetailsViewProps {
   onConnectAgain: () => void
   /** "Message": left out until the chat exists (step 7.9). */
   onMessage?: () => void
-  /** "Keep it connected": left out until step 7.28, and only for a temporary agent. */
-  onKeepConnected?: () => void
   /** "Revoke": left out until step 7.10 wires the revoke sheet (#1060 P-f). */
   onRevoke?: () => void
   /**
@@ -186,7 +185,6 @@ const AgentDetailsView: React.FC<AgentDetailsViewProps> = ({
   removing = false,
   onConnectAgain,
   onMessage,
-  onKeepConnected,
   onRevoke,
   onOpenMemories,
   handle,
@@ -294,20 +292,6 @@ const AgentDetailsView: React.FC<AgentDetailsViewProps> = ({
       {/* Drawn whatever the record now says: "It's kept connected, but…" is shown once the agent is persistent. */}
       {actionLines.keepConnected ? (
         <AgentActionNotice line={actionLines.keepConnected} testID={testIdWithKey('AgentDetailsKeepConnectedLine')} />
-      ) : onKeepConnected && agent.temporary && actions.includes('extend') ? (
-        <Button
-          title={t('ConnectedAgents.KeepConnected')}
-          buttonType={ButtonType.Secondary}
-          onPress={onKeepConnected}
-          testID={testIdWithKey('AgentDetailsKeepConnected')}
-          accessibilityLabel={t('ConnectedAgents.KeepConnected')}
-        />
-      ) : null}
-      {/* What "Keep it connected" changes: without it, the agent's 4 hours end at the chip's time (F8, 12-01). */}
-      {!actionLines.keepConnected && onKeepConnected && agent.temporary && actions.includes('extend') && agent.until ? (
-        <ThemedText style={styles.small} testID={testIdWithKey('AgentDetailsKeepConnectedHelper')}>
-          {t('ConnectedAgents.KeepConnectedHelper', { time: agent.until })}
-        </ThemedText>
       ) : null}
 
       {agent.otherVta ? (
@@ -534,11 +518,11 @@ const AgentDetailsView: React.FC<AgentDetailsViewProps> = ({
         {actions.includes('extend') && !actionLines.extend ? (
           <View style={styles.half}>
             <Button
-              title={t('ConnectedAgents.Extend')}
+              title={t('ConnectedAgents.HowLong')}
               buttonType={ButtonType.Secondary}
               onPress={onExtend}
               testID={testIdWithKey('AgentDetailsExtend')}
-              accessibilityLabel={t('ConnectedAgents.Extend')}
+              accessibilityLabel={t('ConnectedAgents.HowLong')}
             />
           </View>
         ) : null}

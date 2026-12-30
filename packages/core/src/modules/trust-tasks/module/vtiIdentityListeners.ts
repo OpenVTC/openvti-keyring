@@ -21,6 +21,12 @@
  * guard), and it starts again only once the shared session has left that
  * identity — never on a timer while the shared session may still hold it.
  *
+ * The agent may hold the same connection: from vta-service 0.78.0 it collects
+ * for every identity of its principal that no client has claimed. So each
+ * listener claims its identity first (`vtiCollectionClaims`, VTI-NTF-083) and
+ * opens only once the claim is answered or its short wait is over, and the
+ * shared session's sign-in guard does the same (`startCollectionClaims`).
+ *
  * Delivery is at least once: a takeover re-pushes the whole undelivered inbox,
  * so a message may be seen by a listener and again by the shared session.
  * Keeping it is idempotent (a card is stored by id, a notice applied once, a
@@ -58,6 +64,13 @@ import {
   type OwnSession,
 } from './vtiOwnSessions'
 import { keepForPersona, ownedByInbox } from './vtiPersonaInbox'
+import {
+  CLAIM_DURATION_SECS,
+  collectionClaims,
+  type ClaimConnections,
+  type ClaimPort,
+  type CollectionClaims,
+} from './vtiCollectionClaims'
 import { frameForm, tspSessionForPersona, unpackTrustTaskFromPeer } from './vtiTsp'
 
 /** One listener's session, as the manager needs it. */
@@ -166,6 +179,12 @@ export interface IdentityListenersOptions {
   deadlines?: Partial<typeof LISTENER_DEADLINES>
   /** For tests: a failed listener's first wait ({@link LISTENER_RETRY_MS}). */
   retryMs?: number
+  /**
+   * The collection claims each listener asks for before it opens (VTI-NTF-083), and that close a listener whose claim
+   * ends unrenewed or is released. The app passes the phone's own (`useVtiIdentityListeners`); without it no claim is
+   * asked.
+   */
+  claims?: Pick<CollectionClaims, 'ensure' | 'addConnections'>
 }
 
 /** Start the listeners; returns the function that stops them all. */
@@ -175,8 +194,9 @@ export function startIdentityListeners(agent: Agent, options: IdentityListenersO
   const vtaDidNow =
     options.vtaDid ??
     (() => {
-      const link = vtaAgent.getState().link
-      return link.kind === 'linked' ? link.vtaDid : undefined
+      const { link, unlinking } = vtaAgent.getState()
+      // An agent being unlinked has its identities' claims released (vtaAgent.unlink): nothing listens as them again.
+      return link.kind === 'linked' && !unlinking ? link.vtaDid : undefined
     })
   const now = options.now ?? Date.now
   const deadline = { ...LISTENER_DEADLINES, ...(options.deadlines ?? {}) }
@@ -215,6 +235,13 @@ export function startIdentityListeners(agent: Agent, options: IdentityListenersO
     running.set(persona.did, entry)
     entry.starting = (async () => {
       try {
+        // Claimed before it connects (VTI-NTF-083): the agent closes its own connection as this identity first. Never
+        // throws, and waits a bounded time: without a claim it opens as it always did.
+        if (options.claims) {
+          await options.claims.ensure(persona)
+          // Stopped, or handed to the shared session, while it was claiming.
+          if (running.get(persona.did) !== entry) return
+        }
         const opening = open(persona)
         // A session that opens after its deadline is stopped, never left listening unseen.
         const session = await withDeadline(opening, deadline.openMs, `opening ${didPrefix(persona.did)}`).catch(
@@ -382,6 +409,17 @@ export function startIdentityListeners(agent: Agent, options: IdentityListenersO
     void reconcile()
   })
   const stopWatchingLink = vtaAgent.subscribe(() => void reconcile())
+  // A claim that ends unrenewed, or one released, closes this identity's listener first; a claim's end reopens it
+  // through `startOne`, which claims again before it opens.
+  const listenersHeld: ClaimConnections = {
+    holds: (did) => Boolean(running.get(did)?.session),
+    close: async (did) => {
+      if (!running.has(did)) return
+      await stopOne(did)
+      void reconcile()
+    },
+  }
+  const stopClaimsWatch = options.claims?.addConnections(listenersHeld)
   // A new identity, or its keys back after an unlock. A listener that failed
   // because its key was not held yet is tried at once, not after its wait: on a
   // simulator it otherwise came up about 50 s after the keys did (233 build 2).
@@ -417,6 +455,7 @@ export function startIdentityListeners(agent: Agent, options: IdentityListenersO
     stopGuard()
     stopWatchingShared()
     stopWatchingLink()
+    stopClaimsWatch?.()
     keysHeld.remove()
     appState?.remove?.()
     await reconcile()
@@ -559,9 +598,70 @@ export function useVtiIdentityListeners(agent: Agent | undefined, mediatorDid: s
           `[VTI] identities for a second community not checked (${error instanceof Error ? error.name : 'error'})`
         )
       )
-    const stop = startIdentityListeners(agent, { mediatorDid })
+    // Claims first, so the shared session's guard is in place before anything signs in (VTI-NTF-083).
+    const stopClaims = startCollectionClaims(agent)
+    const stop = startIdentityListeners(agent, { mediatorDid, claims: collectionClaims })
     return () => {
-      void stop()
+      void stop().finally(stopClaims)
     }
   }, [agent, mediatorDid])
+}
+
+/** The dependencies `startCollectionClaims` uses; tests replace them. */
+export interface CollectionClaimsWiring {
+  claims?: CollectionClaims
+  /** The phone's identities. */
+  personas?: () => Promise<VtiPersona[]>
+  /** How claims reach the agent; by default over a session with the identity's own agent. */
+  port?: ClaimPort
+}
+
+/**
+ * Run the phone's collection claims (vtiCollectionClaims): each asked of the identity's own agent over a session with
+ * it (`vtaAgent.withAgentSession`), before the shared session signs in as an identity (its sign-in guard), and renewed
+ * when the app comes back to the foreground. A claim that ends unrenewed, or is released, closes the shared session
+ * when it is signed in as that identity. Returns the function that stops them.
+ */
+export function startCollectionClaims(agent: Agent, wiring: CollectionClaimsWiring = {}): () => void {
+  const claims = wiring.claims ?? collectionClaims
+  const personas = wiring.personas ?? (() => new GenericRecordsIdentityStore(agent).listPersonas())
+  const overSession: ClaimPort = {
+    claim: (target) =>
+      vtaAgent.withAgentSession(agent, target.vtaDid, (client) =>
+        client.collectionClaim({
+          contextId: target.contextId,
+          identifier: target.did,
+          durationSecs: CLAIM_DURATION_SECS,
+        })
+      ),
+    release: (target) =>
+      vtaAgent.withAgentSession(agent, target.vtaDid, (client) =>
+        client.collectionRelease({ contextId: target.contextId, identifier: target.did })
+      ),
+  }
+  const stopPort = claims.start(wiring.port ?? overSession)
+  const stopShared = claims.addConnections({
+    holds: (did) => vtiAgent.isConnected && vtiAgent.did === did,
+    close: async (did) => {
+      if (vtiAgent.did === did) await vtiAgent.disconnect()
+    },
+  })
+  const claimFor = async (did: string) => {
+    const persona = (await personas().catch(() => [] as VtiPersona[])).find((p) => p.did === did)
+    // Only one of this phone's identities is claimed: a sign-in as anything else is not one the agent collects for.
+    if (persona) await claims.ensure(persona)
+  }
+  // Before the shared session signs in as an identity, that identity is claimed (vtiAgent runs this before it opens).
+  const stopGuard = vtiAgent.beforeSignIn(claimFor)
+  // Signed in already (these claims started again while the session stayed open): claimed now, and renewed from here.
+  if (vtiAgent.isConnected && vtiAgent.did) void claimFor(vtiAgent.did)
+  const appState = AppState.addEventListener('change', (state) => {
+    if (state === 'active') claims.foreground()
+  })
+  return () => {
+    appState?.remove?.()
+    stopGuard()
+    stopShared()
+    stopPort()
+  }
 }

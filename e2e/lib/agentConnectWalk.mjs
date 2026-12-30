@@ -111,7 +111,7 @@ export const ROUTES = {
   ],
   // "Answers other people" turned on in the details: the confirmation opens; nothing is sent until "Turn on".
   answersConfirm: [{ route: "agentDetails" }, { tap: "AnswersOthersSwitch" }, { wait: "AnswersOnConfirm" }],
-  // Room info's agent row opens "What it remembers" (the first row: the lab has one agent in the room).
+  // Room info's agent row opens "What <name> can see" (the first row: the lab has one agent in the room).
   whatItRemembers: [{ route: "roomInfoOpenAllowed" }, { tap: "AgentRoomRow" }, { wait: "WhatItRemembers" }],
   // The suggestion picked (the first: the lab has one agent in the room): its whole handle in the field, not sent.
   mentionPicked: [{ route: "mentionTyped" }, { tap: "MentionSuggestionRow" }, { wait: "RoomComposerInput" }],

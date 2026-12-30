@@ -46,8 +46,6 @@ export interface HcpConnectFlowViewProps {
   until?: string
   /** Formats a time for this phone (the approve rows' grant end). */
   formatTime?: (iso: string) => string
-  /** The phone's face or fingerprint check (HcpApproveView). */
-  confirm: () => Promise<boolean>
   onApprove: () => void
   /** The four digits typed, sent once (the flow's `typeNumber`). */
   onSubmitNumber: (digits: string) => void
@@ -147,7 +145,6 @@ const HcpConnectFlowView: React.FC<HcpConnectFlowViewProps> = ({
   name,
   until,
   formatTime,
-  confirm,
   onApprove,
   onSubmitNumber,
   onCancel,
@@ -184,7 +181,7 @@ const HcpConnectFlowView: React.FC<HcpConnectFlowViewProps> = ({
           name={name}
           view={state.view}
           busy={state.state === 'approving'}
-          confirm={confirm}
+          ownerCheck={state.state === 'approve' ? state.ownerCheck : undefined}
           formatTime={formatTime}
           onApprove={onApprove}
           // Decline is the flow's cancel, as the number step's Cancel and leaving the screen: it denies the request.

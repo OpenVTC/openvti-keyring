@@ -4,6 +4,7 @@
  * number never leaves the call that compares it.
  */
 import type { VtiApproval } from '../../../trust-tasks/module/vtaAgent'
+import { OwnerNotConfirmed } from '../../../trust-tasks/module/vtaOwner'
 import { setAgentConnectEnabled } from '../../agentConnectFlag'
 import { LOCKOUT_DURATION_MS, PairingLockout, type LockoutStore } from '../../lockout'
 import type { HcpApprovalSource } from '../approvals'
@@ -68,6 +69,10 @@ function fakeSource(initial: VtiApproval[] = []) {
     },
     change(id: string, patch: Partial<VtiApproval>) {
       approvals = approvals.map((a) => (a.id === id ? { ...a, ...patch } : a))
+      notify()
+    },
+    remove(id: string) {
+      approvals = approvals.filter((a) => a.id !== id)
       notify()
     },
   }
@@ -518,6 +523,136 @@ describe('createHcpApproveFlow', () => {
     await t.flow.approve()
     expect(t.flow.state()).toEqual({ state: 'failed', error: 'not approved', message: { key: 'ApproveDeclined' } })
     expect(t.onApproved).not.toHaveBeenCalled()
+  })
+
+  // The one owner check on this path is `decide`'s own (face, fingerprint or passcode): when it does not confirm,
+  // `decide` throws OwnerNotConfirmed and nothing was sent, so Approve comes back rather than a decline.
+  describe("when decide's own owner check does not confirm", () => {
+    const toApprove = async (t: ReturnType<typeof setup>) => {
+      await t.flow.start({ name: 'My helper', link: LINK })
+      await t.flow.typeNumber(NUMBER)
+      expect(t.flow.state().state).toBe('approve')
+    }
+    const approves = (t: ReturnType<typeof setup>) => t.fake.decide.mock.calls.filter((c) => c[1] === 'approve')
+    const denies = (t: ReturnType<typeof setup>) => t.fake.decide.mock.calls.filter((c) => c[1] === 'deny')
+
+    it('a cancel brings Approve back with nothing said under it, and sends no deny', async () => {
+      const t = setup({ approvals: [hcpApproval()] })
+      t.fake.decide.mockImplementationOnce(async () => {
+        throw new OwnerNotConfirmed('cancelled')
+      })
+      await toApprove(t)
+      await t.flow.approve()
+      expect(t.flow.state()).toEqual({ state: 'approve', view: EXPECTED_VIEW })
+      expect(t.flow.state()).not.toHaveProperty('ownerCheck')
+      expect(approves(t)).toHaveLength(1)
+      expect(denies(t)).toEqual([])
+      expect(t.onApproved).not.toHaveBeenCalled()
+      // Still listening: the request can still run out, or be answered elsewhere, while Approve is back.
+      expect(t.fake.listening()).toBe(1)
+    })
+
+    it.each(['failed', 'unavailable'] as const)(
+      'a check that ends %s brings Approve back with that line, and sends no deny',
+      async (reason) => {
+        const t = setup({ approvals: [hcpApproval()] })
+        t.fake.decide.mockImplementationOnce(async () => {
+          throw new OwnerNotConfirmed(reason)
+        })
+        await toApprove(t)
+        await t.flow.approve()
+        expect(t.flow.state()).toEqual({ state: 'approve', view: EXPECTED_VIEW, ownerCheck: reason })
+        expect(denies(t)).toEqual([])
+        expect(t.onApproved).not.toHaveBeenCalled()
+      }
+    )
+
+    it('after a cancel, Approve again with the check passing approves (one decide per press)', async () => {
+      const t = setup({ approvals: [hcpApproval()] })
+      t.fake.decide.mockImplementationOnce(async () => {
+        throw new OwnerNotConfirmed('cancelled')
+      })
+      await toApprove(t)
+      await t.flow.approve()
+      expect(t.flow.state().state).toBe('approve')
+      await t.flow.approve()
+      expect(t.flow.state()).toEqual({ state: 'approved', view: EXPECTED_VIEW })
+      expect(approves(t)).toEqual([
+        ['consent-1', 'approve', undefined, { skipHook: true }],
+        ['consent-1', 'approve', undefined, { skipHook: true }],
+      ])
+      expect(denies(t)).toEqual([])
+      expect(t.onApproved).toHaveBeenCalledTimes(1)
+    })
+
+    it("the check's prompt goes to decide as given, and none is added when the caller gives none", async () => {
+      const t = setup({ approvals: [hcpApproval()] })
+      await toApprove(t)
+      await t.flow.approve('Connect "Riverside School"?')
+      expect(approves(t)).toEqual([
+        ['consent-1', 'approve', undefined, { skipHook: true, ownerPrompt: 'Connect "Riverside School"?' }],
+      ])
+      // CONTROL: no prompt given, none is passed (decide then uses its own words).
+      const u = setup({ approvals: [hcpApproval()] })
+      await toApprove(u)
+      await u.flow.approve()
+      expect(approves(u)).toEqual([['consent-1', 'approve', undefined, { skipHook: true }]])
+    })
+
+    it('after a failed check, a passing one approves, and the line is gone', async () => {
+      const t = setup({ approvals: [hcpApproval()] })
+      t.fake.decide.mockImplementationOnce(async () => {
+        throw new OwnerNotConfirmed('failed')
+      })
+      await toApprove(t)
+      await t.flow.approve()
+      expect(t.flow.state()).toMatchObject({ state: 'approve', ownerCheck: 'failed' })
+      await t.flow.approve()
+      expect(t.flow.state()).toEqual({ state: 'approved', view: EXPECTED_VIEW })
+    })
+
+    // Expiry wins: a request that ran out while the check was open says it expired, whatever decide threw.
+    const EXPIRES = HELD_AT + 5 * 60 * 1000
+    it.each<[string, (t: ReturnType<typeof setup>) => void]>([
+      ['passed its expiresAt by the clock', (t) => t.advance(EXPIRES - SCAN_AT)],
+      ['no longer listed', (t) => t.fake.remove('consent-1')],
+      ['marked expired', (t) => t.fake.change('consent-1', { status: 'expired' })],
+    ])('a request %s while the check was open gives expired, not Approve again', async (_how, runOut) => {
+      for (const thrown of [new OwnerNotConfirmed('failed'), new OwnerNotConfirmed('cancelled'), new Error('boom')]) {
+        const t = setup({ approvals: [hcpApproval()] })
+        t.fake.decide.mockImplementationOnce(async () => {
+          runOut(t)
+          throw thrown
+        })
+        await toApprove(t)
+        await t.flow.approve()
+        expect(t.flow.state()).toEqual({ state: 'expired', message: { key: 'CodeExpiredStartAgain' } })
+        expect(t.onApproved).not.toHaveBeenCalled()
+      }
+    })
+
+    // control: the clock one millisecond short of the request's end is not expiry, so the cases above are not vacuous.
+    it('control: a millisecond before the request runs out, a failed check still brings Approve back', async () => {
+      const t = setup({ approvals: [hcpApproval()] })
+      t.fake.decide.mockImplementationOnce(async () => {
+        t.advance(EXPIRES - SCAN_AT - 1)
+        throw new OwnerNotConfirmed('failed')
+      })
+      await toApprove(t)
+      await t.flow.approve()
+      expect(t.flow.state()).toEqual({ state: 'approve', view: EXPECTED_VIEW, ownerCheck: 'failed' })
+    })
+
+    it('control: an ordinary error while the request is still live is a decline, as before', async () => {
+      const t = setup({ approvals: [hcpApproval()] })
+      t.fake.decide.mockImplementationOnce(async () => {
+        throw new Error('socket closed')
+      })
+      await toApprove(t)
+      await t.flow.approve()
+      expect(t.flow.state()).toEqual({ state: 'failed', error: 'socket closed', message: { key: 'ApproveDeclined' } })
+      expect(t.onApproved).not.toHaveBeenCalled()
+    })
   })
 
   it('a blank name fails before anything is sent, as not approved (another try is safe)', async () => {

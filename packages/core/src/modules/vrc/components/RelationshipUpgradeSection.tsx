@@ -26,6 +26,7 @@ import {
   upgradeRelationship,
   type RelationshipUpgradeResult,
 } from '../../trust-tasks/ceremony'
+import type { WitnessFeedback } from '../utils/witnessFeedback'
 import { getConnectedWitnessConnectionId } from '../vrc-manager'
 
 export interface RelationshipUpgradeSectionProps {
@@ -34,6 +35,7 @@ export interface RelationshipUpgradeSectionProps {
   name: string
   /** This contact's cards already carry verified hardware evidence. */
   hardwareSigned: boolean
+  witnessFeedback?: WitnessFeedback
   /** Opens the contact's chat; absent when there is none to open. */
   onMessage?: () => void
 }
@@ -44,6 +46,13 @@ const NOTE: Record<Exclude<RelationshipUpgradeResult['kind'], 'sent'>, string> =
   noRelationship: 'Relationship.NoRelationship',
   noWitness: 'Relationship.NoWitness',
   peerUnsupported: 'Relationship.PeerUnsupported',
+}
+
+const FEEDBACK: Record<WitnessFeedback, { text: string; offersWitness: boolean }> = {
+  unfinished: { text: 'Relationship.WitnessStepUnfinished', offersWitness: true },
+  contactUnconfirmed: { text: 'Relationship.WitnessContactUnconfirmed', offersWitness: true },
+  nearnessUnchecked: { text: 'Relationship.WitnessNearnessUnchecked', offersWitness: false },
+  nearnessOneSide: { text: 'Relationship.WitnessNearnessOneSide', offersWitness: false },
 }
 
 interface TileProps {
@@ -99,6 +108,7 @@ export const RelationshipUpgradeSection: React.FC<RelationshipUpgradeSectionProp
   connectionId,
   name,
   hardwareSigned,
+  witnessFeedback,
   onMessage,
 }) => {
   const { t } = useTranslation()
@@ -209,6 +219,21 @@ export const RelationshipUpgradeSection: React.FC<RelationshipUpgradeSectionProp
           ) : null}
         </>
       )}
+      {witnessFeedback ? (
+        <>
+          <ThemedText style={styles.reason} testID={testIdWithKey('RelationshipWitnessFeedback')}>
+            {t(FEEDBACK[witnessFeedback].text)}
+          </ThemedText>
+          {FEEDBACK[witnessFeedback].offersWitness && connectionId && !pending && witnessConnected ? (
+            <Button
+              title={t('Relationship.Witness')}
+              buttonType={ButtonType.Secondary}
+              onPress={() => setAsking('witness')}
+              testID={testIdWithKey('RelationshipWitnessFeedbackAdd')}
+            />
+          ) : null}
+        </>
+      ) : null}
       {note ? (
         <ThemedText style={styles.muted} testID={testIdWithKey('RelationshipUpgradeNote')}>
           {note}

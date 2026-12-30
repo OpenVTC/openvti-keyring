@@ -85,11 +85,21 @@ const styles = StyleSheet.create({
   name: { flexShrink: 1, fontSize: 16, fontWeight: '700', color: AGENT_COLORS.text },
   handle: { flexShrink: 1, fontSize: 14, color: AGENT_COLORS.muted },
   personName: { flexShrink: 1, fontSize: 16, fontWeight: '700', color: AGENT_COLORS.text },
+  none: { paddingHorizontal: 12, paddingVertical: 12, fontSize: 14, color: AGENT_COLORS.muted },
 })
 
-/** Nothing when no row matches: the "@" is then plain text, as today. */
+/**
+ * With no one to offer at all (the community shows no names, and no agent is in the room), one line says so. Nothing
+ * when names are known but none matches what is typed: the "@" is then plain text, as today.
+ */
 const MentionSuggestions: React.FC<MentionSuggestionsProps> = ({ items, query, onPick }) => {
   const { t } = useTranslation()
+  if (items.length === 0)
+    return (
+      <View style={styles.list} testID={testIdWithKey('MentionNone')}>
+        <ThemedText style={styles.none}>{t('Rooms.MentionNone')}</ThemedText>
+      </View>
+    )
   const rows = matchingMentions(items, query)
   if (rows.length === 0) return null
   const badge = t('Rooms.AgentBadge')

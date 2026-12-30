@@ -48,6 +48,37 @@ describe('sharedConnectCredential', () => {
     await expect(verifySharedConnectVrc(agent, jcsVc)).resolves.toBe(false)
   })
 
+  const MINUTE = 60 * 1000
+  const dated = (dates: Record<string, number | string | null>) =>
+    Object.fromEntries(
+      Object.entries(dates).map(([name, v]) => [
+        name,
+        typeof v === 'number' ? new Date(Date.now() + v * MINUTE).toISOString() : v,
+      ])
+    )
+
+  it.each([
+    ['row 1', { validUntil: -60 }],
+    ['row 2', { expirationDate: -60 }],
+    ['row 3', { validFrom: 60 }],
+    ['row 4', { issuanceDate: 60 }],
+    ['row 5', { validUntil: 60, expirationDate: -60 }],
+    ['row 6', { validUntil: 'never' }],
+    ['row 7', { validFrom: null }],
+  ])('case 45 %s', async (_, dates) => {
+    mockVerifyDocumentProof.mockResolvedValue(true)
+    await expect(verifySharedConnectVrc(agent, { ...jcsVc, ...dated(dates) })).resolves.toBe(false)
+  })
+
+  it.each([
+    ['row 8', { validFrom: -60, validUntil: 60 }],
+    ['row 9', { validFrom: 4 }],
+    ['row 10', { validUntil: -4 }],
+  ])('case 46 %s', async (_, dates) => {
+    mockVerifyDocumentProof.mockResolvedValue(true)
+    await expect(verifySharedConnectVrc(agent, { ...jcsVc, ...dated(dates) })).resolves.toBe(true)
+  })
+
   it('sends any other suite to Credo', async () => {
     verifyCredential.mockResolvedValue({ isValid: false })
     const rdfc = {

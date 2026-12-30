@@ -1,0 +1,19 @@
+{
+  "regenerate": "node --experimental-strip-types scripts/plans/mockup-kit/kit.ts sheet docs/plans/camp-keyring-plan/agent_access_subtask/extra/mockups",
+  "layout": 1,
+  "tokens": "d74c55633a62",
+  "columns": 3,
+  "width": 1968,
+  "height": 1752,
+  "sheet": {
+    "file": "sheet.png",
+    "sha256": "2dd3b8416f993c4b19a7452a1b8361f16fe31e2582ae774e5bafab43b858208f"
+  },
+  "svgs": {
+    "01-review-request.svg": "964d9ea570b276b458e107a2badc21b3ad83f2e54d48ba9521d77947de99634b",
+    "02-request-not-yet.svg": "a999abbbb463b6b38d58295e1d9a282e351a01a92d12463b7f048cefc5ce464c",
+    "03-category-entries.svg": "8fe09b4fca12e4beee19f756c165ab3b988307b16a7d668dd96e3bb8cd394a76",
+    "04-which-vta-from-link.svg": "501c4da49d7541783c9647aa9d9c5f1ec6b43de9f70bfc7749d008fdb035481d",
+    "05-approve-no-registration.svg": "89fba84cb309ea8de7a50a3e8689b40ac5f73d84a5bb8700fd5ce5cfe1e79997"
+  }
+}

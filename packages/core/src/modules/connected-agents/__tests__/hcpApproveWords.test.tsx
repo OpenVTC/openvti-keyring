@@ -96,7 +96,6 @@ const drawn = (effects: Record<string, unknown>[], withFormat = true) => {
       <HcpApproveView
         name="Notes helper"
         view={viewOf(effects)}
-        confirm={async () => true}
         onApprove={() => undefined}
         formatTime={withFormat ? formatTime : undefined}
         now={() => NOW}

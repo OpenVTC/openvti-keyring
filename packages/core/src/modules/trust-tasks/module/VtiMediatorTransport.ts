@@ -40,7 +40,7 @@
  * @module trust-tasks/module/VtiMediatorTransport
  */
 
-import type { Agent } from '@credo-ts/core'
+import type { Agent, DidDocument } from '@credo-ts/core'
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js'
 import {
@@ -397,8 +397,23 @@ export async function peerMediatorRoute(
 }
 
 export async function resolveVtiMediator(agent: Agent, mediatorDid: string): Promise<VtiMediatorEndpoints> {
-  const doc = await resolveDidDocumentRetrying(agent, mediatorDid)
+  return mediatorEndpointsOf(mediatorDid, await resolveDidDocumentRetrying(agent, mediatorDid))
+}
 
+/**
+ * Which address schemes {@link mediatorEndpointsOf} takes. The default is every caller's but D63 pairing's: http or
+ * https, ws or wss. D63 pairing (`connected-agents/pairClaim/channel.ts`) asks for https and wss only.
+ */
+export type MediatorSchemes = { http: readonly string[]; ws: readonly string[] }
+
+const ANY_SCHEMES: MediatorSchemes = { http: ['http://', 'https://'], ws: ['ws://', 'wss://'] }
+
+/** {@link resolveVtiMediator}'s reading of a mediator's DID document, given the document. */
+export function mediatorEndpointsOf(
+  mediatorDid: string,
+  doc: DidDocument,
+  schemes: MediatorSchemes = ANY_SCHEMES
+): VtiMediatorEndpoints {
   /**
    * A `serviceEndpoint` is a string, an object with `uri`, or — for a
    * `did:peer:2` mediator, which is the common case — an **array of objects**,
@@ -420,8 +435,8 @@ export async function resolveVtiMediator(agent: Agent, mediatorDid: string): Pro
   const didCommUris = services.filter((s) => isDidComm(String(s.type))).flatMap((s) => urisOf(s.serviceEndpoint))
   const authUris = services.filter((s) => String(s.type) === 'Authentication').flatMap((s) => urisOf(s.serviceEndpoint))
 
-  const httpUri = didCommUris.find((u) => u.startsWith('http://') || u.startsWith('https://'))
-  const wsUri = didCommUris.find((u) => u.startsWith('ws://') || u.startsWith('wss://'))
+  const httpUri = didCommUris.find((u) => schemes.http.some((scheme) => u.startsWith(scheme)))
+  const wsUri = didCommUris.find((u) => schemes.ws.some((scheme) => u.startsWith(scheme)))
   if (!httpUri || !wsUri) {
     throw new Error(
       `${LOG_PREFIX} ${mediatorDid} advertises no usable DIDCommMessaging pair (http: ${httpUri ?? 'none'}, ws: ${wsUri ?? 'none'})`
@@ -439,6 +454,16 @@ export async function resolveVtiMediator(agent: Agent, mediatorDid: string): Pro
   const publicJwk = getPublicJwkFromVerificationMethod(vm) as DidCommV2KeyAgreementJwk
 
   return { did: mediatorDid, authEndpoint, wsEndpoint: wsUri, publicJwk, kid: vm.id }
+}
+
+/**
+ * Whether what an envelope opened to is a signed message (a JWS: `payload` and `signatures`, no `type`) rather than a
+ * plaintext one: what a sender that signs and then encrypts sends.
+ */
+export function isSignedInside(opened: unknown): boolean {
+  if (!opened || typeof opened !== 'object') return false
+  const o = opened as { payload?: unknown; signatures?: unknown; type?: unknown }
+  return typeof o.payload === 'string' && Array.isArray(o.signatures) && o.type === undefined
 }
 
 /** The client identity this transport speaks as — a v2 DID Credo already holds. */
@@ -1201,10 +1226,24 @@ export class VtiMediatorSession {
         return vm ? getPublicJwkFromVerificationMethod(vm) : null
       },
     })
+    // A sender that signs and then encrypts sends a JWS inside the envelope, which this session does not read: it has
+    // no `type`, so no handler takes it, and before this line nothing said why. Only a log line: what is passed on is
+    // unchanged. The line names no content or key, and of this phone's own DID only the short tail every line here
+    // carries (`ownerTag`). Said once per session, with how many on `stop`, so a sender that sends many can't fill the
+    // release log.
+    if (isSignedInside(plaintext)) {
+      this.signedInsideCount++
+      if (this.signedInsideCount === 1)
+        releaseWarn(
+          `${LOG_PREFIX} a message was signed inside its encryption, which this version does not read (owner ${this.ownerTag()})`
+        )
+    }
     return plaintext
   }
 
   private lastDeliveryRequestAt = 0
+  /** Messages signed inside their encryption this session has met (`unpack`): said once, then counted on `stop`. */
+  private signedInsideCount = 0
 
   /**
    * A Pickup 3.0 frame from the mediator is bookkeeping, never a message for
@@ -1608,14 +1647,14 @@ export class VtiMediatorSession {
     await this.sendOnSocket(plaintext)
   }
 
-  /** Pack and send on the socket as it is now; never reopens it. */
-  private async sendOnSocket(plaintext: DidCommV2PlaintextMessage): Promise<void> {
-    if (!this.socket || this.socket.readyState !== 1) {
+  /** Pack and send on the socket as it is now; never reopens it. With `only`: on that socket, or not at all. */
+  private async sendOnSocket(plaintext: DidCommV2PlaintextMessage, only?: WebSocket): Promise<void> {
+    if (!this.socket || this.socket.readyState !== 1 || (only !== undefined && this.socket !== only)) {
       throw new Error(`${LOG_PREFIX} socket is not open`)
     }
     const packed = JSON.stringify(await this.packForMediator(plaintext))
-    // Packing takes time; the mediator may have closed the socket meanwhile.
-    if (!this.socket || this.socket.readyState !== 1) {
+    // Packing takes time; the mediator may have closed the socket meanwhile, or a reopen replaced it.
+    if (!this.socket || this.socket.readyState !== 1 || (only !== undefined && this.socket !== only)) {
       throw new Error(`${LOG_PREFIX} socket closed while the message was packed`)
     }
     this.socket.send(packed)
@@ -1744,18 +1783,29 @@ export class VtiMediatorSession {
       const fenceId = uuid()
       waiting.fenceId = fenceId
       this.settling.set(fenceId, waiting)
-      // The forward has left: a fence that cannot be sent leaves the bound to decide, never a failed send.
-      await this.send({
-        id: fenceId,
-        typ: PLAIN,
-        type: PICKUP_STATUS_REQUEST,
-        from: this.identity.did,
-        to: [this.mediator.did],
-        created_time: nowSec(),
-        expires_time: nowSec() + MEDIATOR_REQUEST_EXPIRY_SECS,
-        return_route: 'all',
-        body: { recipient_did: this.identity.did },
-      }).catch(() => {
+      // On the socket the forward left on, as it is now: never a reopen. A fence answered on a new socket says nothing
+      // of a forward on the old one (a refusal of it is lost with that socket), yet it counted as fenced. And not
+      // waited for: the forward has left, and the fence's answer or the bound decides, so a send whose fence is still
+      // being packed (or never can be) does not hold up the result. A fence that cannot be sent leaves the bound to
+      // decide, never a failed send.
+      const forwardSocket = this.socket
+      const fenceSent = forwardSocket
+        ? this.sendOnSocket(
+            {
+              id: fenceId,
+              typ: PLAIN,
+              type: PICKUP_STATUS_REQUEST,
+              from: this.identity.did,
+              to: [this.mediator.did],
+              created_time: nowSec(),
+              expires_time: nowSec() + MEDIATOR_REQUEST_EXPIRY_SECS,
+              return_route: 'all',
+              body: { recipient_did: this.identity.did },
+            },
+            forwardSocket
+          )
+        : Promise.reject(new Error(`${LOG_PREFIX} socket is not open`))
+      void fenceSent.catch(() => {
         if (this.settling.get(fenceId) === waiting) this.settling.delete(fenceId)
         waiting.fenceId = undefined
       })
@@ -2031,6 +2081,10 @@ export class VtiMediatorSession {
 
   async stop(): Promise<void> {
     this.stopped = true
+    if (this.signedInsideCount > 1)
+      releaseWarn(
+        `${LOG_PREFIX} ${this.signedInsideCount} messages in all were signed inside their encryption (owner ${this.ownerTag()})`
+      )
     if (this.renewTimer) clearTimeout(this.renewTimer)
     this.renewTimer = undefined
     if (this.reopenTimer) clearTimeout(this.reopenTimer)

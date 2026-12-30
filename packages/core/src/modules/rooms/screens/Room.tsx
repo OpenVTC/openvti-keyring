@@ -457,7 +457,8 @@ const RoomScreen: React.FC = () => {
       const name = petnames.get(did) ?? roomNames.get(did) ?? directoryNames.get(did)
       if (name) people.push({ name })
     }
-    return people.length > 0 ? people : undefined
+    // Given even when empty: the "@" list then says there are no names to show (a community that hides its directory).
+    return people
   }, [writers, petnames, roomNames, directoryNames])
   const { reload } = state
   // A room that could not be read is read again while it is in view, at the posts' pace: nothing else reads it (the

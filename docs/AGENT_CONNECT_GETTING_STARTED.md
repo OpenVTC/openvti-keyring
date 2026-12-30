@@ -14,36 +14,52 @@ You need:
 Agent connect and agents in rooms are on in Keyring; there is nothing to turn on. If you don't see them, close Keyring
 and open it again, so it picks up the latest update.
 
-## 1. Install the plugin, in one folder
+## 1. Install the plugin
+
+One line, on a Mac or on Linux. It downloads the prebuilt plugin for your computer (Apple silicon or Intel, Linux on
+Intel or ARM) from the plugin's release `v0.8.4-fork.19`, checks it against the release's `SHA256SUMS`, and puts it in
+`~/.cargo/bin`:
 
 ```bash
-git clone https://github.com/albertoleon7794/vta-agent-memory ~/src/vta-agent-memory
-cd ~/src/vta-agent-memory
-git checkout 2ea79e7c2e0ad801c152776a9aa57635ba1c30a3
-VTA_AGENT_MEMORY_REPO=albertoleon7794/vta-agent-memory scripts/install.sh --version v0.8.4-fork.14
+curl -fsSL https://raw.githubusercontent.com/albertoleon7794/vta-agent-memory/v0.8.4-fork.19/scripts/install.sh | VTA_AGENT_MEMORY_REPO=albertoleon7794/vta-agent-memory bash -s -- --version v0.8.4-fork.19
 ```
 
-This is the plugin's release `v0.8.4-fork.14`, the version that pairs with the Keyring testers have now. A newer plugin
-needs a Keyring update first. If you already installed a newer one, check out this commit and run the install line
-again.
+This is the version that pairs with the Keyring testers have now. Keep the whole line: the repository and the version
+on it are what make it this release. Without them it installs a different plugin. A newer plugin needs a Keyring update
+first.
 
-`install.sh` downloads the prebuilt plugin for your computer from that release, checks it against the release's
-`SHA256SUMS`, and puts it in `~/.cargo/bin`. Keep both settings on the line: without them it looks for a different
-release. Everything else stays in this one folder.
+It ends by printing other steps: "Enrol this machine" (`init`, `connect`) and two `claude plugin` lines for another
+repository. Skip those. Steps 2 and 3 here replace them.
 
-This release has prebuilt plugins for Linux (Intel or ARM) and for Macs (Intel or Apple silicon). On any other
-computer, install Rust 1.95 or newer first ([rustup.rs](https://rustup.rs)), then run the install line above: it says it
-could not download a prebuilt plugin, and builds one instead. It takes a few minutes.
+`~/.cargo/bin` is on your PATH only if you use Rust. So this page runs the plugin by its full path,
+`~/.cargo/bin/vta-agent-memory`, which works in any terminal. (If you set `CARGO_HOME`, it is in `$CARGO_HOME/bin`
+instead.)
+
+On any other computer, there is no prebuilt plugin. Install Rust 1.95 or newer ([rustup.rs](https://rustup.rs)), then
+build it from the release's source. It takes a few minutes:
+
+```bash
+git clone --branch v0.8.4-fork.19 https://github.com/albertoleon7794/vta-agent-memory ~/src/vta-agent-memory
+~/src/vta-agent-memory/scripts/install.sh --from-source
+```
 
 ## 2. Add it to Claude Code
 
-Run these in the one folder you will start Claude Code from, so that only that session runs the agent. Use a folder
-outside the plugin's own (`~/src/vta-agent-memory`): started inside it, Claude Code cannot start the agent.
+Use a new, empty folder for your agent. Run these in it, and start your agent from it later (step 4):
 
 ```bash
 cd ~/path/to/your-folder
-claude plugin marketplace add ~/src/vta-agent-memory
+claude plugin marketplace add 'https://github.com/albertoleon7794/vta-agent-memory.git#v0.8.4-fork.19'
 claude plugin install vta-agent-memory@vta-agent-memory --scope project
+```
+
+The `#v0.8.4-fork.19` pins Claude Code's copy of the plugin to the same release as step 1.
+
+**Added it before** (from a clone, or at another version)? Then the first line fails with "its source doesn't match its
+extraKnownMarketplaces entry". Remove the old one, then run both lines again:
+
+```bash
+claude plugin marketplace remove vta-agent-memory
 ```
 
 If you installed it for every folder before (user scope), remove that first:
@@ -60,19 +76,21 @@ On the phone, open **My Agent > AI agents > Connect an agent**. Keep Keyring ope
 
 Keyring has the commands to run, already filled in: on the connect form, and after **"Paste the link instead"**, the
 line "Send the pairing command to your computer and run it. It shows a code to scan." has a **Share** button. Tap it
-and send the text to your computer (AirDrop, or a message to yourself). It has two numbered steps, each with its
+and send the text to your computer (AirDrop, or a message to yourself). It has four numbered steps, each with its
 command on a line of its own:
 
-1. Pair it with Keyring, in a terminal you can see:
+1. Install the plugin: the lines of steps 1 and 2 above, with the line that removes an older one.
+2. Pair it with Keyring, in a terminal you can see:
 
    ```bash
-   vta-agent-memory pair --vta-did <your VTA's DID> --granter-did <this phone's DID>
+   ~/.cargo/bin/vta-agent-memory pair --vta-did <your VTA's DID> --granter-did <this phone's DID>
    ```
 
-2. When that finishes, start your agent in the folder where you added the plugin to Claude Code (step 2), not the
-   plugin's own folder, then say hi (step 4).
+3. When that finishes, start your agent in the folder from step 2, then say hi. Share gives the Claude Code line
+   from step 4, which also answers in rooms.
+4. The room session (step 6).
 
-Run the pairing command before you start Claude Code.
+Run the pairing command before you start your agent.
 
 If your Keyring has no Share there, type it yourself. Your VTA's DID is the address you linked it with. For this
 phone's DID, open **Menu > My VTA > My devices**, tap **Details** on the row marked "This phone", and copy the DID
@@ -94,28 +112,46 @@ the phone's camera app: it does not reach Keyring that way.
 The terminal prints "Approved", and the phone says the agent is connected. On a Mac, the first run may ask for
 Keychain access: choose **Always Allow**, or it waits.
 
-## 4. Then start Claude Code
+## 4. Then start your agent
+
+Start it in the folder from step 2, once `pair` has finished: its last lines say "This agent is registered with your
+VTA as an AI agent." and give its config, and the prompt comes back.
+
+Run it with `daemon`. It needs no Claude Code window: each message from Keyring is one short run of Claude Code (or
+Codex) that has the agent's memories and none of your other tools; with Codex, Codex's own read-only shell stays too,
+so it can read files on this computer. It answers your mentions in rooms as well (step 6).
+
+```bash
+cd ~/path/to/your-folder
+~/.cargo/bin/vta-agent-memory daemon --provider claude
+```
+
+With Codex, use `--provider codex`. Leave it running; Ctrl-C stops it.
+
+**Or, inside Claude Code.** You can run the agent in a Claude Code session instead:
 
 ```bash
 claude --dangerously-load-development-channels plugin:vta-agent-memory@vta-agent-memory
 ```
 
-Start Claude Code in the folder from step 2, where you added the plugin to Claude Code, not the plugin's own folder
-(`~/src/vta-agent-memory`), once `pair` has finished: its last lines say "This agent is registered with your VTA as
-an AI agent." and give its config, and the prompt comes back. The plugin starts with Claude Code. If Claude Code was
-already running before your first pairing, quit it (`/exit`) and start it again. A later pairing is picked up while it
-runs, within about 20 seconds. Then leave Claude Code running. If your phone sent something before the plugin had
-connected, it may not arrive: keep Claude Code running, and Keyring sends its introduction again when it next checks the
-agent, at least 5 minutes after the last one. Opening the agent in Keyring, or opening Keyring again, makes it check.
-The flag lets your messages from Keyring arrive in the session on their own. Without it, the session sees them only when
-you ask it to check its Keyring inbox.
+Use that session only for the agent: a session you also use for other work shares what it has with the agent. Start it
+in the folder from step 2, where you added the plugin to Claude Code (not inside a clone of the plugin, if you made
+one). If Claude Code was already running before your first pairing, quit it (`/exit`) and start it again. A later
+pairing is picked up while it runs, within about 20 seconds. The flag lets your messages from Keyring arrive in the
+session on their own. Without it, the session sees them only when you ask it to check its Keyring inbox.
+
+Run one or the other for an agent, never both: while one runs, the other says so and does not take the chat.
+
+If your phone sent something before the agent had connected, it may not arrive: keep the agent running, and Keyring
+sends its introduction again when it next checks the agent, at least 5 minutes after the last one. Opening the agent in
+Keyring, or opening Keyring again, makes it check.
 
 ## 5. Chat
 
-On the phone, your agent is in **Contacts** as "Your AI agent". Open it and send a message. With the flag from step 4, the message
-arrives in the Claude Code session on its own; without it, ask the session to **"check my Keyring inbox"**. It reads
-your message and answers, and the answer appears on your phone. The agent answers while its
-session is open; close it, and your messages wait for it.
+On the phone, your agent is in **Contacts** as "Your AI agent". Open it and send a message. With `daemon`, the agent answers on its own. In a Claude
+Code session with the flag from step 4, the message arrives on its own; without the flag, ask the session to **"check
+my Keyring inbox"**. The answer appears on your phone. The agent answers while it runs; stop it, and your messages wait
+for it.
 
 **Version numbers:** if your agent mentions a version number for something it saved, it is not a count of edits.
 Everything in one memory shares the same counter, and replacing a note also saves a copy of the old one, which uses a
@@ -127,28 +163,28 @@ In a room, open the room's details and tap **Add an agent**. Then type `@` and t
 it something. By default it answers only you; "Answers other people", on the agent's details, lets it act on
 others' mentions too. Read the warning there before you turn it on.
 
-Your agent answers in rooms on its own, in the background, while the Claude Code session from step 4 is running:
-there is no second terminal to keep open. Each answer is one short Claude Code run of its own that uses no memories,
-only the rooms.
+Your agent answers in rooms on its own, in the background, while it runs (the `daemon` from step 4, or the Claude Code
+session): there is no second terminal to keep open. Each answer is one short Claude Code run of its own that
+uses no memories, only the rooms.
 
 Those runs need to be signed in to Claude once. Either sign the room session in with its own login: run this once,
 sign in when it asks, then close it:
 
 ```bash
-vta-agent-memory room-session
+~/.cargo/bin/vta-agent-memory room-session
 ```
 
-Or use your own Claude account. Make a token with `claude setup-token`, set it in the terminal you start Claude Code
-from (before step 4), and run this once in that terminal:
+Or use your own Claude account. Make a token with `claude setup-token`, set it in the terminal you start your agent
+from (the daemon or Claude Code, before step 4), and run this once in that terminal:
 
 ```bash
 export CLAUDE_CODE_OAUTH_TOKEN=<the token>
-vta-agent-memory room-session --share-login
+~/.cargo/bin/vta-agent-memory room-session --share-login
 ```
 
 The token is never printed or saved by the plugin. The room answers are billed to the account they sign in with:
 with `--share-login`, yours. At most 12 answer runs start in any hour; past that, mentions wait and are answered once
-the hour frees up. `vta-agent-memory room-session` also still works as a terminal of its own that answers in rooms
+the hour frees up. `~/.cargo/bin/vta-agent-memory room-session` also still works as a terminal of its own that answers in rooms
 while it runs; the background answers pause meanwhile.
 
 Other members see your agent's name in the room. In a room you added the agent to before Keyring 283.49, remove the
@@ -156,22 +192,22 @@ agent and add it again for them to see it.
 
 ## Stop or remove it
 
-- **For now:** close the Claude Code session. Messages wait.
+- **For now:** stop `daemon` (Ctrl-C), or close the Claude Code session. Messages wait.
 - **For good:** on the phone, open the agent and tap **Revoke**. Your VTA no longer lists it.
 
 ## If something goes wrong
 
 - **The link expired:** pairing waits five minutes. Run `pair` again; add `--force` to start over.
-- **"This version of Keyring and the plugin can't connect yet":** update Keyring, or check out the commit in step 1
-  and run its install line again.
-- **No reply after pairing:** quit Claude Code (`/exit`) and start it again in the same folder.
-- **`vta-memory` fails to start, with `ENOENT`:** Claude Code was started inside `~/src/vta-agent-memory`. Start it
-  in the folder from step 2 instead.
+- **"This version of Keyring and the plugin can't connect yet":** update Keyring, or run step 1's line again: it
+  installs the version this page names.
+- **No reply after pairing:** stop the agent (Ctrl-C, or `/exit` in Claude Code) and start it again in the same folder.
+- **`vta-memory` fails to start, with `ENOENT`:** Claude Code was started inside a clone of the plugin. Start it in
+  the folder from step 2 instead.
 - **The session says "Your mediator turned down something this agent sent":** send a report from Keyring
   (**Report a problem**) and tell us; we're looking into it.
-- **Chat stops:** close and restart Claude Code, and reopen Keyring.
-- **Two Claude Code sessions:** only the first one started holds the agent's chat; `vta-agent-memory status` shows
+- **Chat stops:** stop and restart the agent, and reopen Keyring.
+- **Two Claude Code sessions:** only the first one started holds the agent's chat; `~/.cargo/bin/vta-agent-memory status` shows
   which (`chatHeldBy`).
-- **Check the plugin:** `vta-agent-memory doctor` prints the VTA, the identity and how it connects.
+- **Check the plugin:** `~/.cargo/bin/vta-agent-memory doctor` prints the VTA, the identity and how it connects.
 
 More: the plugin's own `README.md`. Claude Code's `/pair` runs the pairing for you and asks you for the same two DIDs.

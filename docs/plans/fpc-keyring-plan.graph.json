@@ -1,0 +1,11 @@
+{
+  "plan": "fpc",
+  "doc": "./fpc-keyring-plan.md",
+  "gate": "pending",
+  "checkStack": true,
+  "nodes": [
+    {"id":"fpc:7.1","step":"7.1","type":"UI","area":"contacts","title":"contact search","needs":[],"touches":["locale files"]},
+    {"id":"fpc:7.2","step":"7.2","type":"UI","area":"contacts","title":"contact notes","needs":[],"touches":["locale files"]},
+    {"id":"fpc:7.3","step":"7.3","type":"SEC","area":"web-space","title":"web space files from the phone","needs":["pws:7.3","pws:7.7"],"touches":["VtaClient.ts","locale files"]}
+  ]
+}

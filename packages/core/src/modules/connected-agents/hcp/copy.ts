@@ -15,6 +15,7 @@ export type HcpCopySource = 'companion finding 6' | 'plan §6' | 'PROPOSED'
 
 export type HcpCopyKey =
   | 'ApproveTitle'
+  | 'DetailsMemories'
   | 'ApproveOwnTerminal'
   | 'ApproveNotSignIn'
   | 'Approve'
@@ -587,12 +588,20 @@ export const HCP_COPY: Record<HcpCopyKey, { en: string; fr: string; ptBr: string
     source: 'PROPOSED',
   },
   // The three rows on the main screen, made from the effects' details (`screens/approveRows.ts`, `approveLayout`). The
-  // first is the purpose description the request gives, as sent: the site's own claim, so it is said as the site's
-  // words, never as something OpenVTI Keyring checked.
+  // first is the purpose description the request carries. The VTA can put its own text there for a configured purpose,
+  // so it is said as what the site asks for, never quoted as the site's own words, nor as something OpenVTI Keyring
+  // checked.
   ApproveSiteWants: {
-    en: '“{{site}}” says it wants: {{description}}',
-    fr: '« {{site}} » dit vouloir : {{description}}',
-    ptBr: '“{{site}}” diz que quer: {{description}}',
+    en: '“{{site}}” asks for: {{description}}',
+    fr: '« {{site}} » demande : {{description}}',
+    ptBr: '“{{site}}” pede: {{description}}',
+    source: 'PROPOSED',
+  },
+  // The heading over an agent's memories on its HCP details: the memory rows sit under it, with "New memory".
+  DetailsMemories: {
+    en: 'Memories',
+    fr: 'Mémoires',
+    ptBr: 'Memórias',
     source: 'PROPOSED',
   },
   ApproveReads: {

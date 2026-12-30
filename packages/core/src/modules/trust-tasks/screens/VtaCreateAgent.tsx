@@ -47,7 +47,7 @@ import { effectiveGrantPollWindowMs } from '../../../utils/e2eClocks'
 import { testIdWithKey } from '../../../utils/testable'
 import { GRANT_POLL_WINDOW_MS } from '../clocks'
 import QRRenderer, { QR_RENDERER_MARGIN } from '../../../components/misc/QRRenderer'
-import { confirmOwner, ownerLockKind, type OwnerConfirmFailure, type OwnerLockKind } from '../module/ownerConfirm'
+import { confirmOwner, type OwnerConfirmFailure } from '../module/ownerConfirm'
 import type { AgentLabel } from '../module/agentLabel'
 import { AgentAlreadyOnPhone, vtaAgent } from '../module/vtaAgent'
 import { agentAddressScan, type ScannedAgent } from '../module/agentAddressScan'
@@ -147,15 +147,6 @@ const VtaCreateAgent: React.FC = () => {
   // Paused only when the app is known to be away; an unknown state keeps waiting.
   const [appActive, setAppActive] = useState(AppState.currentState !== 'background')
   const focused = useIsFocused()
-  // The person's own lock, named on the owner-code screen (not always "Face ID").
-  const [lockKind, setLockKind] = useState<OwnerLockKind>('unknown')
-  useEffect(() => {
-    let live = true
-    void ownerLockKind().then((kind) => live && setLockKind(kind))
-    return () => {
-      live = false
-    }
-  }, [])
   const needsScreenLock = () =>
     t(Platform.OS === 'ios' ? 'CreateAgent.NeedsScreenLockIos' : 'CreateAgent.NeedsScreenLockAndroid')
   const [busy, setBusy] = useState(false)
@@ -583,10 +574,7 @@ const VtaCreateAgent: React.FC = () => {
           </ThemedText>
         ) : (
           <ThemedText testID={testIdWithKey(VtaCreateAgentIds.createOwnerBody)}>
-            {t('CreateAgent.OwnerBody', {
-              method: t(`CreateAgent.Lock.${lockKind}`),
-              interpolation: { escapeValue: false },
-            })}
+            {t('CreateAgent.OwnerBody')}
           </ThemedText>
         )}
         <ThemedText>{t('CreateAgent.OwnerWhereToPaste')}</ThemedText>

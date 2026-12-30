@@ -34,6 +34,7 @@ import { hcpApproveView } from './approveView'
 import { hcpNumberMatches } from './matchNumber'
 import { isHcpEnabled } from './hcpFlag'
 import type { HcpApprovalView, HcpConnectLink } from './types'
+import { OwnerNotConfirmed } from '../../trust-tasks/module/vtaOwner'
 
 /** How long OpenVTI Keyring waits for the consent request after the scan: the same bound as the request's `expiresAt`. */
 export const HCP_SCAN_WAIT_MS = 5 * 60 * 1000
@@ -58,7 +59,11 @@ export type HcpApproveState =
   | { state: 'alreadyApproved'; message: { key: 'AlreadyApproved' } }
   | { state: 'wrongNumber'; message: { key: 'WrongNumberWhereStarted' } }
   | { state: 'numberEntry' }
-  | { state: 'approve'; view: HcpApprovalView }
+  /**
+   * `ownerCheck`: the phone's own check (run by `decide`) did not confirm, so nothing was sent and Approve is back:
+   * `failed` or `unavailable` (no screen lock) is said under it; a cancel says nothing.
+   */
+  | { state: 'approve'; view: HcpApprovalView; ownerCheck?: 'failed' | 'unavailable' }
   | { state: 'approving'; view: HcpApprovalView }
   | { state: 'approved'; view: HcpApprovalView }
   | { state: 'failed'; error: string; message: HcpApproveFailure }
@@ -120,7 +125,8 @@ export interface HcpApproveFlow {
   /** `site`: the scanned code said `_c=site`; the view, and so the records, then say `kind: 'site'`. */
   start(input: { name: string; link: HcpConnectLink; site?: boolean }): Promise<HcpApproveState>
   typeNumber(digits: string): Promise<HcpApproveState>
-  approve(): Promise<HcpApproveState>
+  /** `ownerPrompt`: the title of the phone's own check, which `decide` asks, in the person's language. */
+  approve(ownerPrompt?: string): Promise<HcpApproveState>
   cancel(): Promise<HcpApproveState>
   state(): HcpApproveState
   subscribe(listener: () => void): () => void
@@ -304,7 +310,7 @@ export function createHcpApproveFlow(deps: HcpApproveFlowDeps): HcpApproveFlow {
       return current
     },
 
-    async approve() {
+    async approve(ownerPrompt?: string) {
       if (current.state !== 'approve' || !found) return current
       refresh()
       if (current.state !== 'approve') return current
@@ -327,10 +333,28 @@ export function createHcpApproveFlow(deps: HcpApproveFlowDeps): HcpApproveFlow {
           failed(`not recorded, so not approved: ${errorText(error)}`, { key: 'ApproveNotApprovedStartAgain' })
         )
       }
+      // The request ran out meanwhile: that is what is said, whatever else went wrong (expiry wins over other ends).
+      const expiredNow = () => {
+        const a = listed()
+        return !a || a.status === 'expired' || hcpApprovalExpired(a, deps.clock())
+      }
       try {
-        // `decide` runs the phone's owner check (face or fingerprint) itself; none is added here.
-        await deps.source.decide(id, 'approve', undefined, { skipHook: true })
+        // `decide` runs the phone's owner check (face or fingerprint) itself, the only one on this path.
+        await deps.source.decide(id, 'approve', undefined, {
+          skipHook: true,
+          ...(ownerPrompt !== undefined ? { ownerPrompt } : {}),
+        })
       } catch (error) {
+        if (expiredNow()) return set(EXPIRED)
+        // The phone's check did not confirm: nothing was sent, so the VTA did not refuse anything. Approve is back, as
+        // before the press; a cancel says nothing, any other end says the check did not confirm. The approval in flight
+        // written above stays until the request settles or runs out, and the reconcile removes it then.
+        if (error instanceof OwnerNotConfirmed)
+          return set({
+            state: 'approve',
+            view,
+            ...(error.reason === 'cancelled' ? {} : { ownerCheck: error.reason }),
+          })
         return set(failed(listed()?.error ?? errorText(error), { key: 'ApproveDeclined' }))
       }
       const after = listed()

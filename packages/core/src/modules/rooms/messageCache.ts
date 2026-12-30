@@ -4,6 +4,7 @@ import { DeviceEventEmitter } from 'react-native'
 
 import { LocalStorageKeys } from '../../constants'
 import { PersistentStorage } from '../../services/storage'
+import { sameIdentity } from '../trust-tasks/module/didScid'
 import { VTA_UNLINKING_EVENT } from '../trust-tasks/module/unlinkEvent'
 import { VTI_REMOVED_EVENT } from '../trust-tasks/module/vtiCommunityNotices'
 import { toInertText } from './inertText'
@@ -546,7 +547,7 @@ function previewOf(personaDid: string, post: CachedPost): RowPreview {
   return {
     post: {
       ...(post.author ? { by: { did: post.author } } : {}),
-      mine: post.author === personaDid,
+      mine: !!post.author && sameIdentity(post.author, personaDid),
       text: String(toInertText(post.body)),
       kind: 'chat',
     },

@@ -203,6 +203,16 @@ describe("the sign-in's port onto VtaClient", () => {
     ])
   })
 
+  // A sign-in asks whether the agent holds an approval key with a beat that carries none, and reads the answer.
+  it('beats with nothing, and answers what the agent said', async () => {
+    const answer = { ext: { 'org.openvtc.uv-key': { kind: 'hardwareKey' } } }
+    const vta = client()
+    jest.spyOn(vta, 'managerDid', 'get').mockReturnValue('did:peer:2.phone-asking')
+    const task = jest.spyOn(vta, 'task').mockResolvedValue(answer)
+    await expect(vtaSignInPort(vta, { platform: 'ios' }).heartbeat()).resolves.toEqual(answer)
+    expect(task.mock.calls[0].slice(0, 2)).toEqual([AGENT_DEVICE_TASK.heartbeat03, {}])
+  })
+
   // IN-390 (276.9): a website sign-in beats before every grant, and it beat only at device/heartbeat/0.2. From
   // vta-service 0.67 (#2309) the agent serves heartbeat only at 0.3, refused 0.2 as unsupportedVersion, and the
   // sign-in ended "Your agent needs an update" before any grant was asked, with the agent the current side.
@@ -215,7 +225,7 @@ describe("the sign-in's port onto VtaClient", () => {
     const vta = client()
     jest.spyOn(vta, 'managerDid', 'get').mockReturnValue('did:peer:2.phone-on-067')
     const task = jest.spyOn(vta, 'task').mockImplementation(beatsAt(AGENT_DEVICE_TASK.heartbeat03) as never)
-    await expect(vtaSignInPort(vta, { platform: 'ios' }).heartbeat(ext)).resolves.toBeUndefined()
+    await expect(vtaSignInPort(vta, { platform: 'ios' }).heartbeat(ext)).resolves.toEqual({})
     expect(task.mock.calls.map(([type]) => type)).toEqual([AGENT_DEVICE_TASK.heartbeat03])
     expect(task.mock.calls[0][1]).toEqual({ ext })
   })
@@ -224,7 +234,7 @@ describe("the sign-in's port onto VtaClient", () => {
     const vta = client()
     jest.spyOn(vta, 'managerDid', 'get').mockReturnValue('did:peer:2.phone-on-066')
     const task = jest.spyOn(vta, 'task').mockImplementation(beatsAt(AGENT_DEVICE_TASK.heartbeat) as never)
-    await expect(vtaSignInPort(vta, { platform: 'ios' }).heartbeat(ext)).resolves.toBeUndefined()
+    await expect(vtaSignInPort(vta, { platform: 'ios' }).heartbeat(ext)).resolves.toEqual({})
     expect(task.mock.calls.map(([type]) => type)).toEqual([AGENT_DEVICE_TASK.heartbeat03, AGENT_DEVICE_TASK.heartbeat])
     expect(task.mock.calls[1][1]).toEqual({ ext })
   })

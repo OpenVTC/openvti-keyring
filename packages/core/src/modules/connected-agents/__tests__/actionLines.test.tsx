@@ -142,7 +142,6 @@ describe('AgentDetailsView with action lines', () => {
       onExtend: jest.fn(),
       onRemove: jest.fn(),
       onConnectAgain: jest.fn(),
-      onKeepConnected: jest.fn(),
       ...over,
     }
     return { props, tree: show(<AgentDetailsView {...props} />) }
@@ -153,8 +152,9 @@ describe('AgentDetailsView with action lines', () => {
     const { tree } = details({
       agent: agent({ pending: [{ id: 'keyring-memory-bbbb', name: 'Healthcare' }] }),
     })
-    expect(tree.getByTestId(id('AgentDetailsExtend'))).toBeTruthy()
-    expect(tree.getByTestId(id('AgentDetailsKeepConnected'))).toBeTruthy()
+    // "How long?" is the one control for the agent's time: no separate Keep it connected beside it.
+    expect(tree.getByTestId(id('AgentDetailsExtend'))).toHaveTextContent('ConnectedAgents.HowLong')
+    expect(tree.queryByTestId(id('AgentDetailsKeepConnected'))).toBeNull()
     expect(tree.getByTestId(id('AgentDetailsRetryPending'))).toBeTruthy()
     expect(tree.queryByTestId(id('AgentActionLine'))).toBeNull()
     expect(tree.queryByTestId(id('AgentDetailsExtendLine'))).toBeNull()

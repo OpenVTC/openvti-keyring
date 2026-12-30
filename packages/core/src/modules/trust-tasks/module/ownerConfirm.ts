@@ -80,7 +80,10 @@ export async function confirmOwner(reason: string): Promise<OwnerConfirmation> {
       accessControl: Keychain.ACCESS_CONTROL.BIOMETRY_ANY_OR_DEVICE_PASSCODE,
       authenticationPrompt: { title: reason },
     })
-    return read ? { ok: true } : { ok: false, reason: 'failed' }
+    // Only this check's own item confirms: any other answer is a failed check.
+    return typeof read === 'object' && read !== null && read.username === SENTINEL_USER
+      ? { ok: true }
+      : { ok: false, reason: 'failed' }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     return { ok: false, reason: isCancelled(message) ? 'cancelled' : 'failed' }

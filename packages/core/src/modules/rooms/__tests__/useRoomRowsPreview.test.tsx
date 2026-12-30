@@ -191,6 +191,21 @@ describe("a row's newest post from the saved copy", () => {
     expect(row()?.lastPost).toMatchObject({ text: 'the words of mine', mine: true })
   })
 
+  // The saved copy names a post's author as the host did, which can be the did:scid:vh:1 form of the did:webvh the
+  // member acts as (didScid): one SCID, so still the member's own.
+  test.each([
+    ['the did:scid:vh:1 form of the same SCID', 'did:scid:vh:1:QmTeacherScid?src=dids.ic3.dev', true],
+    ['control: the exact DID', 'did:webvh:QmTeacherScid:dids.ic3.dev:ahead-use', true],
+    ['control: another SCID', 'did:scid:vh:1:QmStudentScid?src=dids.ic3.dev', false],
+  ])("the member's own post by %s", async (_, author, mine) => {
+    const persona = 'did:webvh:QmTeacherScid:dids.ic3.dev:ahead-use'
+    const s = setup([{ did: LAB, personaDid: persona }])
+    await keepRoomPosts(s.wallet, { personaDid: persona, roomId: ROOM, communityDid: LAB }, [kept('own', 1, author)])
+    await s.bind()
+    const row = await mount(s.service)
+    expect(row()?.lastPost).toMatchObject({ text: 'the words of own', mine })
+  })
+
   test('an emptying takes it down at once', async () => {
     const s = setup()
     await s.keep([kept('newest', 5)])

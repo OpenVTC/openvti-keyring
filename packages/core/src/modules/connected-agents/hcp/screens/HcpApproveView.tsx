@@ -10,6 +10,7 @@ import type { OwnerLockKind } from '../../../trust-tasks/module/ownerConfirm'
 import { AgentAvatar } from '../../components/AgentMark'
 import { AGENT_COLORS } from '../../components/agentStyle'
 import ConnectNotice from '../../components/ConnectNotice'
+import OwnerCheckLine from '../../components/OwnerCheckLine'
 import type { HcpCopyKey } from '../copy'
 import type { HcpApprovalView, HcpRowDetail } from '../types'
 
@@ -72,14 +73,17 @@ export interface HcpApproveViewProps {
   view: HcpApprovalView
   /** The flow is approving (`approving`): Approve and Decline are disabled. */
   busy?: boolean
-  /** Asks the phone's face or fingerprint check; true only when it passed (ApproveView's contract). */
-  confirm: () => Promise<boolean>
+  /**
+   * The phone's own check, asked by the approve itself (`decide`), did not confirm: said under Approve
+   * (`unavailable`: no screen lock). Left out, nothing is said. A cancel leaves it out.
+   */
+  ownerCheck?: 'failed' | 'unavailable'
   /**
    * Formats the grant's end for this phone. Without it (or where the term summary does not state the end as a raw
    * timestamp) the term row is the VTA's summary as sent.
    */
   formatTime?: (iso: string) => string
-  /** Called only after `confirm` resolved exactly `true`, and once. */
+  /** Approve: the flow asks the phone's own check (face, fingerprint or passcode) as it approves, once. */
   onApprove: () => void
   /** "Decline": the flow's cancel, which denies the request. Left out, no Decline is drawn. */
   onDecline?: () => void
@@ -106,21 +110,21 @@ export interface HcpApproveViewProps {
 /**
  * HCP Approve (canvas frame 50; plan §6 "HCP lane screens"), made simpler (12-05: "too dense on the eyes"): "Let
  * "<name>" read your profile?", then three lines made from the effects' details: the purpose description the request
- * gives, as the site's own claim ("“<name>” says it wants: …", cut when long), "Reads:" and "For:" (how long, never a
+ * gives, as the site's own claim ("“<name>” asks for: …", cut when long), "Reads:" and "For:" (how long, never a
  * clock time: the grant does not exist yet, and the screens after Approve show its own end). Any row OpenVTI Keyring
  * cannot fold into them is still drawn as before (a purpose with no description among them), and, when the request
  * named no purpose, the purposes it may use. "Details" (closed until pressed) holds the rest, none of it dropped: the
  * description in full when it was cut, the agent's name and key with "Show full ID", the copy rule, the directives
  * line, OpenVTI Keyring's own "Approving gives access. It is not signing in." and, after the person's own scan only, the "Only
  * continue if…" warning, which is otherwise on the main screen. Then Approve, naming the phone's lock, and Decline.
- * Approve asks the phone's face or fingerprint check and approves only when it resolves exactly `true`: once while a
- * check is open, and spent after success.
+ * Approve starts the approve, which asks the phone's face, fingerprint or passcode check itself, once (`decide`): this
+ * view asks none. A check that did not confirm brings Approve back, with its line under it (`ownerCheck`).
  */
 const HcpApproveView: React.FC<HcpApproveViewProps> = ({
   name,
   view,
   busy,
-  confirm,
+  ownerCheck,
   formatTime,
   onApprove,
   onDecline,
@@ -131,29 +135,16 @@ const HcpApproveView: React.FC<HcpApproveViewProps> = ({
 }) => {
   const { t } = useTranslation()
   const hcp = useHcpCopy()
-  const [asking, setAsking] = useState(false)
-  // Spent once approved: the button disables, and approve() returns early as a backstop (ApproveView's two layers).
-  const [done, setDone] = useState(false)
   // The agent's full name and key, and the VTA's client summary as sent: one tap away, never the default.
   const [full, setFull] = useState(false)
   // Details: closed until the person opens it.
   const [open, setOpen] = useState(false)
 
-  const approve = async () => {
-    if (asking || done || busy) return
-    setAsking(true)
-    let passed = false
-    try {
-      passed = (await confirm()) === true
-    } catch {
-      passed = false
-    } finally {
-      setAsking(false)
-    }
-    if (passed) {
-      setDone(true)
-      onApprove()
-    }
+  // One owner check on this path, the approve's own (`decide`): the press only starts it, and the flow is busy until
+  // it ends. Approve comes back if that check did not confirm.
+  const approve = () => {
+    if (busy) return
+    onApprove()
   }
 
   const approveWord = hcp(lockKind && lockKind !== 'unknown' ? APPROVE_WITH[lockKind] : view.approve.key)
@@ -249,7 +240,7 @@ const HcpApproveView: React.FC<HcpApproveViewProps> = ({
     )
   }
 
-  // The site's own description, in its framing ("“<site>” says it wants: …"): cut on the main screen when long, and
+  // The site's own description, in its framing ("“<site>” asks for: …"): cut on the main screen when long, and
   // then whole under Details. Plain text, never markup.
   const wants = layout.wants !== undefined ? capLine(layout.wants) : undefined
   const wantsLine = (description: string) => hcp('ApproveSiteWants', { site: name, description })
@@ -350,16 +341,20 @@ const HcpApproveView: React.FC<HcpApproveViewProps> = ({
           title={approveWord}
           buttonType={ButtonType.Primary}
           onPress={approve}
-          disabled={!!busy || asking || done}
+          disabled={!!busy}
           testID={testIdWithKey('HcpApproveButton')}
           accessibilityLabel={approveWord}
+        />
+        <OwnerCheckLine
+          failure={ownerCheck === 'unavailable' ? 'noScreenLock' : ownerCheck === 'failed' ? 'notConfirmed' : undefined}
+          testID={testIdWithKey('HcpApproveCheckLine')}
         />
         {onDecline ? (
           <Button
             title={declineWord}
             buttonType={ButtonType.Secondary}
             onPress={onDecline}
-            disabled={!!busy || asking || done}
+            disabled={!!busy}
             testID={testIdWithKey('HcpApproveDecline')}
             accessibilityLabel={declineWord}
           />

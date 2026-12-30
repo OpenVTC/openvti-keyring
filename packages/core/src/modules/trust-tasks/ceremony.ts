@@ -39,7 +39,6 @@ import {
   W3cCredential,
   W3cCredentialRecord,
   W3cJsonLdVerifiableCredential,
-  W3cPresentation,
   utils,
 } from '@credo-ts/core'
 
@@ -78,9 +77,10 @@ import { createDidCommV2Carriage } from './module/DidCommV2Carriage'
 import { createTspCarriage } from './module/TspCarriage'
 import { advertiseTspCarriage, peerReadsTsp, recordPeerReadsTsp } from './module/contactTspCapability'
 import { walletMailboxOf } from './module/walletMailbox'
-import { hasJcsProof, verifySharedConnectVrc } from './module/sharedConnectCredential'
+import { hasJcsProof, signCredentialPresentation, verifySharedConnectVrc } from './module/sharedConnectCredential'
 import { isSharedConnectEnabled } from './module/sharedConnectFlag'
-import { WITNESS_VERIFIED_TAG } from '../vrc/utils/witnessCredentialUtils'
+import { hideContactWitnessOffers, reconcileWitnessMarks, WITNESS_EXCHANGE_TAG } from '../vrc/utils/witnessMatch'
+import { RECEIVED_VRC_METADATA_KEY, receivedVrcJson } from './module/sharedConnectStore'
 import { keepHold, LATE_STEP_MS, lateStepStore, minutesOf, queueWaitMs } from '../vrc/lateStep'
 
 import { TrustTasksModule } from './module/TrustTasksModule'
@@ -758,36 +758,7 @@ export async function buildChallengeBoundVp(
   challenge: string,
   domain: string
 ): Promise<Record<string, unknown>> {
-  const holderDid = verificationMethodId.split('#')[0]
-  const contexts: unknown[] = Array.isArray(signedVcJson['@context'])
-    ? (signedVcJson['@context'] as unknown[])
-    : [signedVcJson['@context']]
-  const vpContext = contexts.includes('https://www.w3.org/ns/credentials/v2')
-    ? 'https://www.w3.org/ns/credentials/v2'
-    : 'https://www.w3.org/2018/credentials/v1'
-  const vpUnsigned = JsonTransformer.fromJSON(
-    {
-      '@context': [vpContext],
-      type: ['VerifiablePresentation'],
-      holder: holderDid,
-      verifiableCredential: [signedVcJson],
-    },
-    W3cPresentation
-  )
-  // proofPurpose deliberately omitted: credo 0.6 types it as a string but the
-  // runtime needs a ProofPurpose instance — omitting lets vc build an
-  // AuthenticationProofPurpose from challenge + domain (same note as the
-  // legacy witnessed-vrc-manager).
-  const signedVp = await agent.w3cCredentials.signPresentation({
-    format: ClaimFormat.LdpVp,
-    presentation: vpUnsigned,
-    verificationMethod: verificationMethodId,
-    proofType: 'Ed25519Signature2018',
-    challenge,
-    domain,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  } as any)
-  return JsonTransformer.toJSON(signedVp) as Record<string, unknown>
+  return signCredentialPresentation(agent, signedVcJson, verificationMethodId, challenge, domain)
 }
 
 /**
@@ -818,6 +789,8 @@ export async function sendTrustTaskDocument(
  * `setupVrcConnectionHandler`.
  */
 export function setupTrustTasksInbound(agent: Agent): void {
+  void reconcileWitnessMarks(agent)
+  void hideContactWitnessOffers(agent)
   const service = getTrustTasksService(agent)
 
   const handleInboundDocument: CarriageDocumentHandler = async (document, context) => {
@@ -1727,7 +1700,7 @@ async function handleInboundIssue(
       const existing = await agent.w3cCredentials.getAll()
       const alreadyStored = existing.some((r) => {
         try {
-          return digestMultibase(JsonTransformer.toJSON(r.firstCredential)) === deliveredDigest
+          return digestMultibase(receivedVrcJson(r)) === deliveredDigest
         } catch {
           return false
         }
@@ -1736,6 +1709,7 @@ async function handleInboundIssue(
         const storedRecord = new W3cCredentialRecord({
           credentialInstances: [{ credential: vc as never }],
         })
+        storedRecord.metadata.set(RECEIVED_VRC_METADATA_KEY, vc)
         await agent.w3cCredentials.store({ record: storedRecord })
         // Diagnostic only (e2e checker): the VRC this party received and stored.
         logIssuedVrcJson('RECEIVER', String(doc.threadId ?? doc.id), storedRecord.id, vc)
@@ -1984,6 +1958,11 @@ async function handleInboundWitnessShare(
         return notAccepted('VWC parties do not name this exchange relationship DIDs')
       }
 
+      const exchangeId = String(doc.threadId ?? doc.id)
+      if ((payload.outcomeEvidence.initiating as { parentThreadId?: unknown }).parentThreadId !== exchangeId) {
+        return notAccepted('VWC session does not belong to this exchange')
+      }
+
       const sharedDigest = digestMultibase(vwc)
       const existing = await agent.w3cCredentials.getAll()
       const alreadyStored = existing.some((r) => {
@@ -1998,9 +1977,10 @@ async function handleInboundWitnessShare(
         // committed to), so it is marked: only marked records earn the witness
         // and locality marks in the UI (WITNESS_VERIFIED_TAG).
         const sharedRecord = new W3cCredentialRecord({ credentialInstances: [{ credential: vwc as never }] })
-        sharedRecord.setTags({ [WITNESS_VERIFIED_TAG]: 'true' } as never)
+        sharedRecord.setTags({ [WITNESS_EXCHANGE_TAG]: exchangeId } as never)
         await agent.w3cCredentials.store({ record: sharedRecord })
       }
+      await reconcileWitnessMarks(agent)
       logger.info(`${LOG_PREFIX} witness-share verified and stored (exchange ${doc.threadId ?? doc.id})`)
       return respondWith(doc as never, utils.uuid(), { vwcDigestMultibase: sharedDigest }, () =>
         new Date().toISOString()
@@ -2406,7 +2386,8 @@ async function matchDcqlQuery(
     const expandedTypes = (record.getTags() as { expandedTypes?: string[] }).expandedTypes ?? []
     const isMatch = typeValueSets.some((types) => types.every((t) => expandedTypes.includes(t)))
     if (isMatch) {
-      return { credentialJson: JsonTransformer.toJSON(record.firstCredential) as Record<string, unknown> }
+      const rebuilt = JsonTransformer.toJSON(record.firstCredential) as Record<string, unknown>
+      return { credentialJson: hasJcsProof(rebuilt) ? receivedVrcJson(record) : rebuilt }
     }
   }
   return undefined

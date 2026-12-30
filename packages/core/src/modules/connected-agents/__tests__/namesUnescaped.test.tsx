@@ -33,8 +33,7 @@ import ChangeMemoriesView from '../screens/ChangeMemoriesView'
 import ConnectAgentForm from '../screens/ConnectAgentForm'
 import ConnectedView, { ConnectingView } from '../screens/ConnectedView'
 import DeleteMemorySheet from '../screens/DeleteMemorySheet'
-import ExtendSheet from '../screens/ExtendSheet'
-import KeepConnectedSheet from '../screens/KeepConnectedSheet'
+import HowLongSheet from '../screens/HowLongSheet'
 import MemoriesListView from '../screens/MemoriesListView'
 import WhatItRemembersSheet from '../screens/WhatItRemembersSheet'
 
@@ -89,11 +88,18 @@ describe('names are drawn as typed, with an apostrophe, not &#39;', () => {
     expect(notConfirmed.getByText(typed('ConnectedAgents.RevokeNotConfirmedBody', { name: NAME }))).toBeTruthy()
   })
 
-  it('the Extend and Keep it connected sheets', () => {
-    const extend = show(<ExtendSheet name={NAME} until="14:30" confirm={never} onConfirmed={none} onNotNow={none} />)
-    expect(extend.getByText(typed('ConnectedAgents.ExtendTitle', { name: NAME }))).toBeTruthy()
-    const keep = show(<KeepConnectedSheet name={NAME} confirm={never} onConfirmed={none} onNotNow={none} />)
-    expect(keep.getByText(typed('ConnectedAgents.KeepConnectedTitle', { name: NAME }))).toBeTruthy()
+  it('the How long sheet', () => {
+    const sheet = show(
+      <HowLongSheet
+        name={NAME}
+        choices={['fourHours', 'oneDay', 'sevenDays', 'untilRevoked']}
+        endOf={() => '14:30'}
+        confirm={never}
+        onConfirmed={none}
+        onNotNow={none}
+      />
+    )
+    expect(sheet.getByText(typed('ConnectedAgents.HowLongTitle', { name: NAME }))).toBeTruthy()
   })
 
   it('the memories list, over the limit', () => {
@@ -216,7 +222,7 @@ describe('names are drawn as typed, with an apostrophe, not &#39;', () => {
     expect(tree.getByText(typed('ConnectedAgents.ApproveMemories', { names: MEMORY }))).toBeTruthy()
   })
 
-  it('"What <name> remembers", with memories and with none', () => {
+  it('"What <name> can see", with memories and with none', () => {
     const sheet = (memoryNames: string[]) =>
       show(
         <WhatItRemembersSheet
@@ -294,7 +300,7 @@ describe('names are drawn as typed, with an apostrophe, not &#39;', () => {
     expect(lost.getByText(typed('ConnectedAgents.LostAccessTo', { memory: MEMORY }))).toBeTruthy()
   })
 
-  it('the HCP details: "What <name> remembers"', () => {
+  it('the HCP details: the name at its head, and its "Memories" heading carries no name', () => {
     const tree = show(
       <HcpAgentDetailsView
         connection={{ ...HCP_CONNECTED, name: NAME }}
@@ -305,7 +311,8 @@ describe('names are drawn as typed, with an apostrophe, not &#39;', () => {
         answersOnOffered={false}
       />
     )
-    expect(tree.getByText(typed('ConnectedAgents.WhatItRemembers', { name: NAME }))).toBeTruthy()
+    expect(tree.getByText(NAME)).toBeTruthy()
+    expect(tree.getByText('Memories')).toBeTruthy()
   })
 
   describe('an agent linked both ways', () => {

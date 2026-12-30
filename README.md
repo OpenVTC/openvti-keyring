@@ -25,36 +25,26 @@ in community rooms.
 
 OpenVTI Keyring was built at the [Applied Social Media Lab](https://asml.cyber.harvard.edu/)
 of Harvard's [Berkman Klein Center for Internet & Society](https://cyber.harvard.edu/),
-and is now developed in this
-repository under [OpenVTC](https://github.com/OpenVTC).
+and its development continues at the [Applied Technology Lab](https://www.appliedtechnologylab.org)
+at the Harvard John A. Paulson School of Engineering and Applied Sciences (SEAS).
 It is built as a reference mobile app for the
 [OpenVTC](https://github.com/OpenVTC) / First Person Project ecosystem, and builds
 on the Trust over IP [Decentralized Trust Graph (DTG)](https://github.com/trustoverip/dtgwg-cred-spec)
 specifications.
 
 > **Beta.** OpenVTI Keyring is in active development and is not ready for production use.
-> Testers get new builds every few days, and data or behaviour may change between
-> builds. See [issues](https://github.com/OpenVTC/openvti-keyring/issues).
+> Data or behaviour may change from one version to the next. See
+> [issues](https://github.com/OpenVTC/openvti-keyring/issues).
 
-**Getting the app.** OpenVTI Keyring is available only as a test build. It has no
-public store listing. See [openvtc.net](https://openvtc.net/#tools) for current
-test builds.
+**Getting the app.** OpenVTI Keyring is a reference app. It is not in the app stores
+and has no test builds to join: you build it from source.
+[`docs/DEMO_QUICKSTART.md`](docs/DEMO_QUICKSTART.md) takes you through it.
 
 ## Talk to us
 
-Join the **OpenVTI Keyring testers** group on Signal: [signal.group invite](https://signal.group/#CjQKIEFrPntxzJWIqaymoPmBakVxfBcsiY8Hk4eVZzSZ44t8EhBTm3UCPt5SUSq6Z_H6H2eK). It's where
-people testing OpenVTI Keyring report problems, ask questions and hear about new builds.
-
-The group has the OpenVTI Keyring team's assistant, an automation account. Mention it to ask
-how something in OpenVTI Keyring works, or to report a problem: it records every report and
-request with a number so nothing gets lost, posts release notes, and tells you when a
-fix ships. It answers from the release notes and earlier answers, and passes anything
-else to the team. It doesn't make decisions or promise dates; the OpenVTI Keyring maintainers
-read everything and decide.
-
-You can also
-[report a problem or ask for a feature](https://github.com/OpenVTC/openvti-keyring/issues/new/choose)
-on GitHub.
+[Report a problem or ask for a feature](https://github.com/OpenVTC/openvti-keyring/issues/new/choose)
+on GitHub. For anything that could put people's data or keys at risk,
+[report it privately](https://github.com/OpenVTC/openvti-keyring/security/advisories/new): only the maintainers see it.
 
 **Just want to see it run?** Follow [`docs/DEMO_QUICKSTART.md`](docs/DEMO_QUICKSTART.md),
 or run `yarn quickstart`. It takes you from an empty machine to two wallets
@@ -62,7 +52,7 @@ exchanging a credential.
 
 ## What you can do with OpenVTI Keyring
 
-Everything below is in the builds testers use today, unless it says otherwise.
+Everything below is in the app today, unless it says otherwise.
 
 ### Your identity
 
@@ -234,7 +224,10 @@ depends on `@bifold/*` as `workspace:*` packages whose `main` is their source
 step, in development and in a release build. Only the Node-side packages
 (`trust-tasks`, `witness-server`, `mediator-server`, `vrc-contexts`, `vrc-shared`,
 `dtg-vocab`, `credo-tsp-adapter`) keep a build (`yarn build:packages` at the root runs
-them all). The framework was a git submodule at `bifold/` until 2026-11; its history is
+them all). One of those builds reaches the app too: `@bifold/core` reads the credential
+vocabulary's `packages/dtg-vocab/vocab/dist/accept-list.json`, which is not in git, so a
+fresh clone needs `yarn build:packages` once before the app bundles or its tests run.
+The framework was a git submodule at `bifold/` until 2026-11; its history is
 on the `history/bifold` ref, where the paths carry that prefix (`bifold/packages/…`).
 
 ## Getting started
@@ -243,7 +236,7 @@ on the `history/bifold` ref, where the paths carry that prefix (`bifold/packages
 
 | Tool | Version | Notes |
 |---|---|---|
-| [Node.js](https://nodejs.org) | `>=20.19.2 <21` | [`.nvmrc`](.nvmrc) pins 20.19.2 |
+| [Node.js](https://nodejs.org) | `>=24.20.0 <25` | [`.nvmrc`](.nvmrc) pins 24.20.0 |
 | [Yarn](https://yarnpkg.com/) | 4.9.2 | `corepack enable` |
 | [JDK](https://www.azul.com/downloads/?package=jdk#zulu) | 17 | Zulu recommended |
 | [Android Studio](https://developer.android.com/studio) | Latest | Android SDK 36 |
@@ -259,10 +252,14 @@ on the `history/bifold` ref, where the paths carry that prefix (`bifold/packages
 git clone https://github.com/OpenVTC/openvti-keyring.git
 cd openvti-keyring
 yarn install
+yarn build:packages
 ```
 
 One install covers the app and the framework packages under `packages/`; there is
-no second `yarn install` and no build step for the packages the app bundles.
+no second `yarn install`. The packages the app bundles need no build, but
+`yarn build:packages` once after the install builds the credential vocabulary file the
+app reads (see "Repository layout" above); without it the bundle and the tests stop at
+"Cannot find module `../vocab/dist/accept-list.json`".
 
 #### Moving an existing checkout to the folded `main`
 
@@ -394,11 +391,10 @@ build that will ship. See [`docs/RELEASE_GATE.md`](docs/RELEASE_GATE.md) and
 
 ## Releases
 
-- **Store builds.** Testers get numbered builds through TestFlight (iOS) and
-  Google Play open testing (Android). There is no public store listing. This repository no longer has a store-build workflow
-  (it was removed); builds are made and uploaded outside it.
+- **Store builds.** None are made here. OpenVTI Keyring is a reference app with no
+  store listing; an app built on this code makes and ships its own builds.
 - **Over-the-air updates.** Between store builds, a change that touches only the
-  app's JavaScript can reach testers as a signed update, for example "276.3".
+  app's JavaScript can reach that app's testers as a signed update, for example "276.3".
   [`scripts/release/tier.mjs`](scripts/release/tier.mjs) decides from the files a
   change touches whether it may go over the air or needs a store build. An update
   can go to the maintainers' own phones first, before everyone. Each one needs

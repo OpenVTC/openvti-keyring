@@ -1,6 +1,6 @@
 /**
- * Whether an open join request at a `did:webs` community is asked about on a timer, and its card asked for once
- * (`vtiJoinWatch`). Two values a release (an OTA included) sets, and nothing else:
+ * Whether an open join request at a `did:webs` or `did:webvh` community is asked about on a timer, and its card asked
+ * for once (`vtiJoinWatch`). Two values a release (an OTA included) sets, and nothing else:
  *
  * - `on`: the release's choice.
  * - `remoteOff`: the release's kill. Set it to `true` and the watch asks nothing from the next start, whatever `on`

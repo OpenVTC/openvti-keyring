@@ -217,4 +217,12 @@ export type AgentView = {
   createdAt?: string
   /** What the agent says it runs on, cleaned (`hostClaim.ts`): display only. Absent when it said nothing drawable. */
   hostClaim?: HostClaim
+  /**
+   * D63 (frame D13; the screens brief, section 6): a "Not finished" row whose grant landed and that the agent has not
+   * taken up yet, inside the ten minutes after the grant, while the D63 switch is on. The row reads "Waiting for the
+   * agent"; its status, its Remove and the leftover sweep stay those of "Not finished".
+   */
+  waitingForAgent?: true
+  /** With `waitingForAgent`: when the wait ends (epoch ms), so a screen left open can read the list again then. */
+  waitingUntil?: number
 }

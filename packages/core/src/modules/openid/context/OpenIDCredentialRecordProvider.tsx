@@ -3,7 +3,7 @@ import React, { createContext, PropsWithChildren, useContext, useEffect, useStat
 import { BrandingOverlay } from '@bifold/oca'
 import { BrandingOverlayType, CredentialOverlay, OCABundleResolveAllParams } from '@bifold/oca/build/legacy'
 import { Agent, ClaimFormat, MdocRecord, SdJwtVcRecord, W3cCredentialRecord } from '@credo-ts/core'
-import { recordsAddedByType, recordsRemovedByType } from '@bifold/react-hooks'
+import { recordsAddedByType, recordsRemovedByType, recordsUpdatedByType } from '@bifold/react-hooks'
 import { useTranslation } from 'react-i18next'
 import { TOKENS, useServices } from '../../../container-api'
 import { buildFieldsFromW3cCredsCredential } from '../../../utils/oca'
@@ -62,6 +62,14 @@ const removeW3cRecord = (
     w3cCredentialRecords: newRecordsState,
   }
 }
+
+const replaceW3cRecord = (
+  record: W3cCredentialRecord,
+  state: OpenIDCredentialRecordState
+): OpenIDCredentialRecordState => ({
+  ...state,
+  w3cCredentialRecords: state.w3cCredentialRecords.map((r) => (r.id === record.id ? record : r)),
+})
 
 const addSdJwtRecord = (record: SdJwtVcRecord, state: OpenIDCredentialRecordState): OpenIDCredentialRecordState => {
   const newRecordsState = [...state.sdJwtVcRecords]
@@ -273,6 +281,10 @@ export const OpenIDCredentialRecordProvider: React.FC<PropsWithChildren<OpenIDCr
       setState((prev) => addW3cRecord(record, prev))
     })
 
+    const w3c_credentialUpdated$ = recordsUpdatedByType(agent, W3cCredentialRecord).subscribe((record) => {
+      setState((prev) => replaceW3cRecord(record, prev))
+    })
+
     const w3c_credentialRemoved$ = recordsRemovedByType(agent, W3cCredentialRecord).subscribe((record) => {
       setState((prev) => removeW3cRecord(record, prev))
     })
@@ -300,6 +312,7 @@ export const OpenIDCredentialRecordProvider: React.FC<PropsWithChildren<OpenIDCr
     return () => {
       w3c_credentialAdded$.unsubscribe()
       w3c_credentialRemoved$.unsubscribe()
+      w3c_credentialUpdated$.unsubscribe()
       sdjwt_credentialAdded$.unsubscribe()
       sdjwt_credentialRemoved$.unsubscribe()
       mdoc_credentialAdded$.unsubscribe()

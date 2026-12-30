@@ -35,22 +35,13 @@
     .logo { margin-bottom: 24px; }
     .logo img { max-width: 380px; width: 100%; height: auto; }
     h1 { color: #1a1a1a; font-size: 22px; margin-bottom: 12px; }
-    p { color: #555; font-size: 15px; line-height: 1.6; margin-bottom: 28px; }
-    .store-links {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 14px;
-    }
-    .store-links a { display: inline-block; transition: opacity 0.2s; }
-    .store-links a:hover { opacity: 0.8; }
-    .store-links img { width: 200px; height: auto; }
+    p { color: #555; font-size: 15px; line-height: 1.6; }
     .fallback {
       margin-top: 24px;
       font-size: 13px;
       color: #888;
     }
-    .fallback a { color: #6E121D; }
+    p a { color: #6E121D; }
   </style>
 </head>
 <body>
@@ -61,11 +52,9 @@
     <h1>Connect to Witness</h1>
     <p>
       This link connects you to a witness server for verified credential exchanges.
-      To proceed, install a build of the OpenVTI Keyring app.
+      To proceed, you need the OpenVTI Keyring app. It is a reference app that you
+      <a href="https://github.com/OpenVTC/openvti-keyring">build from source</a>.
     </p>
-    <div class="store-links">
-      <a href="https://openvtc.net/#tools">Get the app from openvtc.net</a>
-    </div>
     <p class="fallback" id="fallback" style="display:none">
       Already have the app? <a href="#" id="open-link">Tap here to open it.</a>
     </p>

@@ -15,7 +15,7 @@
  * covered in documentProof.test.ts); the digest math is real.
  */
 import { DidCommMessageSender, DidCommMessageHandlerRegistry } from '@credo-ts/didcomm'
-import { InjectionSymbols, EventEmitter } from '@credo-ts/core'
+import { InjectionSymbols, EventEmitter, type W3cCredentialRecord } from '@credo-ts/core'
 import * as issue from '@openvtc/trust-tasks/vrc/relationships/issue/0.1/payload'
 import * as discovery from '@openvtc/trust-tasks/trust-task-discovery/0.1/payload'
 import * as propose from '@openvtc/trust-tasks/vrc/relationships/propose/0.1/payload'
@@ -30,6 +30,7 @@ import { digestMultibase } from '../documentProof'
 import { TrustTaskMessage } from '../messages/TrustTaskMessage'
 import { setSharedConnectEnabled } from '../module/sharedConnectFlag'
 import { SHARED_CONNECT_REMOTE_OFF } from '../module/sharedConnectRemoteOff'
+import { RECEIVED_VRC_METADATA_KEY, receivedVrcJson } from '../module/sharedConnectStore'
 import { RelationshipDidRepository } from '../../vrc/repositories/RelationshipDidRepository'
 import { vrcFlowStore } from '../../vrc/witnessStatusStore'
 import { readOneClock } from '../../../../__tests__/helpers/oneClock'
@@ -484,6 +485,21 @@ describe('the inbound issue leg (verify, store, receipt)', () => {
     // The JCS path is behind the shared-connect switch: this handler serves every connection peer.
     beforeEach(() => setSharedConnectEnabled(true))
     afterEach(() => setSharedConnectEnabled(false))
+
+    test('case 44', async () => {
+      const fake = makeFakeAgent({ myDid: 'did:peer:4aaa', theirDid: 'did:peer:4zzz' })
+      setupTrustTasksInbound(fake.agent)
+      const { doc, vrc } = jcsIssue()
+      ;(vrc.proof as Record<string, unknown>)['@context'] = (vrc as Record<string, unknown>)['@context']
+      ;(doc.payload as { vrcDigestMultibase: string }).vrcDigestMultibase = digestMultibase(vrc)
+
+      await deliver(fake.capturedHandlerRef, doc, connection)
+
+      expect(fake.storedCredentials).toHaveLength(1)
+      const { record } = fake.storedCredentials[0] as { record: W3cCredentialRecord }
+      expect(record.metadata.get(RECEIVED_VRC_METADATA_KEY)).toEqual(vrc)
+      expect(receivedVrcJson(record)).toEqual(vrc)
+    })
 
     // Off, a JCS credential is refused before any verifier, so the refusal does not rest on Credo lacking the suite:
     // the fake Credo here accepts by default, which is what a Credo that gained the suite (or skipped an unknown one)

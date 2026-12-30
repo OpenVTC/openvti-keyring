@@ -391,7 +391,7 @@
       "kit": "06-agent-list.svg",
       "words": [
         "ConnectedAgents.ConnectedUntil",
-        "ConnectedAgents.Extend",
+        "ConnectedAgents.HowLong",
         "ConnectedAgents.StatusExpired",
         "ConnectedAgents.ConnectAgain",
         "ConnectedAgents.Remove",
@@ -430,7 +430,7 @@
         "ConnectedAgents.StatusConnected",
         "ConnectedAgents.KeyChanged",
         "ConnectedAgents.ConnectedUntil",
-        "ConnectedAgents.Extend",
+        "ConnectedAgents.HowLong",
         "ConnectedAgents.StatusNotFinished",
         "ConnectedAgents.NotFinishedLine",
         "ConnectedAgents.Remove",
@@ -480,7 +480,7 @@
         "ConnectedAgents.VtaKeepsItToThese",
         "ConnectedAgents.ChangeMemories",
         "ConnectedAgents.ChangeMemoriesHelper",
-        "ConnectedAgents.Extend"
+        "ConnectedAgents.HowLong"
       ],
       "frameOnly": [
         {
@@ -543,7 +543,7 @@
         "ConnectedAgents.VtaKeepsItToThese",
         "ConnectedAgents.ChangeMemories",
         "ConnectedAgents.ChangeMemoriesHelper",
-        "ConnectedAgents.Extend"
+        "ConnectedAgents.HowLong"
       ],
       "frameOnly": [
         {

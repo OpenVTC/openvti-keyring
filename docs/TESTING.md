@@ -95,6 +95,149 @@ That covers workflows, scripts, package files, lockfiles, agent instruction file
 test reads (`docs/plans/agent-connect-plan.md`). Workflow files, DCO sign-off, Plan structure and the TSP reference
 tests still run on a docs-only change.
 
+## The regime, and where people review and test
+
+Keyring uses a scoped, multilevel testing and validation strategy built on
+extensive unit and integration tests. Individual PRs are reviewed by agents, their unit
+tests are checked, and they are merged into feature branches, sometimes without a full
+integration run, in the interest of speed. Nightly and pre-release integration runs catch
+and address cross-cutting issues. People test at the level of major feature groups and
+releases. The path from plan to release is in [`DEVELOPMENT.md`](./DEVELOPMENT.md);
+this section says what each human checkpoint involves.
+
+| Checkpoint | When | Who | What the person does | Where it is recorded |
+|---|---|---|---|---|
+| Plan sign-off | Before a plan's first step is built | The maintainers and, where possible, one reader from outside the team | Reads the plan's user stories, flow walkthroughs and mockups, and agrees that the stories are the right ones and the flows read as a person would use them | The plan's dated companion ([`plans/CLAUDE.md`](./plans/CLAUDE.md), "Every substantive change writes a companion") |
+| Security-boundary PRs | Each PR that changes grants, revoke, keys, signing or the purpose a request carries | A maintainer, as well as the agent review | Reads the change and its tests line by line; an agent review alone does not merge it. Each plan names its security-boundary steps in its §8 | The PR's review |
+| Nightly triage | Every working day | A maintainer | Reads the nightly results (the framework full suite and the gate's nightly legs, [`../e2e/gate/README.md`](../e2e/gate/README.md), "The nightly run") and files or fixes each new failure | The issue or fix PR |
+| Flow tryout (non-blocking) | Each time a flow becomes usable | A maintainer or tester | Tries the flow, as far as it is built, on an emulator, a simulator or a real device. Nothing waits for it; what it finds goes into fix PRs | The plan's dated companion or an issue |
+| Exit demonstration (release gate) | Once, at the plan's release gate | A maintainer, watched by the plan's reviewer where possible | Runs the plan's exit journey on real devices, one iOS and one Android phone, as the plan's §8 describes. Emulators and simulators cannot prove hardware attestation and fall back silently, so the exit is never shown on them alone | A dated companion of the plan |
+| Review packets | While a plan is being built, by review area, without blocking; every area approved at the release gate | A maintainer | Reads one area's packet (screenshots beside mocks, a recording, speed trend, new text, agent decisions, open flags) and approves it at a commit; the next packet shows what changed since | The plan's dated companion, naming the commit |
+| Decision batch | Daily for what a step started that day; the rest weekly | A maintainer | Accepts or rejects the assumptions agents logged while building | The plan's decision log |
+| Sweep triage | Weekly | A maintainer | Turns sweep results into fixes, tests or nothing | Issues and fix PRs |
+| Upstream check | Weekly while a plan is being built | A maintainer | Reads upstream `main` of each spec and service the plan relies on, and notes any change that lands an obligation on us | The plan's dated companion, citing the commit and the date read (the `vti-lab-and-field` skill covers watching upstream) |
+| Joint runs | When another party's service or client takes part | A maintainer with the other party | Runs the shared journey against their implementation: a reference host, or another implementer's stack | A dated companion of the plan, naming their commit |
+| UAT (release gate) | Once, at the plan's release gate | Testers and the maintainers | Runs the plan's UAT script on the devices it names | The UAT results in a dated companion of the plan; each failure becomes an issue or a fix PR |
+
+**UAT scripts come from the stories.** A plan's UAT script has one manual check per user
+story, taken from the story's Acceptance sentence
+([`plans/CLAUDE.md`](./plans/CLAUDE.md), "User stories"): a table of `Story id | Check |
+Device(s)`, in the plan's §8. A story that involves hardware attestation,
+push or an alert with the app closed names real devices at the release gate; any other names any device.
+
+**How a plan ends.**
+
+- **One release gate.** A plan has no intermediate releases. Its gate is the exit
+  demonstration, UAT, the person review of every product area, the real-device runs
+  and the "fix before release" bar (below). Before it, tryouts do not block, and real
+  devices are not required.
+- **A freeze ends development.** After it, only fixes land in the feature branch, each
+  with a test or a recorded check.
+- **The last stretch is the release candidate and the demonstration.** The frozen feature
+  branch is built once as a release candidate, the UAT and exit demonstration
+  run on that build, and it then goes through the release gate
+  ([`RELEASE_GATE.md`](./RELEASE_GATE.md)).
+
+**Feature branches join the nightly: a rule, set up per plan.** The nightly runs today
+cover `main` only: `framework-full.yml`'s schedule runs on the default branch, and
+`gate.sh watch --main` watches `main`. The rule is that before a plan's build starts, the
+maintainers add its feature branch to the nightly run beside `main`, so cross-cutting
+failures show up while the steps merge, not only after the feature branch reaches `main`.
+Each plan records that setup as an item with an owner in its testing section (for the CAMP
+plans, `plans/camp-keyring-plan.md` §8.4). Until a branch is added, its exit
+demonstration is the first full integration run it gets.
+
+## Layered testing for parallel agent builds
+
+This applies to a plan built from an implementation graph
+([`plans/CLAUDE.md`](./plans/CLAUDE.md), "Building in parallel"). Testing is a
+layered filter: **a defect is fixed before the release it would ship in,
+not necessarily before its PR merges.** Security is held to more. A critical or high security finding is always fixed before release. A security-boundary defect of lower severity is fixed before it too, or recorded as a risk a maintainer explicitly accepts in a dated companion of the plan. A data-loss defect is fixed before release. For both, the aim is before the next green nightly. Only other findings roll forward past the release, and are recorded.
+
+**What is in place and what is setup work.** Some CI workflows of this repository
+are disabled at present; `gh workflow list --all` says which. The nightly
+on a plan's feature branch, the emulator slots, screenshot comparison, speed
+timing, the wording check and the weekly sweeps do not exist yet. Each is a setup
+item of the plan that needs it (for the CAMP plans,
+`plans/camp-keyring-plan.md` §8.5). Until an item is done, the rules above apply
+to what it would have covered, and the exit demonstration is the check that
+catches it. **Until a plan's CI workflows and its nightly are both set up, its `SEC`, `FLOW` and `BACKEND` work keeps today's per-PR bar:** the tests a change needs are run before it merges.
+
+### Work types
+
+Each node of a plan's graph has one work type, which decides what each layer
+runs. A change that spans types takes the strictest.
+
+| Type | What it covers | Before merge | Nightly | Release gate | Person |
+|---|---|---|---|---|---|
+| `SEC` | grants, approval, revoke, keys, signing, sign-in, recovery, export signing | unit and contract tests; agent review against the plan's precision section | lab e2e of grant and revoke | exit journey on real devices; security read complete | reads the diff before it merges |
+| `DEVICE` | attestation, push, camera, biometrics, native code | native build, unit tests, emulator smoke | Android emulator and iOS simulator | run on real devices | runs the device check, on an emulator or simulator before the release gate and on real devices at it |
+| `FLOW` | journeys across the wallet and services, and demo-page flows | unit tests, one emulator flow with screenshots | two-device lab journeys | the journey three times in a row | reads the run record |
+| `BACKEND` | integration with the VTA, VTC or a host, including the demo page's clients | contract tests against the stand-in | lab stack at the pinned images | the real pin, or the named fallback, recorded | by review area |
+| `UI` | screens, states, copy, locales | jest; emulator screenshot beside the mock | screenshots against mocks for changed screens | UX pass | by review area |
+| `LOGIC` | pure modules, tooling, harness | unit tests, typecheck, lint | full suites | nothing extra | samples |
+| `DOCS` | documents and guides | lint and its own tests | link and page checks | cold read where the plan names one | by review area |
+
+**Security code makes a change `SEC`,** whatever its graph node says: approval, revoke, grants, keys and signing, the phone lock and the calls that reach the VTA (`modules/connected-agents`, `modules/grants`, `modules/trust-tasks`, `hardware-signing` and `contexts/biometric-confirmation` in `packages/core/src`). A CI rule on those paths is a setup item; until it exists the reviewing agent applies it.
+
+**Two CI rounds, then a person looks.** A PR still red after two rounds of agent fixes goes to a maintainer, who unblocks it or re-scopes the step.
+
+**The release gate passes** only when every review area's packet has been approved at the release-candidate commit, besides the exit demonstration and UAT.
+
+A layer that lets too much through is tightened: when more than two escaped
+defects of one type are found at a release gate, a security or data-loss defect
+is found after its nightly run, a nightly fails for the same cause twice running,
+or a screenshot difference is left open for a week, that type's nightly check
+runs before merge for two weeks.
+
+### Emulators first
+
+- Every agent run and every PR uses the **Android emulator**.
+- **iOS runs on macOS** in the nightly run of a feature branch, on a PR that
+  touches `app/ios`, native modules, pods, the dependency lockfile or
+  iOS-specific code, and before each release candidate. macOS
+  runners are the scarce resource, so they are not used on every run. A JS-only
+  change swaps its bundle onto an existing build (`scripts/ci/js-only.mjs`)
+  instead of building natively.
+- **Real devices** are required only at the release gate and at releases. Before
+  then an emulator or simulator is enough, and a real device may be used. What only
+  a real device can prove (hardware attestation, biometrics, the closed-app alert)
+  is proven at the gate.
+
+### Story tests
+
+Each user story is an executable scenario, written from its acceptance sentence
+before or with the step that builds it, and marked `emulator` (the default),
+`device` or `judgement`. The graph derives one test node per story; it becomes
+ready when the nodes that build the story are done. A step is done when its
+emulator story tests pass; a `device` or `judgement` scenario passes at the
+release gate. Each story test saves its screens in flow order, so they can be
+read beside the plan's mocks and flow walkthrough.
+
+### Screens, wording, speed
+
+- **Screens against mocks:** changed screens are compared with the plan's mocks
+  by an agent, which reports differences; a person decides which matter.
+- **Wording:** a plan with UI lists its screen strings and glossary. A check
+  holds each string to its length limit in every locale, the longest locale is
+  rendered on the smallest emulator screen, and a weekly sweep reports text that
+  is long or unclear.
+- **Speed and smoothness:** the app carries timing marks, and dropped frames are
+  counted during story tests. Each main flow has a budget. On emulators the
+  figures only show change against earlier runs; absolute figures come from a
+  low-end phone at the release gate.
+
+### Weekly sweeps
+
+Agents run these and a maintainer triages the results: security (the week's
+`SEC` changes against each plan's §9, and dependency advisories); screens against
+mocks across every screen; flaky tests; upstream and dependency changes;
+duplicated and dead code; a **mutation run** over the security code (a change no test notices is a gap); and **test gaps** (interactions across review areas,
+two-phone and concurrency cases, a lost connection or a killed app mid-action,
+an upgrade with real data, functions no journey touches, slow or duplicate
+tests). A gap becomes a proposed test or story, and an accepted one becomes a
+test node. A gap that keeps coming back joins the planning gate's checklist.
+
 ## CI: openvti-keyring (`.github/workflows/`)
 
 | Workflow (file) · jobs | Trigger | What it checks or does | Secrets / environment |

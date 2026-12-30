@@ -3198,6 +3198,8 @@ export class VtiApplicant {
     const communityDid = this.persona.communityDid
     // One record per send, and it replaces the last: a hidden-vetting proof is
     // said here, in the same record, or the mark is lost before the verdict.
+    // The record is written before the send, as in vtiJoin: if it can't be,
+    // nothing is sent.
     await recordSent(this.communityStore, {
       communityDid,
       personaDid: this.persona.did,
@@ -3205,7 +3207,7 @@ export class VtiApplicant {
       via: 'vetting',
       ...(options.hiddenVetting ? { privateVetting: true } : {}),
       ...disclosedUnder(manifest),
-    }).catch(() => undefined)
+    })
     try {
       const verdict = await vtiAgent.apply(communityDid, manifest, options)
       await recordAnswer(this.communityStore, communityDid, { verdict }).catch(() => undefined)

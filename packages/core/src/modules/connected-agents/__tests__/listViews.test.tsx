@@ -181,7 +181,7 @@ describe('AgentListView', () => {
   it('shows no Revoke until step 7.10 passes it in, and then shows it', () => {
     const without = list([row()]).tree
     expect(without.queryByTestId(id('AgentRowRevoke'))).toBeNull()
-    expect(without.getByTestId(id('AgentRowExtend'))).toBeTruthy()
+    expect(without.getByTestId(id('AgentRowExtend'))).toHaveTextContent('ConnectedAgents.HowLong')
     const onRevoke = jest.fn()
     const withIt = list([row()], { onRevoke }).tree
     fireEvent.press(withIt.getByTestId(id('AgentRowRevoke')))
@@ -374,35 +374,31 @@ describe('AgentDetailsView', () => {
     expect(rowEl.props.accessibilityHint).toBe('ConnectedAgents.ChangeMemoriesHelper')
   })
 
-  it('says when a temporary agent disconnects, under "Keep it connected", and only with that button', () => {
-    const { tree } = details({ onKeepConnected: jest.fn() })
-    expect(tree.getByTestId(id('AgentDetailsKeepConnected'))).toBeTruthy()
-    expect(tree.getByTestId(id('AgentDetailsKeepConnectedHelper'))).toHaveTextContent(
-      'ConnectedAgents.KeepConnectedHelper'
-    )
-    // Control: no button (not passed), no line; nor for an agent kept connected. It is given an end time here so the
-    // line's own gate (a temporary agent) is what keeps it out, not the missing time.
-    expect(details().tree.queryByTestId(id('AgentDetailsKeepConnectedHelper'))).toBeNull()
-    const kept = details({
-      onKeepConnected: jest.fn(),
-      agent: agent({ status: 'connected', temporary: false, until: '14:30' }),
-    }).tree
-    expect(kept.queryByTestId(id('AgentDetailsKeepConnectedHelper'))).toBeNull()
+  it('says when a temporary agent disconnects in its status, with "How long?" as its one control for that time', () => {
+    const { tree } = details()
+    expect(tree.getByText('ConnectedAgents.ConnectedUntil')).toBeTruthy()
+    expect(tree.getByTestId(id('AgentDetailsExtend'))).toHaveTextContent('ConnectedAgents.HowLong')
+    // No separate "Keep it connected", nor its helper line: "Until you revoke it" is a choice in the How long sheet.
+    expect(tree.queryByTestId(id('AgentDetailsKeepConnected'))).toBeNull()
+    expect(tree.queryByTestId(id('AgentDetailsKeepConnectedHelper'))).toBeNull()
+    expect(tree.queryByText(/ConnectedAgents\.KeepConnected/)).toBeNull()
+    // Control: an agent kept connected is offered no "How long?". It is given an end time here so the temporary gate
+    // is what keeps it out, not the missing time.
+    const kept = details({ agent: agent({ status: 'connected', temporary: false, until: '14:30' }) }).tree
+    expect(kept.queryByTestId(id('AgentDetailsExtend'))).toBeNull()
   })
 
-  it('gives the "Keep it connected" line only where the button is: not on an expired agent, nor once its own line is shown', () => {
-    // Expired: no "Keep it connected", so no line. It keeps its end time, as the app gives it (AgentDetailsScreen's
-    // agentRow), so the status gate is what keeps the line out.
-    const expired = details({ onKeepConnected: jest.fn(), agent: agent({ status: 'expired', until: '14:30' }) }).tree
+  it('draws a "Keep it connected" line it is given, and never a separate Keep button: not on an expired agent either', () => {
+    // Expired: no "How long?" and no Keep button. It keeps its end time, as the app gives it (AgentDetailsScreen's
+    // agentRow), so the status gate is what keeps them out.
+    const expired = details({ agent: agent({ status: 'expired', until: '14:30' }) }).tree
+    expect(expired.queryByTestId(id('AgentDetailsExtend'))).toBeNull()
     expect(expired.queryByTestId(id('AgentDetailsKeepConnected'))).toBeNull()
-    expect(expired.queryByTestId(id('AgentDetailsKeepConnectedHelper'))).toBeNull()
-    // After a press, the act's own line replaces the button, and the helper goes with it.
-    const pressed = details({
-      onKeepConnected: jest.fn(),
-      actionLines: { keepConnected: { key: 'KeepNotSaved' } },
-    }).tree
-    expect(pressed.getByTestId(id('AgentDetailsKeepConnectedLine'))).toBeTruthy()
-    expect(pressed.queryByTestId(id('AgentDetailsKeepConnectedHelper'))).toBeNull()
+    // A Keep it connected line is drawn as given, with no button beside it.
+    const lined = details({ actionLines: { keepConnected: { key: 'KeepNotSaved' } } }).tree
+    expect(lined.getByTestId(id('AgentDetailsKeepConnectedLine'))).toBeTruthy()
+    expect(lined.queryByTestId(id('AgentDetailsKeepConnected'))).toBeNull()
+    expect(lined.queryByTestId(id('AgentDetailsKeepConnectedHelper'))).toBeNull()
   })
 
   it('leaves the revoked line out while a revoke is not confirmed: the VTA may still list the agent', () => {
@@ -435,7 +431,7 @@ describe('AgentDetailsView', () => {
     expect(details().tree.queryByTestId(id('AgentDetailsRevokedOutcome'))).toBeNull()
   })
 
-  it('passes the time to the "Keep it connected" line, and names unescaped, so an apostrophe is not &#39;', () => {
+  it('passes the time to the status chip, and names unescaped, so an apostrophe is not &#39;', () => {
     const t = (key: string, params?: Record<string, unknown>) => (params ? `${key} ${JSON.stringify(params)}` : key)
     // The module object, as agentChat.test.tsx spies on it: a namespace import cannot be spied on.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -445,10 +441,8 @@ describe('AgentDetailsView', () => {
       .mockReturnValue({ t, i18n: { language: 'en' } } as unknown as ReturnType<typeof reactI18next.useTranslation>)
     try {
       const raw = { interpolation: { escapeValue: false } }
-      const { tree } = details({ onKeepConnected: jest.fn(), agent: agent({ name: "Ada's helper" }) })
-      expect(tree.getByTestId(id('AgentDetailsKeepConnectedHelper'))).toHaveTextContent(
-        `ConnectedAgents.KeepConnectedHelper ${JSON.stringify({ time: '14:30' })}`
-      )
+      const { tree } = details({ agent: agent({ name: "Ada's helper" }) })
+      expect(tree.getByText(`ConnectedAgents.ConnectedUntil ${JSON.stringify({ time: '14:30' })}`)).toBeTruthy()
       expect(tree.getByText(`ConnectedAgents.BelongsTo ${JSON.stringify({ owner: 'Ada', ...raw })}`)).toBeTruthy()
       const revoked = details({ agent: agent({ name: "Ada's helper", status: 'revoked', until: undefined }) }).tree
       expect(revoked.getByTestId(id('AgentDetailsRevokedOutcome'))).toHaveTextContent(
@@ -561,22 +555,22 @@ describe('AgentDetailsView', () => {
     expect(withRevoke.getByTestId(id('AgentDetailsRevoke'))).toBeTruthy()
   })
 
-  it('offers Change memories and Extend on a temporary agent, and no Message or Keep it connected until passed', () => {
+  it('offers Change memories and "How long?" on a temporary agent, and no Message until passed', () => {
     const { props, tree } = details()
     fireEvent.press(tree.getByTestId(id('AgentDetailsChangeMemories')))
     fireEvent.press(tree.getByTestId(id('AgentDetailsExtend')))
     expect(props.onChangeMemories).toHaveBeenCalledTimes(1)
     expect(props.onExtend).toHaveBeenCalledTimes(1)
+    expect(tree.getByTestId(id('AgentDetailsExtend'))).toHaveTextContent('ConnectedAgents.HowLong')
     expect(tree.queryByTestId(id('AgentDetailsMessage'))).toBeNull()
     expect(tree.queryByTestId(id('AgentDetailsKeepConnected'))).toBeNull()
-    const later = details({ onMessage: jest.fn(), onKeepConnected: jest.fn() }).tree
+    const later = details({ onMessage: jest.fn() }).tree
     expect(later.getByTestId(id('AgentDetailsMessage'))).toBeTruthy()
-    expect(later.getByTestId(id('AgentDetailsKeepConnected'))).toBeTruthy()
-    // Control: an agent that stays connected is never offered "Keep it connected".
-    const kept = details({
-      agent: agent({ status: 'connected', temporary: false, until: undefined }),
-      onKeepConnected: jest.fn(),
-    })
+    // "How long?" holds "Until you revoke it": there is never a separate "Keep it connected" on the details.
+    expect(later.queryByTestId(id('AgentDetailsKeepConnected'))).toBeNull()
+    // Control: an agent that stays connected is never offered "How long?".
+    const kept = details({ agent: agent({ status: 'connected', temporary: false, until: undefined }) })
+    expect(kept.tree.queryByTestId(id('AgentDetailsExtend'))).toBeNull()
     expect(kept.tree.queryByTestId(id('AgentDetailsKeepConnected'))).toBeNull()
   })
 

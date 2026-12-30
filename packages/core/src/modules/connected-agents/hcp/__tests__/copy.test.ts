@@ -92,6 +92,8 @@ const KEYS: HcpCopyKey[] = [
   // the neutral warning, and the number step's neutral title.
   'ApproveSiteTitle',
   'ApproveSiteWants',
+  // The HCP details' own heading over its memories (12-22), in place of the base sheet's "What <name> can see".
+  'DetailsMemories',
   'ApproveReads',
   'ApproveForHour',
   'ApproveForHours',

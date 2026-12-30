@@ -262,7 +262,7 @@ export function useHcpApproveFlow(): {
   recorded?: HcpConnection
   start: (input: { name: string; link: HcpConnectLink; site?: boolean }) => Promise<HcpApproveState>
   typeNumber: (digits: string) => Promise<HcpApproveState>
-  approve: () => Promise<HcpApproveState>
+  approve: (ownerPrompt?: string) => Promise<HcpApproveState>
   cancel: () => Promise<HcpApproveState>
 } {
   const ports = useHcpPorts()
@@ -315,7 +315,7 @@ export function useHcpApproveFlow(): {
       ...(recorded ? { recorded } : {}),
       start: (input) => flow.start(input),
       typeNumber: (digits) => flow.typeNumber(digits),
-      approve: () => flow.approve(),
+      approve: (ownerPrompt) => flow.approve(ownerPrompt),
       cancel: () => flow.cancel(),
     }),
     [flow, state, recorded]

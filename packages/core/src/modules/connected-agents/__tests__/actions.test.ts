@@ -4,8 +4,10 @@ import { memoryGenericRecords } from '../../../../__tests__/modules/vrc/fixtures
 import { taskDigestMultibase } from '@bifold/trust-tasks'
 
 import { AgentActions, allowedBesideMemories, heldContexts } from '../actions'
+import { HOW_LONG_MS } from '../howLong'
 import type { AccessEntry, AgentAccessPort } from '../carriage'
 import { MEMORY_DELETE_TASK, MEMORY_LIST_TASK } from '../memories'
+import { setD63PairingEnabled } from '../d63Flag'
 import { NOT_FINISHED_AFTER_MS, TEMPORARY_GRANT_MS } from '../pairing'
 import { AgentConnectionStore } from '../store'
 import { agentRecord, FIXTURE_NOW, vtaListedExpiry } from '../testing/fixtures'
@@ -654,6 +656,95 @@ describe('Extend (§7.7)', () => {
     expect((await t.connections.get(agentRecord().id))?.expiresAt).toBe(sent)
   })
 
+  // "How long?" (2026-12-21): 1 day and 7 days are Extend's other lengths, counted from now as its 4 hours are.
+  it.each([
+    ['1 day', HOW_LONG_MS.oneDay, 24 * 60 * 60 * 1000],
+    ['7 days', HOW_LONG_MS.sevenDays, 7 * 24 * 60 * 60 * 1000],
+  ])('for %s, sets the entry that far ahead, and the new VDC ends then', async (_what, forMs, expected) => {
+    expect(forMs).toBe(expected)
+    const t = setup()
+    await t.ready()
+    expect(await t.actions.extend(agentRecord().id, forMs)).toEqual({ ok: true })
+    const at = new Date(FIXTURE_NOW + expected).toISOString()
+    expect(t.vta.writes).toEqual([{ subject: agentRecord().agentDid, expiresAt: at }])
+    const record = await t.connections.get(agentRecord().id)
+    expect(record?.expiresAt).toBe(at)
+    expect(Date.parse((record?.vdcGrant as { validUntil: string }).validUntil)).toBe(Date.parse(at))
+    expect(t.signed).toHaveLength(1)
+  })
+
+  it('CONTROL: a length the How long sheet does not offer is notOffered, and nothing is sent, signed or stored', async () => {
+    const record = agentRecord({ vdcGrant: { old: true } })
+    const t = setup(record)
+    await t.ready()
+    const send = jest.fn(async () => ({ result: 'sent' }))
+    const actions = new AgentActions({ ...t.ports, sendVdcGrant: send })
+    for (const forMs of [5 * 60 * 60 * 1000, 0, -TEMPORARY_GRANT_MS, HOW_LONG_MS.sevenDays + 1000])
+      expect([forMs, await actions.extend(record.id, forMs)]).toEqual([forMs, { ok: false, code: 'notOffered' }])
+    await new Promise((r) => setTimeout(r, 0))
+    expect(t.vta.writes).toEqual([])
+    expect(t.signed).toEqual([])
+    expect(send).not.toHaveBeenCalled()
+    expect(await t.connections.get(record.id)).toEqual(record)
+    // The same agent, at a listed length, is extended: the refusal above is the length's.
+    expect(await actions.extend(record.id, HOW_LONG_MS.oneDay)).toEqual({ ok: true })
+    expect(t.vta.writes).toHaveLength(1)
+  })
+
+  // How long never shortens: the agent already holds a grant that ends at its current end, and nothing takes it back.
+  it('an agent with 7 days left is not cut back to 4 hours or 1 day: notOffered, and nothing is sent, signed or stored', async () => {
+    const record = agentRecord({ expiresAt: new Date(FIXTURE_NOW + HOW_LONG_MS.sevenDays - 60_000).toISOString() })
+    const t = setup(record)
+    await t.ready()
+    for (const forMs of [HOW_LONG_MS.fourHours, HOW_LONG_MS.oneDay])
+      expect([forMs, await t.actions.extend(record.id, forMs)]).toEqual([forMs, { ok: false, code: 'notOffered' }])
+    expect(t.vta.writes).toEqual([])
+    expect(t.signed).toEqual([])
+    expect(await t.connections.get(record.id)).toEqual(record)
+    // 7 days from now ends later than it does now: that one is offered.
+    expect(await t.actions.extend(record.id, HOW_LONG_MS.sevenDays)).toEqual({ ok: true })
+    expect(t.vta.writes).toHaveLength(1)
+  })
+
+  // The VTA's own end counts too: an end moved later from elsewhere (another phone of the owner's) is not cut short,
+  // though this phone's record still shows the earlier one.
+  it("an entry whose VTA end is days away is not cut back to 1 day, whatever this phone's record says", async () => {
+    const record = agentRecord()
+    const t = setup(record)
+    await t.ready()
+    const elsewhere = new Date(FIXTURE_NOW + HOW_LONG_MS.sevenDays - 60_000).toISOString()
+    t.vta.put(record.agentDid, [...record.contexts], { expiresAt: elsewhere }, record.deviceId)
+    expect(await t.actions.extend(record.id, HOW_LONG_MS.oneDay)).toEqual({ ok: false, code: 'notOffered' })
+    expect(t.vta.writes).toEqual([])
+    expect(t.signed).toEqual([])
+    expect(await t.connections.get(record.id)).toEqual(record)
+    // 7 days from now still ends later than the VTA's end: that one goes through.
+    expect(await t.actions.extend(record.id, HOW_LONG_MS.sevenDays)).toEqual({ ok: true })
+    expect(t.vta.writes).toHaveLength(1)
+  })
+
+  // "Until you revoke it" chosen on another phone: the VTA's entry has no end, though this phone's record is temporary.
+  it('an entry the VTA lists with no end is not given one: every set length is notOffered, and nothing is sent', async () => {
+    const record = agentRecord()
+    const t = setup(record)
+    await t.ready()
+    t.vta.put(record.agentDid, [...record.contexts], { expiresAt: undefined }, record.deviceId)
+    for (const forMs of [HOW_LONG_MS.fourHours, HOW_LONG_MS.oneDay, HOW_LONG_MS.sevenDays])
+      expect([forMs, await t.actions.extend(record.id, forMs)]).toEqual([forMs, { ok: false, code: 'notOffered' }])
+    expect(t.vta.writes).toEqual([])
+    expect(t.signed).toEqual([])
+    expect(await t.connections.get(record.id)).toEqual(record)
+  })
+
+  it('CONTROL: an agent with its 4 hours (or less) left is moved to 1 day', async () => {
+    const t = setup(agentRecord())
+    await t.ready()
+    expect(await t.actions.extend(agentRecord().id, HOW_LONG_MS.oneDay)).toEqual({ ok: true })
+    expect(t.vta.writes).toEqual([
+      { subject: agentRecord().agentDid, expiresAt: new Date(FIXTURE_NOW + HOW_LONG_MS.oneDay).toISOString() },
+    ])
+  })
+
   it('a persistent agent and an expired one are not offered Extend', async () => {
     const persistent = setup(agentRecord({ grantType: 'persistent', expiresAt: undefined }))
     await persistent.ready()
@@ -922,6 +1013,30 @@ describe('Remove (§3.10, §7.7)', () => {
     expect(await t.connections.get(record.id)).toBeUndefined()
     expect(t.vta.entries.has('did:key:z6MkNewerPairing')).toBe(true)
   })
+
+  it.each([true, false])(
+    'D63 (frame D13): a waiting row, with the switch on then off (%p), is removed by Remove as any unfinished pairing: its entry revoked and its record dropped',
+    async (switchOnAtRemove) => {
+      setD63PairingEnabled(true)
+      const record = agentRecord({
+        state: 'notFinished',
+        pairingInFlight: {
+          phase: 'awaitingEnrolment',
+          vtaDid: 'did:webvh:QmVtaScid:vta.example.org',
+          grantedContexts: ['keyring-agent-own'],
+          grantedAt: FIXTURE_NOW - 60_000,
+          subject: agentRecord().agentDid,
+        },
+      })
+      const t = setup(record)
+      await t.ready()
+      setD63PairingEnabled(switchOnAtRemove)
+      expect(await t.actions.remove(record.id)).toEqual({ ok: true })
+      expect(t.revoked).toEqual([record.agentDid])
+      expect(await t.connections.get(record.id)).toBeUndefined()
+      setD63PairingEnabled(false)
+    }
+  )
 
   it("no deviceId: once its entry's recorded expiry has passed, it is gone under any key, and the record is dropped", async () => {
     const until = new Date(FIXTURE_NOW + 60 * 60 * 1000).toISOString()

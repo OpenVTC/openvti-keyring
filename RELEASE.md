@@ -1,7 +1,8 @@
 # Releasing OpenVTI Keyring
 
-How a change reaches testers. Testers install OpenVTI Keyring through TestFlight (iOS)
-and Google Play open testing (Android). There is no public store listing.
+OpenVTI Keyring is a reference app: it is not in the app stores, and this repository
+makes no store builds. This page is for an app built on this code that ships its own,
+and describes how a change reaches its testers.
 
 What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
@@ -12,7 +13,7 @@ What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 | Carries | Everything, native code included | The app's JavaScript only |
 | Named | By build number, e.g. `276` | By build and update, e.g. `276.3` |
 | Built by | Not in this repository: the store-build workflow was removed | [`ota-publish.yml`](.github/workflows/ota-publish.yml) |
-| Reaches | TestFlight, then Play internal testing, then open testing (the promotion workflow was removed from this repository too) | Testers on that store build |
+| Reaches | Testers, through the app's own store pipeline (the promotion workflow was removed from this repository too) | Testers on that store build |
 
 [`scripts/release/tier.mjs`](scripts/release/tier.mjs) decides which a change
 needs, from the files it touches. Native code, dependencies, build settings and
@@ -21,7 +22,8 @@ can go over the air.
 
 ## A store build
 
-1. **Freeze.** Pick the wallet commit and the `bifold/` pin to ship.
+1. **Freeze.** Pick the commit to ship. The framework is part of this
+   repository (under `packages/`), so that one commit fixes all of it.
 2. **Carry the OTAs.** Every change shipped over the air since the last store
    build must be in the new one. `scripts/ota/ota-carried-check.sh` checks this.
 3. **Gate.** Run the full release gate on the exact build that will ship
