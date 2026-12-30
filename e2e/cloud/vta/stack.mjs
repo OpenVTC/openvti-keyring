@@ -228,7 +228,11 @@ async function up() {
   const vtcDid = vtaDidFromLog(await (await fetch(`${loop(PORTS.vtc)}/.well-known/did.jsonl`)).text());
   if (!vtcDid.endsWith(`:${HOST("vtc")}`)) die(`the VTC's DID ${vtcDid} is not at its name`);
   const rg = await call(sv, "acl/grant/0.3", { entry: vtcRoomsEntry(vtcDid, "vtc"), reason: "ci: the VTC opens community rooms" });
-  if (!rg.ok && !already(rg)) refused("acl/grant (the VTC's rooms entry)", rg);
+  // Where the VTA rotated the VTC's setup entry onto the VTC's own DID (the claim rotation, VTA 0.115.0 and later), the
+  // VTC already holds an admin entry over its context with the role's ceiling, rooms included; a grant may not narrow it.
+  const wider = !rg.ok && /would narrow/.test(String(rg.message ?? ""));
+  if (wider) say(`the VTC's DID already holds a wider entry (the claim rotation's admin); its rooms entry is not granted: ${String(rg.message).slice(0, 160)}`);
+  if (!rg.ok && !already(rg) && !wider) refused("acl/grant (the VTC's rooms entry)", rg);
   writeEnv({ VTC_DID: vtcDid, VTC_URL: `https://${HOST("vtc")}` });
   say(`VTC: ${vtcDid}`);
   await vtcClient();
