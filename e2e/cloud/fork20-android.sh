@@ -83,8 +83,15 @@ build_plugin() {
   [ -x "$PLUG/bin/vta-agent-memory" ] || return 1
   echo "plugin binary sha256 $(sha256sum "$PLUG/bin/vta-agent-memory" | cut -c1-64)"
 }
-( build_plugin > "$LOGS/plugin-build.txt" 2>&1; echo $? > "$OUT/.plugin-rc" ) &
-PLUGIN_PID=$!
+# With VTI_REF the VTA and VTC images build beside the app (two cargo builds): the plugin's build and the emulators
+# wait until the stack is up, so the three builds and the emulators do not run out of memory together (the emulators
+# were killed and the plugin's build failed when they did).
+start_plugin() { ( build_plugin > "$LOGS/plugin-build.txt" 2>&1; echo $? > "$OUT/.plugin-rc" ) & PLUGIN_PID=$!; }
+start_emulators() {
+  emulator -avd "$AVD_A" -port 5554 -writable-system -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none > "$LOGS/emulator-a.txt" 2>&1 &
+  emulator -avd "$AVD_B" -port 5556 -writable-system -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none > "$LOGS/emulator-b.txt" 2>&1 &
+}
+[ -n "${VTI_REF:-}" ] || start_plugin
 
 # VTI_REF: the VTA and the VTC built here from that commit of verifiable-trust-infrastructure (no published image), the
 # VTA with the VTI Dockerfile and the stack's features, the VTC with openvti-starter's vtc.Dockerfile at STARTER_REF, at
@@ -122,8 +129,7 @@ step mediator timeout 300 bash -c 'until grep -q "MEDIATOR_URL.* updated" "$0"; 
 
 # Both emulators, with a writable system: the job's CA goes into the system store and the stack's names into the
 # hosts file once they boot.
-emulator -avd "$AVD_A" -port 5554 -writable-system -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none > "$LOGS/emulator-a.txt" 2>&1 &
-emulator -avd "$AVD_B" -port 5556 -writable-system -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none > "$LOGS/emulator-b.txt" 2>&1 &
+[ -n "${VTI_REF:-}" ] || start_emulators
 
 cd app/android || die "no app/android"
 echo "sdk.dir=$ANDROID_HOME" > local.properties
@@ -135,6 +141,7 @@ APK=$ROOT/app/android/app/build/outputs/apk/debug/app-debug.apk
 [ -f "$APK" ] || die "no debug APK"
 
 step stack-wait bash -c "while kill -0 $STACK_PID 2>/dev/null; do sleep 5; done"
+[ -n "${VTI_REF:-}" ] && { start_plugin; start_emulators; }
 cat "$LOGS/stack-up.txt" | grep -vE '^\s*$' | tail -30
 [ -n "$VTI_REF" ] && { cat "$LOGS/vti-build.txt"; grep -E '^(VTI source|built|VTI images)' "$LOGS/vti-build.txt" >> "$OUT/build.txt"; }
 [ "$(cat "$OUT/.stack-rc" 2>/dev/null)" = 0 ] || die "the VTA stack did not come up (logs/stack-up.txt)"
@@ -211,6 +218,10 @@ rc=0
 grep -E '^plugin (source|binary sha256)' "$LOGS/plugin-build.txt" | tee -a "$OUT/build.txt"
 step drive bash -c 'cd e2e && timeout 5400 node cloud/fork20.mjs > "$0/driver.out" 2>&1' "$RUN" || rc=$?
 echo "--- driver: exit $rc"; grep -E '^(ROW|LEG) |\[fork20\]' "$RUN/driver.out" | cut -c1-400 | tail -60
+# The access entries at phone A's VTA after the run (the agent's among them, as the phone granted and widened it), as
+# the VTA lists them. Read only.
+node e2e/cloud/vta/stack.mjs acl-list a > "$RUN/acl-vta-a.jsonl" 2> "$RUN/acl-vta-a.err"
+echo "acl at vta-a: $(wc -l < "$RUN/acl-vta-a.jsonl") entr(ies)"; grep -i 'agent' "$RUN/acl-vta-a.jsonl" | cut -c1-900 | head -4
 # TalkBack on this image, after the driver (it would take over the screen): installed, and does the setting take?
 {
   echo "packages: $(adb -s $A shell pm list packages 2>/dev/null | tr -d '\r' | grep -iE 'talkback' | tr '\n' ' ')"

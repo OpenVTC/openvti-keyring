@@ -310,6 +310,19 @@ async function recordMembers(roomId) {
   console.log(`the community VTA's record of the VTC DID: ${d.ok ? JSON.stringify(d.payload).slice(0, 700) : `refused ${d.status} ${d.code} ${d.message}`}`);
 }
 
+/** Every entry at a phone's VTA (acl/list 0.4, every page), as the VTA lists it: one JSON line each. Read only. */
+async function aclList(which) {
+  if (!["a", "b"].includes(which)) die("usage: acl-list <a|b>");
+  const s = await session(PORTS[which]);
+  let cursor;
+  do {
+    const a = await call(s, "acl/list/0.4", cursor ? { cursor } : {});
+    if (!a.ok) refused(`acl/list at VTA ${which}`, a);
+    for (const e of a.payload?.entries ?? a.payload?.items ?? []) console.log(JSON.stringify(e));
+    cursor = a.payload?.nextCursor ?? a.payload?.cursor ?? undefined;
+  } while (cursor);
+}
+
 const [sub, ...args] = process.argv.slice(2);
 switch (sub) {
   case "seed":
@@ -326,6 +339,9 @@ switch (sub) {
     break;
   case "room":
     await room(args[0], args[1], args.slice(2));
+    break;
+  case "acl-list":
+    await aclList(args[0]);
     break;
   case "record-members":
     await recordMembers(args[0]);
