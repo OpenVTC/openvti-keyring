@@ -22,6 +22,10 @@
     {"id":"pq:7.14","step":"7.14","type":"SEC","area":"ask-approve","title":"level-2 persona approvals","needs":["pq:7.4"]},
     {"id":"pq:7.15","step":"7.15","type":"SEC","area":"contacts","title":"chat and R-Card in hybrid TSP","needs":["pq:7.13","pq:7.17"],"touches":["VtaClient.ts","locale files"]},
     {"id":"pq:7.19","step":"7.19","type":"SEC","area":"contacts","title":"shared-connect contacts","needs":["pq:7.17"],"touches":["locale files"]},
-    {"id":"pq:7.16","step":"7.16","type":"DEVICE","area":"journeys","title":"end-to-end proof","needs":["pq:7.18","pq:7.12","pq:7.14","pq:7.15","pq:7.19"]}
+    {"id":"pq:7.20","step":"7.20","type":"BACKEND","area":"journeys","title":"post-quantum TLS on our servers","needs":["pq:7.5"]},
+    {"id":"pq:7.21","step":"7.21","type":"SEC","area":"contacts","title":"hybrid TSP to the witness","needs":["pq:7.17","pq:7.12"]},
+    {"id":"pq:7.22","step":"7.22","type":"SEC","area":"ask-approve","title":"connected AI agents","needs":["pq:7.15"],"touches":["locale files"]},
+    {"id":"pq:7.23","step":"7.23","type":"DEVICE","area":"journeys","title":"Android hardware key check","needs":["pq:7.6"]},
+    {"id":"pq:7.16","step":"7.16","type":"DEVICE","area":"journeys","title":"end-to-end proof","needs":["pq:7.18","pq:7.12","pq:7.14","pq:7.15","pq:7.19","pq:7.20","pq:7.21","pq:7.22","pq:7.23"]}
   ]
 }
