@@ -52,6 +52,39 @@ describe('Approve a request', () => {
     expect(getByText(en('faceIdNote'))).toBeTruthy()
   })
 
+  test('adding an approver device: the sentence names the identity the screen shows, with every field under it', () => {
+    const browser = 'did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH'
+    const { getByTestId, queryByTestId } = show(
+      <ApproveRequestView
+        {...request({
+          operation: {
+            type: 'https://trusttasks.org/spec/auth/step-up/approver/enroll/0.2',
+            payload: { approverDid: browser, label: 'Work laptop' },
+          },
+        })}
+      />
+    )
+    expect(readable(getByTestId(id('ApprovalSentence')))).toBe('Add a device that approves for Ada (Riverside).')
+    expect(getByTestId(id('ApprovalFields')).children).toHaveLength(2)
+    expect(queryByTestId(id('ApprovalCantDescribe'))).toBeNull()
+  })
+
+  test('CONTROL: adding a device that also replaces one gets no sentence: the warning, and every part of it', () => {
+    const { getByTestId, queryByTestId } = show(
+      <ApproveRequestView
+        {...request({
+          operation: {
+            type: 'https://trusttasks.org/spec/auth/step-up/approver/enroll/0.2',
+            payload: { approverDid: 'did:key:z6MkNew', replaces: 'did:key:z6MkOld' },
+          },
+        })}
+      />
+    )
+    expect(getByTestId(id('ApprovalCantDescribe'))).toBeTruthy()
+    expect(queryByTestId(id('ApprovalSentence'))).toBeNull()
+    expect(getByTestId(id('ApprovalFields')).children).toHaveLength(2)
+  })
+
   test('an action OpenVTI Keyring has no words for: the warning, and every part of it', () => {
     const { getByTestId, queryByTestId, getByText } = show(
       <ApproveRequestView

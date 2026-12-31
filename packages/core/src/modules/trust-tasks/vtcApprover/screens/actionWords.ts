@@ -4,7 +4,10 @@
  * a part of the action.
  *
  * The fields each sentence names are the ones the community's own summary of that action names, at the same place in
- * its payload (vtc-service admin_actions/summary.rs, VTI 97fda9813).
+ * its payload (vtc-service admin_actions/summary.rs, VTI 97fda9813). Adding an approver device is not an admin action
+ * and has no summary there: its step-up is bound to the enrolment's terms, the `approver/enroll` payload without its
+ * statement (vtc-service 0.62.0, `step_up_approver::enrolment_terms`), and the person it approves for is the step-up's
+ * own subject, which the screen fills in as `{identity}`.
  *
  * @module trust-tasks/vtcApprover/screens/actionWords
  */
@@ -12,9 +15,28 @@
 const SPEC = 'https://trusttasks.org/spec'
 
 /** The sentences Keyring has words for. */
-export type ActionSentenceKey = 'actionMakeRole' | 'actionMoveRole' | 'actionRevoke' | 'actionRemoveAdmin'
+export type ActionSentenceKey =
+  | 'actionMakeRole'
+  | 'actionMoveRole'
+  | 'actionRevoke'
+  | 'actionRemoveAdmin'
+  | 'actionAddApprover'
 
-type Known = { key: ActionSentenceKey; fields: Record<string, string> }
+/**
+ * A sentence, the payload's words it names, and the members that must be absent for it to be the whole of the action:
+ * one that does more than the sentence says gets no sentence.
+ */
+type Known = { key: ActionSentenceKey; fields: Record<string, string>; absent?: string[] }
+
+/**
+ * Adding an approver device, with nothing else: `replaces` would also remove one of the person's approvers in the
+ * same step, which "Add a device" would hide.
+ */
+const ADD_APPROVER: Known = { key: 'actionAddApprover', fields: { approverDid: '/approverDid' }, absent: ['/replaces'] }
+
+/** The enrolment versions whose terms a step-up may be bound to, newest first. */
+// version-set: terms read in a step-up this phone is shown, never sent from here; vtc-service 0.62.0 serves both
+const ENROLMENT_TERMS = [`${SPEC}/auth/step-up/approver/enroll/0.2`, `${SPEC}/auth/step-up/approver/enroll/0.1`]
 
 /** For each known action: its sentence, and where each of the sentence's words is in the payload (RFC 6901). */
 const KNOWN: Record<string, Known> = {
@@ -29,6 +51,7 @@ const KNOWN: Record<string, Known> = {
   },
   [`${SPEC}/acl/revoke/0.2`]: { key: 'actionRevoke', fields: { subject: '/subject' } },
   [`${SPEC}/vtc/members/admin-remove/0.1`]: { key: 'actionRemoveAdmin', fields: { subject: '/did' } },
+  ...Object.fromEntries(ENROLMENT_TERMS.map((type) => [type, ADD_APPROVER])),
 }
 
 export type ActionSentence = { key: ActionSentenceKey; words: Record<string, string> }
@@ -53,7 +76,8 @@ function at(payload: unknown, pointer: string): unknown {
  */
 export function describeAction(operation: { type: string; payload: unknown }): ActionSentence | undefined {
   if (!Object.prototype.hasOwnProperty.call(KNOWN, operation.type)) return undefined
-  const { key, fields } = KNOWN[operation.type]
+  const { key, fields, absent = [] } = KNOWN[operation.type]
+  if (absent.some((pointer) => at(operation.payload, pointer) !== undefined)) return undefined
   const words: Record<string, string> = {}
   for (const [name, pointer] of Object.entries(fields)) {
     const value = at(operation.payload, pointer)

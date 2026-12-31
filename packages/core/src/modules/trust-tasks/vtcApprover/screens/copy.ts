@@ -172,6 +172,12 @@ const COPY: Record<ApprovalCopyKey, Words> = {
     fr: 'Retirer {subject} des administrateurs de la communauté.',
     ptBr: 'Remover {subject} como administrador da comunidade.',
   },
+  // The English is Alberto's choice for this action. The French and Portuguese are PROPOSED.
+  actionAddApprover: {
+    en: 'Add a device that approves for {identity}.',
+    fr: 'Ajouter un appareil qui approuve pour {identity}.',
+    ptBr: 'Adicionar um dispositivo que aprova por {identity}.',
+  },
 
   resultApproved: {
     en: '{community} got your yes.',

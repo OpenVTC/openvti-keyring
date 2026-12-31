@@ -123,7 +123,7 @@ const ApproveRequestView: React.FC<ApproveRequestViewProps> = ({
             {sentence && (
               <MarkedLine
                 style={styles.value}
-                text={words(sentence.key, sentence.words)}
+                text={words(sentence.key, { ...sentence.words, identity: identityName })}
                 testID={testIdWithKey('ApprovalSentence')}
               />
             )}
