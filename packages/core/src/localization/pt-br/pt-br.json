@@ -2772,7 +2772,27 @@
     "RotatePartial_one": "{{count}} das suas identidades não pôde ser trocada. Tente de novo.",
     "RotatePartial_other": "{{count}} das suas identidades não puderam ser trocadas. Tente de novo.",
     "RotateNone": "Nada foi alterado: este celular ainda não tem suas identidades. Nas configurações do agente, recupere suas comunidades e cartões e depois troque as chaves aqui.",
-    "RotateUnpublished": "Suas novas chaves estão salvas. Pode levar alguns minutos para que todos as vejam."
+    "RotateUnpublished": "Suas novas chaves estão salvas. Pode levar alguns minutos para que todos as vejam.",
+    "RotatedHere": "Pronto para as identidades deste celular. Nenhuma cópia das chaves delas no celular perdido funciona mais.",
+    "RotateUnfinished_one": "A troca das chaves de {{count}} das suas identidades não terminou. Tente de novo.",
+    "RotateUnfinished_other": "A troca das chaves de {{count}} das suas identidades não terminou. Tente de novo.",
+    "RotatedSome_one": "As chaves de {{count}} das suas identidades foram trocadas.",
+    "RotatedSome_other": "As chaves de {{count}} das suas identidades foram trocadas.",
+    "RotateNeedPublishing_one": "{{count}} das suas identidades tem chaves novas que seu agente não consegue publicar. Os outros não poderão usá-la até que quem administra seu agente publique as chaves.",
+    "RotateNeedPublishing_other": "{{count}} das suas identidades têm chaves novas que seu agente não consegue publicar. Os outros não poderão usá-las até que quem administra seu agente publique as chaves.",
+    "RotateAgentsMediator_one": "{{count}} das suas identidades leva as mensagens do seu agente, então as chaves dela não podem ser trocadas daqui. Pergunte a quem administra seu agente.",
+    "RotateAgentsMediator_other": "{{count}} das suas identidades levam as mensagens do seu agente, então as chaves delas não podem ser trocadas daqui. Pergunte a quem administra seu agente.",
+    "RotateKeyRoles_one": "Seu agente ainda não consegue trocar as chaves de {{count}} das suas identidades, por causa da forma como elas são guardadas. Pergunte a quem administra seu agente.",
+    "RotateKeyRoles_other": "Seu agente ainda não consegue trocar as chaves de {{count}} das suas identidades, por causa da forma como elas são guardadas. Pergunte a quem administra seu agente.",
+    "RotateOtherOwner_one": "As chaves de {{count}} das suas identidades são administradas por outra pessoa, não pelo seu agente. Só ela pode trocá-las.",
+    "RotateOtherOwner_other": "As chaves de {{count}} das suas identidades são administradas por outra pessoa, não pelo seu agente. Só ela pode trocá-las.",
+    "RotateNotPublished_one": "{{count}} das suas identidades não foi trocada: seu agente não consegue publicar chaves novas para ela. Pergunte a quem administra seu agente.",
+    "RotateNotPublished_other": "{{count}} das suas identidades não foram trocadas: seu agente não consegue publicar chaves novas para elas. Pergunte a quem administra seu agente.",
+    "RotateRefused_one": "Seu agente não aceita trocar as chaves de {{count}} das suas identidades. Pergunte a quem administra seu agente.",
+    "RotateRefused_other": "Seu agente não aceita trocar as chaves de {{count}} das suas identidades. Pergunte a quem administra seu agente.",
+    "RotateElsewhere_one": "Seu agente tem {{count}} outra identidade que não está neste celular, então as chaves dela não foram trocadas. Se o celular perdido a usava, recupere suas comunidades e cartões e depois troque as chaves aqui.",
+    "RotateElsewhere_other": "Seu agente tem {{count}} outras identidades que não estão neste celular, então as chaves delas não foram trocadas. Se o celular perdido usava alguma delas, recupere suas comunidades e cartões e depois troque as chaves aqui.",
+    "RotateElsewhereUnknown": "O {{appName}} não conseguiu verificar se seu agente tem outras identidades que não estão neste celular. As chaves delas não foram trocadas."
   },
   "FullScreenErrorModal": {
     "PrimaryCTA": "Voltar ao {{appName}}"

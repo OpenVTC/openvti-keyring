@@ -31,6 +31,7 @@ import {
   VTA_TASK,
   VTA_TASK_VERSIONS,
   VtaClient,
+  isSelfPublishedDid,
   mintedDidOf,
 } from '../module/VtaClient'
 import { VtiRefusal } from '../module/vtiAgent'
@@ -117,6 +118,15 @@ describe('an agent that serves the method-neutral list', () => {
     expect(h.asks).toEqual([{ type: NEUTRAL, payload: { methods: ['webvh', 'scid:vh'] } }])
   })
 
+  it('says which it publishes nowhere', () => {
+    const { serverId: _none, ...unhosted } = summary('al')
+    expect(mintedDidOf(unhosted)).toMatchObject({ serverless: true })
+    expect(isSelfPublishedDid(mintedDidOf(unhosted)!)).toBe(true)
+    expect(isSelfPublishedDid(mintedDidOf(summary('bo'))!)).toBe(false)
+    // As the did:webvh list says it.
+    expect(isSelfPublishedDid({ serverId: 'serverless' })).toBe(true)
+  })
+
   it('is read page by page to the end, each page asked with the cursor the one before gave', async () => {
     const pages: Record<string, { dids: unknown[]; nextCursor?: string }> = {
       first: { dids: [summary('a'), summary('b')], nextCursor: 'c2' },
@@ -195,7 +205,14 @@ describe('an entry of the method-neutral list', () => {
   it('missing the members only some entries carry still reads, with those empty', () => {
     expect(
       mintedDidOf({ did: 'did:webvh:Qmz:dids.example:z', method: 'webvh', alsoKnownAs: [], level: 'identity' })
-    ).toEqual({ did: 'did:webvh:Qmz:dids.example:z', contextId: '', scid: '', signingKeyId: '', kaKeyId: '' })
+    ).toEqual({
+      did: 'did:webvh:Qmz:dids.example:z',
+      contextId: '',
+      serverless: true,
+      scid: '',
+      signingKeyId: '',
+      kaKeyId: '',
+    })
   })
 })
 

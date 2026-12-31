@@ -472,12 +472,20 @@ export function mintedDidOf(summary: unknown): VtaMintedDid | undefined {
   return {
     did,
     contextId: text(s.contextId),
-    ...(typeof s.serverId === 'string' ? { serverId: s.serverId } : {}),
+    // No host is named for one the agent publishes nowhere (DidSummary `serverId`).
+    ...(typeof s.serverId === 'string' ? { serverId: s.serverId } : { serverless: true }),
     scid: text(details?.scid),
     signingKeyId: text(s.signingKeyId),
     kaKeyId: text(s.keyAgreementKeyId),
   }
 }
+
+/**
+ * Whether the agent publishes this identity to no DID host, so a change to it reaches nobody until someone puts its log
+ * where it is served. `vta/webvh/dids/list/1.0` says so in `serverId`: "serverless", or empty in its specification.
+ */
+export const isSelfPublishedDid = (d: Pick<VtaMintedDid, 'serverId' | 'serverless'>): boolean =>
+  d.serverless === true || d.serverId === 'serverless' || d.serverId === ''
 
 /** `vta/webvh/dids/create/1.0`'s answer — the persona, and the VTA's ids for its keys. */
 export interface VtaMintedDid {
@@ -487,7 +495,7 @@ export interface VtaMintedDid {
   scid: string
   signingKeyId: string
   kaKeyId: string
-  /** From dids/create 1.1 on: the VTA serves the DID's log itself. */
+  /** From dids/create 1.1 on: no DID host holds the DID's log, and the VTA publishes it nowhere. */
   serverless?: boolean
   didDocument?: unknown
   [key: string]: unknown

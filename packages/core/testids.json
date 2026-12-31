@@ -1311,6 +1311,7 @@
     "Logo": ["src/components/misc/LogoOrLetter.tsx"],
     "Logout": ["src/screens/Settings.tsx"],
     "LostPhone": ["src/modules/trust-tasks/screens/LostPhoneCard.tsx"],
+    "LostPhoneBringBack": ["src/modules/trust-tasks/screens/LostPhoneCard.tsx"],
     "LostPhoneRotate": ["src/modules/trust-tasks/screens/LostPhoneCard.tsx"],
     "LostPhoneState": ["src/modules/trust-tasks/screens/LostPhoneCard.tsx"],
     "MemberCard": ["src/modules/directory/screens/CommunityMemberCard.tsx"],

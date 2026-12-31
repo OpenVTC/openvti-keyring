@@ -2898,7 +2898,27 @@
     "RotatePartial_one": "{{count}} of your identities couldn't be changed. Try again.",
     "RotatePartial_other": "{{count}} of your identities couldn't be changed. Try again.",
     "RotateNone": "Nothing was changed: this phone doesn't have your identities yet. In Agent settings, bring back your communities and cards, then change the keys here.",
-    "RotateUnpublished": "Your new keys are saved. It can take a few minutes for everyone to see them."
+    "RotateUnpublished": "Your new keys are saved. It can take a few minutes for everyone to see them.",
+    "RotatedHere": "Done for the identities on this phone. Any copy of their keys on the lost phone no longer works.",
+    "RotateUnfinished_one": "The key change for {{count}} of your identities isn't finished. Try again.",
+    "RotateUnfinished_other": "The key change for {{count}} of your identities isn't finished. Try again.",
+    "RotatedSome_one": "The keys of {{count}} of your identities were changed.",
+    "RotatedSome_other": "The keys of {{count}} of your identities were changed.",
+    "RotateNeedPublishing_one": "{{count}} of your identities has new keys that your agent can't publish. Others can't use it until whoever runs your agent publishes them.",
+    "RotateNeedPublishing_other": "{{count}} of your identities have new keys that your agent can't publish. Others can't use them until whoever runs your agent publishes the keys.",
+    "RotateAgentsMediator_one": "{{count}} of your identities carries your agent's own messages, so its keys can't be changed from here. Ask whoever runs your agent.",
+    "RotateAgentsMediator_other": "{{count}} of your identities carry your agent's own messages, so their keys can't be changed from here. Ask whoever runs your agent.",
+    "RotateKeyRoles_one": "Your agent can't yet change the keys of {{count}} of your identities, because of how they are kept. Ask whoever runs your agent.",
+    "RotateKeyRoles_other": "Your agent can't yet change the keys of {{count}} of your identities, because of how they are kept. Ask whoever runs your agent.",
+    "RotateOtherOwner_one": "The keys of {{count}} of your identities are managed by someone else, not by your agent. Only they can change them.",
+    "RotateOtherOwner_other": "The keys of {{count}} of your identities are managed by someone else, not by your agent. Only they can change them.",
+    "RotateNotPublished_one": "{{count}} of your identities wasn't changed: your agent can't publish new keys for it. Ask whoever runs your agent.",
+    "RotateNotPublished_other": "{{count}} of your identities weren't changed: your agent can't publish new keys for them. Ask whoever runs your agent.",
+    "RotateRefused_one": "Your agent won't change the keys of {{count}} of your identities. Ask whoever runs your agent.",
+    "RotateRefused_other": "Your agent won't change the keys of {{count}} of your identities. Ask whoever runs your agent.",
+    "RotateElsewhere_one": "Your agent has {{count}} other identity that isn't on this phone, so its keys weren't changed. If the lost phone used it, bring back your communities and cards, then change the keys here.",
+    "RotateElsewhere_other": "Your agent has {{count}} other identities that aren't on this phone, so their keys weren't changed. If the lost phone used any of them, bring back your communities and cards, then change the keys here.",
+    "RotateElsewhereUnknown": "{{appName}} couldn't check whether your agent has other identities that aren't on this phone. Their keys weren't changed."
   },
   "FullScreenErrorModal": {
     "PrimaryCTA": "Back to {{appName}}"

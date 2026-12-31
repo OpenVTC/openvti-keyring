@@ -17,7 +17,7 @@ import { Screens } from '../../../types/navigators'
 import { testIdWithKey } from '../../../utils/testable'
 import { listedAiAgents } from '../../connected-agents/listedAgents'
 import { TAB_BAR_CLEARANCE } from '../screens/aboveTabBar'
-import { vtaAgent } from '../module/vtaAgent'
+import { vtaAgent, type KeyChangeReport } from '../module/vtaAgent'
 import type { AgentDevice } from '../module/vtaDevices'
 import { DeviceActionRefused } from '../module/vtaOwner'
 import VtaDevices, { deviceKey, deviceNameKey } from '../screens/VtaDevices'
@@ -54,6 +54,15 @@ const oldPhone = device(OLD, {
   lastSeenAt: new Date(Date.now() - 5 * 60_000).toISOString(),
 })
 const plugin = device(PLUGIN, { source: 'aclOnly', label: 'browser-plugin onboarding' })
+
+/** What a change of keys answered: nothing, but for what a test says. */
+const changed = (run: Partial<KeyChangeReport['run']>, extra: Partial<KeyChangeReport> = {}): KeyChangeReport => ({
+  vtaDid: 'did:webvh:agent',
+  run: { rotated: [], unpublished: [], needPublishing: [], refused: [], failed: [], ...run },
+  failed: [],
+  elsewhere: 0,
+  ...extra,
+})
 
 const show = async () => {
   const tree = render(
@@ -357,15 +366,13 @@ describe('your devices', () => {
   test('a lost phone: remove it, then change the keys, offered when the agent can do it safely', async () => {
     jest.spyOn(vtaAgent, 'agentDevices').mockResolvedValue([thisPhone, oldPhone])
     jest.spyOn(vtaAgent, 'canRotatePersonaKeys').mockResolvedValue('yes')
-    const rotate = jest
-      .spyOn(vtaAgent, 'rotateAllPersonaKeys')
-      .mockResolvedValue({ rotated: ['did:webvh:a'], unpublished: [], failed: [] })
+    const rotate = jest.spyOn(vtaAgent, 'rotateAllPersonaKeys').mockResolvedValue(changed({ rotated: ['did:webvh:a'] }))
     const tree = await show()
     expect(tree.getByTestId(id('LostPhone'))).toHaveTextContent(/AgentKeys\.LostStep2/)
     await act(async () => {
       fireEvent.press(tree.getByTestId(id('LostPhoneRotate')))
     })
-    expect(rotate).toHaveBeenCalledWith({})
+    expect(rotate).toHaveBeenCalledWith({}, undefined)
     expect(tree.getByTestId(id('LostPhoneState'))).toHaveTextContent('AgentKeys.Rotated')
   })
 
@@ -373,7 +380,7 @@ describe('your devices', () => {
     jest.spyOn(vtaAgent, 'agentDevices').mockResolvedValue([thisPhone, oldPhone])
     jest.spyOn(vtaAgent, 'canRotatePersonaKeys').mockResolvedValue('yes')
     // What rotateAllPersonaKeys answers before "Bring back your communities and cards": nothing was asked of the agent.
-    jest.spyOn(vtaAgent, 'rotateAllPersonaKeys').mockResolvedValue({ rotated: [], unpublished: [], failed: [] })
+    jest.spyOn(vtaAgent, 'rotateAllPersonaKeys').mockResolvedValue(changed({}))
     const tree = await show()
     await act(async () => {
       fireEvent.press(tree.getByTestId(id('LostPhoneRotate')))
@@ -386,25 +393,23 @@ describe('your devices', () => {
   test('identities whose keys could not be changed are said, and the button stays to try again', async () => {
     jest.spyOn(vtaAgent, 'agentDevices').mockResolvedValue([thisPhone, oldPhone])
     jest.spyOn(vtaAgent, 'canRotatePersonaKeys').mockResolvedValue('yes')
-    jest.spyOn(vtaAgent, 'rotateAllPersonaKeys').mockResolvedValue({
-      rotated: ['did:webvh:a'],
-      unpublished: [],
-      failed: [{ did: 'did:webvh:b', reason: 'noAnswer' }],
-    })
+    jest
+      .spyOn(vtaAgent, 'rotateAllPersonaKeys')
+      .mockResolvedValue(
+        changed({ rotated: ['did:webvh:a'] }, { failed: [{ did: 'did:webvh:b', reason: 'noAnswer' }] })
+      )
     const tree = await show()
     await act(async () => {
       fireEvent.press(tree.getByTestId(id('LostPhoneRotate')))
     })
-    expect(tree.getByTestId(id('LostPhoneState'))).toHaveTextContent('AgentKeys.RotatePartial')
+    expect(tree.getByTestId(id('LostPhoneState'))).toHaveTextContent(/AgentKeys\.RotatedSome.*AgentKeys\.RotatePartial/)
     expect(tree.getByTestId(id('LostPhoneRotate'))).toBeTruthy()
   })
 
   test('keys changed but not yet served are said to take a few minutes, and are never changed a second time', async () => {
     jest.spyOn(vtaAgent, 'agentDevices').mockResolvedValue([thisPhone, oldPhone])
     jest.spyOn(vtaAgent, 'canRotatePersonaKeys').mockResolvedValue('yes')
-    jest
-      .spyOn(vtaAgent, 'rotateAllPersonaKeys')
-      .mockResolvedValue({ rotated: [], unpublished: ['did:webvh:a'], failed: [] })
+    jest.spyOn(vtaAgent, 'rotateAllPersonaKeys').mockResolvedValue(changed({ unpublished: ['did:webvh:a'] }))
     const tree = await show()
     await act(async () => {
       fireEvent.press(tree.getByTestId(id('LostPhoneRotate')))
@@ -414,6 +419,41 @@ describe('your devices', () => {
     expect(tree.getByTestId(id('LostPhoneState'))).toHaveTextContent('AgentKeys.RotateUnpublished')
     expect(tree.getByTestId(id('LostPhoneState'))).not.toHaveTextContent('AgentKeys.Rotated')
     expect(tree.queryByTestId(id('LostPhoneRotate'))).toBeNull()
+  })
+
+  test('Try again carries on the change it follows; removing another phone starts over', async () => {
+    jest.spyOn(vtaAgent, 'agentDevices').mockResolvedValue([thisPhone, oldPhone])
+    jest.spyOn(vtaAgent, 'canRotatePersonaKeys').mockResolvedValue('yes')
+    jest.spyOn(vtaAgent, 'removeAgentDevice').mockResolvedValue({ mode: 'revoked' } as never)
+    const first = changed({}, { failed: [{ did: 'did:webvh:b', reason: 'noAnswer' }] })
+    const rotate = jest.spyOn(vtaAgent, 'rotateAllPersonaKeys').mockResolvedValue(first)
+    const tree = await show()
+    const press = () => act(async () => void fireEvent.press(tree.getByTestId(id('LostPhoneRotate'))))
+    await press()
+    rotate.mockResolvedValue(changed({ rotated: ['did:webvh:b'] }))
+    await press()
+    expect(rotate.mock.calls.map((c) => c[1])).toEqual([undefined, first])
+    expect(tree.queryByTestId(id('LostPhoneRotate'))).toBeNull()
+    await act(async () => void fireEvent.press(tree.getByTestId(id(`AgentDeviceRemove_${deviceKey(OLD)}`))))
+    expect(tree.queryByTestId(id('LostPhoneState'))).toBeNull()
+    await press()
+    expect(rotate.mock.calls[2][1]).toBeUndefined()
+  })
+
+  test('identities the agent has and this phone does not are said, with the way to bring them back', async () => {
+    const navigation = useNavigation() as unknown as { navigate: jest.Mock }
+    jest.spyOn(vtaAgent, 'agentDevices').mockResolvedValue([thisPhone, oldPhone])
+    jest.spyOn(vtaAgent, 'canRotatePersonaKeys').mockResolvedValue('yes')
+    jest
+      .spyOn(vtaAgent, 'rotateAllPersonaKeys')
+      .mockResolvedValue(changed({ rotated: ['did:webvh:a'] }, { elsewhere: 2 }))
+    const tree = await show()
+    await act(async () => void fireEvent.press(tree.getByTestId(id('LostPhoneRotate'))))
+    expect(tree.getByTestId(id('LostPhoneState'))).toHaveTextContent(
+      /AgentKeys\.RotatedHere.*AgentKeys\.RotateElsewhere/
+    )
+    fireEvent.press(tree.getByTestId(id('LostPhoneBringBack')))
+    expect(navigation.navigate).toHaveBeenCalledWith(Screens.VtaAgentSettings)
   })
 
   test('an agent too old for a safe change: words, no button', async () => {
