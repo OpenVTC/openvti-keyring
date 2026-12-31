@@ -57,7 +57,10 @@ import { isAgentsOwnDid } from './agentOwnIdentity'
 import { sameIdentity } from './didScid'
 import { isUnsupportedVersionRefusal } from './taskVersions'
 import { VtiRefusal, vtiAgent } from './vtiAgent'
+import { identitiesToBringBack } from './vtiAdoptIdentities'
+import { cardsOnPhone, fetchAgentCards } from './vtiCardVault'
 import { collectionClaims } from './vtiCollectionClaims'
+import { checkDeliveredCard } from './vtiDeliveredCheck'
 import {
   ManagerKeyUnresolved,
   SwapDoneSignInFailed,
@@ -70,6 +73,7 @@ import {
   resolveVtaMediator,
   type KeySwapNotDone,
   type VtaAclEntry,
+  type VtaMintedDid,
   type VtaConsentRequest,
   type VtaContext,
 } from './VtaClient'
@@ -97,6 +101,7 @@ import {
   type WakeHandle,
 } from './vtaDevices'
 import {
+  agentNotReached,
   agentVersion,
   rotateEachPersona,
   rotationSupport,
@@ -359,8 +364,9 @@ export interface KeyChangeReport {
   /** `run.failed`, each with why, for the screen to word. */
   failed: { did: string; reason: DeviceRefusalReason }[]
   /**
-   * How many identities the agent holds that this phone does not, so nothing was asked about them: not its own DID,
-   * nor a service's. Undefined when the agent did not list them. It does not say which a phone ever used.
+   * How many identities the agent holds that this phone does not and could bring back, so nothing was asked about
+   * them: those with a community card (identitiesToBringBack). Undefined when it could not be told. It does not say
+   * which a phone ever used.
    */
   elsewhere?: number
 }
@@ -550,6 +556,8 @@ export const UNLINK_TELL_QUEUE_MS = 10000
  * grant's own reply wait is 30 s once sent, and signing in comes before it.
  */
 export const OWNER_ACT_DEADLINE_MS = 45000
+/** The longest a change of keys waits for the agent's cards, to say which identities are not on this phone. */
+export const CARDS_FOR_COUNT_MS = 60_000
 /** An Approve or Deny not taken by then is said so, and can be sent again. */
 export const DECISION_DEADLINE_MS = 15000
 
@@ -863,7 +871,9 @@ export class VtaAgentController {
   private handedOver?: string
   /** Identities whose keys moved into memory in this run; their stored copies go at the next (plan part E). */
   private readonly switchedThisRun = new Set<string>()
-  /** Identities whose key change never said how it ended: their copies are fetched afresh when a session next opens. */
+  /** The last change of keys, while it has something left to do: the next one carries it on. */
+  private openKeyChange?: KeyChangeReport
+  /** Identities whose key change did not finish: their copies are fetched afresh when a session next opens. */
   private readonly keysUnsure = new Set<string>()
   /** Agents whose name is being read, or was read, in this app run. */
   private namesAsked = new Set<string>()
@@ -3146,9 +3156,12 @@ export class VtaAgentController {
     await this.confirmOwner('Remove a device from your agent')
     const client = await this.signedIn(agent, vtaDid)
     if ((await this.phoneKeys(agent, vtaDid)).includes(device.did)) throw new DeviceActionRefused('thisPhone')
-    return removeAgentDevice(client, { ...device, isThisPhone: false }).catch((error: unknown) => {
+    const removed = await removeAgentDevice(client, { ...device, isThisPhone: false }).catch((error: unknown) => {
       throw this.refused(error)
     })
+    // That device may have copies of the keys an earlier change made: the next change starts over.
+    this.openKeyChange = undefined
+    return removed
   }
 
   /**
@@ -3484,11 +3497,13 @@ export class VtaAgentController {
    * Rotate the keys of every identity this phone holds on the linked agent,
    * behind one owner check rather than one per identity. Carries on past an
    * identity the agent refuses and answers each outcome, a failure worded as a
-   * {@link DeviceRefusalReason}. With `previous`, carries that run on: only
-   * what it did not settle, and what this phone has taken on since.
+   * {@link DeviceRefusalReason}. With `carryOn`, carries that run on: only
+   * what it did not settle, and what this phone has taken on since. Without it, carries on the last run in this app
+   * run that left something to do, if any.
    */
-  async rotateAllPersonaKeys(agent: Agent, previous?: KeyChangeReport): Promise<KeyChangeReport> {
+  async rotateAllPersonaKeys(agent: Agent, carryOn?: KeyChangeReport): Promise<KeyChangeReport> {
     const vtaDid = this.linkedAgent()
+    const previous = [carryOn, this.openKeyChange].find((r) => r?.vtaDid === vtaDid)
     await this.confirmOwner("Replace your identities' keys")
     const client = await this.signedIn(agent, vtaDid)
     const store = this.identityStore(agent)
@@ -3506,19 +3521,51 @@ export class VtaAgentController {
     const run = await rotateEachPersona(port, store, personas, {
       isPublished: (did, keys) => resolvesWithKeys(agent, did, keys),
       isSelfPublished: (did) => listed?.some((d) => sameIdentity(d.did, did) && isSelfPublishedDid(d)) ?? false,
-      previous: previous?.vtaDid === vtaDid ? previous.run : undefined,
+      previous: previous?.run,
     })
-    for (const { did, attempt } of run.failed) if (attempt) this.keysUnsure.add(did)
-    const elsewhere = listed?.filter(
-      (d) =>
-        d.didClass !== 'service' && !isAgentsOwnDid(d.did, vtaDid) && !personas.some((p) => sameIdentity(p.did, d.did))
-    ).length
-    return {
+    for (const { did, unfinished } of run.failed) if (unfinished) this.keysUnsure.add(did)
+    const report: KeyChangeReport = {
       vtaDid,
       run,
       failed: run.failed.map(({ did, error }) => ({ did, reason: this.refused(error).reason })),
-      ...(elsewhere === undefined ? {} : { elsewhere }),
     }
+    // Kept before the agent's cards are read, which can take a while.
+    this.openKeyChange = run.failed.length > 0 ? report : undefined
+    const elsewhere =
+      listed && !run.failed.some((f) => agentNotReached(f.error))
+        ? await this.identitiesElsewhere(agent, client, vtaDid, personas, listed)
+        : undefined
+    if (elsewhere !== undefined) report.elsewhere = elsewhere
+    return report
+  }
+
+  /**
+   * How many of the agent's identities Bring back would take on this phone. The agent's cards are read only when it
+   * lists an identity that is not here. Undefined when they could not all be read, or not in time. Never throws.
+   */
+  private async identitiesElsewhere(
+    agent: Agent,
+    client: VtaClient,
+    vtaDid: string,
+    here: VtiPersona[],
+    listed: VtaMintedDid[]
+  ): Promise<number | undefined> {
+    const others = listed.some((d) => !isAgentsOwnDid(d.did, vtaDid) && !here.some((p) => sameIdentity(p.did, d.did)))
+    if (!others) return 0
+    const counting = async () => {
+      const onPhone = await cardsOnPhone(new GenericRecordsCommunityStore(agent)).catch(() => undefined)
+      const cards = await fetchAgentCards((type, payload) => client.task(type, payload), undefined, onPhone)
+      const check = (credential: Record<string, unknown>, issuer: string) =>
+        checkDeliveredCard(agent, credential, issuer)
+      const found = await identitiesToBringBack({ vtaDid, cards, listed, here, check })
+      return found.length > 0 || cards.every((c) => c.credential) ? found.length : undefined
+    }
+    let count: number | undefined
+    const inTime = await withDeadline(
+      counting().then((n) => void (count = n)),
+      CARDS_FOR_COUNT_MS
+    ).catch(() => false)
+    return inTime ? count : undefined
   }
 
   /** Whether this phone holds an identity `report` did not settle: one that failed, or taken on since. Never throws. */

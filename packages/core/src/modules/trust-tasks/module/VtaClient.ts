@@ -474,7 +474,6 @@ export function mintedDidOf(summary: unknown): VtaMintedDid | undefined {
     contextId: text(s.contextId),
     // No host is named for one the agent publishes nowhere (DidSummary `serverId`).
     ...(typeof s.serverId === 'string' ? { serverId: s.serverId } : { serverless: true }),
-    ...(typeof s.class === 'string' ? { didClass: s.class } : {}),
     scid: text(details?.scid),
     signingKeyId: text(s.signingKeyId),
     kaKeyId: text(s.keyAgreementKeyId),
@@ -498,8 +497,6 @@ export interface VtaMintedDid {
   kaKeyId: string
   /** From dids/create 1.1 on: no DID host holds the DID's log, and the VTA publishes it nowhere. */
   serverless?: boolean
-  /** The class it was created in (`persona`, `relationship`, `service`), when the VTA says. */
-  didClass?: string
   didDocument?: unknown
   [key: string]: unknown
 }

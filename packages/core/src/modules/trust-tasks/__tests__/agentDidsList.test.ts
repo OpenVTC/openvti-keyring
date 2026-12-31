@@ -118,9 +118,9 @@ describe('an agent that serves the method-neutral list', () => {
     expect(h.asks).toEqual([{ type: NEUTRAL, payload: { methods: ['webvh', 'scid:vh'] } }])
   })
 
-  it('says which it publishes nowhere, and the class of each it gives one', () => {
-    const { serverId: _none, ...unhosted } = summary('al', { class: 'service' })
-    expect(mintedDidOf(unhosted)).toMatchObject({ serverless: true, didClass: 'service' })
+  it('says which it publishes nowhere', () => {
+    const { serverId: _none, ...unhosted } = summary('al')
+    expect(mintedDidOf(unhosted)).toMatchObject({ serverless: true })
     expect(isSelfPublishedDid(mintedDidOf(unhosted)!)).toBe(true)
     expect(isSelfPublishedDid(mintedDidOf(summary('bo'))!)).toBe(false)
     // As the did:webvh list says it.

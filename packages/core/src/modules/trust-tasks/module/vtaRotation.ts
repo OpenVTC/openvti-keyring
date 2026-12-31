@@ -17,7 +17,7 @@ import { utils, type Agent } from '@credo-ts/core'
 import { sameIdentity } from './didScid'
 import { StepUpDeclined } from './stepUp'
 import { servedVersionsOf } from './taskVersions'
-import { isInMemoryKeyId } from './vtaKeys'
+import { inMemoryKeyId, isInMemoryKeyId } from './vtaKeys'
 import { deviceRefusalOf } from './vtaOwner'
 import { VtiRefusal } from './vtiAgent'
 import type { VtiPersona } from './VtiIdentityStore'
@@ -118,16 +118,26 @@ export function keyChangeRefusalOf(error: unknown): KeyChangeRefusal | undefined
 /** A change whose end is not known: the key it was asked under, and the public keys the agent had before it. */
 export interface KeyChangeAttempt {
   idempotencyKey: string
+  /** Without a key the agent would not hand over: with none of them, keys read later do not say whether it was made. */
   before: Record<string, string | undefined>
+}
+
+/** What is left open of a change: carried from run to run until the identity is settled. */
+export interface KeyChangeOpen {
+  /** Changed on the agent but not published, or not known to be changed. */
+  unfinished?: true
+  /** The agent did change the keys: only their publishing is left. */
+  changed?: true
+  /** Set while the agent may still be making the change, or may have: it is asked again under the same key. */
+  attempt?: KeyChangeAttempt
 }
 
 /** How a change ended for one identity. */
 type KeyChangeEnd =
-  /** `publicKeys`: the new ones, as far as known. `selfPublish`: the agent published them nowhere. */
-  | { end: 'changed'; publicKeys: string[]; selfPublish: boolean; error?: unknown }
+  /** `published`: seen to be. `selfPublish`: the agent published them nowhere. */
+  | { end: 'changed'; published: boolean; selfPublish: boolean }
   | { end: 'refused'; reason: KeyChangeRefusal }
-  /** `attempt` when the agent may still make the change, or may have. */
-  | { end: 'failed'; error: unknown; attempt?: KeyChangeAttempt; unreached?: boolean }
+  | { end: 'failed'; error: unknown; open?: KeyChangeOpen; unreached?: boolean }
 
 type Copies = Record<string, { keyId: string; publicKeyMultibase?: string }>
 
@@ -158,14 +168,38 @@ function publicKeysInEntry(entry: unknown): string[] {
 const mayStillRun = (error: unknown): boolean =>
   error instanceof VtiRefusal ? error.code === 'unavailable' : !(error instanceof StepUpDeclined)
 
+/** VtaClient's errors for an ask that got no answer or was not sent, and the session's for a connection that is not up. */
+const NOT_REACHED =
+  /did not answer|not connected|no open session|session stopped|socket|replies are not reaching|dropped before it was sent/
+
+/** Whether `error` says the agent could not be reached, as opposed to an answer, or something that failed on this phone. */
+export const agentNotReached = (error: unknown): boolean =>
+  error instanceof Error && !(error instanceof VtiRefusal) && NOT_REACHED.test(error.message)
+
+/** Stopped before the task ran, by a person or by this phone's access, and it may be let through another time. */
+const notLetThrough = (error: unknown): boolean =>
+  [
+    'stepUpDeclined',
+    'stepUpRequired',
+    'notConfirmed',
+    'awaitingApproval',
+    'notApproved',
+    'accessRevoked',
+    'phoneClock',
+  ].includes(deviceRefusalOf(error).reason)
+
+/** The agent will not hand a key over. That says nothing about whether it will change it. */
+const exportRefused = (error: unknown): boolean =>
+  error instanceof VtiRefusal && !['unavailable', 'internalError'].includes(error.code) && !notLetThrough(error)
+
 /**
- * Point each record at the copies just fetched. Their ids stay the same through a key change, so a record saved
+ * Point each record at this phone's in-memory copies. Their ids stay the same through a key change, so a record saved
  * before it needs no saving after. A copy still in the wallet's store is noted for removal (vtaKeyMigration).
  */
-async function recordCopies(store: RotationStore, records: VtiPersona[], copies: Copies): Promise<void> {
+async function recordCopies(store: RotationStore, records: VtiPersona[]): Promise<void> {
   for (const persona of records) {
-    const keyAgreement = copies[persona.vtaKeyIds.keyAgreement].keyId
-    const signing = copies[persona.vtaKeyIds.signing].keyId
+    const keyAgreement = inMemoryKeyId(persona.vtaDid, persona.vtaKeyIds.keyAgreement)
+    const signing = inMemoryKeyId(persona.vtaDid, persona.vtaKeyIds.signing)
     const had = persona.kmsKeyIds
     if (had?.keyAgreement === keyAgreement && had.signing === signing) continue
     const stored = Object.values(had ?? {}).some((id) => !!id && !isInMemoryKeyId(id))
@@ -184,16 +218,22 @@ async function recordCopies(store: RotationStore, records: VtiPersona[], copies:
  * ones stop working the moment the agent rotates.
  *
  * An error does not say the keys are unchanged: the agent can change them and then fail to publish, or answer too
- * late. So its keys are read before and after, and different ones mean the change was made. `earlier` is an attempt
- * whose end was not known: it is looked at first, and asked again under its own key, which the agent makes only once.
+ * late. So its keys are read before and after, and different ones mean the change was made. An agent that will not
+ * hand the keys over is asked for the change all the same; then only its answer says whether it was made.
+ *
+ * `earlier` is what an earlier run left open. Keys it is known to have changed are looked for where the identity is
+ * published first, and are done if they are there. Otherwise the agent is asked again: under the same key when nothing
+ * said how the first ask ended, which the agent makes only once; else under a new one, since an agent that failed to
+ * publish a change does so only with the next.
  */
-export async function changeIdentityKeys(
+async function changeIdentityKeys(
   port: RotationPort,
   store: RotationStore,
   records: VtiPersona[],
-  earlier?: KeyChangeAttempt,
-  pauseMs = ASK_AGAIN_MS
+  options: { earlier?: KeyChangeOpen; isPublished?: PublishedCheck; pauseMs?: number }
 ): Promise<KeyChangeEnd> {
+  const { earlier, isPublished, pauseMs = ASK_AGAIN_MS } = options
+  const { did } = records[0]
   const ids = vtaKeyIdsOf(records)
   const fetchCopies = async (): Promise<Copies> => {
     const got = await Promise.all(ids.map(async (id) => [id, await port.borrowKey(id)] as const))
@@ -202,25 +242,30 @@ export async function changeIdentityKeys(
   const forgetCopies = () => Promise.all(ids.map((id) => port.forgetCopy?.(id)))
   const differ = (before: KeyChangeAttempt['before'], now: Copies) =>
     ids.some((id) => before[id] && now[id].publicKeyMultibase && before[id] !== now[id].publicKeyMultibase)
+  const seen = async (publicKeys: string[]) =>
+    isPublished ? await isPublished(did, publicKeys).catch(() => false) : true
 
-  let current: Copies
+  let current: Copies | undefined
   try {
     current = await fetchCopies()
-    await recordCopies(store, records, current)
+    await recordCopies(store, records)
   } catch (error) {
-    const reason = keyChangeRefusalOf(error)
-    if (reason) return { end: 'refused', reason }
-    return { end: 'failed', error, attempt: earlier, unreached: mayStillRun(error) }
+    if (!exportRefused(error)) return { end: 'failed', error, open: earlier, unreached: agentNotReached(error) }
   }
-  if (earlier && differ(earlier.before, current))
-    return { end: 'changed', publicKeys: publicKeysIn(current), selfPublish: false }
+  let changed =
+    earlier?.changed === true || (!!earlier?.attempt && !!current && differ(earlier.attempt.before, current))
+  if (changed && current && (await seen(publicKeysIn(current))))
+    return { end: 'changed', published: true, selfPublish: false }
 
-  const attempt: KeyChangeAttempt = earlier ?? {
+  // One that may have been changed before its keys could be read: what they are now is not what they were before.
+  const unread = !!earlier?.unfinished && !earlier.attempt && !changed
+  const attempt: KeyChangeAttempt = earlier?.attempt ?? {
     idempotencyKey: `urn:uuid:${utils.uuid()}`,
-    before: Object.fromEntries(ids.map((id) => [id, current[id].publicKeyMultibase])),
+    before: Object.fromEntries(ids.map((id) => [id, unread ? undefined : current?.[id].publicKeyMultibase])),
   }
+  const beforeKnown = Object.values(attempt.before).some(Boolean)
   const payload = {
-    did: records[0].did,
+    did,
     label: 'Keys rotated from OpenVTI Keyring after a lost phone',
     ext: HOLDERS_LOSE_THEIR_COPY,
   }
@@ -235,27 +280,44 @@ export async function changeIdentityKeys(
       const now = await fetchCopies()
         .catch(fetchCopies)
         .catch(() => undefined)
-      // The change is made whether or not its copies came: without them the old ones go.
+      // The change is made whether or not its copies came: without them the old ones go, and no record names a stored one.
+      if (!current) await recordCopies(store, records).catch(() => undefined)
       if (!now) await forgetCopies()
       return {
         end: 'changed',
-        publicKeys: now ? publicKeysIn(now) : publicKeysInEntry(answer?.newLogEntry),
+        published: await seen(now ? publicKeysIn(now) : publicKeysInEntry(answer?.newLogEntry)),
         selfPublish: answer?.serverless === true,
       }
     } catch (error) {
       const reason = keyChangeRefusalOf(error)
-      if (reason) return { end: 'refused', reason }
+      const saidNo: KeyChangeEnd | undefined = reason
+        ? { end: 'refused', reason }
+        : notLetThrough(error)
+          ? { end: 'failed', error }
+          : undefined
+      if (saidNo && ask === 1 && !earlier?.unfinished) return saidNo
       const now = await fetchCopies().catch(() => undefined)
-      if (now && differ(attempt.before, now))
-        return { end: 'changed', publicKeys: publicKeysIn(now), selfPublish: false, error }
-      const open = mayStillRun(error)
-      if (open && now && ask < ASKS) {
+      const running = mayStillRun(error)
+      changed ||= !!now && differ(attempt.before, now)
+      if (changed) {
+        if (now && (await seen(publicKeysIn(now)))) return { end: 'changed', published: true, selfPublish: false }
+        if (!now) await forgetCopies()
+        return { end: 'failed', error, open: { unfinished: true, changed, ...(running ? { attempt } : {}) } }
+      }
+      const unchanged = !!now && beforeKnown
+      if (saidNo && unchanged) return saidNo
+      if (running && unchanged && ask < ASKS) {
         await new Promise((resolve) => setTimeout(resolve, pauseMs))
         continue
       }
+      if (!running && unchanged) return { end: 'failed', error }
       // A copy fetched now may be replaced on the agent a moment later.
-      if (open || !now) await forgetCopies()
-      return { end: 'failed', error, ...(open || !now ? { attempt } : {}) }
+      await forgetCopies()
+      return {
+        end: 'failed',
+        error,
+        open: { unfinished: true, ...(running || (!now && beforeKnown) ? { attempt } : {}) },
+      }
     }
   }
 }
@@ -278,11 +340,8 @@ export interface KeyChangeRun {
   needPublishing: string[]
   /** Not changed, and asking again will not help. */
   refused: { did: string; reason: KeyChangeRefusal }[]
-  /**
-   * Worth trying again. Not changed, unless `unfinished`: changed on the agent but not published, or, with `attempt`,
-   * not known to be changed.
-   */
-  failed: { did: string; error: unknown; unfinished?: true; attempt?: KeyChangeAttempt }[]
+  /** Worth trying again. Not changed, unless `unfinished`. */
+  failed: ({ did: string; error: unknown } & KeyChangeOpen)[]
 }
 
 /** The DIDs a run settled: changed, or refused for good. The rest are what Try again asks for. */
@@ -335,33 +394,31 @@ export async function rotateEachPersona(
   for (const records of byIdentity(personas)) {
     const { did } = records[0]
     if (settled.some((s) => sameIdentity(s, did))) continue
-    const attempt = previous?.failed.find((f) => sameIdentity(f.did, did))?.attempt
-    // An attempt that may have been made is looked into first, wherever its log goes.
-    if (!attempt && isSelfPublished?.(did)) {
+    const last = previous?.failed.find((f) => sameIdentity(f.did, did))
+    const earlier: KeyChangeOpen = {
+      ...(last?.unfinished ? { unfinished: true } : {}),
+      ...(last?.changed ? { changed: true } : {}),
+      ...(last?.attempt ? { attempt: last.attempt } : {}),
+    }
+    // One that may have been changed is looked into first, wherever its log goes.
+    if (!earlier.unfinished && isSelfPublished?.(did)) {
       run.refused.push({ did, reason: 'notPublished' })
       continue
     }
     if (unreached) {
-      run.failed.push({ did, error: unreached.error, ...(attempt ? { unfinished: true, attempt } : {}) })
+      run.failed.push({ did, error: unreached.error, ...earlier })
       continue
     }
-    const ended = await changeIdentityKeys(port, store, records, attempt, pauseMs)
+    const ended = await changeIdentityKeys(port, store, records, { earlier, isPublished, pauseMs })
     if (ended.end === 'refused') run.refused.push({ did, reason: ended.reason })
-    else if (ended.end === 'failed') {
-      run.failed.push({
-        did,
-        error: ended.error,
-        ...(ended.attempt ? { unfinished: true, attempt: ended.attempt } : {}),
-      })
-      if (ended.unreached) unreached = { error: ended.error }
-    } else {
-      const published = isPublished ? await isPublished(did, ended.publicKeys).catch(() => false) : true
-      if (published) run.rotated.push(did)
+    else if (ended.end === 'changed') {
+      if (ended.published) run.rotated.push(did)
       else if (ended.selfPublish || isSelfPublished?.(did)) run.needPublishing.push(did)
-      // The agent said it failed after changing them, and they are not to be seen: it publishes them at the next change.
-      else if (ended.error !== undefined && !mayStillRun(ended.error))
-        run.failed.push({ did, error: ended.error, unfinished: true })
       else run.unpublished.push(did)
+    } else {
+      if (ended.unreached) unreached = { error: ended.error }
+      if (ended.open?.changed && !ended.unreached && isSelfPublished?.(did)) run.needPublishing.push(did)
+      else run.failed.push({ did, error: ended.error, ...ended.open })
     }
   }
   return run

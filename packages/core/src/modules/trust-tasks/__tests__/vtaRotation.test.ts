@@ -6,6 +6,7 @@
  * relationship that names them.
  */
 import {
+  agentNotReached,
   agentVersion,
   keyChangeRefusalOf,
   ROTATE_KEYS_TASK,
@@ -275,6 +276,137 @@ describe('a change whose answer does not say it was made', () => {
   })
 })
 
+describe('a change made whose publishing failed or was not seen', () => {
+  const failedToPublish = () => new VtiRefusal('internalError', 'the consumer could not complete this task')
+
+  it('is still not finished when the next try fails too, though the keys did not change again', async () => {
+    const h = agentAndPhone((_a, change, nth) => {
+      if (nth === 1) change()
+      h.published.clear()
+      return failedToPublish()
+    })
+    const first = await h.run([persona(A)])
+    const again = await h.run([persona(A)], first)
+    expect(h.asks).toHaveLength(2)
+    expect(again).toMatchObject({ rotated: [], failed: [{ did: A, unfinished: true, changed: true }] })
+  })
+
+  it('is done, with no second change, once the DID resolves with the new keys', async () => {
+    const h = agentAndPhone((_a, change) => {
+      change()
+      h.published.clear()
+      return failedToPublish()
+    })
+    const first = await h.run([persona(A)])
+    h.published.add(A)
+    expect(await h.run([persona(A)], first)).toMatchObject({ rotated: [A], failed: [] })
+    expect(h.asks).toHaveLength(1)
+  })
+
+  it('stays open when the agent is not reached the next time', async () => {
+    const h = agentAndPhone((_a, change) => {
+      change()
+      h.published.clear()
+      return failedToPublish()
+    })
+    const first = await h.run([persona(B), persona(A)])
+    h.exportFails = () => noAnswer()
+    const again = await h.run([persona(B), persona(A)], first)
+    expect(again.failed).toMatchObject([
+      { did: B, unfinished: true, changed: true },
+      { did: A, unfinished: true, changed: true },
+    ])
+  })
+
+  it('an answer lost while publishing can be tried again, under the same key, and is changed once', async () => {
+    const h = agentAndPhone((_a, change, nth) => {
+      if (nth === 1) {
+        change()
+        h.published.clear()
+        return noAnswer()
+      }
+      // The agent answers the first ask's outcome again.
+      h.published.add(A)
+      return undefined
+    })
+    const first = await h.run([persona(A)])
+    expect(first).toMatchObject({ unpublished: [], failed: [{ did: A, unfinished: true, changed: true }] })
+    const again = await h.run([persona(A)], first)
+    expect(again).toMatchObject({ rotated: [A], failed: [] })
+    expect(h.asks[1].key).toBe(h.asks[0].key)
+    expect(h.copies[`${A}#key-0`]).toBe(`z-${A}#key-0-v2`)
+  })
+
+  it('an ask the agent is still working on stays open under its key', async () => {
+    const h = agentAndPhone((_a, change, nth) => {
+      if (nth === 1) change()
+      h.published.clear()
+      return nth === 1 ? noAnswer() : new VtiRefusal('unavailable', 'still running')
+    })
+    const again = await h.run([persona(A)], await h.run([persona(A)]))
+    expect(again.failed).toMatchObject([{ did: A, changed: true, attempt: { idempotencyKey: h.asks[0].key } }])
+  })
+})
+
+describe('an agent that will not hand the keys over', () => {
+  const notExportable = () => new VtiRefusal('permissionDenied', 'key is marked non-exportable')
+  const answered = (h: ReturnType<typeof agentAndPhone>) => ({
+    newLogEntry: JSON.stringify({
+      state: { verificationMethod: [{ publicKeyMultibase: h.keyOf(`${A}#key-0`) }] },
+    }),
+  })
+
+  it('is asked to change them all the same; the change stands and no stored copy is named any more', async () => {
+    const h = agentAndPhone((_a, change) => {
+      change()
+      return answered(h)
+    })
+    h.exportFails = notExportable
+    const stored = { signing: 'kms-old-sign', keyAgreement: 'kms-old-ka' }
+    const run = await h.run([persona(A, { kmsKeyIds: stored })])
+    expect(h.asks).toHaveLength(1)
+    expect(run).toMatchObject({ rotated: [A], refused: [], failed: [] })
+    expect(h.copies).toEqual({})
+    expect(h.saved).toEqual([persona(A, { legacyKmsKeyIds: stored })])
+  })
+
+  it('and will not change them either: that refusal is said, and the records and copies stay', async () => {
+    const h = agentAndPhone(() => new VtiRefusal('permissionDenied', 'needs more rights'))
+    h.copies[`${A}#key-0`] = 'held'
+    h.exportFails = notExportable
+    const run = await h.run([persona(A, { kmsKeyIds: { signing: 'kms-a', keyAgreement: 'kms-b' } })])
+    expect(run).toMatchObject({ refused: [{ did: A, reason: 'refused' }], failed: [] })
+    expect(h.saved).toEqual([])
+    expect(h.copies).toEqual({ [`${A}#key-0`]: 'held' })
+  })
+
+  it('a failure then does not say the keys are unchanged', async () => {
+    const h = agentAndPhone(() => new VtiRefusal('internalError', 'could not'))
+    h.exportFails = notExportable
+    expect((await h.run([persona(A)])).failed).toEqual([{ did: A, error: expect.any(VtiRefusal), unfinished: true }])
+  })
+
+  it('and still does not once they can be read, since they may have changed before', async () => {
+    const h = agentAndPhone(() => new VtiRefusal('internalError', 'could not'))
+    h.exportFails = notExportable
+    const first = await h.run([persona(A)])
+    h.exportFails = undefined
+    expect((await h.run([persona(A)], first)).failed).toMatchObject([{ did: A, unfinished: true }])
+  })
+
+  it('after a change whose end is not known: not said as refused, and asked again under its key', async () => {
+    const h = agentAndPhone((_a, _change, nth) =>
+      nth <= 2 ? noAnswer() : new VtiRefusal('permissionDenied', 'needs more rights')
+    )
+    const first = await h.run([persona(A)])
+    h.exportFails = notExportable
+    const again = await h.run([persona(A)], first)
+    expect(again).toMatchObject({ refused: [], failed: [{ did: A, unfinished: true }] })
+    expect(again.failed[0].attempt).toEqual(first.failed[0].attempt)
+    expect(new Set(h.asks.map((a) => a.key)).size).toBe(1)
+  })
+})
+
 describe('changing every identity on this phone', () => {
   const personas = [A, B, C].map((did) => persona(did))
 
@@ -315,6 +447,29 @@ describe('changing every identity on this phone', () => {
     const again = await h.run([...personas, persona('did:webvh:Qd:x:d')], first)
     expect(h.asks.map((a) => a.did)).toEqual([A, B, C, B, 'did:webvh:Qd:x:d'])
     expect(again).toMatchObject({ rotated: [A, B, 'did:webvh:Qd:x:d'], unpublished: [C], failed: [] })
+  })
+
+  it.each([
+    ['its key cannot be read', 'vtaKeys: cannot read a 1568-byte key'],
+    ['its copy cannot be kept', 'the key store is closed'],
+  ])('one that fails on this phone (%s) does not hold up the rest', async (_what, message) => {
+    const h = agentAndPhone()
+    const borrowKey = h.port.borrowKey
+    h.port.borrowKey = async (id) => {
+      if (id.startsWith(A)) throw new Error(message)
+      return borrowKey(id)
+    }
+    expect(await h.run(personas)).toMatchObject({ rotated: [B, C], failed: [{ did: A }] })
+  })
+
+  it.each([
+    ['[VTA] the VTA did not answer keys/export-secret within 30 s', true],
+    ['[VTA] not connected', true],
+    ['[VTI] socket is not open', true],
+    ['[VTA] keys/export-secret not sent; replies are not reaching this phone', true],
+    ['vtaKeys: public (Ed25519) and private (X25519) halves disagree', false],
+  ])('%s: agent not reached, %s', (message, notReached) => {
+    expect(agentNotReached(new Error(message))).toBe(notReached)
   })
 
   it('an agent that does not answer at all is not asked about each in turn', async () => {

@@ -84,6 +84,62 @@ export function keyIdsFromDocument(did: string, document: DocumentLike): Adoptio
   return signing && keyAgreement ? { signing, keyAgreement } : undefined
 }
 
+type CardAbout = { id: string; did: string; membership: boolean; from: string; credential: Record<string, unknown> }
+
+/** Each community's cards about one of the agent's identities `dids`, best first, and how many are about the agent. */
+function cardsByCommunity(cards: AgentCard[], vtaDid: string, dids: string[]) {
+  // The agent's DID a card is about: the same DID, or its did:scid:vh:1 form (didScid).
+  const mintedAs = (subject: string) =>
+    dids.includes(subject) ? subject : dids.find((did) => sameIdentity(did, subject))
+  const byCommunity = new Map<string, CardAbout[]>()
+  let forAgent = 0
+  // A data room's cards name the room as their issuer, not a community: they take no identity on (roomCards).
+  for (const { id, credential } of withoutRoomCards(cards)) {
+    if (!credential) continue
+    const item = classifyCredential(credential)
+    // The cards a community gives an identity in it: membership, a role, a vetter grant.
+    if (item.kind !== 'membership' && item.kind !== 'role' && item.kind !== 'vetter-grant') continue
+    if (item.communityDid && item.subjectDid && isAgentsOwnDid(item.subjectDid, vtaDid)) forAgent += 1
+    const did = item.subjectDid ? mintedAs(item.subjectDid) : undefined
+    if (!item.communityDid || !did) continue
+    const from = typeof credential.validFrom === 'string' ? credential.validFrom : ''
+    const list = byCommunity.get(item.communityDid) ?? []
+    list.push({ id, did, membership: item.kind === 'membership', from, credential })
+    byCommunity.set(item.communityDid, list)
+  }
+  for (const list of byCommunity.values())
+    list.sort((a, b) => Number(b.membership) - Number(a.membership) || b.from.localeCompare(a.from))
+  return { byCommunity, forAgent }
+}
+
+/**
+ * The agent's identities a Bring back would take on now, given what this phone holds (`here`): each has a community
+ * card that holds up, for a community this phone has no identity in. The rest of what the agent lists (its services'
+ * DIDs among them, which the list does not tell apart) it would leave where it is. A card whose check could not be
+ * made counts as holding up, since a later Bring back may take it.
+ */
+export async function identitiesToBringBack(options: {
+  vtaDid: string
+  cards: AgentCard[]
+  listed: Pick<VtaMintedDid, 'did'>[]
+  here: Pick<VtiPersona, 'did' | 'vtaDid' | 'communityDid'>[]
+  check: (credential: Record<string, unknown>, issuer: string) => Promise<string | undefined>
+}): Promise<string[]> {
+  const { vtaDid, cards, listed, check } = options
+  const here = options.here.filter((p) => p.vtaDid === vtaDid)
+  const dids = listed.map((d) => d.did).filter((did) => !isAgentsOwnDid(did, vtaDid))
+  const found = new Set<string>()
+  for (const [communityDid, list] of cardsByCommunity(cards, vtaDid, dids).byCommunity) {
+    if (here.some((p) => p.communityDid === communityDid)) continue
+    for (const { did, credential } of list) {
+      if (await check(credential, communityDid).catch(() => undefined)) continue
+      if (!here.some((p) => sameIdentity(p.did, did))) found.add(did)
+      break
+    }
+  }
+  return [...found]
+}
+
 /**
  * Record, on this phone, each of `vtaDid`'s identities that a community card in
  * its vault is about and that this phone does not hold yet for that community.
@@ -121,46 +177,21 @@ export async function adoptAgentIdentities(options: {
   // The agent's own DID is never one of this phone's identities, whatever a community issued to it (agentOwnIdentity).
   const listed = await options.listDids()
   const minted = new Map(listed.filter((d) => !isAgentsOwnDid(d.did, vtaDid)).map((d) => [d.did, d]))
-  // The agent's DID a card is about: the same DID, or its did:scid:vh:1 form (didScid).
-  const mintedAs = (subject: string) =>
-    minted.has(subject) ? subject : [...minted.keys()].find((did) => sameIdentity(did, subject))
   const otherIdentities = [...minted.keys()].filter((did) => !held.has(did)).length
+  const { byCommunity, forAgent } = cardsByCommunity(cards, vtaDid, [...minted.keys()])
   const report: AdoptionReport = {
     adopted: [],
     otherIdentities,
-    cardsForOthers: 0,
-    cardsForAgent: 0,
+    cardsForOthers: [...byCommunity.values()].flat().filter(({ did }) => !held.has(did)).length,
+    cardsForAgent: forAgent,
     unreadable: [],
     failedCheck: [],
-  }
-
-  // Each community's cards about one of the agent's DIDs, best first.
-  const byCommunity = new Map<
-    string,
-    { id: string; did: string; membership: boolean; from: string; credential: Record<string, unknown> }[]
-  >()
-  // A data room's cards name the room as their issuer, not a community: they take no identity on (roomCards).
-  for (const { id, credential } of withoutRoomCards(cards)) {
-    if (!credential) continue
-    const item = classifyCredential(credential)
-    // The cards a community gives an identity in it: membership, a role, a vetter grant.
-    if (item.kind !== 'membership' && item.kind !== 'role' && item.kind !== 'vetter-grant') continue
-    if (item.communityDid && item.subjectDid && isAgentsOwnDid(item.subjectDid, vtaDid))
-      report.cardsForAgent = (report.cardsForAgent ?? 0) + 1
-    const did = item.subjectDid ? mintedAs(item.subjectDid) : undefined
-    if (!item.communityDid || !did) continue
-    if (!held.has(did)) report.cardsForOthers += 1
-    const from = typeof credential.validFrom === 'string' ? credential.validFrom : ''
-    const list = byCommunity.get(item.communityDid) ?? []
-    list.push({ id, did, membership: item.kind === 'membership', from, credential })
-    byCommunity.set(item.communityDid, list)
   }
 
   for (const [communityDid, list] of byCommunity) {
     // An identity this phone already holds for the community is kept as it is.
     if (await identities.getPersona(communityDid, vtaDid)) continue
-    list.sort((a, b) => Number(b.membership) - Number(a.membership) || b.from.localeCompare(a.from))
-    let chosen: (typeof list)[number] | undefined
+    let chosen: CardAbout | undefined
     for (const candidate of list) {
       const failed = await options.check(candidate.credential, communityDid).catch(() => 'unreadable')
       if (!failed) {
