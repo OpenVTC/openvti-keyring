@@ -1,0 +1,31 @@
+{
+  "plan": "pq",
+  "doc": "./post-quantum-plan.md",
+  "gate": "passed",
+  "checkStack": true,
+  "nodes": [
+    {"id":"pq:7.1","step":"7.1","type":"SEC","area":"contacts","title":"peer signing keys","needs":[],"state":"done"},
+    {"id":"pq:7.2","step":"7.2","type":"SEC","area":"start-recover","title":"operational sign-in exchange","needs":[],"state":"done"},
+    {"id":"pq:7.3","step":"7.3","type":"BACKEND","area":"journeys","title":"level-2 lab","needs":["pq:7.1","pq:7.2"]},
+    {"id":"pq:7.5","step":"7.5","type":"SEC","area":"journeys","title":"registry and crypto inventory","needs":[]},
+    {"id":"pq:7.4","step":"7.4","type":"SEC","area":"start-recover","title":"roles and keys by type","needs":["pq:7.3","pq:7.5"],"touches":["VtaClient.ts","locale files"]},
+    {"id":"pq:7.6","step":"7.6","type":"SEC","area":"journeys","title":"ML-DSA verification","needs":["pq:7.5"]},
+    {"id":"pq:7.7","step":"7.7","type":"SEC","area":"ask-approve","title":"proof-set policy","needs":["pq:7.6"]},
+    {"id":"pq:7.8","step":"7.8","type":"SEC","area":"contacts","title":"seed custody and signer","needs":["pq:7.6"],"touches":["locale files"]},
+    {"id":"pq:7.9","step":"7.9","type":"SEC","area":"contacts","title":"hybrid TSP codec","needs":["pq:7.6"]},
+    {"id":"pq:7.13","step":"7.13","type":"SEC","area":"ask-approve","title":"hybrid TSP to the agent","needs":["pq:7.4","pq:7.7","pq:7.8","pq:7.9"],"touches":["VtaClient.ts","locale files"]},
+    {"id":"pq:7.18","step":"7.18","type":"SEC","area":"start-recover","title":"change persona keys","needs":["pq:7.13"],"touches":["locale files"]},
+    {"id":"pq:7.10","step":"7.10","type":"SEC","area":"contacts","title":"PQ relationship DIDs","needs":["pq:7.7","pq:7.8","pq:7.9"]},
+    {"id":"pq:7.11","step":"7.11","type":"SEC","area":"contacts","title":"sibling proofs","needs":["pq:7.10"],"touches":["locale files"]},
+    {"id":"pq:7.17","step":"7.17","type":"SEC","area":"contacts","title":"hybrid TSP between wallets","needs":["pq:7.4","pq:7.11"]},
+    {"id":"pq:7.12","step":"7.12","type":"SEC","area":"contacts","title":"witness","needs":["pq:7.11"]},
+    {"id":"pq:7.14","step":"7.14","type":"SEC","area":"ask-approve","title":"level-2 persona approvals","needs":["pq:7.4"]},
+    {"id":"pq:7.15","step":"7.15","type":"SEC","area":"contacts","title":"chat and R-Card in hybrid TSP","needs":["pq:7.13","pq:7.17"],"touches":["VtaClient.ts","locale files"]},
+    {"id":"pq:7.19","step":"7.19","type":"SEC","area":"contacts","title":"shared-connect contacts","needs":["pq:7.17"],"touches":["locale files"]},
+    {"id":"pq:7.20","step":"7.20","type":"BACKEND","area":"journeys","title":"post-quantum TLS on our servers","needs":["pq:7.5"]},
+    {"id":"pq:7.21","step":"7.21","type":"SEC","area":"contacts","title":"hybrid TSP to the witness","needs":["pq:7.17","pq:7.12"]},
+    {"id":"pq:7.22","step":"7.22","type":"SEC","area":"ask-approve","title":"connected AI agents","needs":["pq:7.15"],"touches":["locale files"]},
+    {"id":"pq:7.23","step":"7.23","type":"DEVICE","area":"journeys","title":"Android hardware key check","needs":["pq:7.6"]},
+    {"id":"pq:7.16","step":"7.16","type":"DEVICE","area":"journeys","title":"end-to-end proof","needs":["pq:7.18","pq:7.12","pq:7.14","pq:7.15","pq:7.19","pq:7.20","pq:7.21","pq:7.22","pq:7.23"]}
+  ]
+}
