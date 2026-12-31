@@ -40,10 +40,11 @@
  *
  * A claim held is renewed at half-time, and when the app comes back to the foreground. A renewal that does not come
  * through by the end, less {@link CLAIM_SKEW_MS} (upstream's own `clock_skew_secs`), closes every connection the phone
- * holds as that identity (VTI-NTF-083); whatever reconnects then asks for a new claim first. At half-time an identity
- * the phone no longer connects as (its listener closed in the background, say) is released instead of renewed, so the
- * agent collects for it meanwhile. An identity deleted, a community left with its identity, and an agent unlinked
- * release their claims, after the connections close.
+ * holds as that identity (VTI-NTF-083); whatever reconnects then asks for a new claim first. Only an identity the phone
+ * connects as is renewed, on either path. At half-time one it no longer connects as (its listener closed in the
+ * background, or an identity of an agent it has switched away from) is released instead, so the agent collects for it
+ * meanwhile; in the foreground it is left to its half-time. An identity deleted, a community left with its identity,
+ * and an agent unlinked release their claims, after the connections close.
  *
  * What is kept here is in memory only: after a lock or a restart every identity is claimed again as it reconnects,
  * which the agent answers as a renewal.
@@ -51,6 +52,7 @@
  * @module trust-tasks/module/vtiCollectionClaims
  */
 import { didPrefix } from './didPrefix'
+import { sameIdentity } from './didScid'
 import { releaseWarn } from './releaseLog'
 import type { CollectionClaimOutcome, CollectionReleaseOutcome } from './VtaClient'
 import type { VtiPersona } from './VtiIdentityStore'
@@ -68,6 +70,8 @@ export const CLAIM_RETRY_MAX_MS = 30 * 60_000
 export const RENEW_RETRY_MS = 5 * 60_000
 /** Back in the foreground, a claim older than this is renewed. */
 export const FOREGROUND_RENEW_AFTER_MS = 15 * 60_000
+/** Back in the foreground, renewals wait this long: the listeners closed for the background are opening again. */
+export const FOREGROUND_RENEW_SETTLE_MS = 30_000
 /** An agent that serves no claims, or an identity it does not collect for, is asked again after this. */
 export const NOT_CLAIMABLE_RECHECK_MS = 60 * 60_000
 /** The longest a release, or a claim it waits for, is waited on. */
@@ -136,8 +140,13 @@ export class CollectionClaims {
   private readonly notClaimable = new Map<string, number>()
   /** Agents being unlinked: nothing of theirs is claimed until the unlink is over. */
   private readonly leaving = new Set<string>()
-  /** Identities deleted while this ran: never claimed again (a new one has a new DID). */
+  /** Identities deleted while this ran: not claimed again, unless one is kept again ({@link identityKept}). */
   private readonly gone = new Set<string>()
+  /** Each identity kept while this ran, and at which count of writes: a forget that read before that keeps its claim. */
+  private readonly keptAt = new Map<string, number>()
+  private writes = 0
+  /** The foreground's renewals, once the listeners have had their time to open again. */
+  private foregroundTimer?: ReturnType<typeof setTimeout>
   private readonly now: () => number
 
   constructor(options: { now?: () => number } = {}) {
@@ -164,12 +173,15 @@ export class CollectionClaims {
     this.port = undefined
     for (const kept of this.held.values()) this.clearTimers(kept)
     for (const retry of this.retries.values()) clearTimeout(retry.timer)
+    clearTimeout(this.foregroundTimer)
+    this.foregroundTimer = undefined
     this.held.clear()
     this.inFlight.clear()
     this.retries.clear()
     this.notClaimable.clear()
     this.leaving.clear()
     this.gone.clear()
+    this.keptAt.clear()
   }
 
   /** Register what holds connections as identities; returns the function that unregisters it. */
@@ -212,23 +224,61 @@ export class CollectionClaims {
     return within(running, CLAIM_WAIT_BEFORE_CONNECT_MS, 'unclaimed')
   }
 
-  /** Back in the foreground: claims past their end close now; the others, if older than a while, are renewed. */
+  /**
+   * Back in the foreground: claims past their end close now; the others, if older than a while, are renewed after
+   * {@link FOREGROUND_RENEW_SETTLE_MS}, each only if the phone then connects as its identity (`renew`).
+   *
+   * Not at once: the app's return reopens the listeners closed for the background, and at this moment those hold no
+   * connection yet, so a check made now cannot tell an identity the phone is about to listen as from one it never will
+   * again. Renewing them all regardless renews forever the claims of an agent the phone has switched away from, each
+   * return pushing their half-time out again; releasing what is not held now releases every listener's claim at each
+   * return. After the wait one still not held is left alone, not released: its half-time stands, and releases it then
+   * if nothing connects as it by that time. A listener slower than the wait costs only this early renewal.
+   */
   foreground(): void {
     const now = this.now()
-    for (const kept of [...this.held.values()]) {
-      if (now >= kept.lapseAt) void this.lapse(kept.target.did)
-      else if (!kept.notRenewable && (now >= kept.renewAt || now - kept.grantedAt >= FOREGROUND_RENEW_AFTER_MS))
-        void this.renew(kept.target.did, 'foreground')
-    }
+    for (const kept of [...this.held.values()]) if (now >= kept.lapseAt) void this.lapse(kept.target.did)
+    clearTimeout(this.foregroundTimer)
+    const generation = this.generation
+    this.foregroundTimer = setTimeout(() => {
+      this.foregroundTimer = undefined
+      if (generation !== this.generation) return
+      const at = this.now()
+      for (const kept of [...this.held.values()]) {
+        if (at >= kept.lapseAt) void this.lapse(kept.target.did)
+        else if (!kept.notRenewable && (at >= kept.renewAt || at - kept.grantedAt >= FOREGROUND_RENEW_AFTER_MS))
+          void this.renew(kept.target.did, 'foreground')
+      }
+    }, FOREGROUND_RENEW_SETTLE_MS)
   }
 
-  /** An identity was deleted: its connections close, then its claim is released. */
-  async forgotten(target: ClaimTarget): Promise<void> {
+  /** Where the identities' writes stand: a forget takes it before it reads what is left, and hands it to {@link forgotten}. */
+  mark(): number {
+    return this.writes
+  }
+
+  /**
+   * An identity's record was written (kept, or kept again: a re-join, Bring back, another community's record of it):
+   * it may be claimed again, and a forget that read what is left before this write does not release it.
+   */
+  identityKept(did: string): void {
+    this.keptAt.set(did, ++this.writes)
+    for (const g of [...this.gone]) if (sameIdentity(g, did)) this.gone.delete(g)
+  }
+
+  /**
+   * An identity was deleted: its connections close, then its claim is released. With `mark` (taken before the caller
+   * read what is left), not when the same identity was kept since: that write is one the caller's read did not see.
+   */
+  async forgotten(target: ClaimTarget, mark?: number): Promise<void> {
     if (!this.port) return
+    if (this.keptSince(target.did, mark)) return
     this.gone.add(target.did)
     this.cancelRetry(target.did)
     const running = this.inFlight.get(target.did)
     if (running) await within(running, RELEASE_WAIT_MS, 'unclaimed')
+    // Kept again while the claim in flight was waited for: identityKept took it out of `gone`, and nothing closes.
+    if (this.keptSince(target.did, mark)) return
     const kept = this.held.get(target.did)
     const port = this.port
     if (!kept || !port) return
@@ -253,6 +303,10 @@ export class CollectionClaims {
   }
 
   // ---------------------------------------------------------------------------
+
+  private keptSince(did: string, mark: number | undefined): boolean {
+    return mark !== undefined && [...this.keptAt].some(([d, at]) => at > mark && sameIdentity(d, did))
+  }
 
   private isNotClaimable(target: ClaimTarget, now: number): boolean {
     return [`agent ${target.vtaDid}`, `identity ${target.did}`].some((key) => now < (this.notClaimable.get(key) ?? 0))
@@ -404,15 +458,16 @@ export class CollectionClaims {
   }
 
   /**
-   * Renew a claim held. At half-time (and a retry of it) an identity the phone holds no connection as is released
-   * instead: nothing here collects for it, so the agent may.
+   * Renew a claim held, only while the phone holds a connection as its identity. At half-time (and a retry of it) one
+   * it holds none as is released instead: nothing here collects for it, so the agent may. In the foreground one it
+   * holds none as is left to its half-time (`foreground` says why).
    */
   private async renew(did: string, why: 'half-time' | 'retry' | 'foreground'): Promise<void> {
     const kept = this.held.get(did)
     const port = this.port
     if (!kept || !port || kept.notRenewable || kept.renewing) return
-    if (why !== 'foreground' && !this.holdsConnection(did)) {
-      await this.releaseHeld(kept, (t) => port.release(t), 'no connection as it is open')
+    if (!this.holdsConnection(did)) {
+      if (why !== 'foreground') await this.releaseHeld(kept, (t) => port.release(t), 'no connection as it is open')
       return
     }
     kept.renewing = true

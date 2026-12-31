@@ -64,8 +64,13 @@ const styles = StyleSheet.create({
  * without its end.
  */
 export type AgentStatusChipProps =
-  | { status: Exclude<AgentStatus, 'connectedUntil'>; until?: undefined }
-  | { status: 'connectedUntil'; until: string }
+  | {
+      status: Exclude<AgentStatus, 'connectedUntil'>
+      until?: undefined
+      /** With "notFinished": the agent has not taken up its grant yet (D63, frame D13): "Waiting for the agent". */
+      waiting?: boolean
+    }
+  | { status: 'connectedUntil'; until: string; waiting?: undefined }
 
 /** One status as a word on a coloured chip. The colour only repeats the word: the word alone carries it (§6). */
 export const AgentStatusChip: React.FC<AgentStatusChipProps> = (props) => {
@@ -101,7 +106,7 @@ export function statusLabel(
     case 'accessEnded':
       return t('ConnectedAgents.StatusAccessEnded')
     case 'notFinished':
-      return t('ConnectedAgents.StatusNotFinished')
+      return chip.waiting ? t('ConnectedAgents.StatusWaitingForAgent') : t('ConnectedAgents.StatusNotFinished')
     case 'revokeNotConfirmed':
       return t('ConnectedAgents.StatusRevokeNotConfirmed')
     case 'revoked':

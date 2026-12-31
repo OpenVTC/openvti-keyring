@@ -144,6 +144,200 @@ describe('an identity deleted', () => {
     expect(release).toHaveBeenCalledTimes(1)
     expect(log).toEqual([`close ${first.did}`, `port release ${first.did}`])
   })
+
+  it('the identities left cannot be read: the forgetting stands, nothing is released, and forgetPersona does not fail', async () => {
+    const { release } = claimsRunning()
+    const agent = fakeAgent()
+    const store = new GenericRecordsIdentityStore(agent as never)
+    const first = persona(WORK, 'a', 'did:webvh:QmC:vtc.example:first')
+    const second = persona(WORK, 'a', 'did:webvh:QmC:vtc.example:second')
+    await store.setPersona(first)
+    await store.setPersona(second)
+    await collectionClaims.ensure(first)
+    // A listing (a query by kind, with no key) fails from here; a read by key still works.
+    const find = agent.genericRecords.findAllByQuery
+    agent.genericRecords.findAllByQuery = async (q) => {
+      if (!('key' in q)) throw new Error('storage busy')
+      return find(q)
+    }
+    await expect(store.forgetPersona(second.communityDid, WORK)).resolves.toBeUndefined()
+    await settle()
+    await expect(store.getPersona(second.communityDid, WORK)).resolves.toBeUndefined()
+    // Not read as "nothing is left": the first community's record still names the identity, and its claim stays.
+    expect(release).not.toHaveBeenCalled()
+    expect(log).toEqual([])
+    await expect(collectionClaims.ensure(first)).resolves.toBe('held')
+  })
+})
+
+/*
+ * Two forgets of one identity at once, each of its own community's record, under different key locks. Each lists what
+ * is left only after its own removal, and the store reads its own writes (a delete awaited is gone from every later
+ * query). For the first's list to see the second's record, the second's removal must come after the first's list,
+ * which comes after the first's removal; the second's list then sees neither record. So at least one of them
+ * releases, and a second release is dropped (`forgotten` keeps one release per claim held).
+ */
+describe('two forgets of one identity at once', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  const twoRecords = async () => {
+    const claims = claimsRunning()
+    const agent = fakeAgent()
+    const store = new GenericRecordsIdentityStore(agent as never)
+    const first = persona(WORK, 'a', 'did:webvh:QmC:vtc.example:first')
+    const second = persona(WORK, 'a', 'did:webvh:QmC:vtc.example:second')
+    await store.setPersona(first)
+    await store.setPersona(second)
+    await collectionClaims.ensure(first)
+    return { ...claims, agent, store, first, second }
+  }
+
+  it('side by side: the claim is released once, and neither fails', async () => {
+    const { release, store, first, second } = await twoRecords()
+    const forgotten = jest.spyOn(collectionClaims, 'forgotten')
+    await expect(
+      Promise.all([store.forgetPersona(first.communityDid, WORK), store.forgetPersona(second.communityDid, WORK)])
+    ).resolves.toEqual([undefined, undefined])
+    await settle()
+    expect(forgotten).toHaveBeenCalled()
+    expect(release).toHaveBeenCalledTimes(1)
+    expect(log).toEqual([`close ${first.did}`, `port release ${first.did}`])
+  })
+
+  it('the second’s removal held until the first has listed: the first sees it and keeps the claim, the second releases it', async () => {
+    const { release, agent, store, first, second } = await twoRecords()
+    const forgotten = jest.spyOn(collectionClaims, 'forgotten')
+    let listed!: () => void
+    const firstListed = new Promise<void>((resolve) => (listed = resolve))
+    const find = agent.genericRecords.findAllByQuery
+    agent.genericRecords.findAllByQuery = async (q) => {
+      const found = await find(q)
+      if (!('key' in q)) listed()
+      return found
+    }
+    const remove = agent.genericRecords.delete
+    agent.genericRecords.delete = async (r) => {
+      if (r.content.communityDid === second.communityDid) await firstListed
+      return remove(r)
+    }
+    await Promise.all([store.forgetPersona(first.communityDid, WORK), store.forgetPersona(second.communityDid, WORK)])
+    await settle()
+    expect(forgotten).toHaveBeenCalledTimes(1)
+    expect(release).toHaveBeenCalledTimes(1)
+    expect(log).toEqual([`close ${first.did}`, `port release ${first.did}`])
+  })
+})
+
+/*
+ * A forget reads what is left without the lock a write of another community's record takes, so the same identity can
+ * be kept again after that read and before the release: the release must not go ahead on a read that missed it. And an
+ * identity forgotten, then kept again in the same run (a re-join, Bring back), is claimed again.
+ */
+describe('an identity kept again while, or after, it is forgotten', () => {
+  const raced = async (again: (first: VtiPersona) => VtiPersona) => {
+    const claims = claimsRunning()
+    const agent = fakeAgent()
+    const store = new GenericRecordsIdentityStore(agent as never)
+    const first = persona(WORK, 'a', 'did:webvh:QmC:vtc.example:first')
+    await store.setPersona(first)
+    await collectionClaims.ensure(first)
+    // The forget's listing of what is left has been read; the other write lands before the forget decides.
+    const find = agent.genericRecords.findAllByQuery
+    let landed = false
+    agent.genericRecords.findAllByQuery = async (q) => {
+      const found = await find(q)
+      if (!('key' in q) && !landed) {
+        landed = true
+        await store.setPersona(again(first))
+      }
+      return found
+    }
+    await store.forgetPersona(first.communityDid, WORK)
+    await settle()
+    return { ...claims, first, landed }
+  }
+
+  it('the same identity kept for another community after the forget read what is left: the claim and its connection stay', async () => {
+    const { release, first, landed } = await raced((a) => ({ ...a, communityDid: 'did:webvh:QmC:vtc.example:second' }))
+    expect(landed).toBe(true)
+    expect(release).not.toHaveBeenCalled()
+    expect(log).toEqual([])
+    await expect(collectionClaims.ensure(first)).resolves.toBe('held')
+  })
+
+  it('the same record kept just before the forget removes it: removed with it, and the claim released', async () => {
+    const { release } = claimsRunning()
+    const store = new GenericRecordsIdentityStore(fakeAgent() as never)
+    const a = persona(WORK, 'a')
+    await store.setPersona(a)
+    await collectionClaims.ensure(a)
+    // The write takes the record's key lock first, so the forget removes what it wrote.
+    const write = store.setPersona({ ...a, label: 'again' })
+    const forget = store.forgetPersona(a.communityDid, WORK)
+    await Promise.all([write, forget])
+    await settle()
+    await expect(store.getPersona(a.communityDid, WORK)).resolves.toBeUndefined()
+    expect(release).toHaveBeenCalledTimes(1)
+    expect(log).toEqual([`close ${a.did}`, `port release ${a.did}`])
+  })
+
+  it('CONTROL: another identity kept at that moment does not hold the release back', async () => {
+    const { release, first, landed } = await raced(() => persona(WORK, 'b', 'did:webvh:QmC:vtc.example:second'))
+    expect(landed).toBe(true)
+    expect(release).toHaveBeenCalledTimes(1)
+    expect(log).toEqual([`close ${first.did}`, `port release ${first.did}`])
+  })
+
+  it('kept again while a claim in flight is waited for: nothing closes and nothing is released', async () => {
+    let grant!: () => void
+    const granted = new Promise<void>((resolve) => (grant = resolve))
+    const release = jest.fn(async (t: ClaimTarget): Promise<CollectionReleaseOutcome> => {
+      log.push(`port release ${t.did}`)
+      return { kind: 'released', identifier: t.did }
+    })
+    collectionClaims.start({
+      claim: async (t) => {
+        await granted
+        return {
+          kind: 'granted',
+          identifier: t.did,
+          endsAt: new Date(Date.now() + 86_400_000).toISOString(),
+          renewed: false,
+        }
+      },
+      release,
+    })
+    removeConnections = collectionClaims.addConnections({
+      holds: () => true,
+      close: async (did) => void log.push(`close ${did}`),
+    })
+    const store = new GenericRecordsIdentityStore(fakeAgent() as never)
+    const a = persona(WORK, 'a')
+    await store.setPersona(a)
+    void collectionClaims.ensure(a)
+    await store.forgetPersona(a.communityDid, WORK)
+    await settle()
+    await store.setPersona(a)
+    grant()
+    await settle()
+    expect(release).not.toHaveBeenCalled()
+    expect(log).toEqual([])
+    await expect(collectionClaims.ensure(a)).resolves.toBe('held')
+  })
+
+  it('forgotten, then kept again: claimed again (control: forgotten and not kept, it is not)', async () => {
+    const { release } = claimsRunning()
+    const store = new GenericRecordsIdentityStore(fakeAgent() as never)
+    const a = persona(WORK, 'a')
+    await store.setPersona(a)
+    await collectionClaims.ensure(a)
+    await store.forgetPersona(a.communityDid, WORK)
+    await settle()
+    expect(release).toHaveBeenCalledTimes(1)
+    await expect(collectionClaims.ensure(a)).resolves.toBe('notClaimable')
+    await store.setPersona(a)
+    await expect(collectionClaims.ensure(a)).resolves.toBe('held')
+  })
 })
 
 /** A client the unlink uses: every task and release logged, in order. */

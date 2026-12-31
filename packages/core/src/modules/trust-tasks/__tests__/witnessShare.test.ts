@@ -16,12 +16,14 @@
  * the pairing checks are what each tamper isolates.
  */
 import { DidCommMessageSender, DidCommMessageHandlerRegistry } from '@credo-ts/didcomm'
-import { InjectionSymbols, EventEmitter } from '@credo-ts/core'
+import { InjectionSymbols, EventEmitter, W3cCredentialRecord, W3cCredentialRepository } from '@credo-ts/core'
 
 import { setupTrustTasksInbound } from '../ceremony'
 import { digestMultibase, taskDigestMultibase } from '../documentProof'
 import { TrustTaskMessage } from '../messages/TrustTaskMessage'
 import { RelationshipDidRepository } from '../../vrc/repositories/RelationshipDidRepository'
+import { getVerifiedWitnessCredentialsForSubject, WITNESS_VERIFIED_TAG } from '../../vrc/utils/witnessCredentialUtils'
+import { reconcileWitnessMarks, WITNESS_EXCHANGE_TAG } from '../../vrc/utils/witnessMatch'
 import * as witnessShare from '../witnessShareSpec'
 import { readOneClock } from '../../../../__tests__/helpers/oneClock'
 
@@ -135,6 +137,7 @@ function makeFakeAgent() {
   const sentMessages: TrustTaskMessage[] = []
   const storedCredentials: unknown[] = []
   const relationshipRepo = {
+    getAll: jest.fn(async () => [{ myRelationshipDid: MY_REL_DID, counterpartyRelationshipDid: PEER_REL_DID }]),
     updateCounterpartyRelationshipDid: jest.fn(async () => null),
     findByConnectionDid: jest.fn(async () => ({
       myRelationshipDid: MY_REL_DID,
@@ -173,6 +176,8 @@ function makeFakeAgent() {
   })
   singletons.set(EventEmitter, { emit: () => undefined })
   singletons.set(RelationshipDidRepository, relationshipRepo)
+  singletons.set(W3cCredentialRepository, { update: jest.fn(async () => undefined) })
+  const records: W3cCredentialRecord[] = []
   singletons.set(DidCommMessageSender, {
     sendMessage: async (outbound: { message: TrustTaskMessage }) => {
       sentMessages.push(outbound.message)
@@ -187,13 +192,14 @@ function makeFakeAgent() {
   const agent = {
     context: {},
     config: { logger: { info: jest.fn(), warn: jest.fn(), debug: jest.fn(), error: jest.fn() } },
-    dependencyManager: { container, registerSingleton: () => undefined },
+    dependencyManager: { container, resolve: container.resolve, registerSingleton: () => undefined },
     w3cCredentials: {
       verifyPresentation: jest.fn(async () => ({ isValid: true })),
       verifyCredential: jest.fn(async () => ({ isValid: true })),
-      getAll: jest.fn(async () => []),
-      store: jest.fn(async (opts: unknown) => {
+      getAll: jest.fn(async () => [...records]),
+      store: jest.fn(async (opts: { record: W3cCredentialRecord }) => {
         storedCredentials.push(opts)
+        records.push(opts.record)
       }),
     },
     modules: {
@@ -208,6 +214,7 @@ function makeFakeAgent() {
     agent: agent as never,
     sentMessages,
     storedCredentials,
+    records,
     connectionId,
     logger: agent.config.logger,
     capturedHandlerRef: () => capturedHandler,
@@ -445,5 +452,88 @@ describe('the inbound witness-share of a witnessed/1 VWC', () => {
       })
     )
     expect(fake.storedCredentials).toHaveLength(0)
+  })
+})
+
+function ownVwc(issuer = 'did:example:witness', exchangeId = EXCHANGE_ID): W3cCredentialRecord {
+  const vwc = (genuineShare().payload as { presentation: { verifiableCredential: Record<string, unknown>[] } })
+    .presentation.verifiableCredential[0]
+  const record = new W3cCredentialRecord({
+    credentialInstances: [{ credential: { ...vwc, issuer, credentialSubject: { id: MY_REL_DID } } as never }],
+  })
+  record.setTags({ [WITNESS_VERIFIED_TAG]: 'true', [WITNESS_EXCHANGE_TAG]: exchangeId } as never)
+  return record
+}
+
+const shownFor = (fake: ReturnType<typeof makeFakeAgent>) =>
+  getVerifiedWitnessCredentialsForSubject(fake.records, PEER_REL_DID)
+
+const inventedShare = () =>
+  genuineShare((payload) => {
+    const vwc = (payload.presentation as { verifiableCredential: Record<string, unknown>[] }).verifiableCredential[0]
+    vwc.issuer = 'did:key:z6MkAttackerInventedWitness'
+    Object.assign(vwc.credentialSubject as object, { witnessName: 'Official Event Witness', localityConfirmed: true })
+  })
+
+describe('case 47', () => {
+  const receive = async (share: Record<string, unknown>, own?: W3cCredentialRecord) => {
+    const fake = makeFakeAgent()
+    if (own) fake.records.push(own)
+    setupTrustTasksInbound(fake.agent)
+    await deliver(fake, share)
+    return fake
+  }
+
+  test('case 48', async () => {
+    const fake = await receive(inventedShare(), ownVwc())
+    expect(fake.storedCredentials).toHaveLength(1)
+    expect(shownFor(fake)).toHaveLength(0)
+  })
+
+  test('case 49', async () => {
+    const fake = await receive(genuineShare(), ownVwc())
+    expect(shownFor(fake)).toHaveLength(1)
+  })
+
+  test('case 50', async () => {
+    const fake = await receive(genuineShare())
+    expect(shownFor(fake)).toHaveLength(0)
+    fake.records.push(ownVwc())
+    await reconcileWitnessMarks(fake.agent)
+    expect(shownFor(fake)).toHaveLength(1)
+  })
+
+  test('case 51', async () => {
+    const fake = await receive(inventedShare())
+    fake.records.push(ownVwc())
+    await reconcileWitnessMarks(fake.agent)
+    expect(shownFor(fake)).toHaveLength(0)
+  })
+
+  test('case 52', async () => {
+    const fake = await receive(genuineShare())
+    expect(shownFor(fake)).toHaveLength(0)
+  })
+
+  test('case 53', async () => {
+    const fake = await receive(genuineShare(), ownVwc(undefined, 'ffff0000-0000-4000-8000-00000000000f'))
+    expect(shownFor(fake)).toHaveLength(0)
+  })
+
+  test('case 54', async () => {
+    const fake = await receive(
+      genuineShare((payload) => {
+        const evidence = payload.outcomeEvidence as { initiating: Record<string, unknown> }
+        evidence.initiating = { ...evidence.initiating, parentThreadId: 'ffff0000-0000-4000-8000-00000000000f' }
+        const vwc = (payload.presentation as { verifiableCredential: Record<string, unknown>[] })
+          .verifiableCredential[0]
+        ;(vwc.credentialSubject as Record<string, unknown>).taskDigestMultibase = taskDigestMultibase(
+          evidence.initiating
+        )
+      }),
+      ownVwc()
+    )
+    expect(fake.storedCredentials).toHaveLength(0)
+    expect((fake.sentMessages[0].document as { type: string }).type).toContain('trust-task-error')
   })
 })

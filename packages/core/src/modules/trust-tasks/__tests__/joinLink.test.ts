@@ -354,6 +354,13 @@ describe('the manifest a join code brings', () => {
     expect(mockVerify).toHaveBeenCalledWith(agent, manifestDocument(), community)
   })
 
+  // A level-2 community signs its replies for `authentication`, with its operational key (VTI-KEY-087).
+  it('is checked under authentication when its proof declares it', async () => {
+    const document = manifestDocument({ proof: { proofPurpose: 'authentication' } })
+    await expect(attachedManifest(agent, community, document, NOW)).resolves.toBeDefined()
+    expect(mockVerify).toHaveBeenCalledWith(agent, document, community, { proofPurpose: 'authentication' })
+  })
+
   it('is not believed when the proof does not verify, or cannot be checked', async () => {
     mockVerify.mockResolvedValue(false)
     await expect(attachedManifest(agent, community, manifestDocument(), NOW)).resolves.toBeUndefined()

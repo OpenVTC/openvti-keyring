@@ -38,6 +38,8 @@ import { toRawCredential } from './rcardDisplayUtils'
  */
 export const WITNESS_VERIFIED_TAG = 'witnessVerified'
 
+export const WITNESS_IN_PERSON_TAG = 'witnessMetInPerson'
+
 /** Whether this record was verified and marked by one of the ceremony paths. */
 export function isVerifiedWitnessRecord(credential: W3cCredentialRecord): boolean {
   try {
@@ -112,6 +114,7 @@ export interface WitnessRecord {
   locality?: LocalityStatus
   /** Whether hardware attestation was included in the exchange */
   hardwareAttestationIncluded?: boolean
+  metInPerson?: boolean
 }
 
 /**
@@ -467,6 +470,8 @@ export function extractWitnessInfo(vwc: W3cCredentialRecord): WitnessRecord | nu
       // "not-offered" is the honest read of a VWC with no locality claim at all.
       locality: locality ?? { outcome: 'not-offered' },
       hardwareAttestationIncluded,
+      metInPerson:
+        (vwc.getTags?.() as Record<string, unknown> | undefined)?.[WITNESS_IN_PERSON_TAG] === 'true' || undefined,
     }
   } catch (error) {
     // eslint-disable-next-line no-console

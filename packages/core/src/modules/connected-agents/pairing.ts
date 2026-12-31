@@ -16,6 +16,7 @@
  *
  *     idle ─start→ awaitingScan ─scan(auth/oob link)→ [claim, step 3] → awaitingNumber ─enterNumber→ [prove, step 5]
  *          ↘ locked                ─scan(fallback link)────────────────────────────────┐            ↓
+ *                                  ─scan(D63 link)→ awaitingTerminal ⇄ awaitingNumber ─(proceed)→ awaitingApproval
  *                                                                                      awaitingApproval ─approve→ [grant, step 6-7]
  *                                                                                                           ↓
  *                                       confirmed ←─checkEnrolment (step 10)─ awaitingEnrolment ─(10 min)→ notFinished
@@ -28,12 +29,18 @@
 import { AGENT_CONNECT_D63_MINOR, sanitizeLabel } from '../trust-tasks/module/triggerLink'
 import { deriveHandle } from './handle'
 import { LockoutState, PairingLockout } from './lockout'
+import { shownDidName } from './pairClaim/fingerprint'
+import type { PairLink } from './pairClaim/messages'
+import type { PairSession, PairState } from './pairClaim/session'
 
 /**
  * The digits of the `auth/oob` match number. The specification's `MatchNumber` is two (`^[0-9]{2}$`); the plan
  * asks for four for `deviceEnrol` (§11 Q8, ledger AC-36). One constant, so the change is one edit when VTI answers.
  */
 export const MATCH_NUMBER_DIGITS = 2
+
+/** D63's number: six digits, typed from the terminal (bam-5 R8). */
+export const D63_NUMBER_DIGITS = 6
 
 /** How long a temporary agent is granted for (D42): 4 hours from the approval. */
 export const TEMPORARY_GRANT_MS = 4 * 60 * 60 * 1000
@@ -117,6 +124,11 @@ export type PairingLink =
   | { kind: 'oob'; vtaDid: string; requestId: string; exp: number }
   /** The P0 fallback (`agent-connect` flow): `_from` is the agent's throwaway `did:key` `K_t`. */
   | { kind: 'fallback'; agentDid: string; requestId: string; exp: number }
+  /**
+   * D63 (`agent-connect` 0.2, read only while its switch is on): `_from` is `K_t`, `_m` the mediator both sides meet on
+   * (read to its host), `_n` the agent's own name, unverified (bam-4 finding 3, bam-5 R10).
+   */
+  | { kind: 'd63'; agentDid: string; requestId: string; exp: number; mediatorHost: string; agentName?: string }
 
 export type ClaimOutcome =
   | { ok: true; vtaDid: string; purpose: string; decisionDeadline: number }
@@ -130,6 +142,9 @@ export type PairingDisclosure = {
   /** The starter's key `K_t`, the subject the entry will be made for, where the specification discloses it. */
   starterDid?: string
 }
+
+/** D63's Approve line (bam-4 finding 8): the VTA and the granter the phone asserted, as the terminal prints them. */
+export type PairingNames = { vta: string; granter: string }
 
 export type ProveOutcome =
   | { ok: true; disclosure: PairingDisclosure }
@@ -238,6 +253,20 @@ export type PairingFailure =
   | 'invalid-choice'
   /** No memory was chosen, and the agent's own context was held for approval at the VTA (step 5). */
   | 'memory-held-for-approval'
+  /** D63: no valid answer 20 s after a send, or the link's mediator could not be reached (bam-5 R3, R4). */
+  | 'terminal-unreachable'
+  /** D63: under 10 s of the agent's grace left at Approve (bam-5 R3). Nothing is sent. */
+  | 'too-late'
+  /** D63: the number matched and the agent is pinned to another VTA or granter; names nothing (bam-5 R12). */
+  | 'pin-mismatch'
+  /** D63: a verdict this phone cannot read (bam-5 R6). */
+  | 'could-not-pair'
+  /** D63: the link's mediator would not let this phone's pairing key in (bam-5 R4). No claim is sent. */
+  | 'mediator-refused'
+  /** D63: a code naming a mediator this phone does not know (bam-5 R10). No claim is sent. */
+  | 'mediator-unknown'
+  /** D63: a code whose mediator value is malformed (bam-5 R10). No claim is sent. */
+  | 'code-unreadable'
 
 /**
  * The owner-facing words for each failure, as the plan gives them (§3.2, §3.10). Where the plan gives none yet,
@@ -255,6 +284,13 @@ export const PAIRING_FAILURE_COPY: Record<PairingFailure, string | undefined> = 
   'rotation-lost-limits': undefined,
   'handle-collision': undefined,
   'invalid-choice': undefined,
+  'terminal-unreachable': undefined,
+  'too-late': undefined,
+  'pin-mismatch': undefined,
+  'could-not-pair': undefined,
+  'mediator-refused': undefined,
+  'mediator-unknown': undefined,
+  'code-unreadable': undefined,
   'memory-held-for-approval': "Your VTA asks for approval before a memory is made, so this one wasn't made.",
 }
 
@@ -306,8 +342,16 @@ export type PairingState =
   | { phase: 'idle' }
   | { phase: 'locked'; lockout: Extract<LockoutState, { locked: true }> }
   | { phase: 'awaitingScan'; choice: AgentConnectChoice }
+  /** D63: signing in on the link's mediator, or a claim or number sent and its answer awaited ("Waiting for your computer."). */
+  | ({ phase: 'awaitingTerminal' } & Pending)
   | ({ phase: 'awaitingNumber' } & Pending)
-  | ({ phase: 'awaitingApproval'; disclosure?: PairingDisclosure; subject?: string } & Pending)
+  | ({
+      phase: 'awaitingApproval'
+      disclosure?: PairingDisclosure
+      subject?: string
+      /** D63: the VTA and granter the phone asserted, for Approve's check line. */
+      names?: PairingNames
+    } & Pending)
   | {
       phase: 'awaitingEnrolment'
       choice: AgentConnectChoice
@@ -365,8 +409,19 @@ export type PairingDeps = {
    * ({@link entryKeptLimits}). One that cannot be read decides nothing, as an entry that cannot be read.
    */
   personaKeyIdOf?: (personaDid: string) => string | Promise<string>
+  /**
+   * D63's phone half for one scan (pairClaim/session.ts), given the machine's own lockout count. Without it a D63 code
+   * ends `unsupported`.
+   */
+  d63Session?: (link: PairLink, hooks: { recordWrongNumber(): Promise<void> }) => D63Session
   onTransition?: (state: PairingState) => void
 }
+
+/** What the machine uses of a {@link PairSession}. */
+export type D63Session = Pick<
+  PairSession,
+  'state' | 'subscribe' | 'start' | 'submitNumber' | 'approveTimeLeft' | 'cancel' | 'close'
+>
 
 /** A number entry that was not sent: the wrong length or not digits. Uses no attempt. */
 export type NumberEntry = { sent: false; reason: 'needs-digits'; digits: number } | { sent: true }
@@ -376,9 +431,9 @@ const TERMINAL: PairingState['phase'][] = ['confirmed', 'notFinished', 'cancelle
 /**
  * Classify a link the scanner accepted inside "Connect an agent": the fallback's `agent-connect` flow, or the
  * `auth/oob` sign-in flow whose `_from` is a VTA (the purpose is learned at the claim, and checked there).
- * Undefined for anything else, which the screen answers as any code it cannot use. A D63 code (agent-connect 0.2, read
- * only while its switch is on) is not the fallback's: granting it without the number check is what D63 stops, so it is
- * undefined here until D63's own pairing takes it.
+ * Undefined for anything else, which the screen answers as any code it cannot use. A D63 code (agent-connect 0.2, which
+ * the link reader gives only while its switch is on) is D63's own, never the fallback's: granting it without the number
+ * check is what D63 stops. It needs its mediator (`_m`, read to a host by the link reader).
  */
 export function pairingLinkFromTrigger(trigger: {
   flow: string | null
@@ -386,9 +441,22 @@ export function pairingLinkFromTrigger(trigger: {
   id: string
   exp: number | null
   task?: { major: number; minor: number } | null
+  mediator?: string
+  agentName?: string
 }): PairingLink | undefined {
   if (trigger.exp === null) return undefined
   const d63 = trigger.task?.major === 0 && trigger.task.minor === AGENT_CONNECT_D63_MINOR
+  if (trigger.flow === 'agent-connect' && d63 && trigger.from.startsWith('did:key:')) {
+    if (!trigger.mediator) return undefined
+    return {
+      kind: 'd63',
+      agentDid: trigger.from,
+      requestId: trigger.id,
+      exp: trigger.exp,
+      mediatorHost: trigger.mediator,
+      ...(trigger.agentName ? { agentName: trigger.agentName } : {}),
+    }
+  }
   if (trigger.flow === 'agent-connect' && !d63 && trigger.from.startsWith('did:key:'))
     return { kind: 'fallback', agentDid: trigger.from, requestId: trigger.id, exp: trigger.exp }
   if (trigger.flow === 'sign-in' && !trigger.from.startsWith('did:key:'))
@@ -667,6 +735,8 @@ export class PairingMachine {
   private async expireIfDue(): Promise<boolean> {
     const s = this.current
     if (s.phase !== 'awaitingNumber' && s.phase !== 'awaitingApproval') return false
+    // D63's waits and its grace are the session's, on the agent's clock (bam-5 R3): never this phone's deadline.
+    if (s.link.kind === 'd63') return false
     if (this.deps.clock() < s.deadline) return false
     await this.spend(s.requestId, s.deadline)
     this.set({ phase: 'expired' })
@@ -707,6 +777,8 @@ export class PairingMachine {
       await this.spend(link.requestId, exp)
       return this.set({ phase: 'expired' })
     }
+
+    if (link.kind === 'd63') return this.scanD63(link, s.choice, exp)
 
     if (link.kind === 'fallback') {
       const vtaDid = this.deps.resolver.ownVta()
@@ -761,6 +833,11 @@ export class PairingMachine {
   public async enterNumber(digits: string): Promise<NumberEntry> {
     const s = this.current
     if (s.phase !== 'awaitingNumber') throw new Error(`enterNumber in phase ${s.phase}`)
+    if (s.link.kind === 'd63') {
+      // Six digits or nothing is sent (bam-5 R8); the session sends it once and the verdict moves the phase.
+      const sent = (await this.d63?.submitNumber(digits)) ?? false
+      return sent ? { sent: true } : { sent: false, reason: 'needs-digits', digits: D63_NUMBER_DIGITS }
+    }
     if (!new RegExp(`^[0-9]{${MATCH_NUMBER_DIGITS}}$`).test(digits)) {
       return { sent: false, reason: 'needs-digits', digits: MATCH_NUMBER_DIGITS }
     }
@@ -797,6 +874,14 @@ export class PairingMachine {
     const s = this.current
     if (s.phase !== 'awaitingApproval') throw new Error(`approve in phase ${s.phase}`)
     if (await this.expireIfDue()) return this.current
+    if (s.link.kind === 'd63') {
+      // Under 10 s of the agent's grace left: nothing is sent (bam-5 R3). Else the session has nothing more to say,
+      // and what follows is the fallback's grant for K_t, as the plan's §3.2 has it.
+      const session = this.d63
+      if (session?.approveTimeLeft() === undefined) return this.isTerminal() ? this.current : this.endD63('too-late')
+      this.detachD63()
+      void session.close()
+    }
     const now = this.deps.clock()
     const scope = aclScopeFor(s.choice, now)
     if (s.link.kind === 'fallback') await this.spend(s.requestId, s.deadline)
@@ -949,11 +1034,119 @@ export class PairingMachine {
         : undefined
       return this.set({ phase: 'cancelled', ...(cleanup ? { cleanup } : {}) })
     }
-    if (s.phase === 'awaitingNumber' || s.phase === 'awaitingApproval') {
-      await this.spend(s.requestId, s.deadline)
-      if (s.link.kind === 'oob') await this.deps.transport.decline(s.vtaDid, s.requestId).catch(() => undefined)
+    if (s.phase === 'awaitingTerminal' || s.phase === 'awaitingNumber' || s.phase === 'awaitingApproval') {
+      if (s.link.kind === 'd63') {
+        // Sends nothing to the agent: the code is spent already, and the agent's own deadline ends its side.
+        const session = this.d63
+        this.detachD63()
+        await session?.cancel().catch(() => undefined)
+      } else {
+        await this.spend(s.requestId, s.deadline)
+        if (s.link.kind === 'oob') await this.deps.transport.decline(s.vtaDid, s.requestId).catch(() => undefined)
+      }
     }
     return this.set({ phase: 'cancelled' })
+  }
+
+  /** This scan's D63 session, while it drives the phases. */
+  private d63?: D63Session
+  private d63Unsubscribe?: () => void
+
+  private detachD63(): void {
+    this.d63Unsubscribe?.()
+    this.d63Unsubscribe = undefined
+    this.d63 = undefined
+  }
+
+  /** A D63 pairing ends: the session lets go of its mediator, and the machine says why. */
+  private endD63(reason: PairingFailure, extra: Partial<Extract<PairingState, { phase: 'failed' }>> = {}) {
+    const session = this.d63
+    this.detachD63()
+    void session?.close()
+    return this.fail(reason, extra)
+  }
+
+  /**
+   * D63's scan (bam-4 finding 2 steps 3 to 7): on this phone's own VTA, the code spent from the claim on, and the
+   * session's states mapped to the machine's phases until Approve.
+   */
+  private async scanD63(
+    link: Extract<PairingLink, { kind: 'd63' }>,
+    choice: AgentConnectChoice,
+    exp: number
+  ): Promise<PairingState> {
+    const vtaDid = this.deps.resolver.ownVta()
+    if (!vtaDid) return this.fail('vta-unreachable')
+    if (!this.deps.d63Session) return this.fail('unsupported')
+    // The request is spent from the first claim sent, whatever comes back.
+    await this.spend(link.requestId, exp)
+    const session = this.deps.d63Session(
+      { requestId: link.requestId, agentDid: link.agentDid, mediatorHost: link.mediatorHost },
+      { recordWrongNumber: async () => void (await this.deps.lockout.recordWrongNumber()) }
+    )
+    const pending: Pending = { choice, link, vtaDid, requestId: link.requestId, deadline: exp }
+    this.d63 = session
+    this.d63Unsubscribe = session.subscribe((state) => void this.fromD63(session, pending, state))
+    this.set({ phase: 'awaitingTerminal', ...pending })
+    await session.start().catch(() => undefined)
+    // A start that threw before any state: nothing is coming, so it is told as no answer.
+    if (this.d63 === session && session.state.phase === 'signingIn') return this.endD63('terminal-unreachable')
+    return this.current
+  }
+
+  /** The session's state as the machine's phase. Ignored once the session is detached (Approve, cancel, an end). */
+  private async fromD63(session: D63Session, pending: Pending, state: PairState): Promise<void> {
+    if (this.d63 !== session) return
+    switch (state.phase) {
+      case 'signingIn':
+      case 'claiming':
+      case 'numberSent':
+        if (this.current.phase !== 'awaitingTerminal') this.set({ phase: 'awaitingTerminal', ...pending })
+        return
+      case 'awaitingNumber':
+        this.set({ phase: 'awaitingNumber', ...pending })
+        return
+      case 'proceed':
+        this.set({
+          phase: 'awaitingApproval',
+          ...pending,
+          // Approve's own deadline is the session's, on this phone's clock from the agent's grace (R3).
+          deadline: state.deadline,
+          subject: pending.link.kind === 'd63' ? pending.link.agentDid : undefined,
+          names: { vta: shownDidName(state.identity.vtaDid), granter: shownDidName(state.identity.granterDid) },
+        })
+        return
+      case 'ended':
+        switch (state.end) {
+          case 'cancelled':
+            return
+          case 'expired':
+            this.detachD63()
+            this.set({ phase: 'expired' })
+            return
+          case 'claimed':
+            this.endD63('spent')
+            return
+          case 'numberMismatch':
+            this.endD63('wrong-number', { lockout: await this.deps.lockout.state() })
+            return
+          case 'pinMismatch':
+            this.endD63('pin-mismatch')
+            return
+          case 'mediatorRefused':
+            this.endD63('mediator-refused')
+            return
+          case 'unreachable':
+            this.endD63('terminal-unreachable')
+            return
+          case 'tooLate':
+            this.endD63('too-late')
+            return
+          case 'couldNotPair':
+            this.endD63('could-not-pair')
+            return
+        }
+    }
   }
 
   /** Re-check the clock (the driver calls it on a timer): a deadline that passed ends the pairing as expired. */

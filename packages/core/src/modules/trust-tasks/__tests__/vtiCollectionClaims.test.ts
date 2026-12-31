@@ -12,6 +12,7 @@ import {
   CLAIM_WAIT_BEFORE_CONNECT_MS,
   CollectionClaims,
   FOREGROUND_RENEW_AFTER_MS,
+  FOREGROUND_RENEW_SETTLE_MS,
   NOT_CLAIMABLE_RECHECK_MS,
   RENEW_RETRY_MS,
   type ClaimTarget,
@@ -231,12 +232,63 @@ describe('renewal', () => {
     w.open.add(A.did)
     await w.claims.ensure(A)
     w.claims.foreground()
-    await jest.advanceTimersByTimeAsync(0)
+    await jest.advanceTimersByTimeAsync(FOREGROUND_RENEW_SETTLE_MS)
     expect(w.claim).toHaveBeenCalledTimes(1)
     jest.setSystemTime(T0 + FOREGROUND_RENEW_AFTER_MS)
     w.claims.foreground()
-    await jest.advanceTimersByTimeAsync(0)
+    await jest.advanceTimersByTimeAsync(FOREGROUND_RENEW_SETTLE_MS)
     expect(w.claim).toHaveBeenCalledTimes(2)
+  })
+
+  it('back in the foreground, an identity nothing connects as (an agent switched away from) is not renewed, and its half-time releases it', async () => {
+    const w = world(GRANT)
+    w.open.add(A.did)
+    await w.claims.ensure(A)
+    // The phone switches to another agent: nothing connects as this one's identity any more.
+    w.open.delete(A.did)
+    // Back in the foreground every six hours for three days: a field run saw 13 renewals and no release.
+    for (let i = 0; i < 12; i++) {
+      await jest.advanceTimersByTimeAsync(6 * HOUR)
+      w.claims.foreground()
+    }
+    await jest.advanceTimersByTimeAsync(FOREGROUND_RENEW_SETTLE_MS)
+    expect(w.claim).toHaveBeenCalledTimes(1)
+    expect(w.release).toHaveBeenCalledTimes(1)
+    expect(w.release).toHaveBeenCalledWith(A)
+    expect(w.claims.heldUntil(A.did)).toBeUndefined()
+  })
+
+  it('back in the foreground, a listener still opening again is neither renewed nor released until the wait is over; then renewed', async () => {
+    const w = world(GRANT)
+    w.open.add(A.did)
+    await w.claims.ensure(A)
+    // Closed for the background; the return to the foreground opens it again a moment later.
+    w.open.delete(A.did)
+    await jest.advanceTimersByTimeAsync(6 * HOUR)
+    w.claims.foreground()
+    await jest.advanceTimersByTimeAsync(1_000)
+    expect(w.claim).toHaveBeenCalledTimes(1)
+    expect(w.release).not.toHaveBeenCalled()
+    w.open.add(A.did)
+    await jest.advanceTimersByTimeAsync(FOREGROUND_RENEW_SETTLE_MS)
+    expect(w.claim).toHaveBeenCalledTimes(2)
+    expect(w.release).not.toHaveBeenCalled()
+  })
+
+  it('back in the foreground, a listener slower than the wait is not released: its half-time renews it once it is open', async () => {
+    const w = world(GRANT)
+    w.open.add(A.did)
+    await w.claims.ensure(A)
+    w.open.delete(A.did)
+    await jest.advanceTimersByTimeAsync(6 * HOUR)
+    w.claims.foreground()
+    await jest.advanceTimersByTimeAsync(FOREGROUND_RENEW_SETTLE_MS)
+    expect(w.claim).toHaveBeenCalledTimes(1)
+    expect(w.release).not.toHaveBeenCalled()
+    w.open.add(A.did)
+    await jest.advanceTimersByTimeAsync(T0 + 12 * HOUR - Date.now())
+    expect(w.claim).toHaveBeenCalledTimes(2)
+    expect(w.release).not.toHaveBeenCalled()
   })
 
   it('back in the foreground past the end (timers held in the background): its connections close at once', async () => {

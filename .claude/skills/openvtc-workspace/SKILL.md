@@ -93,8 +93,8 @@ locally (patched clone or vendored module) and keep moving.
 
 ## Environment notes
 
-- Node 20+ here; Node 24+ to build `vta-browser-plugin`; Rust ≥ 1.95 for the VTA.
-- Node has **no global `WebSocket`** at 20.x — mediator clients must inject one
-  (`ws@8`).
+- Node 24 here (`.nvmrc`), which also builds `vta-browser-plugin`; Rust ≥ 1.95 for the VTA.
+- Node 24 has a global `WebSocket`; a tool still run on Node 20 has none and
+  must inject one (`ws@8`).
 - The VTA binary is `vta` (not `vta-service`); `--features setup` implies
   `webvh`, which is what lets it serve its own DID document.

@@ -22,8 +22,10 @@
 import type { Agent } from '@credo-ts/core'
 import { isAgentsOwnPersona } from './agentOwnIdentity'
 import { currentAgentDid } from './currentAgent'
+import { didPrefix } from './didPrefix'
 import { sameIdentity } from './didScid'
 import { getKeyed, listKeyed, putKeyed, withKeyLock } from './keyedRecords'
+import { releaseWarn } from './releaseLog'
 import { collectionClaims } from './vtiCollectionClaims'
 
 export interface VtiManagerIdentity {
@@ -220,6 +222,8 @@ export class GenericRecordsIdentityStore implements VtiIdentityStore {
   async setPersona(persona: VtiPersona) {
     if (isAgentsOwnPersona(persona)) throw new Error("an agent's own DID is not one of this phone's identities")
     await this.put('persona', agentScoped(persona.vtaDid, persona.communityDid), { ...persona })
+    // Kept (again, perhaps): claimable again, and a forget of the same identity racing this write keeps its claim.
+    collectionClaims.identityKept(persona.did)
     // The same identity kept by community alone is now kept under its agent:
     // not listed twice.
     if (persona.vtaDid) await this.removeWhere('persona', persona.communityDid, (c) => c.vtaDid === persona.vtaDid)
@@ -231,9 +235,30 @@ export class GenericRecordsIdentityStore implements VtiIdentityStore {
       ...(await this.removeWhere('persona', communityDid, (c) => !vtaDid || c.vtaDid === vtaDid)),
     ]
     // The identity is gone: its collection claim is released, once its connections close (vtiCollectionClaims,
-    // VTI-NTF-084). Not while another community's record still holds it (sharedIdentity): the phone goes on listening
-    // as it. Not waited on: the release is bounded and never fails the forgetting.
-    const left = removed.length ? await this.listPersonas() : []
+    // VTI-NTF-084). Not while a record left still names the same identity (`sameIdentity`: the same DID, or its
+    // did:scid:vh:1 form), such as another community's record of it that sharedIdentity keeps: the phone goes on
+    // listening as it. Not waited on: the release is bounded and never fails the forgetting.
+    if (!removed.length) return
+    // After the removes, before the read of what is left: a write of the same identity from here on is one that read
+    // may miss, so its release is held back. One that landed before the removes was removed with them, or is another
+    // community's record and is in what is left.
+    const mark = collectionClaims.mark()
+    let left: VtiPersona[]
+    try {
+      left = await this.listPersonas()
+    } catch (error) {
+      // What is left cannot be read, so whether another record still names the identity cannot be told: nothing is
+      // released (an empty list would release a claim still in use), and the forgetting, already done, stands. The
+      // claim ends at its end, or at its half-time once nothing connects as it.
+      for (const persona of removed as unknown as Partial<VtiPersona>[])
+        if (typeof persona.did === 'string')
+          releaseWarn(
+            `[VTI] collection claim for ${didPrefix(persona.did)}: not released (the identities left could not be read: ${
+              error instanceof Error ? error.message : String(error)
+            })`
+          )
+      return
+    }
     for (const persona of removed as unknown as Partial<VtiPersona>[]) {
       if (
         typeof persona.did === 'string' &&
@@ -242,7 +267,7 @@ export class GenericRecordsIdentityStore implements VtiIdentityStore {
         typeof persona.contextId === 'string'
       )
         void collectionClaims
-          .forgotten({ did: persona.did, vtaDid: persona.vtaDid, contextId: persona.contextId })
+          .forgotten({ did: persona.did, vtaDid: persona.vtaDid, contextId: persona.contextId }, mark)
           .catch(() => undefined)
     }
   }

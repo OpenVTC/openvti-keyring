@@ -17,6 +17,10 @@ const ROOM_TITLE = '<title>'
 const NO_ROOM_TITLE = 'the header title; the plan defines none for the room screens (§6).'
 const APP_TITLE = 'the screen’s own title is the app’s string, not plan copy, and the kit has no token for it yet.'
 const ROOMS_FROM_MESSAGES = 'Rooms open from Messages in its own stack (D26), so the Message tab is active.'
+const D63_WORDS =
+  'D63 (sign-in style pairing, behind its switch), in the words agreed on 29 December 2026 (§6).'
+const OWN_NAME =
+  '"It calls itself": the agent\'s own word, never checked; with none, "An agent, with no name of its own." Sample name.'
 const AGENT_EDGE = tok('color.primary') as string
 
 export const MOCKUPS: Mockup[] = [
@@ -310,7 +314,7 @@ export const MOCKUPS: Mockup[] = [
       s.primaryButton('Close', BOTTOM)
       s.tabBar('myAgent')
     },
-    notes: ['An unclaimed code expires after 5 minutes; after the scan the person has 120 seconds to type the number and approve. Nothing was granted.'],
+    notes: ['An unclaimed code expires after 5 minutes; after the scan the person has 120 seconds to type the number and approve. Nothing was granted.', 'D63: a mediator that refuses this phone, a mediator id the app does not know, and a malformed mediator value are this layout with their own lines (2026-12-02-bam-5, R4 and R10). No claim is sent.'],
   },
   {
     file: '19-settings-my-vta.svg',
@@ -465,38 +469,37 @@ export const MOCKUPS: Mockup[] = [
       y = s.layerRow('Education', y + 2)
       y = s.layerRow('New memory', y)
       y = s.label('Your VTA keeps this agent to these memories.', y + 2) + 6
-      y = s.layerRow('For 4 hours', y, { muted: 'After 4 hours it has to ask again.' }) + 6
-      y = s.label("You'll run a command in a terminal on the computer where Claude Code runs. It shows a code to scan.", y)
-      s.tertiaryButton('How to set it up', y + 2)
+      s.layerRow('For 4 hours', y, { muted: 'After 4 hours it has to ask again.' })
       s.primaryButton('Continue', BOTTOM)
       s.tabBar('myAgent')
     },
-    notes: ['D1. With D63 on, the form has no Share and no command: the terminal line and "How to set it up" (the getting-started page) stay. With D63 off, today\'s Share row stays the default.', 'The purposes rows are left out here for room; they are as in 01.', 'D63 (sign-in style pairing, behind its switch): the words are the accepted D63 brief\'s of 2 December 2026 (docs/briefs); §6 gains them with their keys.'],
+    notes: ['D1. With D63 on, the form has no Share, no command and no line about a terminal: the scan step (36) says where the code comes from. With D63 off, today\'s Share row stays the default.', 'The purposes rows are left out here for room; they are as in 01.', D63_WORDS],
   },
   {
     file: '30-d63-waiting.svg',
-    title: `Connect an agent, D63: waiting for the terminal (${PLAN} D63)`,
+    title: `Connect an agent, D63: waiting for the computer (${PLAN} D63)`,
     draw: (s) => {
       s.header('Connect an agent')
-      s.heading('Waiting for your terminal.', TOP + 120)
+      s.heading('Waiting for your computer.', TOP + 120)
       s.tabBar('myAgent')
     },
-    omits: { primary: 'nothing to press while the phone waits for the terminal\'s answer (at most 20 s, D63).' },
-    notes: ['D3. After the scan, until the terminal answers; and again after the number is sent, until the verdict. The robot and the spinner of the connecting step are not drawn (the kit has none). A resend at 10 s is not shown; no answer at 20 s is 33.', 'D63 (sign-in style pairing, behind its switch): the words are the accepted D63 brief\'s of 2 December 2026 (docs/briefs); §6 gains them with their keys.'],
+    omits: { primary: 'nothing to press while the phone waits for the computer\'s answer (at most 20 s, D63).' },
+    notes: ['D3. After the scan, until the agent answers; and again after the number is sent, until the verdict. The robot and the spinner of the connecting step are not drawn (the kit has none). A resend at 10 s is not shown; no answer at 20 s is 33.', D63_WORDS],
   },
   {
     file: '31-d63-number.svg',
     title: `Connect an agent, D63: six digits (${PLAN} D63)`,
     draw: (s) => {
       s.header('Connect an agent')
-      let y = s.heading('Enter the number from your terminal', TOP) + 8
-      y = s.body('Type the six digits your terminal shows. You get one try.', y) + 24
+      let y = s.heading('Enter the number shown on your computer', TOP) + 8
+      y = s.body('Type the six digits your computer shows. You get one try.', y)
+      y = s.body('It calls itself "notes-helper".', y + 6) + 24
       s.display('_ _ _ _ _ _', y)
       const b = s.primaryButton('Continue', BOTTOM - 56)
       s.secondaryButton('Cancel', b + 12)
       s.tabBar('myAgent')
     },
-    notes: ['D4. Six cells. Spaces and hyphens typed or pasted are removed ("004 217" fills them); other characters are not taken; leading zeros are kept; Continue is enabled at exactly six. One send, no retype. The phone never shows the number.', 'D63 (sign-in style pairing, behind its switch): the words are the accepted D63 brief\'s of 2 December 2026 (docs/briefs); §6 gains them with their keys.'],
+    notes: ['D4. Six cells. Spaces and hyphens typed or pasted are removed ("004 217" fills them); other characters are not taken; leading zeros are kept; Continue is enabled at exactly six. One send, no retype. The phone never shows the number. The field is labelled "Number shown on your computer".', OWN_NAME, D63_WORDS],
   },
   {
     file: '32-d63-approve.svg',
@@ -504,39 +507,39 @@ export const MOCKUPS: Mockup[] = [
     draw: (s) => {
       s.header('Connect an agent')
       let y = s.heading('Connect "Notes helper"?', TOP) + 10
-      y = s.body('Run by you, from your own terminal.', y)
+      y = s.body('It calls itself "notes-helper".', y)
       y = s.body('It will be able to chat with you.', y)
       y = s.body('It will be able to read and change the memories Education, and no others.', y)
       y = s.body('For 4 hours, until 15:30.', y + 4)
       y = s.body('Approving gives access. It is not signing in.', y) + 6
-      y = s.body('Check that your terminal shows the same: VTA vta.example.org, approved by k3f9a-2pq7d.', y) + 6
-      s.body('Only continue if you ran the command in your own terminal just now.', y)
+      y = s.body('Check that your computer shows the same: VTA vta.example.org, approved by k3f9a-2pq7d.', y) + 6
+      s.body('Only continue if you created this code yourself, on your own computer, just now.', y)
       s.primaryButton('Approve', BOTTOM)
       s.tabBar('myAgent')
     },
-    notes: ['D5. Today\'s Approve with the names line: the VTA by its host name, the granter by fingerprint (two groups of five), as the terminal prints them. No countdown is shown; under 10 s left, 33\'s "too late" line shows instead. The purposes lines are left out here for room; they are as in 05.', '"vta.example.org" and "k3f9a-2pq7d" are samples.', 'D63 (sign-in style pairing, behind its switch): the words are the accepted D63 brief\'s of 2 December 2026 (docs/briefs); §6 gains them with their keys.'],
+    notes: ['D5. Today\'s Approve without "Run by you, from your own terminal.", and with the names line (laptop icon, not drawn): the VTA by its host name, the granter by fingerprint (two groups of five), as the computer shows them. No countdown is shown; under 10 s left, 33\'s "too late" line shows instead. The purposes lines are left out here for room; they are as in 05.', OWN_NAME, '"vta.example.org" and "k3f9a-2pq7d" are samples.', D63_WORDS],
   },
   {
     file: '33-d63-no-terminal.svg',
-    title: `Connect an agent, D63: no answer from the terminal (${PLAN} D63)`,
+    title: `Connect an agent, D63: no answer from the computer (${PLAN} D63)`,
     draw: (s) => {
       s.header('Connect an agent')
-      s.errorNotice("Couldn't reach your terminal. Run the command again.", TOP)
+      s.errorNotice("Couldn't reach your computer. Get a new code there and scan it.", TOP)
       s.primaryButton('Close', BOTTOM)
       s.tabBar('myAgent')
     },
-    notes: ['D9. No valid answer 20 s after a send. Too late to approve (D10) is this layout with "It took too long, so nothing was connected. Run the command again."; a wrong number, a used or expired code, a lockout and an unreadable answer are 04\'s and 18\'s layout with their existing lines. No Try again: only a new pair.', 'D63 (sign-in style pairing, behind its switch): the words are the accepted D63 brief\'s of 2 December 2026 (docs/briefs); §6 gains them with their keys.'],
+    notes: ['D9. No valid answer 20 s after a send. Too late to approve (D10) is this layout with "It took too long, so nothing was connected. Get a new code on your computer." No Try again: only a new code.', 'Under D63, 04 reads "That isn\'t the number shown on your computer. Nothing was connected."; 18 reads "This code has expired. Get a new one on your computer.", or for a used code "This code was already used. Get a new one on your computer." A lockout and an unreadable answer keep their lines.', D63_WORDS],
   },
   {
     file: '34-d63-pin-mismatch.svg',
     title: `Connect an agent, D63: already connected elsewhere (${PLAN} D63)`,
     draw: (s) => {
       s.header('Connect an agent')
-      s.errorNotice('This agent is already connected to another VTA or administrator. Check your terminal.', TOP)
+      s.errorNotice('This agent is already connected to another VTA or administrator. Check your computer.', TOP)
       s.primaryButton('Close', BOTTOM)
       s.tabBar('myAgent')
     },
-    notes: ['D11. The number matched, and the agent is pinned to another VTA or granter. The phone names nothing; the terminal says which.', 'D63 (sign-in style pairing, behind its switch): the words are the accepted D63 brief\'s of 2 December 2026 (docs/briefs); §6 gains them with their keys.'],
+    notes: ['D11. The number matched, and the agent is pinned to another VTA or granter. The phone names nothing; the computer says which.', D63_WORDS],
   },
   {
     file: '35-d63-waiting-for-agent.svg',
@@ -552,6 +555,19 @@ export const MOCKUPS: Mockup[] = [
       s.tabBar('myAgent')
     },
     notes: ['D13. Notes helper: approved, its entry is on the VTA, and the agent has not taken it up; inside the ten minutes after the grant. Travel agent: the ten minutes are up; today\'s row (06), unchanged. Remove ends the pairing and its entry, both halves (Q11). Samples.', 'D63 (sign-in style pairing, behind its switch): the words are the accepted D63 brief\'s of 2 December 2026 (docs/briefs); §6 gains them with their keys.'],
+  },
+  {
+    file: '36-d63-scan.svg',
+    title: `Connect an agent, D63: scan step (${PLAN} D63)`,
+    draw: (s) => {
+      s.header('Connect an agent')
+      const y = s.heading('Scan the code shown on your computer', TOP + 40)
+      s.body('On the computer where your agent runs, start connecting it to OpenVTI Keyring. The code appears there.', y + 8)
+      s.tertiaryButton('Paste the link instead', BOTTOM)
+      s.tabBar('myAgent')
+    },
+    omits: { primary: 'the action is scanning the code; the plan defines no button for this step (§6).' },
+    notes: ['02 with D63 on: between 29 and 30, with no pairing command. Camera not drawn. With D63 off, 02 stands.', 'A code version the phone does not read ends in 18\'s layout: "This version of OpenVTI Keyring can\'t read this code. Update OpenVTI Keyring, then get a new code on your computer."', 'Later, not drawn: "How to set it up" under the line, once the getting-started page covers this pairing.', D63_WORDS],
   },
 ]
 

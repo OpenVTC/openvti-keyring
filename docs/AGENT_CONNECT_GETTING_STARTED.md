@@ -17,11 +17,11 @@ and open it again, so it picks up the latest update.
 ## 1. Install the plugin
 
 One line, on a Mac or on Linux. It downloads the prebuilt plugin for your computer (Apple silicon or Intel, Linux on
-Intel or ARM) from the plugin's release `v0.8.4-fork.18`, checks it against the release's `SHA256SUMS`, and puts it in
+Intel or ARM) from the plugin's release `v0.8.4-fork.19`, checks it against the release's `SHA256SUMS`, and puts it in
 `~/.cargo/bin`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/albertoleon7794/vta-agent-memory/v0.8.4-fork.18/scripts/install.sh | VTA_AGENT_MEMORY_REPO=albertoleon7794/vta-agent-memory bash -s -- --version v0.8.4-fork.18
+curl -fsSL https://raw.githubusercontent.com/albertoleon7794/vta-agent-memory/v0.8.4-fork.19/scripts/install.sh | VTA_AGENT_MEMORY_REPO=albertoleon7794/vta-agent-memory bash -s -- --version v0.8.4-fork.19
 ```
 
 This is the version that pairs with the Keyring testers have now. Keep the whole line: the repository and the version
@@ -39,7 +39,7 @@ On any other computer, there is no prebuilt plugin. Install Rust 1.95 or newer (
 build it from the release's source. It takes a few minutes:
 
 ```bash
-git clone --branch v0.8.4-fork.18 https://github.com/albertoleon7794/vta-agent-memory ~/src/vta-agent-memory
+git clone --branch v0.8.4-fork.19 https://github.com/albertoleon7794/vta-agent-memory ~/src/vta-agent-memory
 ~/src/vta-agent-memory/scripts/install.sh --from-source
 ```
 
@@ -49,11 +49,11 @@ Use a new, empty folder for your agent. Run these in it, and start your agent fr
 
 ```bash
 cd ~/path/to/your-folder
-claude plugin marketplace add 'https://github.com/albertoleon7794/vta-agent-memory.git#v0.8.4-fork.18'
+claude plugin marketplace add 'https://github.com/albertoleon7794/vta-agent-memory.git#v0.8.4-fork.19'
 claude plugin install vta-agent-memory@vta-agent-memory --scope project
 ```
 
-The `#v0.8.4-fork.18` pins Claude Code's copy of the plugin to the same release as step 1.
+The `#v0.8.4-fork.19` pins Claude Code's copy of the plugin to the same release as step 1.
 
 **Added it before** (from a clone, or at another version)? Then the first line fails with "its source doesn't match its
 extraKnownMarketplaces entry". Remove the old one, then run both lines again:
@@ -117,8 +117,9 @@ Keychain access: choose **Always Allow**, or it waits.
 Start it in the folder from step 2, once `pair` has finished: its last lines say "This agent is registered with your
 VTA as an AI agent." and give its config, and the prompt comes back.
 
-**Chat only:** run it with `daemon`. It needs no Claude Code window: each message from Keyring is one short Claude
-Code run that has the agent's memories and none of your other tools.
+Run it with `daemon`. It needs no Claude Code window: each message from Keyring is one short run of Claude Code (or
+Codex) that has the agent's memories and none of your other tools; with Codex, Codex's own read-only shell stays too,
+so it can read files on this computer. It answers your mentions in rooms as well (step 6).
 
 ```bash
 cd ~/path/to/your-folder
@@ -127,7 +128,7 @@ cd ~/path/to/your-folder
 
 With Codex, use `--provider codex`. Leave it running; Ctrl-C stops it.
 
-**In rooms too:** start Claude Code instead, for now. The daemon doesn't answer in rooms yet.
+**Or, inside Claude Code.** You can run the agent in a Claude Code session instead:
 
 ```bash
 claude --dangerously-load-development-channels plugin:vta-agent-memory@vta-agent-memory
@@ -135,12 +136,11 @@ claude --dangerously-load-development-channels plugin:vta-agent-memory@vta-agent
 
 Use that session only for the agent: a session you also use for other work shares what it has with the agent. Start it
 in the folder from step 2, where you added the plugin to Claude Code (not inside a clone of the plugin, if you made
-one). The plugin starts with Claude Code. If Claude Code was already running before your first pairing, quit it
-(`/exit`) and start it again. A later pairing is picked up while it runs, within about 20 seconds. Then leave Claude
-Code running. The flag lets your messages from Keyring arrive in the session on their own. Without it, the session sees
-them only when you ask it to check its Keyring inbox.
+one). If Claude Code was already running before your first pairing, quit it (`/exit`) and start it again. A later
+pairing is picked up while it runs, within about 20 seconds. The flag lets your messages from Keyring arrive in the
+session on their own. Without it, the session sees them only when you ask it to check its Keyring inbox.
 
-Run one or the other for an agent, never both.
+Run one or the other for an agent, never both: while one runs, the other says so and does not take the chat.
 
 If your phone sent something before the agent had connected, it may not arrive: keep the agent running, and Keyring
 sends its introduction again when it next checks the agent, at least 5 minutes after the last one. Opening the agent in
@@ -163,8 +163,8 @@ In a room, open the room's details and tap **Add an agent**. Then type `@` and t
 it something. By default it answers only you; "Answers other people", on the agent's details, lets it act on
 others' mentions too. Read the warning there before you turn it on.
 
-Your agent answers in rooms on its own, in the background, while the Claude Code session from step 4 is running (not
-with `daemon`, yet): there is no second terminal to keep open. Each answer is one short Claude Code run of its own that
+Your agent answers in rooms on its own, in the background, while it runs (the `daemon` from step 4, or the Claude Code
+session): there is no second terminal to keep open. Each answer is one short Claude Code run of its own that
 uses no memories, only the rooms.
 
 Those runs need to be signed in to Claude once. Either sign the room session in with its own login: run this once,
@@ -174,8 +174,8 @@ sign in when it asks, then close it:
 ~/.cargo/bin/vta-agent-memory room-session
 ```
 
-Or use your own Claude account. Make a token with `claude setup-token`, set it in the terminal you start Claude Code
-from (before step 4), and run this once in that terminal:
+Or use your own Claude account. Make a token with `claude setup-token`, set it in the terminal you start your agent
+from (the daemon or Claude Code, before step 4), and run this once in that terminal:
 
 ```bash
 export CLAUDE_CODE_OAUTH_TOKEN=<the token>

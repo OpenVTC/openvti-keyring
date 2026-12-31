@@ -26,6 +26,7 @@ import { queryWitnessDiscovery, getWitnessLocalitySupport, WitnessLocalitySuppor
 import { createVrcLogger } from '../vrc-logging'
 import { useStore } from '../../../contexts/store'
 import { DispatchAction } from '../../../contexts/reducers/store'
+import { isRelationshipConnection } from '../utils/witnessMatch'
 
 /**
  * Connected witness information (simplified - no mDNS fields)
@@ -576,6 +577,7 @@ export const WitnessConnectionProvider: React.FC<WitnessConnectionProviderProps>
 
           const metadata = conn.metadata.get('witnessConnection') as any
           if (!metadata) continue
+          if (await isRelationshipConnection(agent, conn.id).catch(() => false)) continue
 
           witnessConnections.push({
             name: metadata.name || conn.theirLabel || 'Unknown Witness',

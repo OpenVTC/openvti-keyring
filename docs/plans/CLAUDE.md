@@ -1004,6 +1004,36 @@ node --experimental-strip-types scripts/plans/graph/plan-graph.ts mermaid access
   that holds a node back.
 - `storyModes` marks the stories that are not proved on an emulator. Story test
   nodes are derived from the plan's stories table, never listed by hand.
+- `links` (on the graph, not a node) names plans in other repositories of the
+  same owner: `"links": {"farm": "<owner>/<name>"}`. `needs` may then name
+  `farm:7.4`, and the stack table writes it the same way (`farm:7.4`, or
+  `farm:7.4 contract`). A linked id is not also a plan here.
+- `waitsFor` (at most 8 on a node) holds a node for something in a public
+  repository, ours or not. Each entry has `repo` (`owner/name`) and exactly one
+  of:
+
+  | Field | Met when |
+  |---|---|
+  | `pull` + `until: "merged"` | it is merged into `branch` (default: the default branch), and that branch contains the merge commit |
+  | `pull` + `until: "tagged"` + `tags` | as above, and a tag `<tags><major>.<minor>.<patch>` contains the merge commit |
+  | `commit` (40 hex digits) + the same `until` | as for a pull request, from that commit |
+  | `tag` (exact name) | the tag exists |
+
+  Tag names, prefixes and branch names are at most 100 letters, digits, `.`,
+  `_`, `/`, `+` and `-`, start with a letter or digit, and have no `..` or `//`.
+  A field that a graph, node or wait does not have is an error.
+
+  Use `tagged` for code we build on and `merged` for code we only read.
+  `before: "merge"` lets the step start early and holds only its merge (the
+  default, `"start"`, holds both). `expected` (`YYYY-MM-DD`) is a forecast date
+  and meets nothing. Waits are not in the stack table; the step's own section
+  names each one, by repository and pull request number (`#12`), commit (its
+  first 8 digits or more) or tag.
+- `plan-graph.ts` reads only this repository's files and never calls GitHub: it
+  checks the form of `links` and `waitsFor`, not whether they are met. `ready`
+  lists a node that a linked step or a wait holds back on a `waiting:` line,
+  never as ready, and diagrams draw both as dashed boxes. The graphs are public:
+  do not link to a plan whose existence is private.
 - **Diagrams are generated.** A plan's §7.0 carries `<!-- plan-graph:diagram
   <plan> -->` and `<!-- /plan-graph:diagram -->`; `plan-graph.ts write` fills the
   diagram and the longest chain between them, and `check` fails when
@@ -1136,7 +1166,7 @@ node --experimental-strip-types scripts/plans/check-plans.ts <file.md>  # one fi
 node --experimental-strip-types --test scripts/plans/check-plans.test.ts scripts/plans/mockup-kit/*.test.ts
 ```
 
-It needs Node 22.6 or later (the app's Node 20 cannot strip types), or
+The repository's Node 24 runs it as shown, or
 `bun scripts/plans/check-plans.ts`. CI runs it as **Plan structure**
 (`.github/workflows/plans.yml`) on PRs touching `docs/plans/**`; it is not a
 required check.

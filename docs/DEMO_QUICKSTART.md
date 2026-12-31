@@ -15,7 +15,7 @@ If you would rather not install things by hand, one command checks your
 toolchain, installs whatever is missing, and starts the demo:
 
 ```sh
-git clone --recurse-submodules https://github.com/OpenVTC/openvti-keyring.git
+git clone https://github.com/OpenVTC/openvti-keyring.git
 cd openvti-keyring
 yarn quickstart
 ```
@@ -54,19 +54,19 @@ someone else's mediator. Now you run your own with one command.
 | Tool | Version | What it is for |
 |---|---|---|
 | [Git](https://git-scm.com/) | any recent | Fetching the code |
-| [Node.js](https://nodejs.org) | `>=20.19.2 <21` | Runs the build and the mediator |
+| [Node.js](https://nodejs.org) | `>=24.20.0 <25` | Runs the build and the mediator |
 | Yarn | `4.9.2` | Installs dependencies |
 | [JDK](https://www.azul.com/downloads/?package=jdk#zulu) | **17** | Compiles the Android app |
 | [Android Studio](https://developer.android.com/studio) | latest | Android SDK + the emulator |
 
-**Node must be in the 20.x range.** Newer versions fail in ways that are hard
+**Node must be in the 24.x range.** Newer versions fail in ways that are hard
 to read. The repo pins the exact version in `.nvmrc`, so with
 [nvm](https://github.com/nvm-sh/nvm):
 
 ```sh
-nvm install 20.19.2
-nvm use 20.19.2
-node -v            # must print v20.19.2
+nvm install 24.20.0
+nvm use 24.20.0
+node -v            # must print v24.20.0
 ```
 
 Yarn comes from Node itself — do not `npm install -g yarn`:
@@ -125,20 +125,25 @@ install the iOS simulator when it offers. Then substitute `yarn demo:ios` for
 ## 2. Get the code
 
 ```sh
-git clone --recurse-submodules https://github.com/OpenVTC/openvti-keyring.git
+git clone https://github.com/OpenVTC/openvti-keyring.git
 cd openvti-keyring
 ```
 
-If you already cloned without `--recurse-submodules`, run
-`git submodule update --init --recursive` now. The `bifold/` directory must not
-be empty — it is most of the wallet.
+The whole wallet is in this one repository: the framework it is built on is
+under `packages/`, so there is nothing else to fetch. (A checkout from before
+the framework moved in has a `bifold/` folder and cannot simply be updated; the
+README's "Moving an existing checkout to the folded `main`" says how.)
 
 ```sh
 yarn install
+yarn build:packages
 ```
 
-This takes a few minutes and prints warnings about peer dependencies. Warnings
-are normal. It also builds the `bifold/` submodule as part of the install.
+`yarn install` takes a few minutes and prints warnings about peer dependencies.
+Warnings are normal. `yarn build:packages` then builds the few packages that are
+used from a build rather than from source. One of them, the credential
+vocabulary, is a file the app itself reads: without this step the app's bundle
+and its tests stop at "Cannot find module `../vocab/dist/accept-list.json`".
 
 ---
 
@@ -301,7 +306,7 @@ for what is proven on real devices.
   the trading-card demo, and `new-game` covers building a new game or group
   activity from scratch.
 - **How the mediator works, and its options** —
-  [`bifold/packages/mediator-server/README.md`](../bifold/packages/mediator-server/README.md).
+  [`packages/mediator-server/README.md`](../packages/mediator-server/README.md).
 - **The witnessed exchange**, where a third party attests the exchange happened
   in person — [`DEMO_RUNBOOK_WITNESSED_EXCHANGE.md`](./DEMO_RUNBOOK_WITNESSED_EXCHANGE.md).
 - **Automated tests** driving two devices end to end —
