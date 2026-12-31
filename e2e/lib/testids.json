@@ -351,6 +351,11 @@
     "ApprovalSubject": ["src/modules/trust-tasks/screens/ApprovalDetails.tsx"],
     "ApprovalTaskDoes": ["src/modules/trust-tasks/screens/ApprovalDetails.tsx"],
     "ApprovalTheirWords": ["src/modules/trust-tasks/vtcApprover/screens/ApproveRequestView.tsx"],
+    "ApprovalsOnPhoneNudge": ["src/modules/trust-tasks/vtcApprover/screens/ApprovalsOnPhoneEntry.tsx"],
+    "ApprovalsOnPhoneNudgeNotNow": ["src/modules/trust-tasks/vtcApprover/screens/ApprovalsOnPhoneEntry.tsx"],
+    "ApprovalsOnPhoneNudgeSetUp": ["src/modules/trust-tasks/vtcApprover/screens/ApprovalsOnPhoneEntry.tsx"],
+    "ApprovalsOnPhoneRow": ["src/modules/trust-tasks/vtcApprover/screens/ApprovalsOnPhoneEntry.tsx"],
+    "ApprovalsOnPhoneStatus": ["src/modules/trust-tasks/vtcApprover/screens/ApprovalsOnPhoneEntry.tsx"],
     "ApproveConsentButton": [
       "src/modules/trust-tasks/screens/MyAgent.ids.ts",
       "src/modules/trust-tasks/screens/RequestCard.tsx"

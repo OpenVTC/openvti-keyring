@@ -30,6 +30,7 @@ import { canSignAs, communitiesSharing, personaForCommunity } from '../module/sh
 import { selfRemoveRefusal, vtiAgent, type VtiManifest } from '../module/vtiAgent'
 import { leaveCommunity } from '../module/vtiJoin'
 import { GenericRecordsVettingStore } from '../module/vtiVetting'
+import ApprovalsOnPhoneEntry, { APPROVALS_ON_PHONE_SCREEN } from '../vtcApprover/screens/ApprovalsOnPhoneEntry'
 
 import { communityTarget } from '../module/vtiCommunityLink'
 import { joinKnown, readFailed, useCommunityJourney, vetterGrantKnown } from '../module/communityJourney'
@@ -360,6 +361,20 @@ const VtiCommunity: React.FC = () => {
             communityDid={communityDid}
             community={communityLabelOf(communityDid, t)}
             holderVtaDid={heldElsewhere}
+          />
+        ) : null}
+        {/* An admin's approvals on this phone: the row, and once, a nudge to set it up (approvals switch on only). */}
+        {membership ? (
+          <ApprovalsOnPhoneEntry
+            communityDid={communityDid}
+            communityName={communityLabelOf(communityDid, t)}
+            membership={membership}
+            onOpen={() =>
+              (navigation as unknown as { navigate: (name: string, params: object) => void }).navigate(
+                APPROVALS_ON_PHONE_SCREEN,
+                { communityDid }
+              )
+            }
           />
         ) : null}
         {/* A member's rooms and room offers in this community, beside membership and vetting (rooms flag on only). */}
