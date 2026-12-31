@@ -1,8 +1,10 @@
 # Post-quantum cryptography and level-2 identities — work with them first, then verify, sign and encrypt
 
-**Status:** Draft. The first two steps, classical compatibility fixes, are in progress in their own pull request (§7.1, §7.2); nothing else is built.
+**Status:** Draft, for review. Steps 7.1 and 7.2, the classical compatibility fixes, are merged (OpenVTC/openvti-keyring#64, 2026-12-30); nothing else is built.
+<!-- plan-format: steps -->
+<!-- plan-ui: yes -->
 **Roadmap epic:** none yet.
-**Scope:** Keyring works with level-2 communities and agents, verifies their post-quantum proofs, gives itself post-quantum signing and encryption keys, sends hybrid TSP to peers, agents and communities that can read it (chat and contact cards last), and never drops that protection silently. Post-quantum is behind a developer flag, except where another party requires it.
+**Scope:** Keyring works with level-2 communities and agents, verifies their post-quantum proofs, gives itself post-quantum signing and encryption keys, sends hybrid TSP to the person's agent first, then to other wallets (chat and contact cards after the documents), and never drops that protection silently. Post-quantum is behind a developer flag, except where another party requires it.
 **Companions:** [`post-quantum-plan/`](./post-quantum-plan/) — review index in §12
 **Parent / related:** [`openvtc-integration-plan.md`](./openvtc-integration-plan.md), [`relationship-over-tsp-plan.md`](./relationship-over-tsp-plan.md), [`encrypted-key-custody-plan.md`](./encrypted-key-custody-plan.md), [`../CRYPTO_SUITE_FOLLOWUP.md`](../CRYPTO_SUITE_FOLLOWUP.md). Replaces the draft in berkmancenter/keyring-wallet#1624.
 
@@ -14,7 +16,7 @@
 > numbered precision part below is authoritative, and if the two disagree, the
 > precision part wins and this part is the bug.
 
-A person keeps joining communities, signing in by QR code and connecting with other people as they do today. Communities created on current software now use separate keys for separate jobs ("level 2"), and Keyring cannot fully talk to them: from reading the code, QR sign-in fails and some messages would be dropped. Those two fixes come first. After them, what people sign to each other and send each other, chat and contact cards included, gains protection meant to survive a future quantum computer, where both ends support it. It starts behind a developer switch, except where another party requires it, and once a contact has had it, Keyring does not silently go back; the same holds for the person's agent. (§1, §2, §3.9, §3.10)
+A person keeps joining communities, signing in by QR code and connecting with other people as they do today. Two fixes that newer communities needed ("level 2": separate keys for separate jobs) are already merged. This plan adds protection meant to survive a quantum computer, where both ends support it: first on the link to the person's own agent, because private keys cross it, then between people, chat and contact cards included. It starts behind a developer switch, except where another party requires it. Once a contact or the agent has had it, Keyring does not silently go back. (§1, §2, §3.9, §3.10)
 
 ```mermaid
 flowchart LR
@@ -24,15 +26,21 @@ flowchart LR
     D --> E[Messages, protected where both ends can]
     E --> F[A message that would lose protection is refused]
 ```
-The journey is unchanged and no new screen is added; contact and chat screens gain a protection status, a refusal notice and a warning. (§6)
+The journey is unchanged and no new screen is added; contact and chat screens gain a protection status, a refusal notice and a warning, and three existing screens gain a message. (§6)
 
-**What it claims, and does not.** Between two wallets that both support it, with the switch on when they connect, the documents they exchange, and in the last step chat and the contact card, gain post-quantum signatures and encryption. Requests to the person's agent gain both; the agent's answers gain encryption, and communities get neither yet. Nothing already sent is protected. The first messages that set a contact up stay classical, so someone able to break them live could still interfere at that moment. A relay can still see who is connected, when and how much. The credentials' own signatures, hardware-held keys and community logs stay classical. A community's post-quantum signature shows the content was not altered; it does not by itself prove origin while the community's published record is signed classically. (§1.2, §9)
+**Why now.** On 30 December 2026 the US government advised companies to move away from the kind of keys Keyring uses "on an accelerated timeline", and NIST will disallow Ed25519 and P-256 for new use after 31 December 2027. We take that date as our target: after it, nothing new should rest on such a key alone. Including X25519 in that is our own reading. This plan's steps alone do not meet the target: some parts wait on upstream, and some are listed but not decided. (§4, §9.1, §3.12)
+
+**What it claims, and does not.** With the switch on at both ends, the documents two wallets exchange, and later chat and the contact card, gain post-quantum signatures and encryption. Contacts made with a shared code get this in a later step and are shown as not protected until then. On the agent's link, everything sent over TSP gains post-quantum encryption in both directions, and requests and a current agent's answers gain post-quantum signatures. Communities get neither from us yet; we check what they sign. Nothing already sent is protected. The first messages that set a contact up stay classical, so someone able to break them live could interfere at that moment. A relay can still see who is connected, when and how much. Private vetting and community polls rest on a kind of cryptography the US statement calls among the most vulnerable, and only upstream can replace it. The credentials' own signatures, hardware-held keys and community logs stay classical. (§1.2, §3.12, §9)
+
+**The agent's link comes first.** Copies of a person's identity keys are sent to the phone over it. Once it is protected, the app offers to change those keys. That stops the use of any copy recorded earlier, but it is not a full cure, since the new keys are still of the classical kind. (§3.6, §3.14)
+
+**When a signature is of a kind we do not know,** Keyring does what the community software (VTI) does: it refuses a message, request or room record, and for a credential, invitation or status list it skips that signature and checks the others. (§3.2)
 
 **What a person sees** (only with the developer switch on, or with a contact that has had the protection). (§6)
 
 ![Screens 1–4: 1. Contact details, protected; 2. Contact details, not protected, asking to connect again; 3. Chat, a message refused; 4. Chat, a message sent without protection with the fallback switch on](./post-quantum-plan/mockups/sheet.png)
 
-The contact screen says whether the contact is protected, and chat says when a message is refused or goes without protection. Sources: [1](./post-quantum-plan/mockups/01-contact-protected.svg), [2](./post-quantum-plan/mockups/02-contact-reconnect.svg), [3](./post-quantum-plan/mockups/03-chat-refused.svg), [4](./post-quantum-plan/mockups/04-chat-unprotected.svg).
+The contact screen says whether the contact is protected, and chat says when a message is refused or goes without protection. Not drawn, because they only add a line to existing screens: the shared-code contact, the sign-in message, the agent refusal and the key change. Sources: [1](./post-quantum-plan/mockups/01-contact-protected.svg), [2](./post-quantum-plan/mockups/02-contact-reconnect.svg), [3](./post-quantum-plan/mockups/03-chat-refused.svg), [4](./post-quantum-plan/mockups/04-chat-unprotected.svg).
 
 **How it works underneath**
 
@@ -41,7 +49,7 @@ flowchart LR
     W[Wallet] <-->|hybrid, inside the existing connection| P[Other wallet]
     W <-->|hybrid, through a current mediator| V[Personal agent]
     W <-->|classical| C[Community, level 2]
-    V -->|holds the keys that sign credentials| C
+    V -->|holds the person's community keys| C
 ```
 Between wallets, protected documents, chat and contact cards travel inside the connection they already have. To the agent it goes through a mediator at 0.71.1 or later. Communities cannot receive it yet. (§3.6)
 
@@ -49,29 +57,37 @@ Between wallets, protected documents, chat and contact cards travel inside the c
 
 | Claim | Proved by | Runs where | Status |
 |---|---|---|---|
-| Level-2 peers' messages are accepted and QR sign-in works | Unit tests with a level-2 document, then a fresh level-2 community | CI, then the local stack | Not built |
-| A tampered post-quantum signature is refused | Tests on a real community status list | CI | Not built |
+| Level-2 peers' messages are accepted and QR sign-in works | Unit tests, then a fresh level-2 community | CI, then the local stack | Merged; tested on a local stack and an Android emulator, not on a phone |
+| A tampered post-quantum signature is refused, and an unknown kind is refused or skipped as above | Tests on a real community status list and on each kind of object | CI | Not built |
 | Two wallets exchange post-quantum signed documents | Two-device runs with the switch on one side and both | Emulator and simulator, by hand | Not built |
 | Chat and contact cards arrive protected, and a protected contact is never downgraded silently | Unit tests of the one send rule, then two-device runs including an older build and a restored backup | CI, then by hand | Not built |
 | What another party requires works with the switch off | A lab agent set to `pq` | Local stack, by hand | Not built |
 | Signatures and hybrid messages interoperate with other implementations | Specification vectors, and vectors made in both directions with the Rust libraries | CI | Not built |
-| Wallet and agent exchange hybrid messages | A lab agent raised to `hybrid` | Local stack, by hand | Not built |
+| Wallet and agent exchange hybrid messages, and identity keys can be changed afterwards | A lab agent raised to `hybrid` | Local stack, by hand | Not built |
+| Shared-code contacts are protected too | Unit tests, then two-device runs | CI, then by hand | Not built |
 | Signing is fast enough on a phone | Timing probe | Physical iPhone and Android, by hand | Not measured |
+| Not covered: post-quantum protection toward communities, private vetting and polls, and meeting the 2027 target | Nothing in this plan alone (§3.12, §9.1) | | |
 
-**Where it stands:** the two compatibility fixes are in progress; the rest is not built. The wallet-to-wallet part waits on nobody. Post-quantum messaging with an agent needs a mediator at 0.71.1 or later where testers connect and an agent raised to `hybrid`; with a community it waits on upstream. In a local lab, an agent and mediator accepted the planned manager identity from upstream's own command-line client, patched; Keyring's code was not run, and post-quantum signatures on the messages themselves to the agent were not tried. The TSP code points are provisional. (§10)
+**Where it stands:** the two compatibility fixes are merged; the rest is not built. The wallet-to-wallet part waits on nobody. The agent's link needs a mediator at 0.71.1 or later where testers connect and an agent raised to `hybrid`, which must not happen before Keyring can check the two-signature answers such an agent gives. With communities it waits on upstream. In a local lab, an older agent and mediator accepted the planned manager identity from upstream's own command-line client, patched; Keyring's code was not run. The TSP code points are provisional and likely to change. (§2.3, §3.7, §10)
 
 **Open decisions**
 
 | Question | Recommendation | Who decides | By when, or what it blocks |
 |---|---|---|---|
-| None open. Choices this plan assumes are marked **Assumption:** where used and listed in §11 | | | |
+| None open. Choices this plan assumes are marked **Assumption:** where used and listed in §11. What nobody has decided to do yet is listed in §3.12 | | | |
 
 **Decisions made**
 
 | Decision | Who | When | Why |
 |---|---|---|---|
-| A proof set passes when every suite Keyring implements verifies | Brendan | 2026-12-04 | Matches the community software |
-| The wallet's own relationship identities sign post-quantum first | Brendan | 2026-12-04 | No dependency on an agent |
+| Follow VTI's posture on a signature of an unknown kind: refuse on Trust Task documents and room objects, skip on credentials, invitations and status lists; check ML-DSA-44, -65 and -87 | Brendan | 2026-12-31 | We trust the VTI maintainers and generally align with them |
+| Room objects need every algorithm the signer lists, for now only from signers in `pq` posture | Brendan | 2026-12-31 | As the browser plugin does; agents in use still sign with one |
+| Nothing new rests on Ed25519, X25519 or P-256 alone after 31 December 2027 | Brendan | 2026-12-31 | The US statement and NIST's dates |
+| The agent's link is protected first, then identity keys that crossed it are changed | Brendan | 2026-12-31 | Private keys travel over it |
+| Shared-code contacts get their own step, and show "not protected" until then | Brendan | 2026-12-31 | Otherwise protection depends on which code was scanned |
+| No silent downgrade covers the agent; a party's requirement is remembered until the person links again | Brendan | 2026-12-31 | Confirms what the plan assumed |
+| With the switch off, connecting again gives an ordinary contact, labelled | Brendan | 2026-12-31 | Confirms what the plan assumed |
+| Between people, the wallet's own relationship identities sign post-quantum first | Brendan | 2026-12-04 | No dependency on an agent |
 | One random seed per relationship, in the wallet store | Brendan | 2026-12-04 | Same custody and backup as today's keys |
 | Peers learn the capability through discovery | Brendan | 2026-12-04 | Older wallets are unaffected |
 | A published post-quantum key makes that signature required | Brendan | 2026-12-04 | Otherwise it can be stripped |
@@ -84,7 +100,7 @@ Between wallets, protected documents, chat and contact cards travel inside the c
 | Security first: a developer switch, off by default, except where another party requires post-quantum; checking received signatures is always on | Brendan | 2026-12-23 | Be as secure as possible without risking everyday use early |
 | No silent downgrade of a protected contact; a second developer switch allows plain DIDComm with a warning | Brendan | 2026-12-23 | Avoid accidental downgrades |
 | The switch becomes the default after two-phone tests on iPhone and Android, acceptable signing speed, working backup and restore, and checking shipped in an earlier release | Brendan | 2026-12-23 | |
-| Existing contacts connect again at first; an in-place upgrade is planned before post-quantum is the default | Brendan | 2026-12-23 | |
+| Existing contacts connect again at first; an in-place upgrade must ship before post-quantum is the default | Brendan | 2026-12-23, confirmed 2026-12-31 | |
 | Post-quantum signatures on stored credentials are a follow-up | Brendan | 2026-12-23 | |
 
 **Not doing:** DIDComm post-quantum encryption, post-quantum hardware keys, post-quantum signatures on stored credentials (a follow-up), AnonCreds, and any compliance claim. (§1.2)
@@ -104,11 +120,11 @@ Between wallets, protected documents, chat and contact cards travel inside the c
 | Area | What Keyring does |
 |---|---|
 | Level-2 documents | Reads signing keys by verification relationship, speaks the operational sign-in exchange, checks key roles, is tested against fresh level-2 VTCs |
-| Wallet to wallet | Verifies and signs ML-DSA sibling proofs under relationship DIDs; hybrid TSP between those DIDs, inside the existing DIDComm connection, carrying documents, chat and the R-Card; no silent downgrade |
-| VTA | Verifies its replies and proof sets at level 2; hybrid TSP and ML-DSA proof sets for the DID the wallet manages its agent with; approval versions for a level-2 persona |
-| VTC | Verifies ML-DSA on credentials, invitations and status lists; key-role checks; classical transport until a VTC can open hybrid TSP (VTI-Q108) |
+| Wallet to wallet | In-app and shared-connect contacts. Verifies and signs ML-DSA sibling proofs under relationship DIDs; hybrid TSP between those DIDs, inside the existing DIDComm connection, carrying documents, chat and the R-Card; no silent downgrade |
+| VTA | Verifies its replies and proof sets at level 2; hybrid TSP and ML-DSA proof sets for the DID the wallet manages its agent with; new persona keys once that link is hybrid; approval versions for a level-2 persona |
+| VTC | Verifies ML-DSA on credentials, invitations and status lists; key-role checks. What a member sends stays classical, in transport (VTI-Q108) and in signature (VTI-Q109) |
 | Transports | TSP hybrid suite in our codec; mediator floor; TLS inventory; DIDComm stays classical |
-| Crypto agility | One registry of key types, KEMs and suites; a crypto inventory |
+| Crypto agility | One registry of key types, KEMs and suites; a crypto inventory; every classical-only use listed with its way out (§3.12), against the date in §9.1 |
 
 The plan has no tiers. Every step is in scope; §7.0 gives the order and what runs in parallel.
 
@@ -117,19 +133,21 @@ The plan has no tiers. Every step is in scope; §7.0 gives the order and what ru
 - **Nothing retroactive.** Traffic recorded before a hybrid TSP message stays exposed to harvest-now-decrypt-later.
 - **No post-quantum DIDComm** (Brendan, 2026-12-23). Credo packs DIDComm inside the patched `@credo-ts/didcomm`.
 - **No PQ on credentials signed through Credo's JSON-LD signer** (the ceremony VRC, R-Card, legacy VRC offer, VWCs, the witness VP). The Trust Task documents around them carry the sibling. PQ signatures on stored credentials are a follow-up (§11).
-- **No PQ for shared-connect relationships.** That path has no discovery exchange, so no capability carrier; its DIDs stay did:peer:0. Its receiver reads proof sets (§7.10).
-- **No PQ for persona DIDs from the wallet.** Their keys are the VTA's; the wallet borrows only Ed25519 and X25519 copies (§3.7).
-- **Classical, and unchanged by this plan:** chat and the R-Card with any contact that is not PQ protected (§3.10), the connection handshake, discovery, the relationship proposal and response, wallet-to-witness transport, the contact continuity check (a box sealed to an X25519 key derived from the relationship DID's Ed25519 key, `vrc/contacts/continuityCrypto.ts`), agent-connect pairing and chat keys, room and MLS encryption, KERI/ACDC cards, and the lock key of a sign-in link (upstream accepts only an Ed25519 `did:key`).
+- **Shared connect is unprotected until §7.19,** which must ship before the flag becomes the default (§9). Until then such a contact is shown as not protected.
+- **No PQ for persona DIDs from the wallet.** Their keys are the VTA's; the wallet borrows only Ed25519 and X25519 copies (§3.7). The way out is upstream's (VTI-Q109).
+- **Classical, and unchanged by this plan** (the full list, with the way out of each, is §3.12)**:** chat and the R-Card with any contact that is not PQ protected (§3.10), the connection handshake, discovery, the relationship proposal and response, wallet-to-witness transport, the contact continuity check (a box sealed to an X25519 key derived from the relationship DID's Ed25519 key, `vrc/contacts/continuityCrypto.ts`), agent-connect pairing and chat keys, room and MLS encryption, KERI/ACDC cards, and the lock key of a sign-in link (upstream accepts only an Ed25519 `did:key`).
+- **No replacement for the pairing-based suite** of private vetting and community polls (`ps-ddh-bls12381`). The agent and the ballot service compute it; the wallet cannot change it alone (VTI-Q110, §3.12).
 - **No hardware-held PQ keys, and no hardware P-256 sibling proof.** `packages/core/src/hardware-signing/key.ts` keys are P-256; listing one in a relationship DID has not been investigated against the attestation flow.
 - **No level-2 upgrade of existing VTCs** (Brendan, 2026-12-23). Tests mint fresh ones.
 - **No PQ did:webvh log or update keys**, no level 3, no context-secrets 2.0, no ML-KEM-1024-P384, no SLH-DSA, no AnonCreds or OpenID/SD-JWT/mdoc profile.
-- **No CNSA 2.0 claim.** CNSA 2.0 names ML-KEM-1024 and ML-DSA-87; the ecosystem uses ML-DSA-44/65 and MLKEM768-X25519.
+- **No compliance claim.** The US statement of §4 is advice to the private sector, not a rule we are under. **No CNSA 2.0 claim** either: CNSA 2.0 names ML-KEM-1024 and ML-DSA-87; the ecosystem uses ML-DSA-44/65 and MLKEM768-X25519.
+- **No step through P-384.** The statement leaves P-384 and P-521 outside its accelerated group, but moving to them would make the whole ecosystem change twice.
 - **No new user-facing screen.** Existing screens gain states (§6).
 
 ### 1.3 Baseline
 
-- Keyring: `OpenVTC/openvti-keyring` `main` `0aa75d30` (2026-12-23). The `VtaClient.ts` line numbers are as of `803c082c` (2026-12-26).
-- Upstream, read through GitHub at these heads (newer than `scripts/openvtc/PINS.json`): `OpenVTC/verifiable-trust-infrastructure` `b68ff511e` (2026-12-23; releases `vta-service-v0.111.0`, `vtc-service-v0.58.0`); `affinidi/affinidi-tdk-rs` `237611e95` (2026-12-23); `affinidi/affinidi-messaging-mediator` `2bc21cda9` (2026-12-22; release v0.71.1); `OpenVTC/vta-browser-plugin` `050365b0c` (2026-12-23); `trustoverip/dtgwg-trust-tasks-tf` `1f9715b11` (2026-12-23).
+- Keyring: `OpenVTC/openvti-keyring` `main` `696863c3` (2026-12-30). File paths and line numbers are as of that commit.
+- Upstream, read through GitHub at these heads (newer than `scripts/openvtc/PINS.json`): `OpenVTC/verifiable-trust-infrastructure` `4afae5e` (2026-12-31; releases `vta-service-v0.117.0`, `vtc-service-v0.64.0`); `affinidi/affinidi-tdk-rs` `8c16ea1` (2026-12-30); `affinidi/affinidi-messaging-mediator` `30a6d8d` (2026-12-30; release v0.74.0); `OpenVTC/vta-browser-plugin` `08c4605` (2026-12-31); `trustoverip/dtgwg-trust-tasks-tf` `d7961781` (2026-12-31); `trustoverip/dtgwg-vti-spec` `418f550` (2026-12-31). The lab measurements of §2.3 were made on 2026-12-23 at the older versions they name and have not been repeated.
 - `@noble/post-quantum` is not installed. `@credo-ts/*` is the patched `0.7.1-pr-2704-20260909134930`; Askar is `0.6.0`. Neither has a post-quantum key type.
 
 ### 1.4 Words
@@ -160,8 +178,8 @@ The plan has no tiers. Every step is in scope; §7.0 gives the order and what ru
 | Story id | Persona | Story | Acceptance | Flow | Step / test |
 |---|---|---|---|---|---|
 | US-1 | Member | As a Member, I want to sign in to a level-2 community by QR code, so that newer communities work like older ones | The sign-in completes on today's screens | A | 7.2, sign-in unit tests (§8), then the 7.3 lab |
-| US-2 | Member | As a Member, I want to be told when my agent is too old for a community, so that I know why sign-in failed | A level-2 community reports that the agent needs an update | A2e | 7.2, sign-in unit tests (§8) |
-| US-3 | Tester | As a Tester, I want to turn the protection on for the first time, so that new contacts can use it | The Developer screen has the "Post-quantum" switch, off until turned on | B1 | 7.10, DID tests (§8) |
+| US-2 | Member | As a Member, I want to be told when my agent is too old for a community, so that I know why sign-in failed | The sign-in screen says that this community needs a newer version of the agent | A2e | 7.2 and 7.4, sign-in unit tests (§8) |
+| US-3 | Tester | As a Tester, I want to turn the protection on for the first time, so that new contacts can use it | The Developer screen has the "Post-quantum" switch, off until turned on | B1 | 7.8, switch test (§8) |
 | US-4 | Tester | As a Tester, I want to see that a new contact is protected, so that I know the switch worked | Contact Details shows "Post-quantum protected" | B | 7.10, 7.11, two-wallet runs (§8) |
 | US-5 | Tester | As a Tester, I want to be told that an existing contact is not protected, so that I can connect with them again | Contact Details shows "Not post-quantum protected" and asks to connect again | B3 | 7.15, two-wallet runs (§8) |
 | US-6 | Protected contact holder | As a Protected contact holder, I want a message that would lose protection to be refused, so that nothing goes out weaker without my knowing | "Message not sent" with a reason; the message stays in the compose box | C2e | 7.15, `protectionFor` unit tests (§8) |
@@ -171,6 +189,10 @@ The plan has no tiers. Every step is in scope; §7.0 gives the order and what ru
 | US-10 | Protected contact holder | As a Protected contact holder, I want a message sent while a phone is offline to arrive later still protected, so that a lost connection does not weaken it | The message arrives when the other phone is back, as today | C1w | 7.15, two-wallet runs (§8) |
 | US-11 | Protected contact holder | As a Protected contact holder, I want to be warned before merging a protected and an unprotected contact, so that refusals do not surprise me | The merge confirmation says that messages on the unprotected connection will be refused | D2 | 7.15, reconnect with the switch off (§8) |
 | US-12 | Member | As a Member, I want to be told when a party requires protection the app cannot provide, so that I am not left with a timeout | The screen says which party requires it and that the app cannot provide it yet | E1e | 7.13, required-by-another-party run (§8) |
+| US-13 | Tester | As a Tester, I want a contact made with a shared code to say it is not protected, so that I do not assume the switch covers it | Contact Details shows "Not post-quantum protected" and says why; once 7.19 ships, a new one shows "Post-quantum protected" | B4 | 7.11 and 7.19, two-wallet runs (§8) |
+| US-14 | Tester | As a Tester, I want to change my identities' keys once my agent's link is protected, so that copies sent before then stop working | My devices offers the change and says why; afterwards the offer is gone | F1 | 7.18, key-change run (§8) |
+| US-15 | Tester | As a Tester, I want to hear that a key change failed because the connection was lost, so that I can finish it | My devices keeps the offer and "Try again" | F1e | 7.18, key-change run (§8) |
+| US-16 | Member | As a Member, I want a request to my protected agent to be refused rather than sent unprotected, so that nothing goes out weaker without my knowing | The action's screen says that the request would not be protected | E2e | 7.13, hybrid agent run (§8) |
 
 A declined request and a revoked access are not listed: this plan adds no request and no grant of access.
 
@@ -178,18 +200,15 @@ A declined request and a revoked access are not listed: this plan adds no reques
 
 ### 2.1 Level-2 gaps (classical, read from code, not run on the app)
 
+OpenVTC/openvti-keyring#64 (`a1fe55029`, 2026-12-30) closed the gaps that stopped joining and sign-in: both TSP resolvers take `authentication` first and dereference string references (`module/vtiTsp.ts:74`, `packages/credo-tsp-adapter/src/vidResolver.ts:41`), the join manifest reply is checked under the purpose it declares (`module/joinLink.ts:250-256`), and `module/oobSignIn.ts` speaks the operational exchange. Its description says what was not tested: a phone, iOS, a camera scan, a release build, link joins, notices, consents and vetting. The remaining gaps:
+
 | Gap | Where | Effect |
 |---|---|---|
-| TSP resolver takes `assertionMethod` before `authentication` | `packages/core/src/modules/trust-tasks/module/vtiTsp.ts:71-72` (`createVtiVidResolver`) | A level-2 peer signs TSP with its `authentication` key (affinidi `crates/messaging/affinidi-tsp/src/vid/did_resolver.rs`), so frames fail to verify |
-| Same, embedded methods only, then `verificationMethod[0]` | `packages/credo-tsp-adapter/src/vidResolver.ts:27-30`, used by `module/TspCarriage.ts:53` and `packages/witness-server/src/trustTasks/WitnessTaskSessions.ts:203` | Same failure; did:webvh lists string references |
-| Sign-in stops at claim 0.2, prove/grant/respond 0.3, identify 0.1 | `module/oobSignIn.ts:36-67` | A level-2 VTC refuses the attested exchange with `unsupportedVersion` (VTI #3417): QR sign-in fails |
-| Sign-in answers must be signed for `assertionMethod` | `module/oobSignIn.ts:516-517` | An operational answer is rejected |
-| Join manifest reply checked with the default purpose | `module/joinLink.ts:251` | A reply signed for `authentication` would be dropped (inferred that it is so signed) |
-| Keys picked by position | `module/VtiMediatorTransport.ts:434,562,587,611` (`keyAgreement?.[0]`); `module/signInSteps.ts:375` (`#key-0`) | Breaks if an ML-KEM key is listed first, or a persona is raised |
-
-| Agent and community answers must be for `assertionMethod`, or a single proof | `connected-agents/services.ts:1087`, `connected-agents/carriage.ts:55`, `connected-agents/pairClaim/messages.ts:149`, `vtcApprover/identitySignature.ts:142` (one proof, and `#key-0` at `:195`), `module/consentCheck.ts:91` | A VTA raised to level 2 answers for `authentication`, and at `hybrid` with a proof set: both refused |
+| Keys picked by position | `module/VtiMediatorTransport.ts:449,587,612,636` (`keyAgreement?.[0]`); `module/signInSteps.ts:375` (`#key-0`) | Breaks if an ML-KEM key is listed first, or a persona is raised |
+| Agent and community answers must be for `assertionMethod`, or a single proof | `connected-agents/services.ts:1089`, `connected-agents/carriage.ts:55`, `connected-agents/pairClaim/messages.ts:149`, `vtcApprover/identitySignature.ts:142` (one proof, and `#key-0` at `:195`), `module/consentCheck.ts:91` | A VTA raised to level 2 answers for `authentication`, and at `hybrid` with a proof set: both refused |
+| Replies with a proof set are not verified | `module/vtaReplyProof.ts:31` (through `verifyTrustTaskProof`), `module/foreignApproval.ts:142` | Against a `hybrid` agent at `vta-service` 0.113.0 or later, ordinary replies only log a warning, but the answer to an approval sent to another person's agent is refused |
 | Persona keys adopted by position | `module/vtiAdoptIdentities.ts:82-84` (first `assertionMethod`, first `keyAgreement`); `connected-agents/driver.ts:103` (`#key-0`) | For a level-2 persona this borrows an attestation key |
-| Own-key lookup by position | `module/vtiTsp.ts:134` (`tspSessionForManager`, which also uses one Ed25519 key for both ports); `credo-tsp-adapter/src/identity.ts` (`firstSigningVerificationMethod`); `witness-server/src/WitnessService.ts:916,1057,1083,1125,1166` | Breaks once a DID lists more than one signing key or a separate X25519 key |
+| Own-key lookup by position | `module/vtiTsp.ts:134-151` (`tspSessionForManager`, which also uses one Ed25519 key for both ports); `credo-tsp-adapter/src/identity.ts` (`firstSigningVerificationMethod`); `witness-server/src/WitnessService.ts:916,1057,1083,1125,1166` | Breaks once a DID lists more than one signing key or a separate X25519 key |
 | Key conversion inside a scan | `packages/trust-tasks/src/v2Binding.ts:136-139` (`senderKeyBelongsToClaimedDid`) | An ML-KEM entry throws instead of being skipped, so the sender is not matched |
 
 Nothing in Keyring reads `keyRoles` or `keyAssurance`. An agent on default settings already lists an ML-KEM-1024 key, because VTI advertises hybrid DIDComm for its own DID unless told not to; so key choice by type matters before any posture is raised.
@@ -201,28 +220,31 @@ Nothing in Keyring reads `keyRoles` or `keyAssurance`. An agent on default setti
 - A third Data Integrity verifier, `packages/core/src/modules/rooms/real/files/sender.ts` (`checkSender`), has its own suite list and reports a set with an ML-DSA member as unconfirmed.
 - The wallet-to-wallet TSP carriage (`module/TspCarriage.ts`, on by default) packs under the two **connection** DIDs and travels inside the existing DIDComm connection; relationship DIDs are never TSP addresses today.
 - Credo resolves did:peer:2 by converting every key and throws on ML-DSA and ML-KEM (`peerDidNumAlgo2`), so such a DID fails with `notFound`. It resolves a long-form did:peer:4 without converting keys.
-- Key types are fixed in place: `module/vtaKeys.ts` (multicodec table), `module/oobSignIn.ts:297-300`, `module/uvKey.ts:69-72`, `packages/trust-tasks/src/tsp/hpke.ts:38-40` (KEM `0x0020` only), `tsp/rev3.ts` (indexed Ed25519 only).
+- Key types are fixed in place: `module/vtaKeys.ts` (multicodec table), `module/oobSignIn.ts:324-327`, `module/uvKey.ts:70-73`, `packages/trust-tasks/src/tsp/hpke.ts:38-40` (KEM `0x0020` only), `tsp/rev3.ts` (indexed Ed25519 only).
 - Both TSP vector fixtures carry a PQ identity and `direct-hpke-base-pq` (`tsp-rev3-spec-vectors.json`, `tsp-v1-spec-vectors.json`); no test opens it.
-- Relationship DIDs are did:peer:0 (`packages/core/src/modules/vrc/vrc-manager.ts:569-606`), announced by basic message (`:1467-1514`) whose parser truncates longer DIDs (`:155`).
+- Relationship DIDs are did:peer:0 (`packages/core/src/modules/vrc/vrc-manager.ts:575-615`), announced by basic message (`:1475`) whose parser truncates longer DIDs (`:159`).
 
 ### 2.3 What upstream does
 
 - **Level 2** is the default for new VTCs. A new VTA is level 1 unless its operator chooses level 2, and can raise its own identity in place (VTI #3342, #3420, #3432).
 - **Sign-in:** the operational exchange is `claim/0.4`, `prove/0.6` (carrying `identify/0.2`), `respond/0.4` (carrying `grant/0.4`), served at every level; the attested one at level 1 only (VTI #3417). In the operational exchange the answers and `identify/0.2` are signed for `authentication`, but `grant/0.4` is still signed for `assertionMethod`. Approvals by a level-2 or level-3 identity use `grant/0.5`, `respond/0.5`, `auth/step-up/approve-response/0.8`, `task-consent/decision/0.3`, signed for `authentication` (VTI #3464).
-- **Proof sets** are accepted and every implemented proof verified, including at VTA request intake, (VTI #3066, #3377). A VTA or VTC requires each algorithm the signer binds to `attestation` (VTI-KEY-222). VTI's design has a `hybrid` VTA sign its replies with Ed25519 and ML-DSA-65; the baseline code was not seen doing so, so Keyring accepts one proof or two.
-- **Suites:** `mldsa44-jcs-2024`, `mldsa65-jcs-2024`, `mldsa87-jcs-2024` (VTI #3228, #3236). They do not share a hash: ML-DSA-44 uses SHA-256, **ML-DSA-65 uses SHA-384**, ML-DSA-87 uses SHA-512 (affinidi `affinidi-data-integrity/src/suite_ops.rs`). `mldsa65-jcs-2024` writes its value as base64url (`u`); verifiers decode by the prefix, so both are read.
+- **Proof sets** are accepted and every implemented proof verified, including at VTA request intake, (VTI #3066, #3377). A VTA or VTC requires each algorithm the signer binds to `attestation` (VTI-KEY-222). From `vta-service` 0.113.0 (VTI #3508), a VTA whose DID lists an ML-DSA-65 `authentication` key signs **every Trust Task reply** with Ed25519 and ML-DSA-65, and withholds an answer it cannot sign with both. The TSP frame around the reply is still signed Ed25519 toward a did:peer. Requests the VTA sends to a did:peer keep one proof, because it cannot declare a posture (VTI #3587).
+- **Suites:** `mldsa44-jcs-2024`, `mldsa65-jcs-2024`, `mldsa87-jcs-2024` (VTI #3228, #3236). They do not share a hash: ML-DSA-44 uses SHA-256, **ML-DSA-65 uses SHA-384**, ML-DSA-87 uses SHA-512 (affinidi `affinidi-data-integrity/src/suite_ops.rs`). VTI also signs with ML-DSA-87 (#3478, #3569, #3605). `mldsa65-jcs-2024` writes its value as base64url (`u`); verifiers decode by the prefix, so both are read.
 - **Hybrid TSP** is in the SDK, the VTA and the mediator (affinidi-tdk-rs #1266, VTI #3433, #3435, mediator #449). Encryption and signature are chosen by different rules (`did_resolver.rs`, `posture.rs`):
   - *Encryption* uses the key a `TSPTransport` service names as `encryptionKey`, else the recipient's first hybrid key, ahead of X25519. A hybrid key that does not decode is an error, never a reason to use X25519.
   - *Signature* is ML-DSA-65 only when the **receiver's effective posture** is `hybrid` or `pq` and the sender holds the key. Listing keys is not enough: the document must declare `cryptoPosture`, have `keyRoles`, and support every service it names (a `DIDCommMessaging` service needs an ML-KEM-1024 key). A did:peer:2 has no place to declare it.
-  - The CESR code `1AAQ` is provisional. The published key codec is `0x300000`, the only one affinidi reads; the merged multicodec is `0x120e` (VTI #3317).
-- **Hybrid DIDComm** (ML-KEM-1024, `didcomm/v2;env=pq-hybrid`) is used only toward a recipient that lists it (affinidi-tdk-rs #1217, #1239); VTI lists it for a VTA's own DID by default.
+  - The CESR code `1AAQ` is provisional. The published key codec is `0x300000`, the only one affinidi reads; the merged multicodec is `0x120e`, and a VTI maintainer expects to publish the key as `0x120e` (VTI #3317). Both codes may still change: trustoverip/tswg-tsp-specification#88 says keripy now uses `1AAQ` for an Ed448 seed and proposes the indexed code `0H##` for ML-DSA-65, and on #87 the editor keeps the provisional code until CESR 1.1 settles.
+- **Hybrid DIDComm** (ML-KEM-1024, `didcomm/v2;env=pq-hybrid`) is used only toward a recipient that lists it (affinidi-tdk-rs #1217, #1239); VTI lists it for a VTA's own DID by default. An operator can also have DIDComm replies signed post-quantum inside an anonymous envelope (`pq_signed_didcomm`, off by default, VTI #3527); whether our unpack code reads those was not checked.
 - **Client DIDs:** VTI's post-quantum client DID (VTI #3399) is a did:peer:2 of about 6,800 characters: Ed25519, X25519, ML-DSA-65, ML-KEM-1024 and MLKEM768-X25519, plus a DIDComm service. It takes over an existing access entry with `acl/swap-key/0.1` and signs every request with an Ed25519 and ML-DSA-65 proof set.
+- **Moving an access entry** is limited to twice in ten minutes from `vta-service` 0.115.0 (VTI `2a0e89e`); claiming a bootstrap entry counts as a move, and the refusal says when the next is allowed. The entry's old DID is refused afterwards.
+- **Mediator refusals** of a DID that is not allowed come after the wallet answers the challenge, as a 403, from mediator v0.72.0.
+- **The `VTI-Fig` line** (vta 0.87.x, vtc 0.35.x) is maintained separately and has no key-role templates, so an agent on it cannot be raised to `hybrid`.
 - **DID length limits.** The Trust Tasks bound is 8,192 characters. The mediator (0.71.0 or later) refuses more than 4,096 *counted* bytes; its resolver leaves one ML-DSA key and one KEM key of each kind uncounted **in a did:peer:2 only**. A did:peer:4 is counted in full.
 - **A `pq` node** must refuse any classical message, request or reply (VTI-KEY-225). At the baseline the VTA enforces it for posture and identity-creating tasks (VTI #3404), and a mediator account can set `requirePq`.
 - **VTC transport:** `vtc-service` loads one Ed25519 and one X25519 key for messaging and nothing that opens hybrid TSP (`setup/bundle.rs`, `server.rs`; read, not measured).
 - **TLS:** VTI prefers X25519MLKEM768 (VTI #3057, #3061).
-- `vta-browser-plugin` `packages/tsp-js` is classical only; its `packages/core/src/did/key-assurance.ts` reads `keyRoles` and is the oracle for our port.
-- **Lab observation** (VTI `62fbf618`, mediator 0.71.1, stand-in client, not the app): a level-2 VTC accepts a classical member's Ed25519 signatures and X25519 encryption. After raising the VTA's own DID, a TSP exchange with a did:peer site timed out; not root-caused (VTI-Q107). A client choosing the VTA's attestation key, as this plan's §2.1 describes for Keyring, would show the same symptom. DIDComm kept working. With mediator 0.57.0 a raise gives HTTP 403 for about 5.5 minutes.
+- `vta-browser-plugin` `packages/tsp-js` is classical only; its `packages/core/src/did/key-assurance.ts` reads `keyRoles`, its `packages/core/src/trust-tasks/verify.ts` verifies ML-DSA proof sets with `@noble/post-quantum` (#520), and its `did/posture.ts` computes the posture: the three are the oracles for our ports.
+- **Lab observation** (VTI `62fbf618`, mediator 0.71.1, stand-in client, not the app): a level-2 VTC accepts a classical member's Ed25519 signatures and X25519 encryption. After raising the VTA's own DID, a TSP exchange with a did:peer site timed out; not root-caused (VTI-Q107). Two causes would show this symptom: a client choosing the VTA's attestation key (Keyring no longer does, §2.1), and a missing TSP relationship, since a node silently drops a TSP message from an identifier it has none with (VTI #3489 fixed that in `vtc-client`). Neither is proven. DIDComm kept working. With mediator 0.57.0 a raise gives HTTP 403 for about 5.5 minutes.
 - **Lab measurement, four-key client DID** (2026-12-23; VTI `62fbf618`, vta-service 0.111.0, mediator v0.71.1; images rebuilt from those refs; client upstream's `pnm` 0.90.0, patched, not Keyring):
   - A did:peer:2 with Ed25519, X25519, ML-DSA-65 and MLKEM768-X25519, DIDComm `accept` `didcomm/v2` only, 4,621 characters, was admitted by the mediator and took over the access entry with `acl/swap-key/0.1`, run over TSP and, separately, over DIDComm.
   - The VTA accepted its Ed25519 + ML-DSA-65 proof sets over TSP and DIDComm and refused a wrong ML-DSA key beside a valid Ed25519 one (`proofInvalid`).
@@ -234,7 +256,7 @@ Nothing in Keyring reads `keyRoles` or `keyAssurance`. An agent on default setti
 
 ## 3. Design
 
-Principles: a PQ proof or key is always beside a classical one; the suite comes from the proof and the key type from the verification method; one registry; capability is advertised or published, never a new member of a signed document.
+Principles: a PQ proof or key is always beside a classical one; the suite comes from the proof and the key type from the verification method; one registry; capability is advertised, published, or carried in the framework's `ext` extension point, never in a new member of our own.
 
 ### 3.1 Choosing keys and checking roles
 
@@ -243,9 +265,10 @@ Principles: a PQ proof or key is always beside a classical one; the suite comes 
 - For our own DIDs the signing key is the Ed25519 one, found by type, and key agreement uses the private key behind the listed X25519 method (as `identityFromDid` already does), never a conversion of the signing key when a separate one is listed.
 - An encryption key is the first `keyAgreement` entry **of a type the caller supports**, by registry type, never `[0]`; an entry of an unknown type is skipped, not converted.
 - A key is addressed by the id found in the document, never a literal `#key-0`.
+- **Stale key lists:** when a cached DID document does not list the proof's key, or not under its purpose, the document is resolved once more, past the cache, and checked again before the proof is refused; at most once per document, and rate-limited per identifier (Trust Tasks `SPEC.md` §4.7.3).
 - **Roles:** when a resolved document has `keyRoles`, a reply must be signed by an `operational` key and an attestation artefact by an `attestation` key; a mismatch fails as a bad proof (VTI-KEY-088). Without `keyRoles`, no role check.
 - **Replies signed for `authentication`** are accepted only with our identifier as `recipient`, inside the issue window, and with an `id` not seen before (VTI-KEY-107). For a sign-in answer our identifier is the lock key.
-- **Purpose of a reply** comes from one helper, `expectedReplyPurpose(document)`: `authentication` when the responder has `keyRoles`, otherwise today's purpose at that call. It is used at every site this plan's §2.1 lists, which also accept a proof set.
+- **Purpose of a reply** comes from one helper, `expectedReplyPurpose(document)`: `authentication` when the responder has `keyRoles`, otherwise today's purpose at that call. It is used at every site this plan's §2.1 lists, which also accept a proof set, checked by §3.2.
 - **Purpose by exchange version:** the answers of `claim/0.4` and `prove/0.6`, and `identify/0.2`, `grant/0.5`, `approve-response/0.8` and `decision/0.3` require `authentication`. `grant/0.4` and every earlier version keep `assertionMethod`. The farm sign-in (`module/farmSignIn.ts`: claim 0.2, prove, grant and respond 0.3) is unchanged.
 
 ### 3.2 Registry, verification and proof sets
@@ -257,20 +280,30 @@ Principles: a PQ proof or key is always beside a classical one; the suite comes 
 | Ed25519 | `0xed` / `0x1300` | 32, 64 | `eddsa-jcs-2022`, `EdDSA` | SHA-256, `z` |
 | X25519 | `0xec` / `0x1302` | 32, 32 | HPKE `0x0020` | |
 | P-256 | `0x1200` / `0x1306` | 33, 64 | `ES256` | |
-| ML-DSA-44 | `0x1210` / `0x131a` | 1312, 2420 | `mldsa44-jcs-2024` | SHA-256, verify only |
+| ML-DSA-44 | `0x1210` / `0x131a` | 1312, 2420 | `mldsa44-jcs-2024` | SHA-256, `u`, verify only |
 | ML-DSA-65 | `0x1211` / `0x131b` | 1952, 3309 | `mldsa65-jcs-2024` | **SHA-384**, `u` |
-| ML-DSA-87 | `0x1212` / `0x131c` | 2592, 4627 | decode only | |
+| ML-DSA-87 | `0x1212` / `0x131c` | 2592, 4627 | `mldsa87-jcs-2024` | SHA-512, `u`, verify only |
 | MLKEM768-X25519 | `0x300000` (written), `0x120e` (read) | 1216, 1120 | HPKE `0x647a` | |
 
 - It exports `decodeMultikey`, `encodeMultikey`, `decodeMultibase` (`z` or `u`), `cryptosuite(name)`, `kem(idOrHpkeId)` and `publicKeyFromVerificationMethod(vm)`. ML-DSA never goes through Credo's key conversion, which throws on `0x1210`.
-- **Codes and names are never removed or renumbered.** They are drafts, and a did:peer:4 hashes them into its identity, so a final code is added as an alias.
-- **The signed bytes** are `H(proof options) ‖ H(document)`, both JCS, with the suite's own hash: 96 bytes for ML-DSA-65, 64 for the SHA-256 suites. ML-DSA signs those bytes directly (pure mode, not HashML-DSA).
-- Multikeys are written as `z`; both `z` and `u` are read everywhere, including `checkSender`, which takes only `z` today.
-- **Proof sets** (one function behind `verifyDocumentProof`, `verifyTrustTaskProof` and the rooms `checkSender`, which keeps its own outcome names): `[]` is malformed; every proof must be `DataIntegrityProof`; value length is checked before verifying; each proof's key must be listed under its `proofPurpose` and have the suite's key type; all proofs name one signer; the set passes when every implemented proof verifies and at least one does; a lone unimplemented proof fails; an unimplemented sibling is skipped (VTI `proof_set.rs`). A caller may require suites (`requireSuites`). A single `eddsa-jcs-2022` proof in `verifyDocumentProof` keeps today's behaviour.
-- **Published algorithms are required.** A verifying proof is needed for each implemented algorithm the signer's document lists, in two cases:
-  - *An attestation artefact* whose signer binds more than one algorithm (VTI-KEY-222). The document used is the current one while it still lists the signing key. An older version may be used only where the wallet's own receipt record, not the artefact's date, shows it was issued earlier. An artefact already held that fails only this rule stays held and is marked as classically signed.
+- **Codes and names are never removed or renumbered.** They are drafts, and a did:peer:4 hashes them into its identity, so a final code is added as an alias. The CESR code `1AAQ` is in the registry too, with `0H##` as the alias expected (§2.3, VTI-Q104).
+- **The signed bytes** are `H(proof options) ‖ H(document)`, both JCS, with the suite's own hash: 96 bytes for ML-DSA-65, 128 for ML-DSA-87, 64 for the SHA-256 suites. ML-DSA signs those bytes directly (pure mode, not HashML-DSA).
+- **Encoding:** ML-DSA public keys are written `u` (base64url), as the framework pins them; every other key, the TSP KEM key included, is written `z` (base58btc), as upstream's key conventions require (`keys/_shared/0.6`). The manager did:peer:2 is the exception: its ML-DSA key stays `z`, the default VTI's own key code writes (`vta-sdk/src/keys/mod.rs`). Both prefixes are read everywhere, including `checkSender`, which takes only `z` today.
+- **Proof sets** are checked by one function behind `verifyDocumentProof`, `verifyTrustTaskProof` and the rooms `checkSender`, which keeps its own outcome names. Rules for every set: `[]` is malformed; every member is a `DataIntegrityProof` with no `previousProof`; value length is checked before verifying; each key is listed under its `proofPurpose` and has the suite's key type; all members name one signer and one purpose; **every member in a suite Keyring implements must verify, and at least one must**. A caller may require suites (`requireSuites`). A single `eddsa-jcs-2022` proof in `verifyDocumentProof` keeps today's behaviour.
+- **A suite Keyring does not implement** is handled by what was signed. The caller names the kind; the parameter has no default, so no call site inherits a rule by accident:
+
+| Object | An unknown suite in the set | Rule followed |
+|---|---|---|
+| Trust Task documents: requests, replies, approvals, relationship documents | **refuse** the document | Trust Tasks `SPEC.md` §4.7.1 and §4.7.4; VTI `vta-sdk` `trust_task_proof/verify.rs` |
+| Room records and room revocation lists | **refuse** the object | `RoomProof`, `rooms/_shared/0.6`; VTI-KEY-222 |
+| Credentials, invitations, status lists | **skip** that member and check the rest | VTI-KEY-102; VTI `vta-sdk` `proof_set.rs` |
+
+- A lone proof in an unknown suite fails for all three. Keyring implements ML-DSA-44, -65 and -87 beside Ed25519, so a refusal needs a suite outside those four. The cost is accepted: a peer that adopts another suite is refused until Keyring supports it. This follows VTI's posture (Brendan, 2026-12-31).
+- **Published algorithms are required,** so that a removed proof is noticed, in these cases:
+  - *An attestation artefact* (credential, invitation, status list) whose signer binds more than one algorithm needs a verifying proof for each one Keyring implements (VTI-KEY-222). The document used is the current one while it still lists the signing key. An older version may be used only where the wallet's own receipt record, not the artefact's date, shows it was issued earlier. An artefact already held that fails only this rule stays held and is marked as classically signed.
   - *Any document from a did:peer:4 relationship DID* (our rule; Brendan, 2026-12-04). The document cannot change, so there is no version question.
-  - **Assumption:** replies from a did:webvh signer are not held to it, because VTI-KEY-222 covers attestation artefacts only and no capture shows a reply rule. Fallback: extend the rule once §7.3's captures show it.
+  - *A room object* whose signer declares posture `pq` needs a proof for **every** algorithm the signer lists for `assertionMethod` and Keyring implements. `RoomProof` asks this of every signer that lists an ML-DSA key. Keyring applies it only to `pq` signers for now, as `vta-browser-plugin` does (#535), because VTAs in use still sign such records with Ed25519 alone and refusing them would hide what members wrote. It widens to every such signer when VTI's do.
+  - *A Trust Task document from a VTA or VTC* whose signer declares posture `pq`, or that comes from an agent that counts as protected (§3.6), needs a proof by an ML-DSA key listed under the proof's purpose. The framework leaves this rule to the consumer ("**MAY** apply the published-algorithm rule as local policy"); VTI and the plugin apply it to `pq` signers. An error document stays exempt, as in `vtaReplyProof.ts`. From any other did:webvh signer one valid proof is enough.
 - A did:webvh document comes from an Ed25519-signed log, so this rule gives integrity, not post-quantum authenticity, for VTC and VTA signers.
 - ML-DSA is pure FIPS 204 with an empty context, from `@noble/post-quantum` pinned exactly at the release current when §7.6 lands (`0.8.1` on 2026-12-23, recorded in the PR). Its `@noble/*` pins are shared with our workspaces. The library is self-audited and claims no constant time.
 - Long-lived evidence (retained witness outcome evidence, community membership credentials) sets `requireSuites` to ML-DSA when its producer publishes a PQ key. The 7-day VRCs and VWCs do not.
@@ -287,19 +320,19 @@ A did:peer:4, built by Keyring and created with `agent.dids.create` (numalgo 4, 
 | `#key-kem` | MLKEM768-X25519 | `keyAgreement` (second) | seed record |
 
 - One ML-DSA-65 key serves documents and TSP (Brendan, 2026-12-23): `mldsa65-jcs-2024` exists and affinidi TSP takes no other ML-DSA size.
-- `#key-1` is first in `verificationMethod`: the continuity check, the ceremony VRC (`ceremony.ts:1455`) and `vrc-manager.ts:1255` read entry 0 and need Ed25519.
+- `#key-1` is first in `verificationMethod`: the continuity check, the ceremony VRC (`ceremony.ts:1428`) and `vrc-manager.ts:1261` read entry 0 and need Ed25519.
 - It has no service, `keyRoles` or `cryptoPosture`: a document may declare `hybrid` only at level 2 or 3, which a did:peer cannot be.
-- **Assumption:** the KEM key is written with `0x300000`, the codec affinidi reads. Reason: only wallets open these frames, and they read both. Fallback: `0x120e` for new DIDs if §7.10 lands after upstream moves (VTI-Q104).
+- **Assumption:** the KEM key is written with `0x300000`, the only codec affinidi reads today. Reason: only wallets open these frames, and they read both. Upstream is expected to move to `0x120e` (§2.3). Fallback: `0x120e` for new DIDs if §7.10 lands after upstream moves (VTI-Q104). The risk is highest here, because a did:peer:4 cannot be changed afterwards.
 - The **long form** is the identifier in documents, credentials and proofs, because the witness and later verifiers have no stored record. TSP frames name the short form (§3.6). Computed length about 6,750 characters, under the 8,192 bound; §7.10 measures it and must fail creation above 8,192. **It must never be a mediator session or a TSP address a mediator resolves**, because the mediator refuses it (§2.3).
 - did:peer:2 is not used here: any party holding stock Credo fails to resolve one with an ML-DSA key. It is used for the manager DID (§3.6), which only our own code and upstream resolve.
-- **Seeds:** one random 32-byte seed per PQ key per relationship, in a `PqSeedRepository` in the wallet's Askar store, so export and restore carry it. Never derived from another secret. Read per operation, zero-filled after use, never cached or logged; deleted with its relationship. It passes through the JS heap as a string that cannot be zeroed, unlike Ed25519 keys, which sign inside Askar.
+- **Seeds:** one random 32-byte seed per PQ key per relationship, and per manager DID (§3.6), in a `PqSeedRepository` in the wallet's Askar store, so export and restore carry it. Never derived from another secret. Read per operation, zero-filled after use, never cached or logged; deleted with its relationship. It passes through the JS heap as a string that cannot be zeroed, unlike Ed25519 keys, which sign inside Askar.
 - **Assumption:** no Credo path converts every verification method of a relationship DID (the throwing paths found are DIDComm envelope code acting on connection DIDs). Fallback: a `.yarn/patches/` guard that skips unconvertible methods.
 - A did:peer:4 cannot rotate in place; a new key means a new ceremony.
 
 ### 3.4 Signing a sibling proof
 
 - `signDocumentProof` takes `postQuantum?: { signer: PqSigner; verificationMethodId }`, where `PqSigner` is `{ keyType; publicKey; sign(message) }`. Both proofs are over the unsigned document; the Ed25519 proof comes first. Without the option, output is byte-identical to today's.
-- It is added when the signing DID and the stored counterparty DID are both PQ relationship DIDs, through one helper at every `signDocumentProof` call that signs under `myRelationshipDid`: `confirmItsYou.ts`, `genericApproval.ts`, `witnessCeremony.ts`, `approverRole.ts`, `guardianEvidence.ts`, `ceremony.ts`, `module/sharedConnectCeremony.ts`, `module/sharedConnectCredential.ts` (the last two add nothing while their DIDs are did:peer:0), and `app/src/demo-profiles/approver/ceremony.ts`. Manager-DID signing is separate (§3.6).
+- It is added when the signing DID and the stored counterparty DID are both PQ relationship DIDs, through one helper at every `signDocumentProof` call that signs under `myRelationshipDid`: `confirmItsYou.ts`, `genericApproval.ts`, `witnessCeremony.ts`, `approverRole.ts`, `guardianEvidence.ts`, `ceremony.ts`, `module/sharedConnectCeremony.ts`, `module/sharedConnectCredential.ts` (the last two add nothing until §7.19, while their DIDs are did:peer:0), and `app/src/demo-profiles/approver/ceremony.ts`. Manager-DID signing is separate (§3.6).
 - Once a PQ relationship DID exists, the sibling is sent even with the flag off, because peers require it.
 - Flag `postQuantum`, off by default: a per-device Developer switch built like `enableTspCarriage`. What it gates is §3.9.
 
@@ -307,9 +340,9 @@ A did:peer:4, built by Keyring and created with `agent.dids.create` (numalgo 4, 
 
 - A wallet with the flag on answers discovery with the `vrc/relationships/propose` entry as `{ type, offeredExt: ["https://keyring.id/ext/pq-relationship/0.1"] }`. A separate type URI would never match the query's slug filter (`ceremony.ts:227`).
 - **Proposer:** in `openRelationshipExchange` (`ceremony.ts:477`), if the answer offers the extension, replace the bootstrap DID with a PQ relationship DID before proposing.
-- **Responder:** in `acceptRelationshipProposal` (`ceremony.ts:1288`), on a first exchange, if the propose names a well-formed PQ relationship DID, do the same before responding.
+- **Responder:** in `acceptRelationshipProposal` (`ceremony.ts:1261`), on a first exchange, if the propose names a well-formed PQ relationship DID, do the same before responding.
 - The extension also promises that the build opens hybrid frames, so a pair of PQ DIDs always means both can read them, whatever `contactTspCapability.ts` has recorded.
-- **Counterparty DID is pinned.** Three unsigned messages overwrite it today: the announcement (`vrc-manager.ts:1955`, which can also arrive late), the propose (`ceremony.ts:1302`) and its response (`:2109`). Once it is a PQ DID on a connection, none of them replaces it, with a did:peer:0 or another PQ DID; a different DID is logged and refused, and a new DID needs a new connection. `updateCounterpartyRelationshipDid` enforces it, for every caller.
+- **Counterparty DID is pinned.** Three unsigned messages overwrite it today: the announcement (`vrc-manager.ts:1968`, which can also arrive late), the propose (`ceremony.ts:1275`) and its response (`:2089`). Once it is a PQ DID on a connection, none of them replaces it, with a did:peer:0 or another PQ DID; a different DID is logged and refused, and a new DID needs a new connection. `updateCounterpartyRelationshipDid` enforces it, for every caller.
 - Replacement happens inside `getOrCreateRelationshipDid`'s per-counterparty serialisation, updates the repository and connection metadata together, is idempotent, and never happens on an upgrade exchange. The propose and response already overwrite the counterparty's bootstrap DID.
 - With the flag on, the R-Card is issued after acceptance (`issueRCardForAcceptedExchange`), not at announcement, so nothing is signed under the bootstrap DID first.
 - A propose naming a PQ DID that is malformed, lists other keys than §3.3's, or puts another key first is answered with today's DID and handled as a classical exchange.
@@ -331,22 +364,25 @@ The identities, and what each leg gets:
 |---|---|---|---|
 | Wallet to wallet | the §3.3 relationship DID | hybrid, both ways | ML-DSA-65, both ways |
 | Wallet to VTA | the manager DID below | hybrid, when the VTA is `hybrid` or `pq` | ML-DSA-65 (**Assumption:** below, not measured) |
-| VTA to wallet | the manager DID below | hybrid, once we publish the key | Ed25519, so no post-quantum authentication is claimed for replies |
+| VTA to wallet | the manager DID below | hybrid, once we publish the key | Ed25519. Post-quantum authentication comes from the reply document, which a `hybrid` VTA at 0.113.0 or later signs with both keys |
 | Wallet or persona to and from a VTC | persona DID (borrowed keys) | X25519 (VTI-Q108) | Ed25519 |
 | Wallet to and from a witness | connection DIDs | X25519 | Ed25519 |
+| Shared connect | encounter DIDs outside; relationship DIDs inside, from §7.19 | X25519 outside; hybrid inside, from §7.19 | Ed25519 outside; ML-DSA-65 inside, from §7.19 |
 
-- **Wallet to wallet** needs no new route. `TspCarriage` keeps sending inside the existing DIDComm connection. When the connection's relationship record holds two PQ DIDs, it packs under them instead of the connection DIDs, and `unpackForConnection` also accepts that pair as sender and receiver. A frame under the connection DIDs is still opened, and is classical (§3.10, inbound). The propose and its response stay classical, because the DIDs are not both known yet; every Trust Task document after them, including the relationship credential (VRC) inside `issue`, is hybrid. Chat and the R-Card move inside in the last step (§3.11). A hybrid frame can overtake the response that names its sender; it is held until the response is handled, not dropped. **Assumption:** the frame's sender and receiver are the did:peer:4 **short forms**, which hash the whole document; our resolver finds the long form in the relationship record. Reason: a frame names the sender twice and the receiver once, so long forms add about 20 KB, computed at about 60 KB on the forward leg for a one-word message. Fallback: long forms, with the sizes of §7.13 recorded. The outer DIDComm layer still shows a relay the connection, size and timing. What happens when a hybrid frame cannot be sent is §3.10.
+- **Wallet to wallet** needs no new route. `TspCarriage` keeps sending inside the existing DIDComm connection. When the connection's relationship record holds two PQ DIDs, it packs under them instead of the connection DIDs, and `unpackForConnection` also accepts that pair as sender and receiver. A frame under the connection DIDs is still opened, and is classical (§3.10, inbound). The propose and its response stay classical, because the DIDs are not both known yet; every Trust Task document after them, including the relationship credential (VRC) inside `issue`, is hybrid. Chat and the R-Card move inside in the last step (§3.11). A hybrid frame can overtake the response that names its sender; it is held until the response is handled, not dropped. **Assumption:** the frame's sender and receiver are the did:peer:4 **short forms**, which hash the whole document; our resolver finds the long form in the relationship record. Reason: a frame names the sender twice and the receiver once, so long forms add about 20 KB, computed at about 60 KB on the forward leg for a one-word message. Fallback: long forms, with the sizes of §7.17 recorded. The outer DIDComm layer still shows a relay the connection, size and timing. What happens when a hybrid frame cannot be sent is §3.10.
 - The direct TSP route of [`relationship-over-tsp-plan.md`](./relationship-over-tsp-plan.md) uses a did:peer:2 per encounter as its mediator session. If built, it takes the manager DID's shape, not the relationship DID's. This plan does not depend on it.
-- **Manager DID:** a did:peer:2 in this key order: Ed25519, X25519, ML-DSA-65, MLKEM768-X25519, with today's DIDComm service and `accept` `didcomm/v2` only. It has no ML-KEM-1024 key, because the wallet cannot open that envelope (§1.2). A VTA signs frames to it with Ed25519 because a did:peer has no place to declare a posture (§2.3), with or without that key; getting PQ-signed VTA replies is a follow-up (§11). Length about 4,600 characters, of which a mediator counts under 500.
+- **Manager DID:** a did:peer:2 in this key order: Ed25519, X25519, ML-DSA-65, MLKEM768-X25519, with today's DIDComm service and `accept` `didcomm/v2` only. It has no ML-KEM-1024 key, because the wallet cannot open that envelope (§1.2). A VTA signs frames to it with Ed25519 because a did:peer has no place to declare a posture (§2.3), with or without that key; its reply documents carry both proofs (§2.3). Length about 4,600 characters, of which a mediator counts under 500.
   - *Resolving it:* `PqPeerDidResolver` extends Credo's `PeerDidResolver` and builds did:peer:2 documents through the registry; it replaces the stock one in `app/src/utils/bc-agent-modules.ts` and `packages/core/src/utils/agent.ts`, as `RetryingWebVhDidResolver` does for did:webvh. The string is built by Keyring and stored with `agent.dids.import`. **Assumption:** import keeps the document and key mapping. Fallback: keep both in `VtiIdentityStore`.
   - *When:* the VTA's document lists a hybrid TSP key, and either the flag is on or the VTA requires post-quantum (§3.9). Linking a new agent uses today's DID first, then moves, so an older agent never sees a long DID; a VTA that declares `pq` refuses today's DID, so linking to it uses this DID from the start.
   - **Assumption:** the linking flow of a `pq` VTA accepts a DID of this length. Reason: the access list is keyed by DID and the Trust Tasks bound is 8,192; how the DID reaches the list was not traced. Fallback: the app reports that it cannot link to this agent, and never links classically.
-  - *Moving:* the existing `acl/swap-key/0.1` path, with the successor recorded in `pendingNext` before the request leaves, so a lost answer is settled by asking which DID the VTA serves. The mediator must admit the new DID first; if it does not, nothing is swapped and the old DID stays. The agent counts as protected (§3.10) once a hybrid TSP ask under the new DID has been answered; until then a `hybrid` agent keeps today's DIDComm fallback, so an unexplained TSP silence (VTI-Q107) cannot lock the person out of their agent. A `pq` agent never gets it.
-  - *Signing:* every document signed under it carries an Ed25519 and an ML-DSA-65 proof: `VtaClient.ts:2054,2419`, `connected-agents/services.ts:195`, `module/foreignApproval.ts:166`. The swap's `linkProof` stays an Ed25519 JWS.
+  - *Moving:* the existing `acl/swap-key/0.1` path, with the successor recorded in `pendingNext` before the request leaves, so a lost answer is settled by asking which DID the VTA serves. The mediator must admit the new DID first; if it does not, nothing is swapped and the old DID stays. The TSP relationship belongs to the identifier, so after the move the wallet greets the agent again (`XRFI`) under the new DID before its first ask. An access entry moves at most twice in ten minutes (§2.3), and linking then moving can use both: a refusal for that reason is "try later", retried after the time the refusal gives, with the old DID still in use. The agent counts as protected (§3.10) once a hybrid TSP ask under the new DID has been answered with a reply that carries both proofs; an agent whose reply carries one (before `vta-service` 0.113.0) gets hybrid encryption but does not count as protected. Until then a `hybrid` agent keeps today's DIDComm fallback, so an unexplained TSP silence (VTI-Q107) cannot lock the person out of their agent. A `pq` agent never gets it.
+  - *Keys over this link:* persona private keys reach the phone through `keys/export-secret/0.1` (`module/vtaKeys.ts`). Once the agent counts as protected they are fetched only inside hybrid TSP, never over a classical link, whatever the fallback switch says. Keys fetched before that are changed (§3.14).
+  - *Signing:* every document signed under it carries an Ed25519 and an ML-DSA-65 proof: `VtaClient.ts:2075,2440`, `connected-agents/services.ts:197`, `module/foreignApproval.ts:166`. It is sent as a set only to an agent whose document shows an ML-DSA `authentication` key; to any other agent one Ed25519 proof goes, since releases before proof sets refuse an array. The swap's `linkProof` stays an Ed25519 JWS.
   - **Four-key form:** a VTA and mediator accept it, its proof sets and the swap (§2.3, lab measurement; VTI-Q105). The measurement used upstream's client, patched, and a mediator with an open access policy. A mediator that admits only registered DIDs needs the new DID admitted first. **Assumption:** that admission takes this DID like any other; untested. Fallback: the move does not happen and the old DID stays; for an agent that requires post-quantum, report that it cannot be used.
   - **Our own keys and ids:** in this DID the TSP KEM key is `#key-4`. Unpatched `vta-sdk` cannot load such a bundle (§2.3), so Keyring mints and stores the manager DID and its keys with its own code, finds each key by type (§3.1), and does not share this session with `pnm` or another `vta-sdk` client.
   - **Assumption:** a VTA accepts a TSP frame signed ML-DSA-65 by this DID. Not measured: `pnm` signs frames Ed25519 only. Fallback: toward a `hybrid` VTA sign frames Ed25519, keeping hybrid encryption and the proof set on each request, and claim no post-quantum frame signature; toward a `pq` VTA, report that it cannot be used. §7.13 checks this first.
-- **Mediator floor:** v0.71.1. An older one refuses the manager DID's length, keeps a stale copy of a raised VTA's keys, or cannot relay hybrid frames. Classical traffic with level-1 peers keeps working through it. Wallet-to-wallet hybrid needs no particular mediator.
+- **Versions:** mediator floor v0.71.1; `vta-service` 0.113.0 for replies with both proofs. The lab runs the current releases: mediator 0.74.0, `vta-service` 0.117.0, `vtc-service` 0.64.0, because published advisories cover the older ones (among them GHSA-q4pq-47j5-2vh9, fixed in vta 0.115.0, and GHSA-64g8-mrgr-84qq, fixed in vtc 0.62.0). An agent on the `VTI-Fig` line cannot be raised to `hybrid`, so it stays classical.
+- **Mediator below v0.71.1:** it refuses the manager DID's length, keeps a stale copy of a raised VTA's keys, or cannot relay hybrid frames. Classical traffic with level-1 peers keeps working through it. Wallet-to-wallet hybrid needs no particular mediator.
 - **DIDComm:** X25519 (§1.2).
 - **TLS:** the inventory records which endpoints negotiate X25519MLKEM768; enabling it is a server setting.
 
@@ -355,45 +391,70 @@ The identities, and what each leg gets:
 | Interaction | Level 2 | Post-quantum |
 |---|---|---|
 | VTC credentials, invitations, status lists | attestation key, `assertionMethod` | verify both proofs; require ML-DSA when published |
-| VTC and VTA replies, notices, approvals | operational key, `authentication`, with §3.1's recipient, window and replay checks | proof sets accepted if sent |
+| VTC and VTA replies, notices, approvals | operational key, `authentication`, with §3.1's recipient, window and replay checks | every proof in a set verified; an unknown suite refuses the document; both proofs required from a `pq` signer or a protected agent (§3.2) |
 | QR sign-in | operational exchange, falling back to the attested one only on `unsupportedVersion` | none |
 | Manager requests to a VTA | signs as today | proof set from the manager DID of §3.6 |
-| Persona proofs to a VTC (join, statements, votes, notices) | level-1 persona signs as today, with the borrowed Ed25519 key | none from the wallet; accepted classically |
+| Persona proofs to a VTC (join, statements, votes, notices) | level-1 persona signs as today, with the borrowed Ed25519 key | none: the VTA holds the persona's keys and signs a persona's requests with one proof (VTI-Q109) |
 | Transport to a VTC | operational key verifies its frames | none (VTI-Q108) |
 | A `pq` VTA, VTC or mediator | | refuses classical peers. Keyring reads the declared posture first and provides what is required (§3.9); where it cannot, it says why rather than timing out, and never falls back |
 | A persona raised to level 2 | approval versions of §2.3; the wallet adopts the operational and X25519 keys, by role | the VTA signs its own proof set |
 | A persona raised to `hybrid` | as above | not supported: peers seal to a hybrid key the wallet has no copy of. Keyring detects the listed key, keeps DIDComm for that persona, and logs why |
 
-`grant/0.4` carries the request's `purpose`, and a login grant has `sessionEndsAt` and no `aclScope`; `identify/0.2` shows 2 or 4 digits (VTI #3417). The VTA signs both (`vta-service` sign-in gate), so the person's agent needs a vta-service that includes VTI #3417 (`vta-service-v0.111.0` does). With an older agent, a level-1 community is signed in to by the attested exchange; a level-2 community reports that the agent needs an update.
+`grant/0.4` carries the request's `purpose`, and a login grant has `sessionEndsAt` and no `aclScope`; `identify/0.2` shows 2 or 4 digits (VTI #3417). The VTA signs both (`vta-service` sign-in gate), so the person's agent needs a vta-service that includes VTI #3417 (`vta-service-v0.111.0` does). With an older agent, a level-1 community is signed in to by the attested exchange; for a level-2 community the sign-in screen says so (§6). From VTI #3510 the VTA signs an approving `approve-response` or `decision` for a persona only through `vault/sign-trust-task/0.4` with user verification; approvals the wallet signs with the borrowed key are not affected.
 
-**Do not raise the level of a persona DID in use until §7.4 ships, or its posture at all.**
+**Do not raise the level of a persona DID in use until §7.4 ships, or its posture at all. Do not raise any agent Keyring uses, the lab's included, to `hybrid` or `pq` until §7.7 ships:** from `vta-service` 0.113.0 it answers with a proof set, which Keyring refuses today (§2.1).
 
 ### 3.8 Interaction matrix
 
-Every place the wallet signs, verifies, encrypts, decrypts or resolves a key with another party. "Out" is from this wallet, "in" is to it.
+Every place the wallet signs, verifies, encrypts, decrypts or resolves a key with another party. "Out" is from this wallet, "in" is to it. "Classical" means Ed25519, X25519 or P-256 alone. A row that stays classical has its way out in §3.12.
+
+**Wallet to wallet, and witness**
 
 | Interaction | Out | In | Peer without PQ, or older | Step |
 |---|---|---|---|---|
-| Discovery, propose, response (wallet) | classical, unsigned as today | same | did:peer:0 | 7.10 |
-| Relationship documents after the response (issue, witness-share) | both proofs; hybrid TSP | both required; hybrid TSP opened | one proof, today's carriage | 7.11, 7.13 |
-| VRC inside `issue` | classical JSON-LD signature; hybrid TSP | same | today's carriage | 7.13 |
-| R-Card | `card/0.1` document, both proofs, hybrid TSP | same | today's credential offer; §3.10 | 7.15 |
+| Discovery, propose, response | classical, unsigned as today | same | did:peer:0 | 7.10 |
+| Relationship documents after the response (issue, witness-share) | both proofs; hybrid TSP | both required; hybrid TSP opened | one proof, today's carriage | 7.11, 7.17 |
+| VRC inside `issue` | classical JSON-LD signature; hybrid TSP | same | today's carriage | 7.17 |
+| Hardware attestation on a VRC (`packages/core/src/hardware-signing/`) | P-256 | P-256 checked | unchanged | §3.12 |
+| R-Card | `card/0.1` document, both proofs, hybrid TSP; the card itself classical | same | today's credential offer; §3.10 | 7.15 |
 | Legacy VRC offer | classical; refused to a protected contact | classical; declined from a protected contact | unchanged | 7.15 |
-| Later approvals and confirmations between contacts | both proofs | both required | one proof | 7.11 |
+| Later approvals, confirmations and guardian evidence between contacts | both proofs; hybrid TSP | both required | one proof | 7.11, 7.17 |
 | Chat, photos, reactions, timers, basic messages | hybrid TSP to a protected contact | same; plain from a protected contact is labelled | today's messages; §3.10 | 7.15 |
 | Contact continuity box | classical seal; carried as `text` to a protected contact | same | unchanged | 7.15 |
-| Shared connect | classical | proof sets read | unchanged | 7.11 |
-| Witness | wallet documents carry both proofs; transport classical | witness reply with sibling | one proof | 7.12 |
-| VTA requests and replies | proof set; hybrid TSP | operational key; one proof or a set; hybrid TSP | today's manager DID and one proof; after the move, §3.10 | 7.4, 7.7, 7.13 |
-| VTA linking and `acl/swap-key` | classical, then the move | classical | stays on today's DID | 7.13 |
-| Mediator session | manager DID signs in with its classical keys | classical DIDComm; opaque TSP relayed | an old mediator refuses the new DID: no move | 7.13 |
-| VTC join, notices, votes, statements | persona Ed25519 | operational key; proof sets | unchanged | 7.1, 7.4 |
-| VTC credentials, invitations, status lists | none | both proofs required when published | Ed25519 only from a one-algorithm signer | 7.7 |
-| QR sign-in to a VTC, VTA or farm | lock key Ed25519; identity and grant signed by the VTA | operational answers, else attested | falls back on `unsupportedVersion` | 7.2, 7.14 |
-| Room records | signed by the VTA | proof sets checked | today's check | 7.7 |
-| did:webvh, did:webs, did:key resolution | none | classical logs | unchanged | none (§1.2) |
+| Shared connect: propose and response | classical, signed by the encounter DID | same | unchanged | 7.19 |
+| Shared connect: documents after the response | classical until 7.19; then both proofs, hybrid TSP inside the encounter | proof sets read from 7.11; then both required | unchanged, shown as not protected | 7.11, 7.19 |
+| Witness session | wallet documents carry both proofs; transport classical | witness reply with sibling | one proof | 7.12 |
+| Witness credential and presentation | classical | classical | unchanged | §3.12 |
+| Bluetooth proximity proof | classical (P-256) | classical | unchanged | §3.12 |
+
+**Wallet to VTA**
+
+| Interaction | Out | In | Peer without PQ, or older | Step |
+|---|---|---|---|---|
+| Requests and replies | proof set; hybrid TSP | operational key; both proofs from 0.113.0; hybrid TSP | today's manager DID and one proof; after the move, §3.10 | 7.4, 7.7, 7.13 |
+| Linking and `acl/swap-key` | classical, then the move | classical | stays on today's DID | 7.13 |
+| Persona private keys fetched to the phone | request as above | hybrid TSP only, once protected; earlier copies changed | classical, as today | 7.13, 7.18 |
+| Answers to another person's agent (`module/foreignApproval.ts`) | proof set if that agent lists an ML-DSA key; classical transport | proof sets checked | one proof | 7.7, 7.13 |
+| Room records and files | signed by the VTA | proof sets checked, unknown suite refused | today's check | 7.7 |
+| Room and MLS encryption | unchanged | unchanged | unchanged | §3.12 |
+| Private vetting proofs | built by the VTA, pairing-based | same | unchanged | §3.12 |
+
+**Wallet to VTC, and services**
+
+| Interaction | Out | In | Peer without PQ, or older | Step |
+|---|---|---|---|---|
+| Join, notices, statements, vetting documents | persona Ed25519; classical transport | operational key; proof sets | unchanged | 7.1, 7.4, 7.7; §3.12 |
+| Credentials, invitations, status lists | none | both proofs required when published; unknown suite skipped | Ed25519 only from a one-algorithm signer | 7.7 |
+| Polls (`polls/ballotBoxDoor.ts`) | pairing-based ballot; TLS | receipt checked, proof sets too | unchanged | 7.7; §3.12 |
+| QR sign-in to a VTC, VTA or farm | lock key Ed25519; identity and grant signed by the VTA; TLS | operational answers, else attested | falls back on `unsupportedVersion` | 7.2, 7.14; §3.12 |
+| Sign-in approval key (`module/uvKey.ts`), approver enrolment and answers (`trust-tasks/vtcApprover/`) | Ed25519; TLS | proof sets checked where a document is signed | unchanged | 7.4; §3.12 |
+| Mediator session | manager DID signs in with its classical keys | classical DIDComm; opaque TSP relayed | an old mediator refuses the new DID: no move | 7.13; §3.12 |
+| did:webvh, did:webs, did:key resolution | none | classical logs | unchanged | §3.12 |
 | did:peer resolution | did:peer:4 long form; did:peer:2 for the manager DID | both read | older wallets never receive either | 7.10, 7.13 |
-| Backup and restore | seeds in the wallet export | restored seeds sign and open | an older build ignores them and cannot use PQ relationships | 7.8 |
+| Connected AI agents: pairing and chat (`connected-agents/`) | Ed25519; DIDComm v2 with X25519 | same | unchanged | §3.12 |
+| App updates (`app/src/ota/`), push registration (`app/src/push/`), remote logs | TLS | TLS; updates carry a classical signature | unchanged | §3.12 |
+| OpenID offers and presentations, KERI state cards | classical | classical | off by default | §3.12 |
+| Backup and restore | seeds in the wallet export; password-based encryption, no public-key step | restored seeds sign and open | an older build ignores them and cannot use PQ relationships | 7.8 |
 
 A wallet downgraded to a build without this feature cannot sign for its PQ relationships, because peers require both proofs.
 
@@ -405,18 +466,19 @@ A wallet downgraded to a build without this feature cannot sign for its PQ relat
 | Verifying received PQ proofs and frames; opening hybrid frames | on | on |
 | Relationships already PQ, and an agent already moved to (§3.6) | keep both proofs, hybrid TSP and §3.10 | the same |
 | A party that requires post-quantum | what it requires is provided | the same |
-| Compatibility fixes (§7.1, §7.2, §7.4, §7.14) | on; not flagged | on |
+| Compatibility fixes (§7.1, §7.2, §7.4, §7.7, §7.14) | on; not flagged | on |
 
 - **A party requires post-quantum** when its document declares `cryptoPosture: pq` (VTI-KEY-225: VTA, VTC, mediator), its mediator account sets `requirePq` (the mediator then answers a classical message to it with `trust.crypto.pq-required`), or a Trust Task specification it serves requires a quantum-resistant suite. `hybrid` is not a requirement. A wallet peer has no way to require it.
 - The code a requirement reaches (registry, seeds, signer, hybrid codec, manager DID) is release-ready and tested with the flag off (§7.13).
 - **What cannot be provided today** is refused with a reason, and no flag overrides it: hybrid TSP to a VTC (VTI-Q108), PQ keys for a VTA-held persona (§3.7), and, to an account with `requirePq`, any DIDComm message, since ours is classical. The setting belongs to the receiving account, not the mediator: it refuses messages classed classical or unencrypted, admits hybrid TSP, and does not touch the wallet's own mediator session (mediator `src/messages/delivery_gate.rs`, `src/messages/inbound/tsp.rs`).
-- **A requirement is remembered** with the agent or community. A later document without it does not lift it by itself, because a did:webvh log is signed classically; the person links again to accept that.
+- **A requirement is remembered** with the agent or community (Brendan, 2026-12-31). A later document without it does not lift it by itself, because a did:webvh log is signed classically; the person links again to accept that.
 
 ### 3.10 No silent downgrade
 
 - **A contact is PQ protected** once a connection's relationship record holds two PQ relationship DIDs (§3.5). The record keeps `pqSince`, set when the pair completes and, for a pair made by an earlier build, at first start; nothing received clears it. It is in the wallet store, so export and restore keep it; a backup made before it does not have it. Removing the contact removes it.
+- A shared-connect contact has no connection; its encounter record takes the same state (§3.13).
 - It also covers every connection merged with that one into the same contact (`vrc/contacts/mergeContacts.ts`).
-- **One function, `protectionFor(agent, connectionId)`,** decides every send that carries what a person wrote or that identifies them: chat events, basic messages (including the resend in `chat/notice.ts` and those of `lateStep.ts` and `vrc-biometric.ts`), the R-Card, the legacy VRC offer (`vrc-manager.ts:825`) and Trust Task documents. For a protected contact it replaces `selectCarriage`, whose TSP yes lapses after 7 days and then sends plain DIDComm, and `counterpartySpeaksChat`, which a forged problem report can turn to no. Connection, discovery, acknowledgement, problem-report and capability messages are not gated.
+- **One function, `protectionFor(agent, connectionId)`,** decides every send that carries what a person wrote or that identifies them: chat events, basic messages (including the resend in `chat/notice.ts` and those of `lateStep.ts` and `vrc-biometric.ts`), the R-Card, the legacy VRC offer (`vrc-manager.ts:831`) and Trust Task documents. For a protected contact it replaces `selectCarriage`, whose TSP yes lapses after 7 days and then sends plain DIDComm, and `counterpartySpeaksChat`, which a forged problem report can turn to no. Connection, discovery, acknowledgement, problem-report and capability messages are not gated.
 
 | Contact | Can send hybrid on this connection | Fallback flag | Result |
 |---|---|---|---|
@@ -431,9 +493,9 @@ A wallet downgraded to a build without this feature cannot sign for its PQ relat
 - The fallback changes the transport only. Documents under PQ DIDs still carry both proofs, because peers require them (§3.2).
 - **Inbound** plain chat from a protected contact is kept and labelled as received without protection, since dropping it loses messages. A classical Trust Task document from one is accepted only under its pinned DID with both proofs. A plain R-Card offer from a protected contact is declined unless the fallback flag is on, since it would replace their details.
 - **When one side loses its record** (a restore from an older backup, a reinstall, a rollback), the other side still sends hybrid frames it cannot open. A phone that receives a frame addressed to a PQ DID it does not hold keeps nothing, marks that contact as needing to connect again, refuses sends to it as for a protected contact, and answers once with a notice that the frame was not readable. The notice is unsigned, so on the other phone it changes only what is shown ("They may not be able to read your messages"), never the protection. Until such a frame arrives, the restored phone does not know, and its plain messages are sent; the other phone labels them.
-- **Reconnecting** makes a new connection with its own state. With the flag off on either side it is classical, and nothing before the exchange tells the wallet that it is the same person. So the status row is shown, whatever the flag, on an unprotected contact that `findMergeCandidates` matches to a protected one, and merging the two says first that messages will be refused on the unprotected connection.
+- **Reconnecting** makes a new connection with its own state. With the flag off on either side it is classical, and the result is an ordinary contact labelled as not protected (Brendan, 2026-12-31). Nothing before the exchange tells the wallet that it is the same person. So the status row is shown, whatever the flag, on an unprotected contact that `findMergeCandidates` matches to a protected one, and merging the two says first that messages will be refused on the unprotected connection.
 - **Ways out of a refusal**, so nobody is stuck: connect again with the flag on at both ends; separate a merged contact (`separateContact`), after which each connection has its own state again; or turn the fallback flag on. A party that requires PQ has none of these.
-- **The person's agent is covered too.** Once it counts as protected (§3.6), requests to that agent go by hybrid TSP or are refused; `VtaClient.ts:2569`, which today turns an unanswered TSP ask into DIDComm for the rest of the session and repeats a read there, does not run for it unless the fallback flag is on, and never for one that requires PQ. An agent whose document stops listing its hybrid key is refused the same way. **Assumption:** the owner's rule for contacts extends to the agent. Reason: the same silent loss of protection. Fallback: today's DIDComm fallback with a visible warning. Notices a `hybrid` agent sends over DIDComm are still read.
+- **The person's agent is covered too.** Once it counts as protected (§3.6), requests to that agent go by hybrid TSP or are refused; `VtaClient.ts:2590`, which today turns an unanswered TSP ask into DIDComm for the rest of the session and repeats a read there, does not run for it unless the fallback flag is on, and never for one that requires PQ. An agent whose document stops listing its hybrid key is refused the same way. The rule for contacts covers the agent (Brendan, 2026-12-31): the loss would be just as silent. Until §7.15 adds the fallback switch there is no way to turn this off. Keys are never fetched under the fallback (§3.6). A refused request shows §6's copy. Notices a `hybrid` agent sends over DIDComm are still read.
 - This does not contradict §3.5: before the first PQ exchange there is nothing to remember, and a stripped capability there gives a classical relationship that is shown as such.
 
 ### 3.11 Chat and the R-Card inside hybrid TSP
@@ -447,26 +509,76 @@ A wallet downgraded to a build without this feature cannot sign for its PQ relat
 - **Contacts without the capability**, and every contact that is not protected, use today's messages, subject to §3.10.
 - **Size.** A photo stays at most 256 KiB (`chat/media/checkAttachment.ts`). TSP adds one base64 layer under DIDComm's, so the largest photo is computed at about 810 KiB on the forward leg, against today's measured 2.37 times (about 610 KiB); it is under the 5 MB HTTP limit of today's mediator and the Affinidi mediator's `message_size` of 1,048,576 (see [rich-messaging-plan.md](./rich-messaging-plan.md) §4.4). **Assumption:** the 256 KiB limit stays. Fallback: lower it for hybrid sends to what this plan's §7.15 measures. The R-Card photo (12 KiB) is far inside it. A short message is computed at about 12 KB on the forward leg with short-form DIDs (this plan's §3.6), mostly the ML-DSA signature and the KEM ciphertext.
 
+### 3.12 What still rests on a classical key alone
+
+Every use left on Ed25519, X25519, P-256, RSA or a pairing after all of §7's steps, with its way out. §9.1 has the date these are measured against. "Not decided" means nobody has chosen to do it; it is listed so that it is not forgotten.
+
+| Use | Rests on | Way out | Owner, status |
+|---|---|---|---|
+| A member's documents to a community (join, statements, notices, vetting) and a persona's signature on a request | persona Ed25519 | the VTA signs them with both proofs (asked for), or releases the persona's PQ keys to the wallet | upstream, VTI-Q109; then a wallet step |
+| Transport to and from a community | X25519 | the VTC opens and sends hybrid TSP | upstream, VTI-Q108; the wallet side is in 7.13 |
+| Private vetting (`module/pcsVtaPayloads.ts:31`) and community polls (`polls/pollTasks.ts:168`) | pairings, `ps-ddh-bls12381` | a replacement suite. The statement puts pairings in its most urgent group. Until then: do not rely on either for a high-stakes decision | upstream, VTI-Q110. A remote off for private vetting: not decided |
+| did:webvh logs, and so every VTA, VTC and persona DID | Ed25519 | a post-quantum log proof in the DID method; key pre-rotation, which VTI already uses, limits the damage meanwhile | upstream, VTI-Q111 |
+| QR sign-in lock key, sign-in approval key, community approver keys | Ed25519 | the sign-in and approver tasks accept an ML-DSA `did:key` | upstream, VTI-Q112 |
+| Connection setup, discovery, propose and response; the outer DIDComm layer; the mediator session | Ed25519, X25519 | the direct TSP route of [`relationship-over-tsp-plan.md`](./relationship-over-tsp-plan.md), with a manager-style DID | Keyring maintainers; not decided |
+| Transport to and from a witness | X25519 | hybrid TSP under the witness signing DID of §7.12 | Keyring maintainers; not decided |
+| The signature on stored credentials: VRC, R-Card, witness credential and presentation | Ed25519 | an ML-DSA sibling on the credential | Keyring maintainers; follow-up (§11). It must be scheduled to meet §9.1 |
+| Hardware evidence: attestation on a VRC, Bluetooth proximity | P-256 | hardware ML-DSA keys. Apple documents them in CryptoKit; Android is not established; neither was tried | Keyring maintainers; not decided |
+| Connected AI agents: pairing and chat | Ed25519, X25519 | the hybrid TSP codec in the agent plugin | Keyring maintainers; not decided |
+| Confidentiality by TLS alone: sign-in, polls, farm sign-in, approver enrolment, push registration, app updates, remote logs | the server's and the phone's key exchange | X25519MLKEM768 on servers and in both builds. §7.5 measures it | whoever runs each server; requiring it: not decided |
+| App-update signature | RSA | the update tool's | Keyring maintainers; not decided. NIST deprecates RSA after 2028 |
+| Room and MLS encryption | upstream's suite | a hybrid MLS suite | upstream; not examined here |
+| AnonCreds, OpenID and KERI features | their own classical suites; AnonCreds revocation is believed to use pairings (from general knowledge, not checked in code) | their own specifications | outside this plan (§1.2) |
+
+### 3.13 Shared connect
+
+A contact made from a shared code has no Credo connection and no discovery step, so §3.5's capability has nowhere to travel. The documents of the encounter carry it instead.
+
+- **Offer.** With the flag on, the scanner makes a §3.3 DID and names it in the propose, beside today's did:peer:0: `payload.ext["id.keyring.pq-relationship"] = { "relationshipDid": "<did:peer:4 long form>" }`. `propose/0.1` allows `ext` in the request and the response, and a consumer that does not know a namespace ignores it, so an older inviter answers as today.
+- **Answer.** An inviter with the flag on that finds a well-formed §3.3 DID there answers with its own as `payload.relationshipDid` and `payload.ext["id.keyring.pq-relationship"] = { "accepted": true }`. Both sides then use the two PQ DIDs and the did:peer:0 is dropped. A malformed one is ignored and the exchange is classical.
+- **After the response,** each document carries both proofs under the PQ relationship DIDs, which `acceptableProofSigners` already allows beside the encounter DID, and travels as a hybrid frame under their short forms inside the encounter's own carriage. The encounter DIDs, the mediator session and the code itself do not change.
+- **Assumption:** both encounter carriages, TSP and DIDComm v2, can carry the inner frame as `TspEnvelopeMessage` does on a connection. Reason: each already carries an opaque body. Fallback: protect encounters on the TSP carriage only, and show the others as not protected.
+- **State.** The encounter record takes `pqSince` and §3.10's rules. Chat and the R-Card do not work for such a contact today, so documents are all there is to protect.
+- **Downgrade.** The propose is signed, but with Ed25519 alone, so the limit of §3.5 holds: someone able to forge that signature live can remove the offer, and the contact is then shown as not protected.
+- **Until this ships,** and for any encounter that ended classical, Contact Details says so (§6) whenever the flag is on.
+
+### 3.14 Changing persona keys that crossed the classical link
+
+- **Why.** A persona's private keys are sent to the phone (§3.6). Someone who recorded that traffic and later breaks the X25519 key of the link gets every persona key sent over it at once. Changing the keys ends the use of those copies.
+- **What it does not do.** Traffic already sealed to the old keys stays exposed. And the new persona keys are still Ed25519 and X25519, with their public halves published, so an attacker who can break those can go after each key directly. The full remedy is VTI-Q109.
+- **How.** The wallet marks each persona whose keys it fetched before the agent counted as protected. Once it does, My devices offers the existing key change (`module/vtaRotation.ts`, `vta/webvh/dids/rotate-keys/1.0`) for the marked personas. The person starts it: it cancels the copies on their other devices, which fetch the new keys at next use. The new keys are fetched only over the protected link. The mark goes when the change is seen published.
+- **Order.** Never before the move: new keys sent over the old link would be exposed the same way.
+- **Refusals** keep today's words and endings: an identity with key roles (level 2), one another party controls, one that is not published, or an agent before 0.43.0. Such a persona keeps its mark and its old keys, and is not offered again until its state changes.
+
 ## 4. Constraints (cited)
 
-Key-role rules are from `trustoverip/dtgwg-vti-spec` `spec/04a-key-roles.md` at `d4fc014`:
+Key-role rules are from `trustoverip/dtgwg-vti-spec` `spec/04a-key-roles.md` at `418f550`:
 
 - VTI-KEY-088: a party verifying a response from a responder at level 2 or 3 "**MUST** accept it only under a method bound to `operational`", and "**MUST** apply VTI-KEY-107 to it" with its own identifier as the recipient.
 - VTI-KEY-107: an `authentication` proof without challenge or domain **MUST** be refused unless the document has a recipient, an issue time and an identifier, all checked, the last for replay.
-- VTI-KEY-102: every proof the verifier evaluates **MUST** verify, and at least one **MUST** be evaluated.
-- VTI-KEY-222: for `attestation` keys of more than one algorithm, a verifier implementing the suite "**SHOULD** require a verifying proof under it"; a VTA, VTC and VTN **MUST**. Keyring follows the SHOULD.
+- VTI-KEY-102: every proof the verifier evaluates **MUST** verify, and at least one **MUST** be evaluated. "A proof whose cryptosuite is outside the verifier's accepted set (VTI-KEY-013) is not evaluated." This is the skip rule for attestation artefacts.
+- VTI-KEY-222: for `attestation` keys of more than one algorithm, a verifier implementing the suite "**SHOULD** require a verifying proof under it"; a VTA, VTC and VTN **MUST**. Keyring follows the SHOULD. For room objects, "`RoomProof` also refuses the object where any of its proofs is under a cryptosuite the verifier does not implement, which VTI-KEY-102 would leave unevaluated".
 - VTI-KEY-089 and VTI-KEY-234: level-2 approvals are verified under `authentication`, only by an `operational` key (VTI #3464). VTI-KEY-235: a decision signed by a key acting for the approver **MUST** be refused.
 - VTI-KEY-223: a node "**MUST NOT** bind a key of an algorithm whose cryptosuite or transport binding it cannot itself use".
 - VTI-KEY-225: an identity declaring `hybrid` or `pq` **MUST** be at level 2 or 3; under `pq` a node **MUST** refuse classical traffic and **MUST NOT** fall back.
-- Trust Tasks framework 1.0: a consumer that does not implement a proof's `cryptosuite` **MUST** reject with `proofInvalid`; a recipient publishing an ML-DSA key is taken to verify ML-DSA; a task specification may require a quantum-resistant suite. It describes `proof` as one object and is silent on sets (VTI-Q106).
+- Trust Tasks framework 1.0 (`trustoverip/dtgwg-trust-tasks-tf` `SPEC.md` at `d7961781`), Cryptosuites (`SPEC.md` §4.7.1): a consumer that does not implement a proof's `cryptosuite` "**MUST** reject the document with `proofInvalid`", and "one member in a suite the *consumer* does not implement fails the whole document". ML-DSA-44 and -65 public keys are pinned as "base64url, `u`". A recipient publishing an ML-DSA key is taken to verify ML-DSA; a task specification may require a quantum-resistant suite.
+- The same, Proof Sets (`SPEC.md` §4.7.4): "A *consumer* verifying a proof set **MUST** verify every member", and "**MUST NOT** remove members and verify what remains". Members share one `issuer` and one `proofPurpose`. "A *consumer* **MAY** apply the published-algorithm rule as local policy." "A *producer* **SHOULD** emit a proof set only to a *recipient* it knows accepts one."
+- `RoomProof` (`specs/rooms/_shared/0.6/room.schema.json`, same commit): "A verifier MUST implement `eddsa-jcs-2022` and the three ML-DSA suites"; "A proof in a suite the verifier does not implement, or in one not named above, fails the whole `proof`"; and where the signer lists an ML-DSA key for `assertionMethod` "there is a proof for **every** algorithm the signer had to sign with". Keyring departs from the last one for signers not in `pq` posture (§3.2).
+- US joint statement, 30 December 2026 (ODNI, ONCD, NSA, CISA, NIST), read on NIST's site (<https://www.nist.gov/news-events/news/2026/12/usg-follow-joint-statement-post-quantum-cryptography>); the nsa.gov copy refused our requests. It advises the private sector to migrate "on an accelerated timeline" from "Cryptography based on Prime Field Elliptic Curves other than P-384 or P-521 (such as EC DH P-256, EC DSA P-256, or Ed25519)" and names pairing-based cryptography among "the most vulnerable". It gives no dates.
+- NIST, Transition of cryptographic algorithms, as read 2026-12-31 (<https://csrc.nist.gov/projects/crypto-transitions>): "elliptic-curve cryptography on curves smaller than 384 bits, including P-256 and Ed25519, is deprecated", and after December 31, 2027 "those elliptic curves are disallowed. The only exception is legacy use: verifying signatures and recomputing keys for information that is already protected." Its timelines page (<https://csrc.nist.gov/projects/crypto-transitions/timelines>) adds that a disallowed scheme may still be one component of a dual signature, or one input to an approved hybrid key establishment, beside an approved one.
 - FIPS 203 and 204. ML-DSA cryptosuites, HPKE PQ KEMs and the multicodec codes are drafts.
 - `packages/trust-tasks` takes no Node-only or RN-only imports.
 
 ## 5. Decisions and rejected alternatives
 
 - **Sibling proofs, not composite signatures:** composite is an unused draft; siblings are what communities send.
+- **Ask for VTA-side signing for personas** (VTI-Q109), rather than for their PQ keys: it copies no more private keys to the phone.
 - **Verify and speak level 2 before any PQ work:** level 2 is classical and already the default for new communities.
-- **Relationship DIDs first** (Brendan, 2026-12-04): they need no agent. A VTA-held persona's PQ keys are the VTA's to publish.
+- **The unknown-suite rule depends on the object** (Brendan, 2026-12-31), as in VTI. One rule for all was rejected both ways: skipping everywhere breaks the framework's MUST for Trust Task documents, and refusing everywhere breaks VTI-KEY-102, which lets a credential reach verifiers that know only some of its suites.
+- **`RoomProof`'s every-algorithm rule only for `pq` signers, for now** (Brendan, 2026-12-31): VTAs in use sign room records with Ed25519 alone, so the full rule would hide members' records.
+- **The agent link before wallet to wallet** (Brendan, 2026-12-31): it carries private keys, and it needs none of the wallet-to-wallet steps.
+- **Persona keys are changed after the move, by the person,** not before it (they would cross the old link again) and not silently (it cancels copies on other devices).
+- **Relationship DIDs first between wallets** (Brendan, 2026-12-04): they need no agent. A VTA-held persona's PQ keys are the VTA's to publish.
 - **did:peer:4 for relationship DIDs**, not did:peer:2, a second did:key, or did:web: stock Credo cannot resolve the first, the second splits the signer, the third publishes a pairwise document.
 - **did:peer:2 for the manager DID**, not did:peer:4: the mediator counts a did:peer:4 in full and refuses it.
 - **Hybrid TSP inside the existing connection**, not a direct route: it needs no mediator change and no other plan. The cost is that the outer layer stays classical.
@@ -491,16 +603,21 @@ No new screen. Existing screens gain the states below; all carry their meaning i
 | Contact Details | needs to connect again (§3.10) | row "Not post-quantum protected", second line "They may not be able to read your messages. Connect with them again." |
 | Contact Details | merging a protected and an unprotected contact | in the existing merge confirmation, "Messages on the connection without post-quantum protection will be refused." |
 | Contact Details | card waiting or refused | second line "Your contact card has not been sent to them yet." |
+| Contact Details | made with a shared code, not protected, flag on, before §7.19 | row "Not post-quantum protected", second line "Contacts made with a shared code cannot be protected yet." |
 | Chat | send refused | notice titled "Message not sent", body "<name> has used post-quantum protection with you, and this message would not be protected." followed by one reason |
 | Chat | sent with the fallback flag | under the message "Sent without post-quantum protection" |
 | Chat | received plain from a protected contact | under the message "Received without post-quantum protection" |
+| Sign in | a level-2 community, and an agent too old to sign for it | "This community needs a newer version of your agent. Update your agent, then scan a new code." |
+| The screen of a request to the agent | a protected agent, and the request would not be protected | notice titled "Request not sent", body "Your agent has used post-quantum protection with you, and this request would not be protected." |
+| My devices | keys that crossed the classical link (§3.14) | above the existing key change: "Your identities' keys were sent to this phone before the link to your agent was protected. Change them, so that copies made then stop working." |
 | Developer | switches | "Post-quantum" (testID `TogglePostQuantum`), "Allow plain DIDComm fallback" (testID `TogglePlainDidCommFallback`), beside the TSP switch |
 
 - The status row appears only when the flag is on, the contact is protected, or §3.10's reconnect case applies, so nothing changes for anyone else.
 - Reasons: "Their app cannot receive protected messages." / "Protected messaging is turned off on this phone." / "Protected messaging is turned off in this version of the app." (the remote switch) / "Waiting to learn whether their app can receive protected messages." / "This phone cannot use its key for this contact." / "Use your newer chat with them." A required party that cannot be served: "<party> requires post-quantum protection, which this app cannot provide for it yet."
-- A refused message stays in the compose box. **Assumption:** this copy. Reason: none was given. Fallback: the owner's wording, with regenerated mockups.
-- **Existing contacts** are asked to connect again (the second line above, Brendan, 2026-12-23); the two entries can then be merged as today. An in-place upgrade is a follow-up (§11).
-- Sign-in keeps its screens and error copy.
+- A refused message stays in the compose box. **Assumption:** the copy of this section. Reason: none was given. Fallback: Brendan's wording, with regenerated mockups.
+- **Existing contacts** are asked to connect again (the second line above, Brendan, 2026-12-23); the two entries can then be merged as today. An in-place upgrade must ship before the flag becomes the default (§9, §11).
+- Sign-in keeps its screens and error copy, with the one message above added. Today that case shows the general "Your agent needs an update before it can sign you in to websites.", which is wrong here: the same agent still signs in to other communities. The general message stays for an agent that can sign in nowhere.
+- After §7.19, an older shared-code contact gets the ordinary second line, "To protect this contact, connect with them again."
 
 ### 6.1 Flow walkthroughs
 
@@ -516,7 +633,7 @@ Copy is this section's copy. A screen with no mockup link is not drawn.
 | Frame | Screen | Sees | Does | System does | Next | Step, test |
 |---|---|---|---|---|---|---|
 | A1 | today's sign-in screens, not drawn | the existing copy | scans and approves | runs the operational exchange, or the attested one on `unsupportedVersion` (§3.7) | end, or A2e | 7.2, sign-in unit tests |
-| A2e | today's sign-in error, not drawn | the existing error copy; the agent needs an update (§3.7; wording not set here) | closes it | signs nothing in | end | 7.2, sign-in unit tests |
+| A2e | today's sign-in error, not drawn | "This community needs a newer version of your agent. Update your agent, then scan a new code." | closes it | signs nothing in | end, or A1 after updating the agent | 7.4, sign-in unit tests |
 
 **Alternate states:** empty none, because there is no list · error A2e · waiting none, because the existing waiting state is unchanged · expired none, because the existing expiry is unchanged · cancel none, because the existing cancel is unchanged · permission denied none, because no new permission is asked
 
@@ -525,13 +642,14 @@ Copy is this section's copy. A screen with no mockup link is not drawn.
 **Who:** a Tester
 **Entry:** the Developer screen
 **Preconditions:** onboarded; the other wallet has the feature and its switch on
-**Stories:** US-3, US-4, US-5
+**Stories:** US-3, US-4, US-5, US-13
 
 | Frame | Screen | Sees | Does | System does | Next | Step, test |
 |---|---|---|---|---|---|---|
-| B1 | Developer, not drawn | "Post-quantum" | turns it on | offers the extension in discovery (§3.5) | B2 | 7.10, DID tests |
+| B1 | Developer, not drawn | "Post-quantum" | turns it on | offers the extension in discovery (§3.5), once 7.10 has shipped | B2 or B4 | 7.8, switch test |
 | B2 | [01 contact protected](./post-quantum-plan/mockups/01-contact-protected.svg) | "Post-quantum protected" | connects with the other person and opens the contact | both sides use PQ relationship DIDs | end | 7.10, 7.11, two-wallet runs |
 | B3 | [02 contact reconnect](./post-quantum-plan/mockups/02-contact-reconnect.svg) | "Not post-quantum protected", "To protect this contact, connect with them again." | opens a contact made before the switch | nothing changes on that connection | B2 | 7.15, two-wallet runs |
+| B4 | Contact Details, as [02](./post-quantum-plan/mockups/02-contact-reconnect.svg) with other second-line copy | "Not post-quantum protected", "Contacts made with a shared code cannot be protected yet." | opens a contact made with a shared code | nothing; from 7.19 a new one is made with PQ relationship DIDs and shows B2 | end | 7.11, 7.19, two-wallet runs |
 
 **Alternate states:** empty none, because a contact screen needs a contact · error none, because a failed capability gives an ordinary contact shown as in B3 (§3.5) · waiting none, because connecting is unchanged · expired none, because nothing here expires · cancel none, because turning the switch off returns to today's behaviour for new contacts (§9) · permission denied none, because no permission is asked
 
@@ -566,178 +684,282 @@ Copy is this section's copy. A screen with no mockup link is not drawn.
 
 **Alternate states:** empty none, because there is a contact · error none, because an unreadable frame leads to D1 · waiting none, because connecting is unchanged · expired none, because nothing here expires · cancel D2, leaving the contacts separate · permission denied none, because no permission is asked
 
-#### Flow E: a party requires protection the app cannot provide
+#### Flow E: a party requires protection, or the agent would lose it
 
 **Who:** a Member
 **Entry:** an action toward an agent, community or mediator that declares it requires post-quantum
 **Preconditions:** onboarded and online
-**Stories:** US-12
+**Stories:** US-12, US-16
 
 | Frame | Screen | Sees | Does | System does | Next | Step, test |
 |---|---|---|---|---|---|---|
 | E1e | the screen of that action, not drawn | "<party> requires post-quantum protection, which this app cannot provide for it yet." | reads it | sends nothing classical | end | 7.13, required-by-another-party run |
+| E2e | the screen of a request to the agent, not drawn | "Request not sent", "Your agent has used post-quantum protection with you, and this request would not be protected." | reads it, and tries again later | sends nothing; the agent stays protected (§3.10) | end | 7.13, hybrid agent run |
 
-**Alternate states:** empty none, because there is no list · error E1e · waiting none, because the posture is read before sending (§3.7) · expired none, because a requirement is remembered (§3.9) · cancel none, because nothing was started · permission denied none, because no permission is asked
+**Alternate states:** empty none, because there is no list · error E1e, E2e · waiting none, because the posture is read before sending (§3.7) · expired none, because a requirement is remembered (§3.9) · cancel none, because nothing was started · permission denied none, because no permission is asked
+
+#### Flow F: change identities' keys after the agent's link is protected
+
+**Who:** a Tester
+**Entry:** My devices
+**Preconditions:** the agent counts as protected (§3.6); keys of at least one persona were fetched before that
+**Stories:** US-14, US-15
+
+| Frame | Screen | Sees | Does | System does | Next | Step, test |
+|---|---|---|---|---|---|---|
+| F1 | My devices, not drawn | "Your identities' keys were sent to this phone before the link to your agent was protected. Change them, so that copies made then stop working." and the existing key change | starts it | the agent changes each marked persona's keys; the wallet fetches the new ones over the hybrid link (§3.14) | F1w | 7.18, key-change run |
+| F1w | the same, today's progress state, not drawn | today's copy | waits | checks that the new keys are published | end, or F1e | 7.18, key-change run |
+| F1e | the same, today's result, not drawn | today's copy: what was changed, what was not and why, and "Try again" where asking again can help | tries again, or leaves | keeps the mark on what was not changed | F1w or end | 7.18, key-change run |
+
+**Alternate states:** empty none, because the message appears only with a marked persona · error F1e · waiting F1w · expired none, because the offer does not expire · cancel none, because it starts nothing until the person does · permission denied F1e, as today's refusal by the agent
 
 ## 7. Steps and acceptance criteria
 
 ### 7.0 Lanes and order
 
-Steps 7.1 and 7.2 ship together in one compatibility pull request, ahead of and separate from the rest.
+Build each user flow's screens and business logic in parallel, in the same phase.
+Agree the contract between them first. Where the logic or a backend is not ready,
+use a simple stand-in, where practical and not onerous, and say so on screen;
+don't spend time on elaborate stand-ins. Order the steps so that a person can try
+each flow, as far as it is built, as early as possible. Each step states what a
+person can newly see or do when it merges, or "nothing visible" with the reason.
+
+Steps 7.1 and 7.2 are done, in one pull request (OpenVTC/openvti-keyring#64). The stack table's PR numbers give the order; step numbers are stable names and do not.
 
 | Lane | Owner | Steps |
 |---|---|---|
 | Compatibility | Keyring maintainers | 7.1, 7.2, 7.4, 7.14 |
 | Verification | Keyring maintainers | 7.5, 7.6, 7.7 |
-| Wallet to wallet | Keyring maintainers | 7.8, 7.10, 7.11, 7.12, 7.15 |
-| Transport | Keyring maintainers | 7.9, 7.13 |
+| Agent | Keyring maintainers | 7.13, 7.18 |
+| Wallet to wallet | Keyring maintainers | 7.10, 7.11, 7.12, 7.15, 7.17, 7.19 |
+| Shared base | Keyring maintainers | 7.8, 7.9 |
 | Lab | Keyring maintainers | 7.3, 7.16 |
 
+**Phases:**
+1. *Verify:* 7.3 to 7.7. Received post-quantum signatures are checked for everyone. Only after 7.7 may a lab agent be raised to `hybrid` (§3.7).
+2. *The agent's link:* 7.8, 7.9, then 7.13 and 7.18. After it a person can try Flows E and F. This link comes first because persona private keys cross it (§3.6). 7.13 does not wait for the wallet-to-wallet steps.
+3. *Wallet to wallet:* 7.10, 7.11, 7.17, 7.12, 7.15, 7.19. After it a person can try Flows B, C and D. 7.10 and 7.11 need nothing from 7.13 and can run beside it.
+4. *Proof:* 7.16, with 7.14 at any time after 7.4.
+
+<!-- plan-graph:diagram pq: generated by scripts/plans/graph/plan-graph.ts write; do not edit -->
 ```mermaid
 flowchart LR
-    S1[7.1 keys] --> S3[7.3 level-2 lab]
-    S2[7.2 sign-in] --> S3
-    S3 --> S4[7.4 roles]
-    S5[7.5 registry] --> S4
-    S5 --> S6[7.6 ML-DSA]
-    S6 --> S7[7.7 proof sets]
-    S6 --> S8[7.8 signer]
-    S6 --> S9[7.9 TSP codec]
-    S7 --> S10[7.10 PQ DIDs]
-    S8 --> S10
-    S9 --> S10
-    S10 --> S11[7.11 siblings]
-    S11 --> S12[7.12 witness]
-    S11 --> S13[7.13 hybrid TSP live]
-    S4 --> S13
-    S4 --> S14[7.14 level-2 approvals]
-    S12 --> S16[7.16 end-to-end proof]
-    S13 --> S15[7.15 chat and card in TSP]
-    S14 --> S16
-    S15 --> S16
-    linkStyle 4,7,10,11,13,17,19 stroke-width:4px
+    pq_7_1["7.1 Peer signing keys (done)"]
+    pq_7_2["7.2 Operational sign-in exchange (done)"]
+    pq_7_3["7.3 Level-2 lab"]
+    pq_7_5["7.5 Registry and crypto inventory"]
+    pq_7_4["7.4 Roles and keys by type"]
+    pq_7_6["7.6 ML-DSA verification"]
+    pq_7_7["7.7 Proof-set policy in every verifier"]
+    pq_7_8["7.8 Seed custody and signer"]
+    pq_7_9["7.9 Hybrid TSP codec"]
+    pq_7_13["7.13 Hybrid TSP to the person's agent"]
+    pq_7_18["7.18 Change persona keys that crossed the classical link"]
+    pq_7_10["7.10 PQ relationship DIDs and capability"]
+    pq_7_11["7.11 Sibling proofs on relationship documents"]
+    pq_7_17["7.17 Hybrid TSP between wallets"]
+    pq_7_12["7.12 Witness"]
+    pq_7_14["7.14 Level-2 persona approvals"]
+    pq_7_15["7.15 Chat and R-Card inside hybrid TSP, no silent downgrade"]
+    pq_7_19["7.19 Shared-connect contacts"]
+    pq_7_16["7.16 End-to-end proof"]
+    pq_7_1 --> pq_7_3
+    pq_7_2 --> pq_7_3
+    pq_7_3 --> pq_7_4
+    pq_7_5 --> pq_7_4
+    pq_7_5 --> pq_7_6
+    pq_7_6 --> pq_7_7
+    pq_7_6 --> pq_7_8
+    pq_7_6 --> pq_7_9
+    pq_7_4 --> pq_7_13
+    pq_7_7 --> pq_7_13
+    pq_7_8 --> pq_7_13
+    pq_7_9 --> pq_7_13
+    pq_7_13 --> pq_7_18
+    pq_7_7 --> pq_7_10
+    pq_7_8 --> pq_7_10
+    pq_7_9 --> pq_7_10
+    pq_7_10 --> pq_7_11
+    pq_7_4 --> pq_7_17
+    pq_7_11 --> pq_7_17
+    pq_7_11 --> pq_7_12
+    pq_7_4 --> pq_7_14
+    pq_7_13 --> pq_7_15
+    pq_7_17 --> pq_7_15
+    pq_7_17 --> pq_7_19
+    pq_7_18 --> pq_7_16
+    pq_7_12 --> pq_7_16
+    pq_7_14 --> pq_7_16
+    pq_7_15 --> pq_7_16
+    pq_7_19 --> pq_7_16
+    linkStyle 4,5,13,16,18,22,27 stroke-width:4px
 ```
-The thick edges are the critical path: registry, ML-DSA, TSP codec, PQ DIDs, sibling proofs, hybrid TSP live, chat and card, final proof. The compatibility lane and the registry lane start in parallel; 7.7, 7.8 and 7.9 run in parallel.
 
-A pull request's base is the one it builds on most. Its other prerequisites are merged into `feat/post-quantum-plan` first, and the branch is rebased on that.
+Longest chain of PRs in which each can start only after the one before (8 PRs, thick above; counted in PRs, not effort): 7.5 → 7.6 → 7.7 → 7.10 → 7.11 → 7.17 → 7.15 → 7.16.
+<!-- /plan-graph:diagram -->
+
+A pull request's base is the one it builds on most. Its other prerequisites are merged into `feat/post-quantum-plan` first and merged from there into the branch, never by a rebase.
+
+**Can start after** is what must be done to start a step, and it is authoritative; the graph ([`post-quantum-plan.graph.json`](./post-quantum-plan.graph.json)) is checked against it. No row depends on a later row.
 
 | PR n of N | Step | Base | Can start after |
 |---|---|---|---|
-| compatibility PR | 7.1, 7.2 | main | none |
-| 1 of 14 | 7.3 | feat/post-quantum-plan | compatibility PR |
-| 2 of 14 | 7.5 | feat/post-quantum-plan | none |
-| 3 of 14 | 7.4 | PR 2 | PRs 1, 2 |
-| 4 of 14 | 7.6 | PR 2 | PR 2 |
-| 5 of 14 | 7.7 | PR 4 | PR 4 |
-| 6 of 14 | 7.8 | PR 4 | PR 4 |
-| 7 of 14 | 7.9 | PR 4 | PR 4 |
-| 8 of 14 | 7.10 | PR 7 | PRs 5, 6, 7 |
-| 9 of 14 | 7.11 | PR 8 | PR 8 |
-| 10 of 14 | 7.12 | PR 9 | PR 9 |
-| 11 of 14 | 7.13 | PR 9 | PRs 3, 9 |
-| 12 of 14 | 7.14 | PR 3 | PR 3 |
-| 13 of 14 | 7.15 | PR 11 | PR 11 |
-| 14 of 14 | 7.16 | feat/post-quantum-plan | PRs 10, 12, 13 |
+| 1 of 19 | 7.1 | main (merged) | none |
+| 2 of 19 | 7.2 | main (merged) | none |
+| 3 of 19 | 7.3 | feat/post-quantum-plan | PR 1, PR 2 |
+| 4 of 19 | 7.5 | feat/post-quantum-plan | none |
+| 5 of 19 | 7.4 | PR 4 | PR 3, PR 4 |
+| 6 of 19 | 7.6 | PR 4 | PR 4 |
+| 7 of 19 | 7.7 | PR 6 | PR 6 |
+| 8 of 19 | 7.8 | PR 6 | PR 6 |
+| 9 of 19 | 7.9 | PR 6 | PR 6 |
+| 10 of 19 | 7.13 | PR 9 | PR 5, PR 7, PR 8, PR 9 |
+| 11 of 19 | 7.18 | PR 10 | PR 10 |
+| 12 of 19 | 7.10 | PR 9 | PR 7, PR 8, PR 9 |
+| 13 of 19 | 7.11 | PR 12 | PR 12 |
+| 14 of 19 | 7.17 | PR 13 | PR 5, PR 13 |
+| 15 of 19 | 7.12 | PR 13 | PR 13 |
+| 16 of 19 | 7.14 | PR 5 | PR 5 |
+| 17 of 19 | 7.15 | PR 14 | PR 10, PR 14 |
+| 18 of 19 | 7.19 | PR 14 | PR 14 |
+| 19 of 19 | 7.16 | feat/post-quantum-plan | PR 11, PR 15, PR 16, PR 17, PR 18 |
 
-### 7.1 Peer signing keys (compatibility PR)
+7.15 follows 7.13 because its fallback switch also governs the agent's link (§3.10). 7.17 follows 7.4 because a PQ relationship DID lists two signing keys, which own-key lookup must tell apart by type.
+
+### 7.1 Peer signing keys (done)
 
 **Owner:** Keyring maintainers
 
-Apply §3.1's authentication-first rule in `createVtiVidResolver` and `createCredoVidResolver`, dereferencing string references; check the join manifest reply under the purpose it declares.
+**Visible:** a level-2 community can be joined.
+
+**Done** in OpenVTC/openvti-keyring#64. Apply §3.1's authentication-first rule in `createVtiVidResolver` and `createCredoVidResolver`, dereferencing string references; check the join manifest reply under the purpose it declares.
 Acceptance: a level-2-shaped did:webvh document resolves to the `authentication` key in both resolvers and a frame signed by it verifies, while one signed by the attestation key is refused; a level-1 document resolves as today; a level-2 did:webvh log with pre-rotation resolves through Credo and keeps `keyRoles` (first test written; if it fails, the fix is part of this step).
 
-### 7.2 Operational sign-in exchange (compatibility PR)
+### 7.2 Operational sign-in exchange (done)
 
 **Owner:** Keyring maintainers
 
-Add `claim/0.4`, `prove/0.6` with `identify/0.2`, `respond/0.4` with `grant/0.4` to `oobSignIn.ts` and `oobSignInAgent.ts`: a community whose DID document has `keyRoles` is claimed at `claim/0.4` first; any other is claimed at the attested versions first and at `claim/0.4` only if it refuses them, because the claim's version fixes the exchange before the agent is asked to sign, so a level-1 community keeps taking a member whose agent signs nothing newer; move to the next version only on an unsupported-version refusal (or unsupported type, before 0.4), require `authentication` on operational answers, checked for recipient (the lock key), issue window and replay. `grant/0.4` is still signed for `assertionMethod`.
+**Visible:** a person signs in to a level-2 community by QR code.
+
+**Done** in OpenVTC/openvti-keyring#64. Add `claim/0.4`, `prove/0.6` with `identify/0.2`, `respond/0.4` with `grant/0.4` to `oobSignIn.ts` and `oobSignInAgent.ts`: a community whose DID document has `keyRoles` is claimed at `claim/0.4` first; any other is claimed at the attested versions first and at `claim/0.4` only if it refuses them, because the claim's version fixes the exchange before the agent is asked to sign, so a level-1 community keeps taking a member whose agent signs nothing newer; move to the next version only on an unsupported-version refusal (or unsupported type, before 0.4), require `authentication` on operational answers, checked for recipient (the lock key), issue window and replay. `grant/0.4` is still signed for `assertionMethod`.
 Acceptance: unit tests for each new document against the registry schemas; a mixed-purpose answer, one addressed to another key and a replayed one are refused; the farm sign-in tests stay unchanged; an agent that will not sign the new documents falls back to the attested exchange at a level-1 community; the fallback path keeps today's tests green; existing and new versions appear in the version table tests.
 
 ### 7.3 Level-2 lab
 
 **Owner:** Keyring maintainers
 
-Update `scripts/openvtc/local-vti-stack/up.sh`: VTI at `vtc-service-v0.58.0` or later; mediator built from `affinidi-messaging-mediator` v0.71.1 (the script builds it from `affinidi-tdk-rs`, which no longer holds it); `key_assurance_level = 2` in the VTC setup file; the VTA stays at level 1; check `pnm vta tasks --check vta/dids/attest/0.1`. Mint a fresh VTC.
-Acceptance, recorded in the PR: the VTC document shows level 2, `keyRoles`, one `authentication` and two `assertionMethod` keys; DIDComm pass (join, membership credential, status list, notices, approvals, QR sign-in); TSP pass on a second VTC with `transports = ["tsp","didcomm"]`; one level-1 run as regression; captured documents committed as fixtures.
+**Visible:** nothing visible, because it changes the local test stack only.
+
+Update `scripts/openvtc/local-vti-stack/up.sh`: VTI at `vtc-service-v0.64.0` and `vta-service-v0.117.0`; mediator built from `affinidi-messaging-mediator` v0.74.0 (the script builds it from `affinidi-tdk-rs`, which no longer holds it); `key_assurance_level = 2` in the VTC setup file; the VTA stays at level 1; check `pnm vta tasks --check vta/dids/attest/0.1`. Mint a fresh VTC.
+Acceptance, recorded in the PR: the VTC document shows level 2, `keyRoles`, one `authentication` and two `assertionMethod` keys; DIDComm pass (join, membership credential, status list, notices, approvals, QR sign-in); TSP pass on a second VTC with `transports = ["tsp","didcomm"]`; one level-1 run as regression; what #64 lists as not tested (a phone, iOS, camera scan, a release build, link joins, notices, consents, vetting) run or recorded as still open; captured documents committed as fixtures.
 
 ### 7.4 Roles and keys by type
 
 **Owner:** Keyring maintainers
 
-Implement the rest of §3.1 at every site this plan's §2.1 lists: roles, `expectedReplyPurpose`, `keyAgreement` and own keys by type, no `#key-0` literals, persona keys adopted by role, unknown key types skipped.
-Acceptance: on the 7.3 fixtures a reply signed by an attestation key and a credential signed by the operational key are refused; a reply for another recipient, outside its window or repeated is refused; a level-2 VTA's answer passes each listed site, as one proof and as a set; a document listing an ML-KEM key first still yields X25519; a persona whose signing key is not `#key-0` can sign in; a manager DID with a separate X25519 key opens and signs. **Lab:** the 7.3 pass repeated with the VTA's own DID raised to level 2, TSP included, which also tests VTI-Q107's likely cause.
+**Visible:** at a level-2 community, a person whose agent is too old reads that this community needs a newer version of it (§6).
+
+Implement the rest of §3.1 at every site this plan's §2.1 lists: roles, `expectedReplyPurpose`, `keyAgreement` and own keys by type, no `#key-0` literals, persona keys adopted by role, unknown key types skipped; the stale-key-list retry; the sign-in message of §6 for a level-2 community whose agent cannot sign for it.
+Acceptance: on the 7.3 fixtures a reply signed by an attestation key and a credential signed by the operational key are refused; a reply for another recipient, outside its window or repeated is refused; a level-2 VTA's answer passes each listed site, as one proof and as a set; a document listing an ML-KEM key first still yields X25519; a persona whose signing key is not `#key-0` can sign in; a key added after the document was cached is found by one more resolution, and an unknown key causes at most one; an agent that refuses the operational documents gives the new message at a level-2 community and still signs in at a level-1 one; a manager DID with a separate X25519 key opens and signs. **Lab:** the 7.3 pass repeated with the VTA's own DID raised to level 2 with posture `classical` (never `hybrid` before 7.7), TSP included, with a greeting (`XRFI`) from each identifier first, which tests both suspected causes of VTI-Q107.
+
+**Fallback:** DIDComm to a raised VTA until the cause of VTI-Q107 is known.
 
 ### 7.5 Registry and crypto inventory
 
 **Owner:** Keyring maintainers
 
-This plan's §3.2 registry replaces the tables of this plan's §2.2. `docs/CRYPTO_INVENTORY.md` lists every sign, verify, encrypt and key-storage operation, and each TLS endpoint with whether it negotiates X25519MLKEM768, measured with `openssl s_client -groups X25519MLKEM768`.
+**Visible:** nothing visible, because it replaces tables inside the code.
+
+This plan's §3.2 registry replaces the tables of this plan's §2.2. `docs/CRYPTO_INVENTORY.md` lists every sign, verify, encrypt and key-storage operation, starting from this plan's §3.8 and §3.12 and correcting them where the code says otherwise, and each TLS endpoint with whether it negotiates X25519MLKEM768, measured with `openssl s_client -groups X25519MLKEM768`.
 Acceptance: round-trip of every entry in `z` and `u`; each suite's hash checked against a known vector; a guard test fails on a multicodec literal outside the registry or on a removed entry; existing suites pass.
 
 ### 7.6 ML-DSA verification
 
 **Owner:** Keyring maintainers
 
-Add `@noble/post-quantum`; wire ML-DSA-44 and -65 verifiers.
-Acceptance: both proofs of `vtc-status-list-proof-set.json` verify; ML-DSA-65 verifies a VTI-made or affinidi-made fixture (SHA-384), and the same proof computed over SHA-256 fails; flipped bit and wrong length fail; a timing probe for keygen, sign and verify exists.
+**Visible:** nothing visible, because no caller uses it yet.
+
+Add `@noble/post-quantum`; wire ML-DSA-44, -65 and -87 verifiers, checked against `vta-browser-plugin`'s `trust-tasks/verify.ts`.
+Acceptance: both proofs of `vtc-status-list-proof-set.json` verify; ML-DSA-65 verifies a VTI-made or affinidi-made fixture (SHA-384), and the same proof computed over SHA-256 fails; ML-DSA-87 verifies a VTI-made or affinidi-made fixture (SHA-512); flipped bit and wrong length fail; a timing probe for keygen, sign and verify exists.
 
 ### 7.7 Proof-set policy in every verifier
 
 **Owner:** Keyring maintainers
 
-§3.2's proof-set and published-algorithm rules and `requireSuites`, in `verifyDocumentProof`, `verifyTrustTaskProof` and the rooms `checkSender`. The card vault's `cannotKeep: proofSet` state (`module/vtiCardVault.ts`) offers such cards again, since a current VTA keeps them (VTI #3377).
-Acceptance: a tampered ML-DSA proof fails (passes today); an ML-DSA-only set verifies; `verifyTrustTaskProof` accepts the captured set; empty set, wrong purpose, wrong key type and two signers fail; a did:peer:4 document stripped to Ed25519 fails; a status list stripped to Ed25519 from a signer publishing ML-DSA fails; a held card received before its issuer published ML-DSA stays held and is marked; a room record with both proofs is confirmed; each caller of `verifyTrustTaskProof` still refuses a wrong purpose; all callers' suites stay green.
+**Visible:** a community card kept off the agent because of its proof set is offered again; otherwise nothing, because checks that pass look the same.
+
+§3.2's proof-set and published-algorithm rules and `requireSuites`, in `verifyDocumentProof`, `verifyTrustTaskProof` and the rooms `checkSender`, and at the callers `vtaReplyProof.ts` and `foreignApproval.ts`. No agent Keyring uses may be raised to `hybrid` before this ships (§3.7). The card vault's `cannotKeep: proofSet` state (`module/vtiCardVault.ts`) offers such cards again, since a current VTA keeps them (VTI #3377).
+Acceptance: a tampered ML-DSA proof fails (passes today); an ML-DSA-only set verifies; `verifyTrustTaskProof` accepts the captured set; **unknown suite beside a valid Ed25519 proof: a Trust Task document and a room object are refused, a credential, an invitation and a status list pass**, and a call site that does not name its kind does not compile; a set with two purposes or a `previousProof` is refused; the answer of a `hybrid` agent (captured from `vta-service` 0.113.0 or later) passes `foreignApproval.ts`; a reply stripped to Ed25519 is refused from a `pq` signer and accepted from a `hybrid` one that is not protected; a room object missing one listed algorithm is refused from a `pq` signer and confirmed from any other; empty set, wrong purpose, wrong key type and two signers fail; a did:peer:4 document stripped to Ed25519 fails; a status list stripped to Ed25519 from a signer publishing ML-DSA fails; a held card received before its issuer published ML-DSA stays held and is marked; a room record with both proofs is confirmed; each caller of `verifyTrustTaskProof` still refuses a wrong purpose; all callers' suites stay green.
 
 ### 7.8 Seed custody and signer
 
 **Owner:** Keyring maintainers
 
-§3.3 seeds and §3.4's `PqSigner`.
-Acceptance: two proofs each verify over the unsigned document; our ML-DSA-65 proof verifies in affinidi's Rust library (committed vector and the command that made it); export and restore keep signing; nothing captured from loggers or `remote-logs` contains a seed; signing after lock fails; timing medians from one iPhone and one Android phone are in the PR. **Assumption:** under 250 ms per signature. Fallback: the flag stays off until a native module replaces the signer.
+**Visible:** the Developer screen has the "Post-quantum" switch; it has no effect until 7.13 or 7.10.
+
+§3.3 seeds, for relationships and the manager DID, §3.4's `PqSigner`, and the `postQuantum` switch, which 7.10 and 7.13 both read.
+Acceptance: the switch is off by default and is kept; two proofs each verify over the unsigned document; our ML-DSA-65 proof verifies in affinidi's Rust library (committed vector and the command that made it); export and restore keep signing; nothing captured from loggers or `remote-logs` contains a seed; signing after lock fails; timing medians from one iPhone and one Android phone are in the PR. **Assumption:** under 250 ms per signature. Fallback: the flag stays off until a native module replaces the signer.
 
 ### 7.9 Hybrid TSP codec
 
 **Owner:** Keyring maintainers
 
+**Visible:** nothing visible, because no route uses the codec yet.
+
 §3.6 codec and selection.
-Acceptance: `direct-hpke-base-pq` from both fixtures opens, verifies and re-packs byte for byte; frames made by affinidi-tsp's `pq` feature open, and ours open there (committed vectors and the command that made them); tampering fails; a recipient whose hybrid key does not decode gives an error, not an X25519 frame; the posture port agrees with affinidi's cases; an Ed25519-only frame from a §3.3 DID is refused; with no hybrid recipient, output is unchanged.
+Acceptance: `direct-hpke-base-pq` from both fixtures opens, verifies and re-packs byte for byte; frames made by affinidi-tsp's `pq` feature open, and ours open there (committed vectors and the command that made them); tampering fails; a recipient whose hybrid key does not decode gives an error, not an X25519 frame; the posture port agrees with affinidi's cases; a frame whose signature code is `0H##` is read once the registry has its final form, and until then is refused as unknown; an Ed25519-only frame from a §3.3 DID is refused; with no hybrid recipient, output is unchanged.
 
 ### 7.10 PQ relationship DIDs and capability
 
 **Owner:** Keyring maintainers
 
+**Visible:** a new contact between two phones with the switch on gets post-quantum identities; the label comes with 7.11.
+
 §3.3 and §3.5.
-Acceptance: the DID resolves from its long form on a fresh agent; length is recorded and under 8,192; `verificationMethod[0]` is Ed25519 and the continuity check passes between two PQ DIDs; a malformed PQ DID in a propose gives a classical exchange; a late announcement, a propose and a response naming another DID leave a pinned one unchanged; the real-order test (announce, discovery, propose, accept, response) ends with two PQ DIDs and no R-Card under a bootstrap DID; with the flag off at either end, two did:peer:0 as today; a restart between replacement and propose resumes; DIDComm suites stay green.
+Acceptance: the DID resolves from its long form on a fresh agent; length is recorded and under 8,192, and no check of ours that stops at 2,048 characters (`vtcApprover/approverStatement.ts`, `module/vettingSchemas.ts`) ever sees it; `verificationMethod[0]` is Ed25519 and the continuity check passes between two PQ DIDs; a malformed PQ DID in a propose gives a classical exchange; a late announcement, a propose and a response naming another DID leave a pinned one unchanged; the real-order test (announce, discovery, propose, accept, response) ends with two PQ DIDs and no R-Card under a bootstrap DID; with the flag off at either end, two did:peer:0 as today; a restart between replacement and propose resumes; DIDComm suites stay green.
 
 ### 7.11 Sibling proofs on relationship documents
 
 **Owner:** Keyring maintainers
 
+**Visible:** Contact Details shows whether a new contact is protected; a contact made with a shared code shows "Not post-quantum protected".
+
 §3.4 at every call site; shared-connect's `proofOf` finds the Ed25519 proof anywhere in a set.
-Acceptance: two proofs when both DIDs are PQ, one otherwise, two still after the flag is turned off; `yarn e2e:vrc` variants with the flag on one side and both, plus `yarn e2e:vrc:witnessed`; message sizes recorded.
+Acceptance: §6's status row for a protected contact and for a shared-code contact, with the flag on; two proofs when both DIDs are PQ, one otherwise, two still after the flag is turned off; `yarn e2e:vrc` variants with the flag on one side and both, plus `yarn e2e:vrc:witnessed`; message sizes recorded.
 
 ### 7.12 Witness
 
 **Owner:** Keyring maintainers
 
+**Visible:** nothing visible, because witnessing looks the same.
+
 The witness verifies wallet sets (through §7.7) and signs its own replies with a sibling from a separate witness signing DID with its own ML-DSA seed in configuration, which the wallet learns from the session. Credo builds the witness's connection documents, which have no slot for a PQ key.
 The separate signing DID is decided (Brendan, 2026-12-23); patching Credo's connection document builder was rejected.
 Acceptance: a two-proof submit is accepted and a stripped one refused; the wallet verifies the witness's set; an older wallet still accepts the reply.
 
-### 7.13 Hybrid TSP, live
+### 7.13 Hybrid TSP to the person's agent
 
 **Owner:** Keyring maintainers
 
-Two parts of §3.6: `TspCarriage` between PQ relationship DIDs, and the manager DID (`PqPeerDidResolver`, minting, the move, proof sets on its requests). The agent part starts by sending a `hybrid` lab VTA a frame signed ML-DSA-65 by a four-key DID (§3.6).
+**Visible:** a party that requires protection the app cannot give is named on screen, and a request a protected agent would get unprotected is refused with a message.
+
+The agent half of §3.6: `PqPeerDidResolver`, minting the manager DID, the move, proof sets on its requests, replies checked under §3.2, the agent's part of §3.10, and key fetches only over the protected link. It starts by sending a `hybrid` lab VTA a frame signed ML-DSA-65 by a four-key DID (§3.6).
 Acceptance:
-- **Two wallets:** every Trust Task document after the response is a hybrid frame signed with ML-DSA-65, both ways (wallet logs name the KEM and signature code); a frame under a pair of DIDs that is not the connection's is refused; a hybrid frame that arrives before the response is handled after it; one side with the flag off exchanges as today; sizes on each leg are recorded with short-form DIDs.
-- **Wallet and a `hybrid` VTA**, mediator 0.71.1: frames are sealed to a hybrid key both ways; wallet frames are signed ML-DSA-65 (or, if §3.6's fallback applies, Ed25519, and the PR says so) and VTA frames Ed25519; after the move the old DID is refused and the new one works; the app killed before the swap's answer recovers; a mediator that refuses the new DID leaves the old one in use; notices still arrive over DIDComm; before the first answered hybrid ask an unanswered one falls back to DIDComm, after it never.
+- **Wallet and a `hybrid` VTA** (`vta-service` 0.117.0, mediator 0.74.0, one run at mediator 0.71.1): frames are sealed to a hybrid key both ways; wallet frames are signed ML-DSA-65 (or, if §3.6's fallback applies, Ed25519, and the PR says so) and VTA frames Ed25519; reply documents carry both proofs, and one stripped to Ed25519 is refused once the agent is protected; notices still arrive over DIDComm; before the first hybrid ask answered with both proofs an unanswered one falls back to DIDComm, after it never.
+- **The move:** the old DID is refused and the new one works after a new greeting; the app killed before the swap's answer recovers; a mediator that refuses the new DID, with a 403 after the challenge, leaves the old one in use; linking and moving within ten minutes of another move is refused as "try later" and completes afterwards.
+- **An older agent:** a VTA whose replies carry one proof gets hybrid encryption and is not counted as protected; an answer to another person's agent goes with one proof unless that agent lists an ML-DSA key.
+- **Keys:** with a protected agent, a persona key is never requested over X25519 or DIDComm, the lost-answer and fallback paths included.
 - **`pq` VTA, flag off:** a wallet already moved manages it; one not moved moves; a new wallet links with the §3.6 DID; anything that cannot be provided shows §6's reason and nothing classical is sent. This path passes the release checks.
 - **VTC:** frames stay classical, and a fixture VTC listing a hybrid key is sealed to with it.
+- No check of ours that stops at 2,048 characters sees the manager DID.
+
+**Fallback:** if the TSP silence of VTI-Q107 shows up, a `hybrid` agent that is not yet protected keeps DIDComm; communities stay classical until VTI-Q108.
 
 ### 7.14 Level-2 persona approvals
 
 **Owner:** Keyring maintainers
+
+**Visible:** a person whose identity is at level 2 can approve and sign in.
 
 `grant/0.5`, `respond/0.5`, `approve-response/0.8`, `decision/0.3` when the persona is level 2 or 3, signed for `authentication`; earlier versions otherwise.
 Acceptance: per-version unit tests; a decision signed by a delegated key is refused where Keyring receives one (VTI-KEY-235); a raised lab persona signs in and approves; its adopted keys are the operational and X25519 ones.
@@ -746,7 +968,9 @@ Acceptance: per-version unit tests; a decision signed by a delegated key is refu
 
 **Owner:** Keyring maintainers
 
-§3.10, §3.11 and §6. The last building step; it may be two pull requests, carriage first and the send rule second, released together. It starts with an inventory of every DIDComm send to a contact.
+**Visible:** chat and contact cards with a protected contact travel protected; a message that would not be is refused, with the reason.
+
+§3.10, §3.11 and §6. The fallback switch it adds also applies to the agent's link, except for key fetches. It may be two pull requests, carriage first and the send rule second, released together. It starts with an inventory of every DIDComm send to a contact.
 Acceptance:
 - Two wallets: text, a reply, a reaction, a timer, a redaction and a largest-size photo arrive as hybrid frames and are stored as today's records; the card arrives as `card/0.1` with both proofs and shows in Contact Details, with no credential offer on the wire. The photo's size on each leg is recorded.
 - `protectionFor` unit tests cover every row of §3.10's table, merged connections, TSP switched off, the remote switch and a restored backup; a guard test fails on a gated send that does not go through it.
@@ -760,20 +984,53 @@ Acceptance:
 
 **Owner:** Keyring maintainers
 
-Acceptance: every row of this plan's §3.8 and §8 is run or marked covered by a named test, and recorded, on physical phones where marked.
+**Visible:** nothing visible, because it only runs and records.
+
+Acceptance: every row of this plan's §3.8 and §8 is run or marked covered by a named test, and recorded, on physical phones where marked. Every row of §3.12 is checked against the build and its status brought up to date, with the state of VTI-Q108 to VTI-Q112.
+
+**Fallback:** where upstream has not delivered, the use stays classical and §3.12 says so; nothing here waits for it.
+
+### 7.17 Hybrid TSP between wallets
+
+**Owner:** Keyring maintainers
+
+**Visible:** nothing new on screen, because the contact already shows as protected; the documents now travel encrypted post-quantum.
+
+The wallet-to-wallet half of §3.6: `TspCarriage` between PQ relationship DIDs.
+Acceptance: every Trust Task document after the response is a hybrid frame signed with ML-DSA-65, both ways (wallet logs name the KEM and signature code); a frame under a pair of DIDs that is not the connection's is refused; a hybrid frame that arrives before the response is handled after it; one side with the flag off exchanges as today; sizes on each leg are recorded with short-form DIDs.
+
+### 7.18 Change persona keys that crossed the classical link
+
+**Owner:** Keyring maintainers
+
+**Visible:** My devices offers to change the identities' keys, and says why.
+
+§3.14 and Flow F, on the existing key change.
+Acceptance: only personas whose keys were fetched before the agent was protected are marked, a wallet that linked with the §3.6 DID from the start has none, and nothing is offered before the move; the change is never started by the app; after it the old keys no longer sign in or open new messages, and the new ones were fetched only inside hybrid TSP; a lost answer, an unpublished change and a restart leave the mark and "Try again" finishes; an identity with key roles is reported with today's words and keeps its mark; a second device goes on working with the new keys.
+
+### 7.19 Shared-connect contacts
+
+**Owner:** Keyring maintainers
+
+**Visible:** a new contact made with a shared code shows "Post-quantum protected" when both phones have the switch on.
+
+§3.13. It must ship before the flag becomes the default (§9).
+Acceptance: two phones with the switch on end with two PQ relationship DIDs, both proofs on every document after the response, and hybrid frames, over the TSP carriage and over the DIDComm one (or, if §3.13's fallback applies, the second is shown as not protected); an older build on either side, or the switch off, gives today's exchange, and the contact is shown as not protected; a malformed offer and an unknown `ext` namespace are ignored; a document stripped to one proof after the response is refused; the shared code itself is no longer than today's; `SHARED_CONNECT_REMOTE_OFF` still turns the whole flow off.
 
 ## 8. Testing
 
 | Claim | Command or place | Negative cases | Gate |
 |---|---|---|---|
 | Keys, roles, sign-in, registry, proof sets, signer, DIDs | `cd packages/core && yarn test`; `packages/credo-tsp-adapter` and `packages/witness-server` `yarn test` | listed per step | CI |
-| Interoperability of ML-DSA-65 proofs and hybrid frames with the Rust libraries | committed vectors made in both directions | SHA-256 in place of SHA-384 | CI |
+| Interoperability of ML-DSA-65 proofs and hybrid frames with the Rust libraries | committed vectors made in both directions | SHA-256 in place of SHA-384; an unknown suite, per kind of object | CI |
 | TSP hybrid | vector tests in `packages/core` | tamper, wrong KEM, wrong length | CI |
 | Level 2 against a real VTC | 7.3 stack, by hand | level-1 regression | recorded in PR |
 | Two-wallet PQ | `yarn e2e:vrc` and `:witnessed` with the flag on one side and both | one side off | by hand |
 | Chat, card and no silent downgrade | `cd packages/core && yarn test`, then two phones or emulator and simulator | older build, restored older backup, reconnect with the flag off, late announcement, TSP off, fallback flag | CI, then by hand |
 | Required by another party, flag off | 7.3 stack with a `pq` VTA | new link, unmoved wallet, unprovidable requirement | by hand |
-| Hybrid to the VTA | 7.3 stack with the VTA raised to `hybrid`, then `pq` | classical wallet, old mediator, mediator that admits only registered DIDs, ML-DSA-65 frame from the wallet, lost swap answer | by hand |
+| Hybrid to the VTA | 7.3 stack with the VTA raised to `hybrid`, then `pq` | classical wallet, old mediator, mediator that admits only registered DIDs, ML-DSA-65 frame from the wallet, lost swap answer, a third move inside ten minutes, a reply stripped to one proof, an agent before 0.113.0 | by hand |
+| Persona keys changed after the move | `cd packages/core && yarn test`, then the 7.3 stack | lost answer, unpublished change, restart, key-role identity, second device | CI, then by hand |
+| Shared-connect contacts | `cd packages/core && yarn test`, then two phones or emulator and simulator | older build, switch off at one end, malformed offer, DIDComm carriage | CI, then by hand |
 | Speed and hardware attestation unaffected | physical iPhone and Android, `yarn e2e:vrc:devices` | | attended |
 
 Simulators cannot show attestation or real signing speed. The lab says nothing about hosted agents, which may run another version. No testing requirement came with the request beyond testing against a level-2 VTC (§7.3).
@@ -782,40 +1039,80 @@ Simulators cannot show attestation or real signing speed. The lab says nothing a
 
 - **Harvest now, decrypt later:** addressed only for the contents of hybrid TSP frames (documents, chat and the R-Card after §7.15), after both ends publish hybrid keys. Between wallets, who is connected, when, and how much is sent stay readable from the classical outer layer, and so do the propose and response.
 - **Forgery and stripping:** under a PQ relationship DID the ML-DSA proof is required. The exchange itself rests on classical DIDComm, so an attacker who breaks it in real time can substitute a DID or strip the capability (§3.5).
-- **One-way claim to the agent:** what the wallet sends its VTA has post-quantum signatures; what the VTA sends back does not, as far as this plan relies on it.
+- **The agent's link:** both directions are encrypted post-quantum. What the wallet sends has post-quantum signatures on the document, and on the frame if §3.6's assumption holds. What a `hybrid` VTA sends back has one on the document from `vta-service` 0.113.0, never on the frame, and its key is learned from a classically signed DID log. Notices over DIDComm have neither.
+- **Persona keys** already sent over the classical link may have been recorded; §3.14 says what changing them does and does not fix.
+- **An unknown suite refuses** a Trust Task document or a room object (§3.2): a peer that adopts one early cannot be read until Keyring adds it. This is availability given up for integrity, as VTI does.
 - **Classical resolution:** did:webvh logs, did:peer:0, did:key and connection DIDs stay forgeable by a quantum attacker.
 - **Seeds** are more exposed in use than Ed25519 keys (§3.3); backups are only as strong as the export password.
 - **Size** grows by several kilobytes per document and DID; TSP's long frame form is exercised in 7.13.
 - **Privacy:** the manager DID's keys are visible to the mediator, as today's are; pairwise DIDs and per-relationship seeds add no correlator. The discovery extension tells a peer the wallet's capability.
-- **Migration:** no stored credential or existing relationship changes. New PQ DIDs apply to new relationships only; existing contacts connect again, and an in-place upgrade is planned before the default changes.
+- **Migration:** no stored credential or existing relationship changes. New PQ DIDs apply to new relationships only; existing contacts connect again, and an in-place upgrade must ship before the default changes.
 - **Downgrade and availability:** §3.10 refuses rather than weakens, so a protected contact whose app lost the capability is unreachable on that connection until they update, the two connect again, or the fallback flag is on. Two weaker moments remain: a phone restored from an older backup sends plain until it receives a frame it cannot open, and a new connection made with the flag off is classical, though shown as such.
 - **Rollout:** compatibility fixes ship first; verification (7.7) ships in a release before any wallet turns the flag on; the flag is per device and off by default.
-- **Flag becomes the default** once (Brendan, 2026-12-23): two-phone tests pass on iPhone and Android, signing speed is acceptable (§7.8), backup and restore works, and verification has shipped in an earlier release. The in-place upgrade of existing contacts is planned before then.
+- **Flag becomes the default** once all of these hold (Brendan, 2026-12-23 and 2026-12-31): two-phone tests pass on iPhone and Android; signing speed is acceptable (§7.8); backup and restore works; verification has shipped in an earlier release; shared-connect contacts can be protected (§7.19); and the in-place upgrade of existing contacts has shipped (§11). The date of §9.1 is the outer limit for meeting them.
 - **Required use** (§3.9) is live from the release that carries §7.13, whatever the flag says.
 - **Rollback:** turning the flag off stops new PQ DIDs; existing ones keep signing both proofs and keep §3.10, and the manager DID stays as moved.
+
+### 9.1 Date target
+
+**Target (Brendan, 2026-12-31):** after 31 December 2027, no new signature, key agreement or encryption that Keyring makes rests on Ed25519, X25519 or P-256 alone.
+
+| Part | Where it comes from |
+|---|---|
+| The date, for Ed25519 and P-256: deprecated now, disallowed after 31 December 2027, except checking old signatures and recomputing keys for information already protected | NIST's transitions page (§4) |
+| Migrate from these curves "on an accelerated timeline" | the US joint statement (§4). It gives no date |
+| X25519 is included | **Our inference.** Neither source names it. It is a prime-field curve other than P-384 and P-521, and smaller than 384 bits |
+| A classical signature beside a post-quantum one is acceptable | NIST's timelines page (`/timelines` under the same address): after the date Ed25519 "can still be one component of a dual signature, as long as at least one other component algorithm is approved for signature generation" |
+| The combination X25519 with ML-KEM-768 is acceptable | **Our inference.** The same page allows a disallowed elliptic-curve scheme as an input to an approved hybrid, but has no row for X25519 |
+| The target applies to Keyring | **Our choice.** For us both are guidance, not a rule |
+
+- It is a target, not a switch: nothing stops working on that date. **Assumption:** a use that upstream has not made possible by then stays classical, is shown or documented as such, and stays in §3.12. Reason: the alternative is to cut people off from their communities. Fallback: turn that use off, one by one, if Brendan decides so.
+- Meeting it needs the flag to be the default before then, every upstream row of §3.12 to be delivered, and the rows marked "not decided" or "follow-up" to be scheduled. This plan's steps alone do not meet it.
+- Not read: the NSA advisory of 2 December 2026 ("Immediate Actions") and the first joint statement of the same day; both sites refused our requests.
 
 ## 10. Upstream asks and blocked on whom
 
 | Ask | Id | Blocks (step) | Fallback meanwhile |
 |---|---|---|---|
-| Settle the TSP ML-DSA CESR code and the KEM key codec, and publish PQ TSP vectors | VTI-Q104 | 7.9, 7.10 (stability, not start) | Read both codecs, write `0x300000`; follow affinidi; flag off by default |
-| Keep accepting a post-quantum did:peer:2 client DID without an ML-KEM-1024 key (accepted in the lab, §2.3; not stated upstream as supported) | VTI-Q105 | none | If a later release refuses it, stay classical to an agent that does not require PQ |
-| State proof-set and `z`/`u` rules in the framework | VTI-Q106 | 7.7 (none) | VTI's behaviour |
-| Explain TSP to a did:peer timing out after the VTA's DID is raised | VTI-Q107 | 7.4 lab, 7.13 (agent part) | DIDComm to a raised VTA until a hybrid ask to it has been answered |
-| Let a VTC open and send hybrid TSP | VTI-Q108 | none | Classical TSP or DIDComm to communities |
+| Settle the TSP ML-DSA CESR code and the KEM key codec, and publish PQ TSP vectors. Partly answered: affinidi's code is unchanged, but both are expected to move, to `0H##` and `0x120e` (§2.3) | VTI-Q104 | 7.9, 7.10 (stability, not start) | Read both codecs, write `0x300000`; keep every old code as an alias; flag off by default |
+| Keep accepting a post-quantum did:peer:2 client DID without an ML-KEM-1024 key (accepted in the lab, §2.3; still not stated upstream as supported) | VTI-Q105 | 7.13 (none; accepted today) | If a later release refuses it, stay classical to an agent that does not require PQ |
+| State proof-set and `z`/`u` rules in the framework. **Answered:** the framework states both (§4) | VTI-Q106 | 7.7 (none; answered) | none needed: §3.2 follows it |
+| Explain TSP to a did:peer timing out after the VTA's DID is raised. Open; two suspected causes (§2.3) | VTI-Q107 | 7.4 lab, 7.13 | Greet again after every move; DIDComm to a raised VTA until a hybrid ask to it has been answered with both proofs |
+| Let a VTC open and send hybrid TSP | VTI-Q108 | 7.13 (its VTC part); community confidentiality in 7.16 | Classical TSP or DIDComm to communities |
+| Have the VTA sign a persona's documents with both proofs, or release the persona's PQ keys to the wallet. We prefer the first: it copies no more keys | VTI-Q109 | 7.16 (community signatures stay in §3.12) | The persona's Ed25519 proof alone; no persona is raised to `hybrid` |
+| Replace the pairing-based suite `ps-ddh-bls12381` of private vetting and polls | VTI-Q110 | 7.16 (stays in §3.12) | Do not rely on private vetting or polls for a high-stakes decision |
+| Sign did:webvh logs post-quantum | VTI-Q111 | 7.16 (stays in §3.12) | Key pre-rotation; claim integrity, not post-quantum origin, for VTA and VTC signers |
+| Accept an ML-DSA `did:key` as sign-in lock key, sign-in approval key and community approver key | VTI-Q112 | 7.16 (stays in §3.12) | Ed25519 keys, as today |
 
-Wallet-to-wallet work waits on nobody. Upstream delivers its own parts. Also needed: a mediator at 0.71.1 or later wherever testers connect (whoever runs each mediator), physical phones for 7.8, 7.15 and 7.16.
+These are recorded here and in the findings file; nothing has been sent or filed upstream.
+
+Wallet-to-wallet work waits on nobody. Upstream delivers its own parts. Also needed: a mediator at 0.71.1 or later wherever testers connect (whoever runs each mediator), physical phones for 7.8, 7.15, 7.16 and 7.19.
 
 ## 11. Open questions, assumptions and follow-ups
 
-**Open questions:** none.
+No question waits for an answer. The planning gate is pending: an independent plan investigator has not run (`docs/plans/CLAUDE.md`, "Questions are resolved at plan time").
 
-**Assumptions to review** (each stated with its fallback where used): replies from a did:webvh signer are not held to the published-algorithm rule (§3.2); the KEM codec `0x300000` (§3.3); no Credo path converts every verification method of a relationship DID (§3.3); DID import keeps the key mapping, a mediator that admits only registered DIDs takes the manager DID, a VTA accepts its ML-DSA-65 frames, and a `pq` VTA can link it (§3.6); short-form DIDs in TSP frames (§3.6); no silent downgrade applies to the agent (§3.10); the 256 KiB photo limit holds under hybrid TSP (§3.11); the copy of §6; signing under 250 ms (§7.8).
+| Question | Blocks | Position | Gate |
+|---|---|---|---|
+| What to do with a proof in a suite we do not know | none | resolved: refuse Trust Task documents and room objects, skip on credentials, invitations and status lists (§3.2; Brendan, 2026-12-31) | passed |
+| Which KEM codec to write | none | **Assumption:** `0x300000` (§3.3). Fallback: `0x120e` for new DIDs if upstream moves first | assumption |
+| Does any Credo path convert every key of a relationship DID | none | **Assumption:** none does (§3.3). Fallback: a patch that skips keys it cannot convert | assumption |
+| Does DID import keep the document and key mapping of the manager DID | none | **Assumption:** yes (§3.6). Fallback: keep both in `VtiIdentityStore` | assumption |
+| Does a mediator that admits only registered DIDs take the manager DID | none | **Assumption:** yes, once admitted (§3.6). Fallback: no move, the old DID stays | assumption |
+| Does a VTA accept a TSP frame signed ML-DSA-65 by a did:peer | none | **Assumption:** yes (§3.6). Fallback: Ed25519 frames with both proofs on the document; checked first in 7.13 | assumption |
+| Can a new wallet link to a `pq` VTA with a DID this long | none | **Assumption:** yes (§3.6). Fallback: the app says that it cannot link, and never links classically | assumption |
+| Which DID form a wallet-to-wallet frame names | none | **Assumption:** short forms (§3.6). Fallback: long forms, with the sizes recorded | assumption |
+| Can both shared-connect carriages carry the inner frame | none | **Assumption:** yes (§3.13). Fallback: the TSP one only | assumption |
+| Does the 256 KiB photo limit hold under hybrid TSP | none | **Assumption:** yes (§3.11). Fallback: a lower limit for hybrid sends | assumption |
+| Is signing fast enough | none | **Assumption:** under 250 ms (§7.8). Fallback: the flag stays off until a native signer | assumption |
+| The words on screen | none | **Assumption:** §6's copy. Fallback: Brendan's wording | assumption |
+| What happens to a use upstream has not made possible by the date | none | **Assumption:** it stays, listed (§9.1). Fallback: turned off case by case | assumption |
 
 **Follow-ups, not steps of this plan** (Keyring maintainers):
-- PQ signatures on stored credentials (VRC, R-Card).
-- Investigate how to get PQ-signed VTA replies: a did:peer cannot declare a posture.
-- In-place upgrade of existing contacts to PQ, planned before the flag becomes the default.
+- In-place upgrade of existing contacts to PQ. **Required before the flag becomes the default** (Brendan, 2026-12-31). It needs its own design, because §3.5 allows a new DID only on a new connection.
+- PQ signatures on stored credentials (VRC, R-Card, witness credential). Must be scheduled to meet §9.1.
+- A wallet step for persona proof sets, and for hybrid transport to communities beyond 7.13, once VTI-Q109 and VTI-Q108 are delivered.
+- Everything §3.12 marks "not decided": witness transport, connection setup, agent pairing and chat, hardware keys, requiring post-quantum TLS, app-update signing, a remote off for private vetting.
 - Deprecating and blocking plain DIDComm: needs usage knowledge and notice (§3.10).
 
 ## 12. Reviews
@@ -827,3 +1124,4 @@ Wallet-to-wallet work waits on nobody. Upstream delivers its own parts. Also nee
 | 3 | [`2026-12-23-bam-3.md`](./post-quantum-plan/2026-12-23-bam-3.md) — Brendan's decisions: developer flag and required use, no silent downgrade, chat and R-Card inside hybrid TSP |
 | 4 | [`2026-12-23-bam-4.md`](./post-quantum-plan/2026-12-23-bam-4.md) — independent review of revision 3: pinned counterparty DID, lost records and reconnecting, the agent's DIDComm fallback, frame size, `requirePq` |
 | 5 | [`2026-12-23-bam-5.md`](./post-quantum-plan/2026-12-23-bam-5.md) — lab measurement of the four-key manager DID against a VTA and mediator (VTI-Q105) |
+| 6 | [`2026-12-31-bam.md`](./post-quantum-plan/2026-12-31-bam.md) — upstream changes since 2026-12-23, the US and NIST guidance of 2026-12-30, the unknown-suite rule aligned with VTI, the date target, the agent's link first, shared connect, and the full list of classical-only uses |
