@@ -7,6 +7,8 @@ import { approvalText } from '../vtcApprover/screens/copy'
 
 const SPEC = 'https://trusttasks.org/spec'
 const SAM = 'did:webvh:Qm7fK2pR:riverside.example:sam'
+const BROWSER = 'did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH'
+const ENROLL = `${SPEC}/auth/step-up/approver/enroll`
 
 describe('describeAction', () => {
   test.each([
@@ -39,6 +41,20 @@ describe('describeAction', () => {
       'actionRemoveAdmin',
       { subject: SAM },
     ],
+    [
+      'adding an approver device (enrolment terms, 0.1)',
+      `${ENROLL}/0.1`,
+      { approverDid: BROWSER },
+      'actionAddApprover',
+      { approverDid: BROWSER },
+    ],
+    [
+      'adding an approver device with its label (0.2)',
+      `${ENROLL}/0.2`,
+      { approverDid: BROWSER, label: 'Work laptop' },
+      'actionAddApprover',
+      { approverDid: BROWSER },
+    ],
   ])('%s has its sentence', (_name, type, payload, key, words) => {
     expect(describeAction({ type, payload })).toEqual({ key, words })
   })
@@ -57,8 +73,25 @@ describe('describeAction', () => {
     }
   })
 
+  test('adding a device names the identity it approves for, which the screen fills in, in every language', () => {
+    const sentence = describeAction({ type: `${ENROLL}/0.2`, payload: { approverDid: BROWSER } })!
+    for (const lang of ['en', 'fr', 'ptBr'] as const) {
+      const text = approvalText(sentence.key, lang, { ...sentence.words, identity: 'Ada (Riverside)' })
+      expect(text).toContain('Ada (Riverside)')
+      expect(text).not.toMatch(/\{\w+\}/)
+    }
+    expect(approvalText(sentence.key, 'en', { identity: 'Ada (Riverside)' })).toBe(
+      'Add a device that approves for Ada (Riverside).'
+    )
+  })
+
   test.each([
     ['an action OpenVTI Keyring has no words for', `${SPEC}/policy/upsert/0.3`, { name: 'p' }],
+    // "Add a device" would hide the removal `replaces` makes in the same step: present at all, it has no sentence.
+    ['adding a device that also replaces one', `${ENROLL}/0.2`, { approverDid: BROWSER, replaces: SAM }],
+    ['adding a device with an empty replaces', `${ENROLL}/0.2`, { approverDid: BROWSER, replaces: null }],
+    ['adding a device with no device named', `${ENROLL}/0.2`, { label: 'Work laptop' }],
+    ['an enrolment version not known', `${ENROLL}/0.3`, { approverDid: BROWSER }],
     ['another version of a known action', `${SPEC}/acl/grant/0.1`, { entry: { subject: SAM, role: 'admin' } }],
     ['a known action missing a word', `${SPEC}/acl/change-role/0.2`, { subject: SAM, toRole: 'admin' }],
     ['a word that is not text', `${SPEC}/acl/revoke/0.2`, { subject: { id: SAM } }],
