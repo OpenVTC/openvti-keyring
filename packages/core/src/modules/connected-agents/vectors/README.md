@@ -66,3 +66,10 @@ Copied from VTI rather than the plugin since 2026-12-19: the plugin's file had a
 base64url (`…cD3e`, 42 characters with an unused bit set), which VTI-LNK-033 refuses. VTI's copy was written again with
 the 43-character id `u3Zq7Xb1Kc9VmT2pNw4Lr8Hs6Ye0Ja5FdQ1aB2cD3cE`, so every DID, message id and proof in it changed.
 The same link is the `hcp-fetch` example in the VTI specification (dtgwg-vti-spec #193).
+
+## `pairing-2.json`
+
+Pairing 2.0's code, commitment, number and six signed messages, with what is refused and why, what may come of a
+request (`outcomes`) and what one code takes (`attempts`). The formats are in
+`docs/plans/agent-connect-plan/2026-12-29-bam-2.md`. Written by `scripts/agent-connect/pairing2_vectors.py`; every
+implementation copies it unchanged. `../__tests__/pairing2Vectors.test.ts` checks it. `pairing.json` (1.0) is unchanged.
