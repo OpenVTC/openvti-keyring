@@ -36,8 +36,11 @@ export const sentDocument = (type: string, signed: Readonly<Record<string, unkno
 export type CommunityReply =
   /** A signed success: its payload, and when the community signed it, in milliseconds, if it says. */
   | { kind: 'response'; payload: Record<string, unknown>; issuedAt?: number }
-  /** A signed refusal: its message, if it gave one. */
-  | { kind: 'error'; message?: string }
+  /**
+   * A signed refusal: its message, if it gave one; its code (`<task>:<name>`, as the task's spec lists them); and,
+   * for a wrong claim code, how many tries are left before the invite is voided, when it says.
+   */
+  | { kind: 'error'; message?: string; code?: string; attemptsRemaining?: number }
   /** Nothing that can be checked. */
   | { kind: 'unknown' }
 
@@ -47,6 +50,25 @@ export const isObject = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value)
 
 const text = (value: unknown): string | undefined => (typeof value === 'string' && value ? value : undefined)
+
+/** `details.attemptsRemaining` as `redeem/start:codeMismatch` defines it: a whole number from 0 to 4, else nothing. */
+const attemptsRemainingOf = (details: unknown): number | undefined => {
+  const value = isObject(details) ? details.attemptsRemaining : undefined
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 4 ? value : undefined
+}
+
+/** A signed refusal, read: only the members it has. */
+function refusalOf(payload: Record<string, unknown>): CommunityReply {
+  const message = text(payload.message)
+  const code = text(payload.code)
+  const attemptsRemaining = attemptsRemainingOf(payload.details)
+  return {
+    kind: 'error',
+    ...(message !== undefined ? { message } : {}),
+    ...(code !== undefined ? { code } : {}),
+    ...(attemptsRemaining !== undefined ? { attemptsRemaining } : {}),
+  }
+}
 
 /** The proof, held to the community's own document, read afresh. */
 async function signedByCommunity(reply: Record<string, unknown>, communityDid: string, communities: CommunityReader) {
@@ -70,7 +92,7 @@ export async function readCommunityReply(
     if (!(await signedByCommunity(reply, communityDid, communities))) return UNKNOWN
     if (!isObject(reply.payload)) return UNKNOWN
     if (typeof reply.type === 'string' && reply.type.startsWith(ERROR_TYPE_PREFIX)) {
-      return { kind: 'error', message: text(reply.payload.message) }
+      return refusalOf(reply.payload)
     }
     if (reply.type !== sent.replyType) return UNKNOWN
     const issuedAt = Date.parse(text(reply.issuedAt) ?? '')
