@@ -36,6 +36,8 @@ export interface ApprovalResultViewProps {
   onDone: () => void
   /** The refusal's next step, when it has one. */
   onNext?: (step: NextStep) => void
+  /** A line of the caller's under the result's own: where to go next. */
+  note?: string
 }
 
 /** The words a result shows: a title and its lines. */
@@ -60,7 +62,7 @@ function wordsOf(
   }
 }
 
-const ApprovalResultView: React.FC<ApprovalResultViewProps> = ({ result, communityName, onDone, onNext }) => {
+const ApprovalResultView: React.FC<ApprovalResultViewProps> = ({ result, communityName, onDone, onNext, note }) => {
   const words = useApprovalCopy()
   const { t } = useTranslation()
   const { title, lines } = wordsOf(result, words, communityName)
@@ -80,6 +82,11 @@ const ApprovalResultView: React.FC<ApprovalResultViewProps> = ({ result, communi
           {line}
         </ThemedText>
       ))}
+      {note ? (
+        <ThemedText style={styles.text} testID={testIdWithKey('ApprovalResultNote')}>
+          {note}
+        </ThemedText>
+      ) : null}
       {result.kind === 'refused' && result.theirWords && (
         <View testID={testIdWithKey('ApprovalResultTheirWords')}>
           <MarkedLine style={styles.text} text={`“${result.theirWords}”`} />

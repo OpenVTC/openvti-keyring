@@ -81,6 +81,7 @@ export type SetupCopyKey =
   | 'pluginStepSignIn'
   | 'pluginStepAdd'
   | 'pluginStepScan'
+  | 'scanNotStepUp'
   | 'pluginGoBack'
   | 'pluginNowApproves'
   | 'phoneTitle'
@@ -537,6 +538,11 @@ const COPY: Record<ApprovalCopyKey, Words> = {
     en: 'The website shows a code. Scan it with this phone, and approve.',
     fr: 'Le site affiche un code. Scannez-le avec ce téléphone, puis approuvez.',
     ptBr: 'O site mostra um código. Leia com este telefone e aprove.',
+  },
+  scanNotStepUp: {
+    en: "This isn't a step-up code from {community}'s website.",
+    fr: "Ce n'est pas un code de vérification du site de {community}.",
+    ptBr: 'Este não é um código de confirmação do site de {community}.',
   },
   pluginGoBack: {
     en: 'Go back to the website to finish.',

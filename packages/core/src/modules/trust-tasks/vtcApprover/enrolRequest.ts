@@ -1,6 +1,6 @@
 /**
- * The documents of an approver's enrolment, as an identity sends them: unsigned, for its agent to sign. None of them
- * is an approval.
+ * The documents of an approver's enrolment, and the reading of a step-up by its code, as an identity sends them:
+ * unsigned, for its agent to sign. None of them is an approval.
  *
  * @module trust-tasks/vtcApprover/enrolRequest
  */
@@ -50,6 +50,25 @@ export const redeemStartRequest = (
 /** Which approvers the community has for the identity. */
 export const listRequest = ({ communityDid, identityDid }: Place, now: number = Date.now()) =>
   request(ENROL_TYPE.list, { communityDid, identityDid }, { subject: identityDid }, now)
+
+/**
+ * Read a step-up from the community by a code's handle (`requests/show`, at the version the code names). Signed as the
+ * identity for `authentication`, as every one of these is: the community answers a handle only to a reading signed by
+ * the step-up's own subject that way (VTI-LNK-126, VTI-LNK-129). Not an approval: the answer comes after, from the
+ * approve flow.
+ */
+export const showStepUpRequest = (
+  { communityDid, identityDid }: Place,
+  handoff: { handle: string; showType: string; expiresAt: number },
+  now: number = Date.now()
+) =>
+  // Its `expiresAt` is the code's: the gate refuses to send it after that.
+  request(
+    handoff.showType,
+    { communityDid, identityDid, expiresAt: handoff.expiresAt },
+    { handle: handoff.handle },
+    now
+  )
 
 /** Finish an enrolment, only with the statement signed for it, once. */
 export function redeemFinishRequest(statement: Record<string, unknown>, label?: string, now: number = Date.now()) {
