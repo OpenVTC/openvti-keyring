@@ -25,13 +25,18 @@ import { agentSignInSteps, type PersonaSignInIdentity } from '../../module/signI
 import { communityLabelOf } from '../../screens/communityName'
 import { ApproverKeys } from '../approverKey'
 import { GenericRecordsApproverStore } from '../approverRecords'
+import { checkAnswer } from '../answerCheck'
+import { approveStepUp, declineStepUp, readHandoff, type Answered } from '../approveFlow'
 import { readApprovers, type ApproverList } from '../approverStatus'
 import { approverKeysAvailable } from '../availability'
 import { CommunityReader } from '../communityPost'
 import { enrolApprover, type EnrolResult } from '../enrolFlow'
+import type { ShownStepUp } from '../shownStepUp'
 import { isVtcApproverEnabled } from '../vtcApproverFlag'
 
 import ApprovalsOnPhoneView, { type ApprovalsOnPhoneState } from './ApprovalsOnPhoneView'
+import AddApproverDevice, { type AddDeviceDeps } from './AddApproverDevice'
+import { resultOfAnswer, resultOfError } from './resultOf'
 import SetupApprovalsFlow from './SetupApprovalsFlow'
 
 /** What the screen asks of the phone: given by the screen below, faked in tests. */
@@ -51,9 +56,12 @@ export type ApprovalsOnPhoneDeps = {
     invite: { link: string; claimCode: string },
     prompt: string
   ) => Promise<EnrolResult>
+  /** Adding another device, as this identity: reading a step-up code, and answering it. */
+  addDevice?: (identity: PersonaSignInIdentity) => AddDeviceDeps
 }
 
 export interface ApprovalsOnPhoneForProps {
+  communityDid?: string
   communityName: string
   deps: ApprovalsOnPhoneDeps
   /** "Add another device", where there is somewhere to go. */
@@ -61,10 +69,16 @@ export interface ApprovalsOnPhoneForProps {
 }
 
 /** The screen for one community, with what it asks of the phone given. */
-export const ApprovalsOnPhoneFor: React.FC<ApprovalsOnPhoneForProps> = ({ communityName, deps, onAddAnother }) => {
+export const ApprovalsOnPhoneFor: React.FC<ApprovalsOnPhoneForProps> = ({
+  communityDid,
+  communityName,
+  deps,
+  onAddAnother,
+}) => {
   const [state, setState] = useState<ApprovalsOnPhoneState>({ kind: 'checking' })
   const [identity, setIdentity] = useState<PersonaSignInIdentity>()
   const [settingUp, setSettingUp] = useState(false)
+  const [adding, setAdding] = useState(false)
   // A read still running when a newer one starts, or when the screen closes, is not shown.
   const reading = useRef(0)
 
@@ -90,6 +104,25 @@ export const ApprovalsOnPhoneFor: React.FC<ApprovalsOnPhoneForProps> = ({ commun
   }, [check])
 
   const identityName = identity?.label ?? identity?.did ?? ''
+  // Add another device: the caller's, else this screen's own, when the phone can add one.
+  const addAnother =
+    onAddAnother ?? (deps.addDevice && communityDid ? (_identity: PersonaSignInIdentity) => setAdding(true) : undefined)
+
+  if (adding && identity && communityDid && deps.addDevice && deps.enabled()) {
+    return (
+      <AddApproverDevice
+        communityDid={communityDid}
+        identityName={identityName}
+        communityName={communityName}
+        devices={state.kind === 'shown' ? (state.approvers?.length ?? 0) : 0}
+        deps={deps.addDevice(identity)}
+        onDone={() => {
+          setAdding(false)
+          void check()
+        }}
+      />
+    )
+  }
 
   if (settingUp && identity && deps.enabled()) {
     return (
@@ -110,10 +143,10 @@ export const ApprovalsOnPhoneFor: React.FC<ApprovalsOnPhoneForProps> = ({ commun
           void check()
         }}
         onAddAnother={
-          onAddAnother
+          addAnother
             ? () => {
                 setSettingUp(false)
-                onAddAnother(identity)
+                addAnother(identity)
               }
             : undefined
         }
@@ -127,7 +160,7 @@ export const ApprovalsOnPhoneFor: React.FC<ApprovalsOnPhoneForProps> = ({ commun
       communityName={communityName}
       onSetUp={() => setSettingUp(true)}
       onCheckNow={() => void check()}
-      onAddAnother={onAddAnother && identity ? () => onAddAnother(identity) : undefined}
+      onAddAnother={addAnother && identity ? () => addAnother(identity) : undefined}
     />
   )
 }
@@ -153,6 +186,23 @@ export function agentApprovalsDeps(
     },
     read: (identity) => readApprovers(place(identity)),
     enrol: (identity, invite, prompt) => enrolApprover(invite, place(identity), prompt),
+    addDevice: (identity) => {
+      const answering = { agent, identity, keys, communities }
+      // What the answer came to, said as the approve flow says it: "approved" only from the community's signed reply.
+      const said = async (answered: Promise<Answered>, shown: ShownStepUp) => {
+        try {
+          const { answer, sent } = await answered
+          return resultOfAnswer(await checkAnswer(answer, shown, sent, communities))
+        } catch (error) {
+          return resultOfError(error)
+        }
+      }
+      return {
+        readHandoff: (handoff) => readHandoff(handoff, answering),
+        approve: (shown, prompt) => said(approveStepUp(shown, answering, prompt), shown),
+        decline: (shown) => said(declineStepUp(shown, answering), shown),
+      }
+    },
   }
 }
 
@@ -175,7 +225,11 @@ const ApprovalsOnPhone: React.FC = () => {
   return (
     <SafeAreaView style={styles.screen} edges={['left', 'right', 'bottom']}>
       {deps ? (
-        <ApprovalsOnPhoneFor communityName={communityLabelOf(communityDid, t)} deps={deps} />
+        <ApprovalsOnPhoneFor
+          communityDid={communityDid}
+          communityName={communityLabelOf(communityDid, t)}
+          deps={deps}
+        />
       ) : (
         <ApprovalsOnPhoneView
           state={{ kind: 'checking' }}
