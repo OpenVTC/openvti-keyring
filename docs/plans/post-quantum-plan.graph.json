@@ -1,7 +1,7 @@
 {
   "plan": "pq",
   "doc": "./post-quantum-plan.md",
-  "gate": "pending",
+  "gate": "passed",
   "checkStack": true,
   "nodes": [
     {"id":"pq:7.1","step":"7.1","type":"SEC","area":"contacts","title":"peer signing keys","needs":[],"state":"done"},
