@@ -79,6 +79,8 @@ export enum Screens {
   ImportWallet = 'Import Wallet',
   MyAgent = 'My Agent',
   VtiCommunity = 'Community',
+  // An admin's approvals at a community, on this phone (the community page's row opens it).
+  VtcApprovalsOnPhone = 'VtcApprovalsOnPhone',
   VtiVetting = 'Vetting',
   VtiHiddenVetting = 'Private vetting',
   VtiHiddenVetter = 'Vouch privately',
@@ -190,6 +192,7 @@ export type TabStackParams = {
 export type MyAgentStackParams = {
   [Screens.MyAgent]: undefined
   [Screens.VtiCommunity]: { communityDid: string }
+  [Screens.VtcApprovalsOnPhone]: { communityDid: string }
   // A member's view of a community's directory: its members, and their own card there.
   [Screens.CommunityMembers]: { communityDid: string }
   [Screens.CommunityCard]: { communityDid: string }

@@ -13,7 +13,7 @@ import { signWithKey, type SignInDidDocument } from '../module/oobSignIn'
 import { signInAgentDeps } from '../module/oobSignInAgent'
 import { vtaAgent } from '../module/vtaAgent'
 import { ApproverKeys } from '../vtcApprover/approverKey'
-import { checkApproverStatus, SETTLED_AFTER_MS, type Checking } from '../vtcApprover/approverStatus'
+import { checkApproverStatus, readApprovers, SETTLED_AFTER_MS, type Checking } from '../vtcApprover/approverStatus'
 import type { ApproverRecord, ApproverRecordStore } from '../vtcApprover/approverRecords'
 import { CommunityReader, sendToTheCommunity } from '../vtcApprover/communityPost'
 import { ENROL_TYPE } from '../vtcApprover/enrolRequest'
@@ -249,7 +249,7 @@ describe('asking', () => {
 })
 
 describe('what the list settles', () => {
-  test('an enrolled key on the list stays', async () => {
+  test('control: an enrolled key on the list stays', async () => {
     const did = await enrolledKey()
     answer = listing(approver('did:key:z6MkOther'), approver(did, { label: 'phone', lastUsedAt: REPLIED }))
     expect(await checkApproverStatus(checking())).toEqual({ approves: true, checked: true })
@@ -285,7 +285,7 @@ describe('what the list settles', () => {
     expect(secretKept()).toBe(0)
   })
 
-  test('keys for another identity or community are left alone', async () => {
+  test('control: keys for another identity or community are left alone', async () => {
     const others = [
       { ...PLACE, identityDid: 'did:web:other.example' },
       { ...PLACE, communityDid: 'did:web:other-community.example' },
@@ -459,6 +459,75 @@ describe('anything but a whole list the community signed changes nothing', () =>
     expect(await checkApproverStatus(checking())).toEqual(kept)
     jest.mocked(vtaAgent.withAgentSession).mockRejectedValue(new Error('unreachable'))
     expect(await checkApproverStatus(checking())).toEqual(kept)
+    expect(stateOf(did)).toBe('enrolled')
+  })
+})
+
+describe('the list for "Approvals on this phone" (readApprovers)', () => {
+  test('asks even with no key here, and gives the list as the community signed it, this phone’s key marked', async () => {
+    const did = await enrolledKey()
+    answer = listing(
+      approver(did, { label: 'Ada’s phone' }),
+      approver('did:key:z6MkPlugin', {
+        label: 'Work laptop',
+        enrolledVia: 'selfService',
+        enrolledAt: '2026-12-02T09:00:00Z',
+      })
+    )
+    expect(await readApprovers(checking())).toEqual({
+      approves: true,
+      checked: true,
+      approvers: [
+        { approverDid: did, label: 'Ada’s phone', enrolledAt: '2026-12-01T00:00:00Z', thisPhone: true },
+        {
+          approverDid: 'did:key:z6MkPlugin',
+          label: 'Work laptop',
+          enrolledAt: '2026-12-02T09:00:00Z',
+          thisPhone: false,
+        },
+      ],
+    })
+  })
+
+  test('with no key on this phone it still asks, and changes nothing here', async () => {
+    answer = listing(approver('did:key:z6MkPlugin'))
+    expect(await readApprovers(checking())).toEqual({
+      approves: false,
+      checked: true,
+      approvers: [{ approverDid: 'did:key:z6MkPlugin', enrolledAt: '2026-12-01T00:00:00Z', thisPhone: false }],
+    })
+    expect(log).toContain('send')
+    expect(records.size).toBe(0)
+  })
+
+  test('it settles keys exactly as checkApproverStatus does: an enrolled key not listed is deleted', async () => {
+    const did = await enrolledKey()
+    answer = listing(approver('did:key:z6MkPlugin'))
+    const read = await readApprovers(checking())
+    expect(read).toMatchObject({ approves: false, checked: true })
+    expect(stateOf(did)).toBeUndefined()
+  })
+
+  test('a label or time that is not text is left out, never shown as something else', async () => {
+    answer = listing(approver('did:key:z6MkPlugin', { label: 7, enrolledAt: '' }))
+    expect((await readApprovers(checking())).approvers).toEqual([
+      { approverDid: 'did:key:z6MkPlugin', thisPhone: false },
+    ])
+  })
+
+  test.each([
+    ['unsigned', (sent: Doc) => ({ ...communityReply(sent, { approvers: [] }), proof: null })],
+    ['not a whole list', (sent: Doc) => communityReply(sent, { approvers: [], nextCursor: 'x' })],
+    [
+      'the community can’t be reached',
+      async () => {
+        throw new Error('offline')
+      },
+    ],
+  ])('control: %s: no list, and this phone’s key is kept', async (_name, reply) => {
+    const did = await enrolledKey()
+    answer = reply
+    expect(await readApprovers(checking())).toEqual({ approves: true, checked: false })
     expect(stateOf(did)).toBe('enrolled')
   })
 })

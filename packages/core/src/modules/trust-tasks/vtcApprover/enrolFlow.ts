@@ -163,8 +163,11 @@ export async function enrolApprover(
     if (!startSent || !enrolment) return { kind: 'mayHaveGone' }
 
     const approverDid = await keys.toEnrol({ ...place, vtaDid: identity.vtaDid })
-    // From here the community may have bound it: the key is kept until it is known.
-    await keys.markSent(approverDid, clock())
+    // From here the community may have bound it: the key is kept until it is known. When, by the community's own signed
+    // time where it gave one: the list that may later settle the key is signed by the same clock, so a phone clock that
+    // is wrong, or jumps back here, cannot make a key just sent look a day old.
+    const signedStart = startReply.kind === 'response' ? startReply.issuedAt : undefined
+    await keys.markSent(approverDid, signedStart ?? clock())
     const approver = await keys.signer(place, approverDid, 'enrol', prompt)
     const statement = await signEnrolStatement(enrolment, approver, clock)
 

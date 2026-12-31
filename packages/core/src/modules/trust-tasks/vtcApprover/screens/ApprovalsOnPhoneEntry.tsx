@@ -16,6 +16,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 
 import Button, { ButtonType } from '../../../../components/buttons/Button'
 import { ThemedText } from '../../../../components/texts/ThemedText'
+import { Screens } from '../../../../types/navigators'
 import { testIdWithKey } from '../../../../utils/testable'
 import type { VtiMembership } from '../../module/VtiCommunityStore'
 import { roleNameOf } from '../../module/vtiInbox'
@@ -25,7 +26,7 @@ import { isVtcApproverEnabled } from '../vtcApproverFlag'
 import { useApprovalCopy } from './copy'
 
 /** The screen "Approvals on this phone" is registered under. */
-export const APPROVALS_ON_PHONE_SCREEN = 'VtcApprovalsOnPhone'
+export const APPROVALS_ON_PHONE_SCREEN = Screens.VtcApprovalsOnPhone
 
 const NUDGE_SEEN = 'vtcApprover.nudgeSeen'
 const nudgeKey = (communityDid: string, identityDid: string) => `${NUDGE_SEEN}:${communityDid}:${identityDid}`
