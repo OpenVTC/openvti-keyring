@@ -294,13 +294,22 @@ export interface SetupResultViewProps extends SetupNames {
   result: Extract<SetupResult, { kind: 'notSetUp' } | { kind: 'mayHaveFinished' }>
   onDone: () => void
   onStartAgain: () => void
+  /** "May have finished": ask the community's list now. Shown only when given. */
+  onCheckNow?: () => void
 }
 
 /** Not set up, or may have finished. Start again only where the result offers it. */
-export const SetupResultView: React.FC<SetupResultViewProps> = ({ result, onDone, onStartAgain, ...names }) => {
+export const SetupResultView: React.FC<SetupResultViewProps> = ({
+  result,
+  onDone,
+  onStartAgain,
+  onCheckNow,
+  ...names
+}) => {
   const copy = useApprovalCopy()
   const { t } = useTranslation()
   const startAgain = result.kind === 'notSetUp' && !!result.startAgain
+  const checkNow = result.kind === 'mayHaveFinished' && onCheckNow
   return (
     <View style={styles.screen} testID={testIdWithKey('SetupResult')}>
       <ScrollView contentContainerStyle={styles.body}>
@@ -321,6 +330,15 @@ export const SetupResultView: React.FC<SetupResultViewProps> = ({ result, onDone
         )}
       </ScrollView>
       <View style={styles.buttons}>
+        {checkNow && (
+          <Button
+            title={copy('checkNow')}
+            buttonType={ButtonType.Primary}
+            onPress={checkNow}
+            testID={testIdWithKey('SetupResultCheckNow')}
+            accessibilityLabel={copy('checkNow')}
+          />
+        )}
         {startAgain && (
           <Button
             title={copy('startAgain')}
@@ -332,7 +350,7 @@ export const SetupResultView: React.FC<SetupResultViewProps> = ({ result, onDone
         )}
         <Button
           title={t('Global.Done')}
-          buttonType={startAgain ? ButtonType.Secondary : ButtonType.Primary}
+          buttonType={startAgain || checkNow ? ButtonType.Secondary : ButtonType.Primary}
           onPress={onDone}
           testID={testIdWithKey('SetupResultDone')}
           accessibilityLabel={t('Global.Done')}

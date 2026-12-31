@@ -36,6 +36,8 @@ export interface SetupApprovalsFlowProps extends SetupNames {
   onClose: (enrolled: boolean) => void
   /** Set up 5's "Add another device", where there is somewhere to go. */
   onAddAnother?: () => void
+  /** "May have finished": check with the community now. The flow ends; the caller reads the list. */
+  onCheckNow?: () => void
   /** The clipboard's text, for Paste. */
   readClipboard?: () => Promise<string>
 }
@@ -52,6 +54,7 @@ const SetupApprovalsFlow: React.FC<SetupApprovalsFlowProps> = ({
   enrol,
   onClose,
   onAddAnother,
+  onCheckNow,
   readClipboard = Clipboard.getString,
   ...names
 }) => {
@@ -138,6 +141,7 @@ const SetupApprovalsFlow: React.FC<SetupApprovalsFlowProps> = ({
           {...names}
           result={step.result}
           onDone={() => onClose(false)}
+          onCheckNow={onCheckNow}
           onStartAgain={() => {
             setClaimCode('')
             toInvite()

@@ -1,6 +1,6 @@
 /**
  * Whether this phone approves for an identity at a community, checked against the community's own list of approvers.
- * No screens: the "Approvals on this phone" screen will call it.
+ * "Approvals on this phone" calls it (`readApprovers`), behind the approvals switch.
  *
  * A key wrongly deleted locks the person out: the community would count an approver nobody holds, and their ordinary
  * passkeys would no longer approve. So a key is deleted only when all of this is certain, and kept otherwise:
@@ -50,37 +50,57 @@ export type ApproverStatus = {
   checked: boolean
 }
 
+/** One approver on the community's list, as a person reads it. Only text the list gives as text is kept. */
+export type ListedApprover = {
+  approverDid: string
+  label?: string
+  /** When the community bound it, as it says. */
+  enrolledAt?: string
+  /** This phone's own key. */
+  thisPhone: boolean
+}
+
+/** The status, and the community's list as it signed it just now: nothing when it could not be read. */
+export type ApproverList = ApproverStatus & { approvers?: ListedApprover[] }
+
 /**
- * The approvers a list names, or nothing when it is not a whole `list/0.1` list for this identity. A member that
- * version does not have could say that the list is one page, or that an approver is revoked: nothing is read past it.
+ * The approvers a list names, by DID, or nothing when it is not a whole `list/0.1` list for this identity. A member
+ * that version does not have could say that the list is one page, or that an approver is revoked: nothing is read past
+ * it.
  */
-function listedApprovers(payload: Record<string, unknown>, identityDid: string): Set<string> | undefined {
+function listedApprovers(
+  payload: Record<string, unknown>,
+  identityDid: string
+): Map<string, Record<string, unknown>> | undefined {
   const { approvers } = payload
   if (!Object.keys(payload).every((name) => LIST_MEMBERS.includes(name))) return undefined
   if (!Array.isArray(approvers) || approvers.length > MOST_APPROVERS) return undefined
-  const listed = new Set<string>()
+  const listed = new Map<string, Record<string, unknown>>()
   for (const approver of approvers) {
     if (!isObject(approver) || !Object.keys(approver).every((name) => APPROVER_MEMBERS.includes(name))) return undefined
     if (typeof approver.approverDid !== 'string' || approver.subject !== identityDid) return undefined
-    listed.add(approver.approverDid)
+    listed.set(approver.approverDid, approver)
   }
   return listed
 }
 
-/** Ask the community, and settle this phone's keys by its answer. True when a whole, signed list was read. */
+/**
+ * Ask the community, and settle this phone's keys by its answer. The list, when a whole, signed one was read;
+ * otherwise nothing, and nothing changed.
+ */
 async function settle({ agent, identity, communityDid, keys, communities, clock = Date.now }: Checking) {
-  if (!(await readHolds(agent, keys))) return false
+  if (!(await readHolds(agent, keys))) return undefined
   const place = { communityDid, identityDid: identity.did }
   return withIdentityAgent(agent, communityDid, identity, { keys, clock }, async (signOne) => {
     // As they are before the request leaves: a later change is newer than the list may be.
     const seen = await keys.unsettledAt(place)
     const signed = await signOne(listRequest(place, clock()))
     const sent = sentDocument(ENROL_TYPE.list, signed)
-    if (!sent) return false
+    if (!sent) return undefined
     const answer = await sendToTheCommunity(signed, { communities, keys, clock })
     const reply = await readCommunityReply(answer, sent, place, communities)
     const listed = reply.kind === 'response' ? listedApprovers(reply.payload, identity.did) : undefined
-    if (reply.kind !== 'response' || !listed) return false
+    if (reply.kind !== 'response' || !listed) return undefined
     for (const key of seen) {
       if (listed.has(key.did)) {
         if (key.state === 'sent') await keys.settleAs(key, 'enrolled')
@@ -88,7 +108,7 @@ async function settle({ agent, identity, communityDid, keys, communities, clock 
         await keys.settleAs(key, 'gone')
       }
     }
-    return true
+    return listed
   })
 }
 
@@ -103,6 +123,35 @@ const longSent = (sentAt: unknown, signedAt: number | undefined): boolean =>
 export async function checkApproverStatus(checking: Checking): Promise<ApproverStatus> {
   const { identity, communityDid, keys } = checking
   const place = { communityDid, identityDid: identity.did }
-  const checked = !(await keys.unsettledAt(place)).length || (await settle(checking).catch(() => false))
+  const checked =
+    !(await keys.unsettledAt(place)).length || (await settle(checking).catch(() => undefined)) !== undefined
   return { approves: (await keys.enrolledAt(place)) !== undefined, checked }
+}
+
+const textOf = (value: unknown): string | undefined => (typeof value === 'string' && value ? value : undefined)
+
+/**
+ * The community's list of approvers for the identity, read now, with this phone's keys settled by it as
+ * {@link checkApproverStatus} settles them. Unlike that, it asks even when this phone has no key there, since the list
+ * is what is shown. When the list can't be read, nothing changes and no list is given.
+ */
+export async function readApprovers(checking: Checking): Promise<ApproverList> {
+  const { identity, communityDid, keys } = checking
+  const place = { communityDid, identityDid: identity.did }
+  const listed = await settle(checking).catch(() => undefined)
+  const mine = await keys.enrolledAt(place)
+  const status = { approves: mine !== undefined, checked: listed !== undefined }
+  if (!listed) return status
+  const approvers = [...listed.values()].map((entry) => {
+    const approverDid = entry.approverDid as string
+    const label = textOf(entry.label)
+    const enrolledAt = textOf(entry.enrolledAt)
+    return {
+      approverDid,
+      ...(label !== undefined ? { label } : {}),
+      ...(enrolledAt !== undefined ? { enrolledAt } : {}),
+      thisPhone: approverDid === mine,
+    }
+  })
+  return { ...status, approvers }
 }

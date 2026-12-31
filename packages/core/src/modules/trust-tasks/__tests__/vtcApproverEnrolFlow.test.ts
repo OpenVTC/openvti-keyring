@@ -274,8 +274,22 @@ describe('setting up', () => {
     expect(stateAtFaceId).toEqual(['sent'])
   })
 
-  test('a key left sent keeps when it was sent', async () => {
+  test('a key left sent keeps when it was sent, by the community’s signed time', async () => {
     answerFinish = () => undefined
+    await enrolApprover(invite, enrolling(), 'x')
+    expect([...records.values()][0]).toMatchObject({ state: 'sent', sentAt: Date.parse('2026-12-03T18:00:01Z') })
+  })
+
+  test('a phone clock three days behind does not move when the key was sent', async () => {
+    answerFinish = () => undefined
+    now = NOW - 3 * 24 * 60 * 60 * 1000
+    await enrolApprover(invite, enrolling(), 'x')
+    expect([...records.values()][0]).toMatchObject({ state: 'sent', sentAt: Date.parse('2026-12-03T18:00:01Z') })
+  })
+
+  test('control: a start reply whose signed time is not a time leaves the phone’s clock as the time sent', async () => {
+    answerFinish = () => undefined
+    answerStart = (sent) => communityReply(sent, START_ANSWER, { issuedAt: 'soon' })
     await enrolApprover(invite, enrolling(), 'x')
     expect([...records.values()][0]).toMatchObject({ state: 'sent', sentAt: NOW })
   })

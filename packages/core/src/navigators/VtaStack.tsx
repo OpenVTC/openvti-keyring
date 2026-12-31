@@ -52,6 +52,7 @@ import VtaNewPhoneOffer from '../modules/trust-tasks/screens/VtaNewPhoneOffer'
 import VtaRequests from '../modules/trust-tasks/screens/VtaRequests'
 import VtaTrustedApprovers from '../modules/trust-tasks/screens/VtaTrustedApprovers'
 import VtiCommunity from '../modules/trust-tasks/screens/VtiCommunity'
+import ApprovalsOnPhone from '../modules/trust-tasks/vtcApprover/screens/ApprovalsOnPhone'
 import VtiHiddenVetter from '../modules/trust-tasks/screens/VtiHiddenVetter'
 import VtiHiddenVetting from '../modules/trust-tasks/screens/VtiHiddenVetting'
 import VtiInvited from '../modules/trust-tasks/screens/VtiInvited'
@@ -113,6 +114,11 @@ export function vtaScreens(
         name={Screens.VtiCommunity}
         component={VtiCommunity}
         options={{ title: title('Screens.Community'), ...options[Screens.VtiCommunity] }}
+      />
+      <Stack.Screen
+        name={Screens.VtcApprovalsOnPhone}
+        component={ApprovalsOnPhone}
+        options={{ title: title('Screens.ApprovalsOnPhone'), ...options[Screens.VtcApprovalsOnPhone] }}
       />
       <Stack.Screen
         name={Screens.Poll}

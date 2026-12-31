@@ -157,7 +157,7 @@ export class ApproverKeys {
           await storeSecret(did, secret)
         } catch (error) {
           // A record that stays says `lost` when it is used; what is said now is why the key was not kept.
-          await this.store.remove(did).catch(() => undefined) // tier-exempt(deletes stored records): approver code is never built on a phone: switch off, and no app caller
+          await this.store.remove(did).catch(() => undefined) // Only the record of a key whose secret was never stored, so no key is lost.
           throw error
         }
         return did
@@ -300,6 +300,6 @@ export class ApproverKeys {
   private async delete(did: string): Promise<void> {
     const gone = await Keychain.resetGenericPassword({ service: serviceOf(did) }).catch(() => false)
     if (!gone) throw new ApproverKeyError('unavailable')
-    await this.store.remove(did) // tier-exempt(deletes stored records): approver code is never built on a phone: switch off, and no app caller
+    await this.store.remove(did) // Only this phone's own approver key, when the approver rules allow: never sent (abandon), ended and confirmed (remove), or not on the community's signed list (approverStatus).
   }
 }
