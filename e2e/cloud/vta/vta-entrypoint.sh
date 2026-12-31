@@ -1,6 +1,7 @@
 #!/bin/sh
 # One VTA of the cloud stack (compose.yml): first boot renders a non-interactive setup file and runs `vta setup
-# --from`, later boots serve. Its DID is a did:webvh at https://$PUBLIC_HOST (the stack's TLS proxy), and its messaging
+# --from`, later boots serve. Its DID is a did:webvh at https://$PUBLIC_HOST (the stack's TLS proxy), or at VTA_DID_URL
+# when that is set (a path on the DID host, as the Farm serves its VTAs' DIDs), and its messaging
 # goes through the mediator MEDIATOR_DID names. THROWAWAY: the seed is a plaintext file in the container's volume, and
 # the volume goes with the job.
 # HCP_MANAGEMENT_CLIENT, when set (phone A's VTA in the HCP job, hcp-android.sh): first boot also appends the [hcp]
@@ -45,7 +46,7 @@ tsp     = true
 
 [vta_did]
 kind = "create_webvh"
-url  = "$PUBLIC_URL"
+url  = "${VTA_DID_URL:-$PUBLIC_URL}"
 TOML
   vta setup --from /tmp/setup.toml
   if [ -n "${HCP_MANAGEMENT_CLIENT:-}" ]; then

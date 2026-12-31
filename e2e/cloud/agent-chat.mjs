@@ -74,6 +74,47 @@ const PIN = process.env.OWNER_PIN || "1111";
 const CONTROL_WAIT_MS = Number(process.env.CONTROL_WAIT_S || 120) * 1000;
 const D63 = process.env.D63 !== "0";
 const D63_MEDIATOR = process.env.D63_MEDIATOR || "mediator.ci.keyring.test";
+const INTEG_BIN = process.env.PLUGIN_INTEG_BIN || "";
+/** The D63 rows past the claim: a wrong number and an expired code (D63_EXTRAS=0 leaves them out). */
+const D63_EXTRAS = process.env.D63_EXTRAS !== "0";
+/** The second pairing with the integration plugin (D63_INTEG=0 leaves it out). */
+const D63_INTEG = process.env.D63_INTEG !== "0";
+const INTEG_LABEL = process.env.PLUGIN_INTEG_LABEL || "not built";
+const LOGCAT = process.env.LOGCAT_A || "";
+
+/**
+ * The service addresses the stack mediator's DID document gives (its did.jsonl's last entry, read through the proxy
+ * as the phone reads it): the D63 rules want https and wss, with no port or user, on the named host or under it.
+ */
+function mailboxAddresses() {
+  const log = execFileSync("curl", ["-sf", "--max-time", "15", "--cacert", join(STACK_STATE, "certs", "ca.crt"), "--resolve", `${D63_MEDIATOR}:8443:127.0.0.1`, `https://${D63_MEDIATOR}:8443/.well-known/did.jsonl`], { encoding: "utf8" });
+  const doc = JSON.parse(log.trim().split("\n").pop()).state ?? {};
+  const uris = [];
+  const walk = (v) => {
+    if (typeof v === "string") uris.push(v);
+    else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") (v.uri !== undefined ? walk(v.uri) : Object.values(v).forEach(walk));
+  };
+  for (const svc of doc.service ?? []) walk(svc.serviceEndpoint);
+  const urls = uris.filter((u) => /^[a-z]+:\/\//.test(u));
+  const fits = (u) => {
+    try {
+      const x = new URL(u);
+      return ["https:", "wss:"].includes(x.protocol) && !x.port && !x.username && (x.hostname === D63_MEDIATOR || x.hostname.endsWith(`.${D63_MEDIATOR}`));
+    } catch {
+      return false;
+    }
+  };
+  const both = urls.some((u) => u.startsWith("https://")) && urls.some((u) => u.startsWith("wss://"));
+  return { ok: urls.length > 0 && both && urls.every(fits), detail: `DID ${doc.id}; services ${JSON.stringify((doc.service ?? []).map((x) => ({ id: x.id, type: x.type })))}; addresses ${JSON.stringify(urls)}` };
+}
+
+/** The job's instrument's lines: what fetch's response.url (and redirected, status) held for each mailbox read. */
+function mailboxReadUrls() {
+  const lines = LOGCAT && existsSync(LOGCAT) ? readFileSync(LOGCAT, "utf8").split("\n").filter((l) => l.includes("[e2e] mailbox read")) : [];
+  const seen = [...new Set(lines.map((l) => l.replace(/^.*\[e2e\] mailbox read /, "").trim()))];
+  return { ok: seen.length > 0, detail: seen.length ? `${lines.length} read(s): ${seen.join(" | ").slice(0, 700)}` : "no instrument line in the phone's log" };
+}
 const RUN = process.env.E2E_RUN_DIR || join(here, "..", ".agent-chat");
 mkdirSync(RUN, { recursive: true });
 const TURNS = join(PLUG, "turns.jsonl");
@@ -158,12 +199,25 @@ async function toMyVta() {
   await openMyVta(d, 30000);
 }
 
-/** AI agents → the agent's row → its details → Message: the agent's chat. */
-async function openAgentChat() {
+/**
+ * AI agents → the agent's row → its details → Message: the agent's chat. The row is the one whose label starts with
+ * `name` (with the D63 phase on, the list holds more than one agent, in no fixed order).
+ */
+async function openAgentChat(name = "CI agent") {
   await returnToContacts(d).catch(() => undefined);
   await tapTestId(d, "MyAgent", 30000);
   await waitForTestId(d, "AgentList", 60000);
-  await tapTestId(d, "AgentRowOpen", 30000);
+  let opened = false;
+  for (const until = Date.now() + 30_000; Date.now() < until && !opened; await sleep(2000)) {
+    for (const r of await d.$$('android=new UiSelector().resourceId("com.ariesbifold:id/AgentRowOpen")')) {
+      const label = String((await r.getAttribute("content-desc").catch(() => "")) || "");
+      if (!opened && label.startsWith(`${name},`)) {
+        await r.click();
+        opened = true;
+      }
+    }
+  }
+  if (!opened) throw new Error(`no AgentRowOpen labelled "${name}, …" in the AI agents list`);
   await waitForTestId(d, "AgentDetails", 30000);
   await scrollToTestId(d, "AgentDetailsMessage", 6).catch(() => undefined);
   await tapTestId(d, "AgentDetailsMessage", 30000);
@@ -375,45 +429,79 @@ async function setD63(on) {
   return { ok: after === String(on), detail: `switch ${before || "unread"} -> ${after || "unread"}` };
 }
 
+/** The six number cells from the page source: each one's bounds, and whether all are whole and on the screen. */
+function numberCells(src) {
+  const width = Number((src.match(/<hierarchy[^>]*\swidth="(\d+)"/) || [])[1] ?? 0);
+  const cells = [...src.matchAll(/resource-id="com\.ariesbifold:id\/ConnectNumberCell"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/g)].map((m) => m.slice(1).map(Number));
+  const widths = cells.map(([l, , r]) => r - l);
+  const ok = cells.length === 6 && width > 0 && cells.every(([l, , r]) => l >= 0 && r <= width) && Math.max(...widths) - Math.min(...widths) <= 3;
+  const box = (src.match(/resource-id="com\.ariesbifold:id\/ConnectNumberCells"[^>]*?bounds="(\[[^"]+)"/) || [])[1] ?? "not listed";
+  return { ok, detail: `screen width ${width}; ConnectNumberCells ${box}; ${cells.length} cell(s): ${cells.map(([l, t, r, b]) => `[${l},${t}][${r},${b}]`).join(" ")}; widths ${widths.join("/")}` };
+}
+
+/** Stop a pair still running in the container for this home (a closed `docker exec` does not stop it). */
+const stopPairIn = (home) => {
+  try {
+    inBox("sh", "-c", `for p in /proc/[0-9]*; do n=\${p#/proc/}; [ "$n" = "$$" ] && continue; tr '\\0' ' ' < $p/cmdline 2>/dev/null | grep -q -- ' pair .*${home}/notice.txt' && kill $n 2>/dev/null; done; true`);
+  } catch (e) {
+    log(`stopping the pair in ${home}: ${String(e.message).split("\n")[0]}`);
+  }
+};
+
 /**
  * One D63 attempt: `pair --d63` in a home of its own, its link pasted into "Connect an agent". Ends with the phone's
- * screen and the terminal's lines; the plugin is stopped and the phone sent back either way.
+ * screen and the terminal's lines; the plugin is stopped and the phone sent back either way. Options: `bin` (the
+ * plugin binary in the container), `wrongNumber` (type a number that is not the terminal's), `lifetime` and
+ * `pasteAfterMs` (a short-lived code pasted after it ran out).
  */
 let d63Runs = 0;
-async function d63Attempt(granterDid) {
+async function d63Attempt(granterDid, { bin = "vta-agent-memory", wrongNumber = false, lifetime, pasteAfterMs = 0 } = {}) {
   d63Runs++;
   const home = `/plug/home-d63-${d63Runs}`;
   const notice = `${home}/notice.txt`;
   inBox("mkdir", "-p", home);
   let text = "";
-  const p = spawn("docker", ["exec", "-i", "-w", home, "-e", `HOME=${home}`, "-e", `XDG_CONFIG_HOME=${home}/.config`, "-e", `VTA_AGENT_MEMORY_CONFIG=${home}/config.json`, BOX,
-    "vta-agent-memory", "pair", "--d63", "--pair-mediator", D63_MEDIATOR, "--vta-did", VTA_DID, "--granter-did", granterDid, "--name", `ci-d63-${d63Runs}`, "--notice-file", notice], { stdio: ["pipe", "pipe", "pipe"] });
+  const args = ["pair", "--d63", "--pair-mediator", D63_MEDIATOR, "--vta-did", VTA_DID, "--granter-did", granterDid, "--name", `ci-d63-${d63Runs}`, "--notice-file", notice];
+  if (lifetime) args.push("--lifetime", String(lifetime));
+  const p = spawn("docker", ["exec", "-i", "-w", home, "-e", `HOME=${home}`, "-e", `XDG_CONFIG_HOME=${home}/.config`, "-e", `VTA_AGENT_MEMORY_CONFIG=${home}/config.json`, BOX, bin, ...args], { stdio: ["pipe", "pipe", "pipe"] });
   p.stdout.on("data", (c) => (text += c.toString()));
   p.stderr.on("data", (c) => (text += c.toString()));
-  const out = { lane: "", link: null, screen: "", words: [], terminal: "", notice: "" };
+  const out = { bin, lane: "", link: null, screen: "", asked: false, cells: null, typed: "", words: [], terminal: "", notice: "" };
   try {
     out.lane = await toScanner(`D63 agent ${d63Runs}`);
     for (const until = Date.now() + 120_000; Date.now() < until && !out.link && p.exitCode === null; await sleep(500)) {
       out.link = (text.match(/https:\/\/[^\s]+\/t#[^\s]*_type=[^\s]*\/vti\/flow\/agent-connect\/0\.2[^\s]*/) || [])[0] ?? null;
     }
     if (out.link) {
+      if (pasteAfterMs) {
+        log(`D63 attempt ${d63Runs}: waiting ${pasteAfterMs / 1000} s before pasting (the code's lifetime is ${lifetime} s)`);
+        await sleep(pasteAfterMs);
+      }
       await tapTestId(d, "ConnectScanPaste", 30000);
       await typeExact(await byTestId(d, "ConnectScanLink"), out.link, { platform: "android" });
       await tapTestId(d, "ConnectScanLinkContinue", 30000);
       out.screen = await afterLinkScreen(`D63 agent ${d63Runs}`);
       if (out.screen === "number") {
+        out.asked = true;
+        out.cells = numberCells(await d.getPageSource());
+        await shot(`d63-${d63Runs}-number-step`);
         // The number, from the notice file the plugin writes it to (never stdout), typed as a person would.
         let number = "";
         for (const until = Date.now() + 60_000; Date.now() < until && !number; await sleep(1000)) {
           number = (inBox("sh", "-c", `cat ${notice} 2>/dev/null || true`).match(/\b(\d{3})[ -]?(\d{3})\b/) || []).slice(1).join("");
         }
         if (number) {
-          await typeNumber(number);
+          out.typed = wrongNumber ? [...number].map((c) => String((Number(c) + 1) % 10)).join("") : number;
+          await typeNumber(out.typed);
           await shot(`d63-${d63Runs}-number-typed`);
           await tapTestId(d, "ConnectNumberContinue", 30000);
-          await waitForTestId(d, "ConnectApprove", 90000).catch(() => undefined);
-          if (await existsTestId(d, "ConnectApprove", 2000)) {
-            out.screen = "approve";
+          for (const until = Date.now() + 90_000; Date.now() < until && out.screen === "number"; await sleep(1000)) {
+            if (await existsTestId(d, "ConnectApprove", 500)) out.screen = "approve";
+            else if (await existsTestId(d, "ConnectFailure", 500)) out.screen = "failure";
+            else if (wrongNumber && !(await existsTestId(d, "ConnectNumberContinue", 500))) out.screen = "other";
+          }
+          if (wrongNumber && out.screen === "number") out.screen = "number-again";
+          if (out.screen === "approve") {
             await tapTestId(d, "ConnectApproveButton", 30000);
             await handleBiometricConfirmIfPresent(d, { appearWithin: CONFIRM_APPEARS_WITHIN_MS }).catch(() => undefined);
             await owner("approve the D63 agent");
@@ -430,17 +518,20 @@ async function d63Attempt(granterDid) {
           }
         }
       }
-      for (const until = Date.now() + 30_000; Date.now() < until && out.screen === "connected" && !/^Approved\./m.test(text); await sleep(1000));
+      // Give the terminal its last lines: "Approved", or what it says of a wrong number or an expired code.
+      for (const until = Date.now() + 30_000; Date.now() < until && !/^Approved\.|wasn't the number|expired/m.test(text); await sleep(1000));
     }
-    out.words = (await texts()).filter((t) => t.length > 3).slice(0, 12);
+    out.words = (await texts()).filter((t) => t.length > 3).slice(0, 14);
     await shot(`d63-${d63Runs}-${out.screen || "no-link"}`);
   } finally {
     if (p.exitCode === null) p.kill("SIGTERM");
+    stopPairIn(home);
     await sleep(1000);
     out.terminal = text;
     out.notice = inBox("sh", "-c", `cat ${notice} 2>/dev/null | sed -E 's/[0-9]{3}[ -]?[0-9]{3}/<number>/g' || true`).trim();
     writeFileSync(join(RUN, `d63-${d63Runs}-terminal.txt`), text);
     if (await existsTestId(d, "ConnectFailureClose", 1000)) await tapTestId(d, "ConnectFailureClose", 5000).catch(() => undefined);
+    if (await existsTestId(d, "ConnectNumberCancel", 1000)) await tapTestId(d, "ConnectNumberCancel", 5000).catch(() => undefined);
     await returnToContacts(d).catch(() => undefined);
   }
   return out;
@@ -521,11 +612,43 @@ try {
     }));
     const on = await setD63(true);
     await rows.row("d63-switch-on", () => on);
+    await rows.row("d63-mailbox-addresses", () => mailboxAddresses());
+
+    // The claim, with fork.19 (the plugin this app pins).
     const real = await d63Attempt(admin.did);
     for (const [k, o] of [["off", ctl], ["on", real]]) log(`D63 signals, switch ${k}: ${d63Signals(o).words}`);
     await rows.row("d63-link", () => ({ ok: Boolean(real.link), detail: real.link ? `a 0.2 link (${real.link.length} characters)` : `no 0.2 link within 120 s; ${d63Words(real)}` }));
-    await rows.row("d63-number-asked", () => ({ ok: ["number", "approve", "connected"].includes(real.screen), detail: d63Words(real) }));
+    await rows.row("d63-number-asked", () => ({ ok: real.asked, detail: d63Words(real) }));
+    await rows.row("d63-cells-fit", () => (real.cells ? real.cells : { ok: false, detail: "no number step to read" }));
     await rows.row("d63-paired", () => ({ ok: real.screen === "connected" && /^Approved\./m.test(real.terminal), detail: `${d63Words(real)}; notice file: ${real.notice.slice(0, 200)}` }));
+
+    if (D63_EXTRAS) {
+    // A wrong number: nothing may connect, on the phone or at the terminal.
+    const wrong = await d63Attempt(admin.did, { wrongNumber: true });
+    await rows.row("d63-wrong-number", () => ({
+      ok: wrong.asked && wrong.screen !== "connected" && /wasn't the number\. Nothing was connected/.test(wrong.terminal) && !/^Approved\./m.test(wrong.terminal),
+      detail: `typed ${wrong.typed ? "a number that is not the terminal's" : "nothing"}; ${d63Words(wrong)}`,
+    }));
+
+    // An expired code: a 30 s code pasted after 45 s: nothing may connect.
+    const expired = await d63Attempt(admin.did, { lifetime: 30, pasteAfterMs: 45_000 });
+    await rows.row("d63-expired", () => ({
+      ok: Boolean(expired.link) && !expired.asked && expired.screen !== "connected" && !/^Approved\./m.test(expired.terminal),
+      detail: `${expired.link ? "a 30 s code, pasted after 45 s" : "no code"}; ${d63Words(expired)}`,
+    }));
+    }
+
+    // The claim again, with the plugin built from integration (PLUGIN_INTEG_BIN, when the job built one).
+    if (!D63_INTEG) log("D63: the integration plugin's pairing is left out (D63_INTEG=0)");
+    else if (INTEG_BIN) {
+      const integ = await d63Attempt(admin.did, { bin: INTEG_BIN });
+      await rows.row("d63-paired-integ", () => ({ ok: integ.screen === "connected" && /^Approved\./m.test(integ.terminal), detail: `${INTEG_LABEL}; ${d63Words(integ)}; notice file: ${integ.notice.slice(0, 200)}` }));
+    } else {
+      await rows.row("d63-paired-integ", () => ({ ok: false, detail: `no integration build: ${INTEG_LABEL}` }));
+    }
+
+    // What response.url held for the phone's mailbox reads, from the job's one-line instrument (logcat).
+    await rows.row("d63-mailbox-read-url", () => mailboxReadUrls());
   }
 
   // Pairing.

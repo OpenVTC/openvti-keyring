@@ -1169,6 +1169,19 @@ export class ManagerKeyUnresolved extends Error {
  * key the VTA knows. For a probe this is conclusive: the key is not (or no
  * longer) on the ACL.
  *
+ * A device the agent disabled or wiped is refused the same way, as
+ * `forbidden: device is disabled` / `forbidden: device has been wiped`
+ * (vta-service `auth/backend.rs` `device_access_gate`, over every transport
+ * from vta-service 0.115.0 and VTI-Fig-R4). Neither can be undone at the
+ * agent: no task clears `disabledAt` or `wipedAt`, so both end the link as a
+ * removal does. Only the wipe changes the words the removed phone shows
+ * (`revocationCause`).
+ *
+ * Two refusals of the same kind are left out on purpose: `ACL entry
+ * suspended` and `ACL entry not in force` (vti-common `acl/mod.rs`,
+ * VTI-ACL-075). They mean the entry's writer departed and an administrator
+ * may re-establish it, so they are a pause, not an end.
+ *
  * The one test for "this phone's agent no longer accepts this phone" (IN-350):
  * the link, the device screens and the persona inbox all read it from here.
  * It reads any error's message, so a refusal wrapped by the caller (the persona
@@ -1177,7 +1190,7 @@ export class ManagerKeyUnresolved extends Error {
  * it only to an error from a call to this phone's own agent, never to one from
  * a community.
  */
-const NOT_ON_ACL = /not in (the )?ACL|ACL entry expired/i
+const NOT_ON_ACL = /not in (the )?ACL|ACL entry expired|\bdevice is disabled\b|\bdevice has been wiped\b/i
 export function refusedAsNotOnAcl(error: unknown): boolean {
   return error instanceof Error && NOT_ON_ACL.test(error.message)
 }

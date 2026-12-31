@@ -10,7 +10,9 @@
  *   code waits for that answer. The kept answer may be from before the VTA was upgraded.
  * - An HCP code where the VTA does not serve the lane, or could not be asked: says which. It is never opened there, where
  *   it would wait for a request that does not come and then say the code expired. A fresh ask that fails leaves "does
- *   not serve it".
+ *   not serve it". The third "could not be asked" in a row says to try later, not to scan again (`stillNotChecked`):
+ *   the VTA is asked at most `HCP_DISCOVERY_MAX_ASKS` times a run. An HCP code opened or answered "does not serve it"
+ *   starts the count again, and so does leaving the tab, unless it comes back with a code (the main scanner is over it).
  * - Anything else: the path the code takes from the tab's own scanner (`openConnectFor`), whose screens make their own
  *   checks (expired, no identity, no community). Nothing is sent before the person continues there.
  *
@@ -36,7 +38,10 @@ import { useAppAgent } from '../../utils/agent'
 import { openConnectFor } from './connectRoute'
 
 /** Why a code was not opened. */
-export type AgentCodeRefusal = 'notServed' | 'notChecked'
+export type AgentCodeRefusal = 'notServed' | 'notChecked' | 'stillNotChecked'
+
+/** The "could not be asked" in a row that says to try later instead. */
+const NOT_CHECKED_TRY_LATER = 3
 
 const administeredVta = () => administeredVtaDid(vtaAgent.getState())
 const linkRestored = () => vtaAgent.getState().linkRestored === true
@@ -56,6 +61,11 @@ export function useAgentCodeArrival(
   const askedAgainFor = useRef<object | undefined>(undefined)
   // Of the VTA it was said about, and gone with it.
   const [refused, setRefused] = useState<{ why: AgentCodeRefusal; vtaDid: string }>()
+  // HCP codes in a row that could not be checked. Before the pass below, which may take the code that came back.
+  const notCheckedInARow = useRef(0)
+  useEffect(() => {
+    if (shown && !heldAgentCode()) notCheckedInARow.current = 0
+  }, [shown])
   useEffect(() => {
     if (!held || !shown || onHold || !restored || !vtaDid || lane === 'checking') return
     const hcpCode = agentCodeKind(held.code) === 'hcp'
@@ -72,10 +82,13 @@ export function useAgentCodeArrival(
     const code = takeAgentCode()
     if (!code) return
     if (hcpCode && lane !== 'hcp') {
-      const why = notServed ? 'notServed' : 'notChecked'
+      notCheckedInARow.current = notServed ? 0 : notCheckedInARow.current + 1
+      const tryLater = notCheckedInARow.current >= NOT_CHECKED_TRY_LATER
+      const why = notServed ? 'notServed' : tryLater ? 'stillNotChecked' : 'notChecked'
       setRefused({ why, vtaDid })
       return
     }
+    if (hcpCode) notCheckedInARow.current = 0
     setRefused(undefined)
     openConnectFor(navigation, code)
   }, [held, onHold, shown, restored, lane, vtaDid, served, agent, navigation])

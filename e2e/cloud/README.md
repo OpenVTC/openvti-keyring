@@ -306,7 +306,6 @@ What it keeps, under `.cloud-out/`:
 - `video/emulator-5554/`: the screen, in chunks of under three minutes (the secure prompt shows black there)
 - `logs/`: as the two-phone job's, with `plugins.txt` (the two builds' sha256), `tools-build.txt` and `vta-a-hcp.txt`
   (the VTA's `[hcp]` section at the start)
-
 ## Polls after a join, and a room (`polls-android.sh`)
 
 `polls-rooms.mjs` on the same stack and phones as `vta-android.sh` (above), for two things never run for real: the
@@ -394,7 +393,17 @@ control, run first: the switch read off, a 0.2 link pasted and the phone's refus
 that did not run so is a PASS row marked BROKEN CONTROL, and the verdict fails), `d63-switch-on` (read back
 from the switch itself), `d63-link`, `d63-number-asked` and `d63-paired` (the claim: the phone takes the link, asks for
 the number, and reaches Connected with the terminal's "Approved"). The switch stays on for today's pairing, so
-`paired` also shows whether today's pairing still works with it on. The D63 rows have a VERDICT line of their own, and each names two signals: the plugin's "A message was dropped (…)"
+`paired` also shows whether today's pairing still works with it on. More D63 rows: `d63-mailbox-addresses` (the stack mediator's DID document gives https and wss addresses with no port
+on `mediator.ci.keyring.test`, as the phone's rules ask), `d63-cells-fit` (the six number cells, from the page
+source, each whole and within the screen's width), `d63-mailbox-read-url` (what `response.url` held on the phone for
+each mailbox read: the job puts one `console.log` after the fetch in `pairClaim/channel.ts` before Metro bundles, and
+puts the file back on the way out; nothing is committed), `d63-wrong-number` and `d63-expired` (a wrong number and a
+30 s code pasted after 45 s connect nothing; `D63_EXTRAS=0` leaves them out), and `d63-paired-integ` (the same
+pairing with the plugin built in the job from the fork's integration branch, `PLUGIN_SRC_REF`; `D63_INTEG=0` leaves
+it out). After the driver the job also records whether TalkBack is on the image and takes the setting
+(`run/talkback.txt`).
+
+The D63 rows have a VERDICT line of their own, and each names two signals: the plugin's "A message was dropped (…)"
 lines and whether the phone showed its "No internet connection" banner.
 
 The plugin's own notes name a window this does not cover: the mediator's copy of a message is deleted once the SDK
@@ -404,3 +413,77 @@ daemon with SIGTERM, between messages, not inside that window.
 What it keeps, under `.cloud-out/`: as `vta-android.sh` (one phone), plus `run/agent/` (`turns.jsonl`, each daemon
 run's log `daemon-N.log`, `claude-calls.log`, each D63 attempt's notice file with the number masked),
 `run/pair-terminal.txt` and `run/d63-N-terminal.txt`. Never the plugin's homes, which hold its keys.
+
+## An agent answering in a room (`room-agent-android.sh`)
+
+`room-agent.mjs` on the same stack as `vta-android.sh` (above), with both phones and the agent plugin, for two claims:
+an agent paired with phone A, which A adds to an open community room, reads a mention of it there and answers in the
+room, and both phones show the answer; and who the answer shows as, under which DID.
+
+```sh
+cloudrun run --class emulator-pair --timeout 180m --timestamps --plan <name> \
+  --artifact '.cloud-out/**' -- bash -c "$(cat e2e/cloud/room-agent-android.sh)"
+```
+
+**The plugin** is built in the job from its source (`PLUGIN_REF`, the fork's `integration/agent-connect`, whose
+daemon answers in rooms) with the release workflow's own line, `cargo build --release --locked --features hcp`, in a
+`rust:1.95.0-bookworm` container (`CARGO_BUILD_JOBS`, default 4), beside the app's build. It runs in one container on
+the stack's network as `agent-android.sh` runs it (the stack's names, the job's CA, `VTI_SECURE_STORE=file`), started
+from `node:20-bookworm-slim` with `libdbus-1-3` added, because the stand-in `claude` is a node script.
+
+**Answering a mention.** The daemon does not hand a room mention to its turn command: it runs `claude -p` itself, with
+`--mcp-config` naming the plugin's own room server (`serve --room --no-channel`), and posts only what that run hands to
+the server's `room_reply` tool; it never reads claude's output. So the stand-in (`room-agent/claude`, which runs
+`room-agent/claude-room.mjs`) is a small MCP client: it starts that server, calls `room_inbox`, and answers each event
+carrying a token `rk-…` with `room_reply` "Room stub reply to rk-…". No model and no AI account. Each step goes to
+`room-turns.jsonl`. The turn command is still a stub (`room-agent/turn.sh`), for the chat's messages.
+
+**The rooms.** The admin makes two open rooms (`stack.mjs room … nonames <did>+curate …`) with both personas as
+members, each with `curate` beside read and write: the app lets a room's admins and curators add their agent where the
+community has not said whether agents are allowed, and no community says so today. Both phones accept both offers. A
+adds the agent from the first room's info ("Add an agent", then "Add to room"). The plugin takes the room from the
+phone's room offer, reads it once to its end (a baseline, which answers nothing), and from then on answers a mention:
+`@<handle>`, where the handle is the one the phone sent it in its settings (the agent's name, a dash and four
+characters), read from the plugin's `status`.
+
+Rows: `setup-onboarded`, `setup-linked`, `setup-joined`, `paired`, `daemon-started`, `settings-handle`, `rooms-made`,
+`offer-accepted`, `agent-added`, `agent-took-offer` (its `connect-rooms.json`), `agent-baseline` (its
+`connect-room-reads.json`), `mention-posted` (A: "@<handle> please answer rk-…"), `agent-turn` (a turn's `room_inbox`
+showed it), `reply-queued`, `reply-on-A`, `reply-on-B`, and `reply-author`: the texts by the answer on each phone,
+against the agent's DID (from the pairing) and A's persona (from the plugin's introduction). It records; it does not
+judge the name. **The control** is `control-not-added`: in the second room, the agent never added, A posts the same
+kind of mention, and within 150 s neither phone may show an answer and no turn may have seen it, so the row must FAIL;
+its detail gives the reason from the plugin's own room list. `control-live-after` then mentions the agent in the first
+room again and A must show the answer, so the agent was answering all along. `other-mention` (not in the verdict)
+records what the agent does with B's mention: with "Answers other people" off, which is the default, B's mention gets
+no turn.
+
+What it keeps, under `.cloud-out/`: as `vta-android.sh`, plus `run/agent/` (`turns.jsonl`, `room-turns.jsonl`,
+`claude-calls.log`, each daemon run's log, the plugin's room files and its own log, `room-session_last-turn.log`),
+`run/pair-terminal.txt`, `run/room-agents-lines.txt` (the app's `[Rooms:Agents]` lines) and `run/netinfo.txt` (what the
+app's reachability check answered, and the URL it asks, without its query). Never the plugin's home, which holds its
+keys.
+
+## The plugin's next tag (`fork20-android.sh`)
+
+`fork20.mjs` on the same stack and phones as `room-agent-android.sh` (above): the run the agent plugin's next tag
+rests on. The plugin is built in the job at one exact commit (`PLUGIN_REF`, default the candidate it gates, the
+fork's integration at `1a710025`, #179's merge; with `EXPECT=fail`, the control plugin `58d98f30`, from before #179);
+`build.txt` records its sha and the binary's sha256.
+
+```sh
+cloudrun run --class emulator-pair --timeout 180m --timestamps --plan <name> \
+  --artifact '.cloud-out/**' -- bash -c "$(cat e2e/cloud/fork20-android.sh)"
+```
+
+What it adds to `room-agent.mjs`, on phone A, before the rooms: the newer pairing (D63) with its Developer switch off
+first (`d63-switch-off`, the control: the phone must refuse the code; any other end is BROKEN CONTROL), then on
+(`d63-switch-on`); `d63-paste` (a second code, its number pasted as the terminal shows it, "004 217", from the
+clipboard with the keyboard's paste key; the attempt stops at Approve); the pairing itself in the plugin's own home,
+with `d63-cells-fit` (the six cells within the screen, from the page source) and `d63-number-path` (the number typed
+into `ConnectNumberField` with typeExact, not a fallback); `vdc-check` (the plugin's check of the phone's delegation
+credential, `vdc::check_grant`, read from `vta-agent-memory.log`: "its acceptance is queued" or "did not accept it"
+with the outcome); and `chat-turn` (one chat from A reaches the stub turn and its answer shows in A's chat). Then
+`room-agent.mjs`'s rows unchanged, its control (`control-not-added`) among them. After the driver it records whether
+TalkBack is on the image and takes the setting (`run/talkback.txt`).
+

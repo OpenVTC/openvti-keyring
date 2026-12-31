@@ -17,8 +17,17 @@ import { signWithSigner } from '../module/oobSignIn'
 import { frozen, outgoing, type About, type Outgoing } from './outgoing'
 import { isCheckedStepUp, type ShownStepUp } from './shownStepUp'
 
+/**
+ * 0.1, which every community serves (vtc-service 0.12.0 to 0.62.0). 0.2, from 0.49.0, only lets its DID members run
+ * to 4,096 characters, for a post-quantum `did:key`; nothing this phone signs needs that, and a community before 0.49.0
+ * would refuse it.
+ */
 export const ATTEST_TYPE = 'https://trusttasks.org/spec/auth/step-up/approver/attest/0.1'
-/** The one version a community answers (VTI 97fda9813, `step_up_response_tasks.rs`). */
+/**
+ * 0.7, the version every community answers, signed by the identity for `assertionMethod`. From vtc-service 0.58.0 a
+ * community also takes 0.8: the same payload, signed for `authentication`, the version an identity at key level 2 or 3
+ * signs with its `operational` key (VTI-KEY-089, VTI-KEY-234). Not sent here: nothing picks it yet.
+ */
 export const APPROVE_RESPONSE_TYPE = 'https://trusttasks.org/spec/auth/step-up/approve-response/0.7'
 
 /** What a refusal says when the person gave no words of their own: `deniedReason` is required then. */
@@ -202,7 +211,7 @@ function answer(
 ): Outgoing {
   if (!isCheckedStepUp(shown)) throw new StatementError('notChecked')
   const payload = { subject: shown.subject, challenge: shown.challenge, ...rest }
-  // version-pinned: a community answers 0.7 only (VTI 97fda9813, step_up_response_tasks.rs)
+  // version-pinned: 0.7 is the one version every community answers (vtc-service 0.58.0 to 0.62.0 also take 0.8)
   const document = envelope(APPROVE_RESPONSE_TYPE, shown.subject, shown.communityDid, payload, now)
   return outgoing(document, {
     communityDid: shown.communityDid,

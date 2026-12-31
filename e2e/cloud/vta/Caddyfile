@@ -28,5 +28,13 @@ vtc.ci.keyring.test:443 {
 }
 dids.ci.keyring.test:443 {
 	import leaf
-	reverse_proxy dids:8534
+	# VTA a's own DID files, when its DID is made on this host (VTA_A_DID_URL=https://dids.ci.keyring.test/vta-a): as
+	# the Farm serves its VTAs' DIDs from the DID host, beside the personas. did:webvh:…:dids.ci.keyring.test:vta-a
+	# reads /vta-a/did.jsonl, which the VTA serves itself at that same path (a pathful VTA DID's canonical route).
+	handle /vta-a/* {
+		reverse_proxy vta-a:8100
+	}
+	handle {
+		reverse_proxy dids:8534
+	}
 }
