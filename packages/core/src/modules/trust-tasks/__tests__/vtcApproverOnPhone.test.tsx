@@ -13,11 +13,33 @@ import { testIdWithKey } from '../../../utils/testable'
 import type { PersonaSignInIdentity } from '../module/signInSteps'
 import type { ApproverList, ListedApprover } from '../vtcApprover/approverStatus'
 import type { EnrolResult } from '../vtcApprover/enrolFlow'
-import { ApprovalsOnPhoneFor, type ApprovalsOnPhoneDeps } from '../vtcApprover/screens/ApprovalsOnPhone'
+import { agentSignInSteps } from '../module/signInSteps'
+import { readApprovers } from '../vtcApprover/approverStatus'
+import { enrolApprover } from '../vtcApprover/enrolFlow'
+import {
+  agentApprovalsDeps,
+  ApprovalsOnPhoneFor,
+  type ApprovalsOnPhoneDeps,
+} from '../vtcApprover/screens/ApprovalsOnPhone'
 import { APPROVALS_ON_PHONE_SCREEN } from '../vtcApprover/screens/ApprovalsOnPhoneEntry'
 import { approvalText } from '../vtcApprover/screens/copy'
+import { setVtcApproverEnabled } from '../vtcApprover/vtcApproverFlag'
 
 jest.mock('@bifold/credo-tsp-adapter', () => ({}))
+// The real deps' reads and sends, watched: with the switch off, none of them may run.
+jest.mock('../vtcApprover/approverStatus', () => ({
+  ...jest.requireActual('../vtcApprover/approverStatus'),
+  readApprovers: jest.fn(async () => ({ approves: false, checked: true, approvers: [] })),
+}))
+jest.mock('../vtcApprover/enrolFlow', () => ({
+  ...jest.requireActual('../vtcApprover/enrolFlow'),
+  enrolApprover: jest.fn(),
+}))
+jest.mock('../module/signInSteps', () => ({
+  ...jest.requireActual('../module/signInSteps'),
+  agentSignInSteps: jest.fn(() => ({ community: async () => ({ member: true, identities: [mockAda] }) })),
+}))
+jest.mock('../vtcApprover/availability', () => ({ approverKeysAvailable: () => true }))
 
 const id = (key: string) => testIdWithKey(key)
 const NAMES = { identity: 'Ada (Riverside)', community: 'Riverside Makers' }
@@ -26,6 +48,16 @@ const en = (key: Parameters<typeof approvalText>[0], params?: Record<string, str
 const readable = (node: ReactTestInstance | string): string =>
   typeof node === 'string' ? node : node.children.map((child) => readable(child)).join('')
 
+// Named mock*, so the hoisted jest.mock factory may use it once called.
+const mockAda = {
+  vtaDid: 'did:webvh:QmV:vta.example',
+  agentName: 'Personal',
+  current: true,
+  did: 'did:webvh:QmA:wallet.example:ada',
+  contextId: 'ctx',
+  label: 'Ada (Riverside)',
+  source: 'thisPhone',
+}
 const ADA: PersonaSignInIdentity = {
   vtaDid: 'did:webvh:QmV:vta.example',
   agentName: 'Personal',
@@ -52,7 +84,10 @@ function deps(changes: Partial<ApprovalsOnPhoneDeps> = {}) {
   const enrol = jest.fn<Promise<EnrolResult>, [PersonaSignInIdentity, { link: string; claimCode: string }, string]>(
     async () => ({ kind: 'enrolled', approverDid: 'did:key:z6MkNew' })
   )
-  return Object.assign({ available: () => true, findIdentity: async () => ADA, read, enrol }, changes)
+  return Object.assign(
+    { enabled: () => true, available: () => true, findIdentity: async () => ADA, read, enrol },
+    changes
+  )
 }
 
 function show(given: ApprovalsOnPhoneDeps, onAddAnother?: (identity: PersonaSignInIdentity) => void) {
@@ -183,5 +218,38 @@ describe('setting up from it', () => {
     })
     expect(given.read).toHaveBeenCalledTimes(2)
     expect(view.getByTestId(id('ApprovalsOnPhone'))).toBeTruthy()
+  })
+})
+
+describe('the approvals switch, read by the screen itself', () => {
+  beforeEach(() => jest.clearAllMocks())
+  afterEach(() => setVtcApproverEnabled(false))
+
+  test('off: says so, and nothing is looked up, read or set up', async () => {
+    const findIdentity = jest.fn(async () => ADA)
+    const given = deps({ enabled: () => false, findIdentity })
+    const view = show(given)
+    await waitFor(() => expect(view.getByTestId(id('ApprovalsOff'))).toBeTruthy())
+    expect(view.getByText(en('onPhoneOff'))).toBeTruthy()
+    expect(findIdentity).not.toHaveBeenCalled()
+    expect(given.read).not.toHaveBeenCalled()
+    expect(given.enrol).not.toHaveBeenCalled()
+    expect(view.queryByTestId(id('ApprovalsSetUp'))).toBeNull()
+  })
+
+  test('off, with the phone’s own deps: nothing is signed, sent or settled, whoever opened the screen', async () => {
+    setVtcApproverEnabled(false)
+    const view = show(agentApprovalsDeps({} as never, 'did:webvh:QmC:riverside.example', ADA.did))
+    await waitFor(() => expect(view.getByTestId(id('ApprovalsOff'))).toBeTruthy())
+    expect(agentSignInSteps).not.toHaveBeenCalled()
+    expect(readApprovers).not.toHaveBeenCalled()
+    expect(enrolApprover).not.toHaveBeenCalled()
+  })
+
+  test('control: on, the same deps read the community’s list', async () => {
+    setVtcApproverEnabled(true)
+    const view = show(agentApprovalsDeps({} as never, 'did:webvh:QmC:riverside.example', ADA.did))
+    await waitFor(() => expect(view.getByTestId(id('ApprovalsStatus'))).toBeTruthy())
+    expect(readApprovers).toHaveBeenCalledTimes(1)
   })
 })

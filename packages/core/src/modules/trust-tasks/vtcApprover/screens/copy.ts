@@ -65,6 +65,7 @@ export type SetupCopyKey =
   | 'onPhoneFor'
   | 'onPhoneDoesNotApprove'
   | 'onPhoneStatusApproves'
+  | 'onPhoneOff'
   | 'onPhoneAdminNudge'
   | 'onPhoneSetUp'
   | 'devicesTitle'
@@ -464,6 +465,11 @@ const COPY: Record<ApprovalCopyKey, Words> = {
     ptBr: 'Este telefone não aprova ações de administração aqui.',
   }, // drawing
   onPhoneStatusApproves: { en: 'This phone approves', fr: 'Ce téléphone approuve', ptBr: 'Este telefone aprova' },
+  onPhoneOff: {
+    en: 'Approvals on this phone are switched off.',
+    fr: 'Les approbations sur ce téléphone sont désactivées.',
+    ptBr: 'As aprovações neste telefone estão desativadas.',
+  },
   onPhoneAdminNudge: {
     en: "As an admin, some actions on {community}'s website need a second check from you. Set up this phone to give it.",
     fr: "En tant qu'administrateur, certaines actions sur le site de {community} demandent une seconde vérification de votre part. Configurez ce téléphone pour la donner.",

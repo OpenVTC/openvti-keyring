@@ -28,6 +28,8 @@ export const MOST_DEVICES = 5
 
 export type ApprovalsOnPhoneState =
   | { kind: 'checking' }
+  /** The approvals switch is off: nothing is asked. */
+  | { kind: 'off' }
   /** Approver keys live behind Face ID on an iPhone only. */
   | { kind: 'iphoneOnly' }
   /** No identity of this phone's at the community: nothing to set up. */
@@ -94,6 +96,10 @@ const ApprovalsOnPhoneView: React.FC<ApprovalsOnPhoneViewProps> = ({
           <ActivityIndicator size="large" />
           <ThemedText style={styles.text}>{copy('checkingWith', names)}</ThemedText>
         </View>
+      ) : state.kind === 'off' ? (
+        <ThemedText style={styles.text} testID={testIdWithKey('ApprovalsOff')}>
+          {copy('onPhoneOff')}
+        </ThemedText>
       ) : state.kind === 'iphoneOnly' ? (
         <ThemedText style={styles.text} testID={testIdWithKey('ApprovalsIphoneOnly')}>
           {copy('refusalIphoneOnly')}

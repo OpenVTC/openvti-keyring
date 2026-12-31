@@ -361,6 +361,7 @@
     "ApprovalsDevicesFull": ["src/modules/trust-tasks/vtcApprover/screens/ApprovalsOnPhoneView.tsx"],
     "ApprovalsIphoneOnly": ["src/modules/trust-tasks/vtcApprover/screens/ApprovalsOnPhoneView.tsx"],
     "ApprovalsNotChecked": ["src/modules/trust-tasks/vtcApprover/screens/ApprovalsOnPhoneView.tsx"],
+    "ApprovalsOff": ["src/modules/trust-tasks/vtcApprover/screens/ApprovalsOnPhoneView.tsx"],
     "ApprovalsOnPhone": ["src/modules/trust-tasks/vtcApprover/screens/ApprovalsOnPhoneView.tsx"],
     "ApprovalsOnPhoneNudge": ["src/modules/trust-tasks/vtcApprover/screens/ApprovalsOnPhoneEntry.tsx"],
     "ApprovalsOnPhoneNudgeNotNow": ["src/modules/trust-tasks/vtcApprover/screens/ApprovalsOnPhoneEntry.tsx"],

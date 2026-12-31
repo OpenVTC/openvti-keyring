@@ -4,7 +4,8 @@
  * phone's keys by it) and runs setting up (SetupApprovalsFlow, with enrolApprover).
  *
  * Reading the list can delete this phone's own approver key, by the rules in approverStatus: an enrolled key the
- * community's signed list no longer names, or a key sent a day before the community signed and still not on it.
+ * community's signed list no longer names, or a key sent a day before the community signed and still not on it. So the
+ * approvals switch is read here too, first, whoever opened the screen: off, nothing is asked, signed or settled.
  *
  * @module trust-tasks/vtcApprover/screens/ApprovalsOnPhone
  */
@@ -28,12 +29,18 @@ import { readApprovers, type ApproverList } from '../approverStatus'
 import { approverKeysAvailable } from '../availability'
 import { CommunityReader } from '../communityPost'
 import { enrolApprover, type EnrolResult } from '../enrolFlow'
+import { isVtcApproverEnabled } from '../vtcApproverFlag'
 
 import ApprovalsOnPhoneView, { type ApprovalsOnPhoneState } from './ApprovalsOnPhoneView'
 import SetupApprovalsFlow from './SetupApprovalsFlow'
 
 /** What the screen asks of the phone: given by the screen below, faked in tests. */
 export type ApprovalsOnPhoneDeps = {
+  /**
+   * The approvals switch is on. Read first, before anything else: off, the screen asks the community nothing, so
+   * nothing is signed, sent or settled, and no key is ever deleted from here.
+   */
+  enabled: () => boolean
   /** Approver keys can live on this phone (an iPhone, behind Face ID). */
   available: () => boolean
   /** The identity this phone acts as at the community: the membership's persona, on one of its agents. */
@@ -65,6 +72,7 @@ export const ApprovalsOnPhoneFor: React.FC<ApprovalsOnPhoneForProps> = ({ commun
     const mine = ++reading.current
     const shown = (next: ApprovalsOnPhoneState) => mine === reading.current && setState(next)
     setState({ kind: 'checking' })
+    if (!deps.enabled()) return shown({ kind: 'off' })
     if (!deps.available()) return shown({ kind: 'iphoneOnly' })
     const found = await deps.findIdentity().catch(() => undefined)
     if (mine !== reading.current) return
@@ -83,12 +91,16 @@ export const ApprovalsOnPhoneFor: React.FC<ApprovalsOnPhoneForProps> = ({ commun
 
   const identityName = identity?.label ?? identity?.did ?? ''
 
-  if (settingUp && identity) {
+  if (settingUp && identity && deps.enabled()) {
     return (
       <SetupApprovalsFlow
         identityName={identityName}
         communityName={communityName}
-        enrol={(invite, prompt) => deps.enrol(identity, invite, prompt)}
+        enrol={(invite, prompt) => {
+          // Checked again at the send: the switch can go off while the setup is open.
+          if (!deps.enabled()) return Promise.reject(new Error('approvals are switched off'))
+          return deps.enrol(identity, invite, prompt)
+        }}
         onClose={() => {
           setSettingUp(false)
           void check()
@@ -130,6 +142,7 @@ export function agentApprovalsDeps(
   const communities = new CommunityReader(agent)
   const place = (identity: PersonaSignInIdentity) => ({ agent, identity, communityDid, keys, communities })
   return {
+    enabled: isVtcApproverEnabled,
     available: approverKeysAvailable,
     findIdentity: async () => {
       if (!personaDid) return undefined
